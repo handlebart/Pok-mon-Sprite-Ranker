@@ -774,6 +774,8 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-st.off input[type=text]{display:none}
 
 #zeitreiseView .zr-ani{position:absolute;z-index:2;display:none;pointer-events:none}
+#zeitreiseView .zr-st label.same{font-size:12.5px;color:#a9adb8;white-space:nowrap}
+#zeitreiseView .zr-st.off label.same{display:none}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -939,7 +941,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 416</div>
+  <div id="verTag">Version 417</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -3954,15 +3956,15 @@ window.regionOpen=function(){
   /* liefert {cv,w,h,bx,by,bw,bh}: Canvas mit dem zugeschnittenen Motiv (bei fehlendem CORS: ganzes Bild) */
   HBW.trim=function(img){
     if(img._trim)return img._trim;
-    const W=img.naturalWidth,H=img.naturalHeight;let bx=0,by=0,bw=W,bh=H;
+    const W=img.naturalWidth,H=img.naturalHeight;let bx=0,by=0,bw=W,bh=H,cxm=null;
     if(!img._noCors){try{
       const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
-      const d=x.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
-      for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){if(d[(y*W+xx)*4+3]>8){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y;}}
-      if(x1>=0){bx=x0;by=y0;bw=x1-x0+1;bh=y1-y0+1;}
+      const d=x.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1,sa=0,sx=0;
+      for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const al=d[(y*W+xx)*4+3];if(al>8){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y;sa+=al;sx+=al*xx;}}
+      if(x1>=0){bx=x0;by=y0;bw=x1-x0+1;bh=y1-y0+1;cxm=sa?sx/sa-x0:null;}
     }catch(e){}}
     const cv=document.createElement('canvas');cv.width=bw;cv.height=bh;cv.getContext('2d').drawImage(img,bx,by,bw,bh,0,0,bw,bh);
-    return img._trim={cv,w:bw,h:bh,bx,by,bw,bh};
+    return img._trim={cv,w:bw,h:bh,bx,by,bw,bh,cx:cxm==null?bw/2:cxm};   // cx = optischer Schwerpunkt (waagrecht)
   };
 
   /* ---------- Tool anlegen ---------- */
@@ -4114,7 +4116,7 @@ window.regionOpen=function(){
     ['generation-iv','platinum','Platin',2008,4,1,'png'],
     ['generation-iv','heartgold-soulsilver','HeartGold & SoulSilver',2009,4,1,'png'],
     ['generation-v','black-white','Schwarz & Weiß',2010,5,1,'png',0,0,'animated'],
-    ['generation-vi','x-y','X & Y',2013,6,0,'png'],
+    ['generation-vi','x-y','X & Y',2013,6,0,'png',0,0,null,'showdown'],
     ['generation-vii','ultra-sun-ultra-moon','Ultrasonne & Ultramond',2017,7,0,'gif',0,1],
     ['generation-viii','sword-shield','Schwert & Schild',2019,8,0,'webp',0,1],
     ['generation-viii','brilliant-diamond-shining-pearl','Strahlender Diamant & Leuchtende Perle',2021,8,0,'webp',0,1],
@@ -4124,15 +4126,16 @@ window.regionOpen=function(){
     ['generation-ix','champions','Pokémon Champions',2026,9,0,'webp',0,1],
     ['other','home','Pokémon HOME',2020,10,0,'png'],
     ['other','official-artwork','Offizielles Artwork',null,11,0,'png']
-  ].map(a=>({g:a[0],v:a[1],k:a[0]+'/'+a[1],name:a[2],year:a[3],gen:a[4],px:!!a[5],ext:a[6],tr:!!a[7],ani:!!a[8],aniDir:a[9]||null}));
+  ].map(a=>({g:a[0],v:a[1],k:a[0]+'/'+a[1],name:a[2],year:a[3],gen:a[4],px:!!a[5],ext:a[6],tr:!!a[7],ani:!!a[8],aniDir:a[9]||null,aniSd:a[10]||null}));
   function stUrl(st,id,shiny,anim){
     const base=HBW.SPR+(st.g==='other'?'other/':'versions/'+st.g+'/')+st.v+'/';
     if(anim&&st.aniDir)return base+st.aniDir+'/'+(shiny?'shiny/':'')+id+'.gif';
+    if(anim&&st.aniSd)return HBW.SPR+'other/showdown/'+(shiny?'shiny/':'')+id+'.gif';   // X & Y: animierte 3DS-Modelle (Showdown-Sammlung)
     if(st.tr&&!shiny)return base+'transparent/'+id+'.'+st.ext;
     return base+(shiny?'shiny/':'')+id+'.'+st.ext;
   }
   const DEF_ON=['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/ultra-sun-ultra-moon','generation-viii/sword-shield','generation-ix/scarlet-violet'];
-  let S=T.load({id:6,q:'',shiny:false,anim:true,sel:{},com:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
+  let S=T.load({id:6,q:'',shiny:false,anim:true,sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
   let SP=null,AV=[],cur=null;   // Sprites des Pokémon, verfügbare Stationen, aktuell gezeigter Eintrag
 
@@ -4153,7 +4156,7 @@ window.regionOpen=function(){
   T.group('Übergang',`<div class="bar"><label>Art <select id="zeitreise-trans"><option value="pixel">Pixel zerfallen / zusammensetzen</option><option value="fade">Überblenden</option><option value="flash">Weißer Blitz</option></select></label>
       <label>Dauer <input type="range" id="zeitreise-dur" min="0.4" max="2" step="0.1"> <b id="zeitreise-durV"></b></label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-fam"> Am Ende Familienfoto mit allen Versionen</label></div>
-    <div class="bar"><label><input type="checkbox" id="zeitreise-anim"> Animiert, wo es das gibt (Schwarz & Weiß, Ultrasonne & Ultramond, Schwert & Schild bis Champions)</label></div>`);
+    <div class="bar"><label><input type="checkbox" id="zeitreise-anim"> Animiert, wo es das gibt (Schwarz & Weiß, X & Y, Ultrasonne & Ultramond, Schwert & Schild bis Champions)</label></div>`);
   const $=T.$;
   $('q').value=S.q||'';$('shiny').checked=S.shiny;$('h1').value=S.h1;$('h2').value=S.h2;$('trans').value=S.trans;$('dur').value=S.dur;$('fam').checked=S.fam;
   const durLbl=()=>$('durV').textContent=HBW.num(+$('dur').value,1)+' s';durLbl();
@@ -4183,18 +4186,20 @@ window.regionOpen=function(){
   async function build(){
     const id=S.id;T.status('Suche Sprites von '+HBW.nameOf(id)+' …');
     const res2=await Promise.all(ST.map(async st=>{
-      const an=S.anim&&(st.ani||st.aniDir);
+      const an=S.anim&&(st.ani||st.aniDir||st.aniSd);
       let url=stUrl(st,id,S.shiny,an),ok=await exists(url),shinyMiss=false;
-      if(!ok&&an&&st.aniDir){url=stUrl(st,id,S.shiny,false);ok=await exists(url);}
-      if(!ok&&S.shiny){shinyMiss=true;url=stUrl(st,id,false,an&&st.aniDir?true:false);ok=await exists(url);if(!ok){url=stUrl(st,id,false,false);ok=await exists(url);}}
+      if(!ok&&an&&(st.aniDir||st.aniSd)){url=stUrl(st,id,S.shiny,false);ok=await exists(url);}
+      if(!ok&&S.shiny){shinyMiss=true;url=stUrl(st,id,false,an&&(st.aniDir||st.aniSd)?true:false);ok=await exists(url);if(!ok){url=stUrl(st,id,false,false);ok=await exists(url);}}
       return ok?Object.assign({},st,{url,shinyMiss,animated:!!(an&&(st.ani||/\.gif$/.test(url)))}):null;}));
     if(id!==S.id)return;
     AV=res2.filter(Boolean).sort((a,b)=>(a.year||9999)-(b.year||9999));
     const L=$('list');L.innerHTML='';
     AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
       r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.gen>9?'':'Gen '+a.gen}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
+        <label class="same" title="Kein Pixel-Übergang: das bisherige Bild bleibt stehen, nur Jahr, Spielname und Zeitleiste laufen weiter"><input type="checkbox" ${S.same[a.k]?'checked':''}> Bild bleibt gleich</label>
         <input type="text" placeholder="Kommentar (optional)">`;
-      const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]');ti.value=S.com[a.k]||'';
+      const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]'),sm=r.querySelector('.same input');ti.value=S.com[a.k]||'';
+      sm.onchange=()=>{S.same[a.k]=sm.checked;save();T.reset();};
       cb.onchange=()=>{S.sel[a.k]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};
       ti.oninput=()=>{S.com[a.k]=ti.value;save();};
       L.appendChild(r);});
@@ -4214,7 +4219,10 @@ window.regionOpen=function(){
     redraw();
   }
   const off=document.createElement('canvas'),ox=off.getContext('2d'),sil=document.createElement('canvas'),sx=sil.getContext('2d');
-  function geom(e){const t=e.trim,box=Math.min(CW,CH)*(e.animated?0.72:0.84),s=Math.min(box/t.w,box/t.h);const w=t.w*s,h=t.h*s;return{x:(CW-w)/2,y:(CH-h)/2,w,h};}
+  /* gleiche Höhe für alle Stationen, waagrecht nach Schwerpunkt mittig (Schwanz zieht nicht zur Seite), Füße auf einer gemeinsamen Linie */
+  function fitBox(t,bw,bh,animated){let s=bh*(animated?0.66:0.74)/t.h;if(t.w*s>bw*1.02)s=bw*1.02/t.w;const w=t.w*s,h=t.h*s;
+    let x=bw/2-t.cx*s;x=Math.max(-bw*0.01,Math.min(bw*1.01-w,x));return{s,x,y:bh*0.86-h,w,h};}
+  function geom(e){const f=fitBox(e.trim,CW,CH,e.animated);return{x:f.x,y:f.y,w:f.w,h:f.h};}
   function draw(e,block,alpha,black){
     if(!e||!e.trim)return;const g=geom(e),src=e.trim.cv;
     ctx.save();ctx.globalAlpha=alpha==null?1:alpha;
@@ -4236,8 +4244,7 @@ window.regionOpen=function(){
   async function prep(a){const img=await HBW.loadImg(a.url);a.img=img;a.trim=HBW.trim(img);return a;}
   const aniEl=document.createElement('img');aniEl.className='zr-ani';aniEl.alt='';T.layer.appendChild(aniEl);
   function aniBox(a,el,boxW,boxH,offX,offY){   // animiertes Bild so platzieren, dass das erste Bild genau über dem Canvas-Motiv liegt
-    const t=a.trim,box=Math.min(boxW,boxH)*(a.animated?0.72:0.84),sc=Math.min(box/t.w,box/t.h),img=a.img;
-    const w=t.w*sc,h=t.h*sc,x=offX+(boxW-w)/2,y=offY+(boxH-h)/2;
+    const t=a.trim,img=a.img,f=fitBox(t,boxW,boxH,a.animated),sc=f.s,x=offX+f.x,y=offY+f.y;
     Object.assign(el.style,{left:(x-t.bx*sc)+'px',top:(y-t.by*sc)+'px',width:img.naturalWidth*sc+'px',height:img.naturalHeight*sc+'px',imageRendering:a.px?'pixelated':'auto'});}
   function aniOn(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniEl.src=a.url;aniBox(a,aniEl,r.width,r.height,r.left-st.left,r.top-st.top);
     aniEl.style.display='block';view={e:null,block:1,alpha:1,black:false};redraw();}
@@ -4274,7 +4281,7 @@ window.regionOpen=function(){
 
   /* ---------- Familienfoto ---------- */
   async function family(){
-    const L=selected();fam.innerHTML='';
+    const L=selected().filter((a,i)=>!(i>0&&S.same[a.k]));fam.innerHTML='';
     const w2=aniOff();if(w2){view={e:w2,block:1,alpha:1,black:false};}
     await tween(400,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();
     yEl.style.visibility='hidden';comEl.style.visibility='hidden';spot.classList.remove('on');
@@ -4282,12 +4289,12 @@ window.regionOpen=function(){
     let best=1,bs=0;for(let c=1;c<=n;c++){const r=Math.ceil(n/c),s=Math.min(fb.width/c,fb.height/r/1.25)*0.86;if(s>bs){bs=s;best=c;}}
     for(const a of L){
       const it=document.createElement('div');it.className='it';it.style.width=bs+'px';
-      const c=document.createElement('canvas');const t=a.trim,sc=Math.min(bs*dpr*0.9/t.w,bs*dpr*0.9/t.h);
+      const c=document.createElement('canvas');const t=a.trim;
       c.width=Math.round(bs*dpr);c.height=Math.round(bs*dpr);c.style.width=c.style.height=bs+'px';
       const y=document.createElement('div');y.className='yy hbw-t';y.textContent=a.year||'Artwork';
       if(a.animated){const hold=document.createElement('div');hold.style.cssText=`position:relative;width:${bs}px;height:${bs}px`;const im=document.createElement('img');im.src=a.url;im.style.position='absolute';
         aniBox(a,im,bs,bs,0,0);hold.appendChild(im);it.appendChild(hold);}
-      else{const x=c.getContext('2d');x.imageSmoothingEnabled=!a.px;x.drawImage(t.cv,(c.width-t.w*sc)/2,c.height-t.h*sc,t.w*sc,t.h*sc);it.appendChild(c);}
+      else{const x=c.getContext('2d'),f=fitBox(t,c.width,c.height,false);x.imageSmoothingEnabled=!a.px;x.drawImage(t.cv,f.x,f.y,f.w,f.h);it.appendChild(c);}
       it.appendChild(y);fam.appendChild(it);pop(it);await HBW.sleep(140);
     }
   }
@@ -4312,6 +4319,7 @@ window.regionOpen=function(){
       yEl.querySelector('.y').textContent=a.year||'Heute';yEl.querySelector('.g').textContent=a.name;yEl.style.visibility='visible';pop(yEl);
       const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
       setTl(i);
+      if(i>0&&S.same[a.k]){await HBW.sleep(350);return;}   // Bild bleibt, nur Jahr & Zeitleiste weiter
       await show(a);
     }
   });
