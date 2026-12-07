@@ -1011,7 +1011,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 441</div>
+  <div id="verTag">Version 443</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4423,7 +4423,17 @@ window.regionOpen=function(){
     el.className='zr-fit '+lv;el.innerHTML=txt;el.hidden=false;}
   /* Karmesin & Purpur: das Archiv zeigt bei manchen Pokémon die Schwebe-Pose. PokéWiki hat die stehenden Modelle als GIF.
      Standard: PokéWiki, wenn vorhanden; sonst automatisch das Archiv. Umschaltbar an der Station. */
-  const wikiUrl=(id,sh)=>'https://www.pokewiki.de/Spezial:Dateipfad/'+encodeURIComponent('Pokémonsprite_'+String(id).padStart(3,'0')+(sh?'_Schillernd':'')+'_KAPU.gif');
+  // MD5 für den MediaWiki-Dateipfad (images/9/9c/…): direkte Adresse ohne Umleitung – und mit ?r=… beliebig viele frische Kopien
+  function md5(str){const b=new TextEncoder().encode(str),n=((b.length+8>>6)+1)*16,w=new Array(n).fill(0);
+    for(let i=0;i<b.length;i++)w[i>>2]|=b[i]<<(i%4*8);w[b.length>>2]|=0x80<<(b.length%4*8);w[n-2]=b.length*8;
+    const K=[],R=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*2**32)|0;
+    let a0=0x67452301,b0=0xefcdab89|0,c0=0x98badcfe|0,d0=0x10325476;const rl=(x,c)=>x<<c|x>>>(32-c);
+    for(let o=0;o<n;o+=16){let A=a0,B=b0,C=c0,D=d0;for(let i=0;i<64;i++){let F,g;
+      if(i<16){F=B&C|~B&D;g=i;}else if(i<32){F=D&B|~D&C;g=(5*i+1)%16;}else if(i<48){F=B^C^D;g=(3*i+5)%16;}else{F=C^(B|~D);g=7*i%16;}
+      const t=D;D=C;C=B;B=B+rl(A+F+K[i]+w[o+g]|0,R[(i>>4)*4+i%4])|0;A=t;}
+      a0=a0+A|0;b0=b0+B|0;c0=c0+C|0;d0=d0+D|0;}
+    return[a0,b0,c0,d0].map(v=>[0,8,16,24].map(s2=>((v>>>s2)&255).toString(16).padStart(2,'0')).join('')).join('');}
+  const wikiUrl=(id,sh)=>{const f='Pokémonsprite_'+String(id).padStart(3,'0')+(sh?'_Schillernd':'')+'_KAPU.gif',h=md5(f);return 'https://www.pokewiki.de/images/'+h[0]+'/'+h.slice(0,2)+'/'+encodeURIComponent(f);};
   // Zweite Quelle: WikiDex (spanisches Wiki) mit Bildschirmaufnahmen aus dem Spiel, Dateiname = englischer Name + „EP“ (Escarlata/Púrpura)
   const dexUrl=(en,sh)=>'https://www.wikidex.net/wiki/Special:FilePath/'+encodeURIComponent((en+' EP'+(sh?' variocolor':'')+'.gif').replace(/ /g,'_'));
   async function enName(id){try{const sp=await HBW.species(id);const n=(sp.names||[]).find(x=>x.language&&x.language.name==='en');return n?n.name:null;}catch(e){return null;}}
@@ -4551,9 +4561,13 @@ window.regionOpen=function(){
   // Animation frisch ab dem ersten Bild starten: neue Blob-Adresse = neues Bild, Zeitachse beginnt bei 0.
   // Erst wenn es fertig dekodiert ist, wird im selben Bild das Canvas (erstes Bild) gegen die Animation getauscht – kein Doppelbild, kein Sprung.
   async function aniFresh(a){if(!a.el)return;if(!a.blob&&!a.noBlob){try{const r=await fetch(a.url,a.wiki?{referrerPolicy:'no-referrer'}:undefined);if(!r.ok)throw 0;a.blob=await r.blob();}catch(e){a.noBlob=true;}}
-    if(a.noBlob)return;   // ohne Freigabe kein frischer Neustart möglich – lieber sofort zeigen als neu herunterladen
+    if(a.noBlob){   // ohne Freigabe: vorab geladene frische Kopie einsetzen (startet bei Bild 1), dann die nächste Kopie im Hintergrund laden
+      if(a.spare&&a.spareReady){const old=a.el,sp=a.spare;sp.className=old.className;sp.style.cssText=old.style.cssText;if(old.parentNode)old.parentNode.replaceChild(sp,old);a.el=sp;}
+      spare(a);return;}
     const old=a._bu;a._bu=URL.createObjectURL(a.blob);a.el.src=a._bu;try{await a.el.decode();}catch(e){}if(old)setTimeout(()=>{try{URL.revokeObjectURL(old);}catch(e){}},2000);}
   const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+  function spare(a){a._rn=(a._rn||0)+1;const im=new Image();if(a.wiki)im.referrerPolicy='no-referrer';im.decoding='sync';im.alt='';
+    a.spare=im;a.spareReady=false;im.onload=()=>{im.decode().catch(()=>{}).then(()=>{if(a.spare===im)a.spareReady=true;});};im.src=a.url+(a.url.includes('?')?'&':'?')+'r='+a._rn;}
   async function onceStart(a){await aniFresh(a);}
   async function prep(a,noEl){
     if(!a.trim){const img=await HBW.loadImg(a.url,a.wiki?{noRef:true}:undefined);a.img=img;a.trim=HBW.trim(img);
@@ -4573,7 +4587,8 @@ window.regionOpen=function(){
           if(!same){const gap=Math.round(Math.max(t1.h,t2.h)*0.12),W=t1.w+gap+t2.w,H=Math.max(t1.h,t2.h),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
             x.drawImage(t1.cv,0,H-t1.h);x.drawImage(t2.cv,t1.w+gap,H-t2.h);a.trim={cv:c,w:W,h:H,bx:0,by:0,bw:W,bh:H,cx:W/2};a.pairShown=true;}}catch(e){}}}
     if(a.animated&&!noEl){
-      if(!a.el){const el=document.createElement('img');el.className='zr-ani';el.alt='';el.decoding='sync';if(a.wiki)el.referrerPolicy='no-referrer';el.src=a.url;a.el=el;}
+      if(!a.el){const el=document.createElement('img');el.className='zr-ani';el.alt='';el.decoding='sync';if(a.wiki)el.referrerPolicy='no-referrer';el.src=a.url;a.el=el;
+        if(a.wiki&&!a.blob&&!a.noBlob){try{const r=await fetch(a.url,{referrerPolicy:'no-referrer'});if(!r.ok)throw 0;a.blob=await r.blob();}catch(e){a.noBlob=true;spare(a);}}}
       if(a.el.parentNode!==T.layer)T.layer.appendChild(a.el);
       a.el.classList.remove('on');a.el.style.position='absolute';
       if(!a.decoded){try{await a.el.decode();}catch(e){}a.decoded=true;}
@@ -4584,13 +4599,13 @@ window.regionOpen=function(){
     const t=a.trim,img=a.img,f=fitBox(t,boxW,boxH,a.animated,ADJ(a)),sc=f.s,x=offX+f.x,y=offY+f.y;
     Object.assign(el.style,{left:(x-t.bx*sc)+'px',top:(y-t.by*sc)+'px',width:img.naturalWidth*sc+'px',height:img.naturalHeight*sc+'px',imageRendering:a.px?'pixelated':'auto'});}
   function aniPos(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniBox(a,a.el,r.width,r.height,r.left-st.left,r.top-st.top);}
-  async function aniOn(a){if(!a.el)return;aniCur=a;await aniFresh(a);if(aniCur!==a)return;aniPos(a);
+  async function aniOn(a,fp){if(!a.el)return;aniCur=a;await (fp||aniFresh(a));if(aniCur!==a)return;aniPos(a);
     await nextFrame();if(aniCur!==a)return;a.el.classList.add('on');if(a.once)a.atRest=false;await nextFrame();await nextFrame();if(aniCur!==a)return;view={e:null,block:1,alpha:1,black:false};redraw();   // Animation liegt erst sichtbar über dem Standbild, dann Canvas weg
     if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{if(aniCur===a){a.atRest=true;view={e:a,block:1,alpha:1,black:false};redraw();a.el.classList.remove('on');}},a.onceMs);}}
   function aniOff(){if(!aniCur)return null;const e=aniCur;aniCur=null;e.el.classList.remove('on');return e;}
   async function show(a){
     const was=aniOff();if(was){view={e:was,block:1,alpha:1,black:false};redraw();}
-    const D=(+S.dur||0.9)*1000,maxB=Math.max(6,Math.round(Math.min(CW,CH)/9)),prev=view.e&&!view.black?view.e:null;
+    const D=(+S.dur||0.9)*1000,maxB=Math.max(6,Math.round(Math.min(CW,CH)/9)),prev=view.e&&!view.black?view.e:null,fp=a.animated&&a.el?aniFresh(a):null;
     if(S.trans==='pixel'){
       if(prev)await tween(D/2,k=>{view={e:prev,block:1+(maxB-1)*ease(k),alpha:1,black:false};redraw();});
       await tween(prev?D/2:D*0.7,k=>{view={e:a,block:maxB-(maxB-1)*ease(k),alpha:prev?1:Math.min(1,k*2.5),black:false};redraw();});
@@ -4598,7 +4613,7 @@ window.regionOpen=function(){
       await tween(D,k=>{ctx.clearRect(0,0,CW,CH);if(prev)draw(prev,1,1-k,false);draw(a,1,k,false);});
     }else{T.flash();await HBW.sleep(80);}
     view={e:a,block:1,alpha:1,black:false};redraw();cur=a;
-    if(a.animated)await aniOn(a);
+    if(a.animated)await aniOn(a,fp);
   }
 
   /* ---------- Texte, Zeitleiste ---------- */
@@ -4808,13 +4823,14 @@ window.regionOpen=function(){
     n.el.classList.remove('sil');n.el.classList.add('on');n.el.classList.remove('hbw-pop');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;n.lab.classList.add('on');
     // Gleiches Sprite in weiteren Editionen: Münzen gleiten hinter dem Kreis hervor, sobald das Sprite steht
     if(a.grpShow)coinsOut(n,(+S.dur||0.9)*1000*0.7+120,a.grpShow.slice(1).map(m=>TR.byK[m.k]).filter(Boolean));
-    const D=(+S.dur||0.9)*1000,maxB=40;
+    const D=(+S.dur||0.9)*1000,maxB=40,fp=a.animated&&a.el?aniFresh(a):null;   // Animation schon während des Verpixelns bereitmachen
     if(i===0&&!S.intro){await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,1));}   // aus der Silhouette heraus
     else await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
-    await fly;
     treeFreeze();
-    if(a.animated&&a.el){await aniFresh(a);await nextFrame();a.el.classList.add('on');if(a.once)a.atRest=false;TR.act=tgt;await nextFrame();await nextFrame();tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);   // erst Animation sichtbar, dann Standbild weg
+    // Übergabe direkt am Ende des Verpixelns – nicht erst warten, bis die Kamera steht
+    if(a.animated&&a.el){await fp;await nextFrame();a.el.classList.add('on');if(a.once)a.atRest=false;TR.act=tgt;await nextFrame();await nextFrame();tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);   // erst Animation sichtbar, dann Standbild weg
       if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(tgt,1,false);a.el.classList.remove('on');},a.onceMs);}}
+    await fly;
   }
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
