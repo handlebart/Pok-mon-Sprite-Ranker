@@ -1011,7 +1011,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 437</div>
+  <div id="verTag">Version 438</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -1128,6 +1128,17 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 window.muLoop=function(host,opt){
   /* Handy (kleiner Bildschirm): bewährter CSS-Loop wie früher – dort gab es nie Flackern.
      iPad/Desktop: Canvas-Loop gegen das Kachel-Flackern. */
+  /* Handy + Werkstatt-Tools: Muster per background-position bewegen (ein einziges Bild wird neu gemalt – keine Kachelkanten, kein Canvas) */
+  if(opt.canvas&&Math.min(screen.width,screen.height)<600){
+    host.style.backgroundImage='url("'+window.MU_PAT_SRC+'")';host.style.backgroundRepeat='repeat';host.style.backgroundColor=opt.bg||'#26272c';
+    let lastT=0,lastKey='';const dpr=window.devicePixelRatio||1;
+    (function step(t){requestAnimationFrame(step);if(document.hidden)return;
+      const on=!opt.active||opt.active();host.style.visibility=on?'visible':'hidden';if(!on)return;
+      const tile=Math.round(opt.tile());if(tile!==lastT){lastT=tile;host.style.backgroundSize=tile+'px '+tile+'px';}
+      const moving=!opt.still||!opt.still(),off=moving?Math.round(((t/(opt.sec*1000))%1)*tile*dpr)/dpr:0,key=tile+':'+off;
+      if(key!==lastKey){lastKey=key;host.style.backgroundPosition=off+'px '+off+'px';}})(0);
+    return;
+  }
   if(!opt.canvas&&Math.min(screen.width,screen.height)<600){
     let anim=null,lastT=0,lastStill=null;
     host.style.backgroundImage='url("'+window.MU_PAT_SRC+'")';host.style.backgroundRepeat='repeat';
@@ -4410,11 +4421,21 @@ window.regionOpen=function(){
     else{lv='gut';txt=`<b>Gut</b> – ${HBW.esc(name)} ist seit seinem Debüt in jeder Generation dabei.`;}
     if(n<12)txt+=` Nur ${n} Stationen – für ein Short eher kurz.`;
     el.className='zr-fit '+lv;el.innerHTML=txt;el.hidden=false;}
+  /* Karmesin & Purpur: das Archiv zeigt bei manchen Pokémon die Schwebe-Pose. PokéWiki hat die stehenden Modelle als GIF.
+     Standard: PokéWiki, wenn vorhanden; sonst automatisch das Archiv. Umschaltbar an der Station. */
+  const wikiUrl=(id,sh)=>'https://www.pokewiki.de/Spezial:Dateipfad/'+encodeURIComponent('Pokémonsprite_'+String(id).padStart(3,'0')+(sh?'_Schillernd':'')+'_KAPU.gif');
+  const wikiCache=new Map();
+  function imgProbe(url){if(!wikiCache.has(url))wikiCache.set(url,new Promise(res=>{const i=new Image();const to=setTimeout(()=>res(false),12000);
+    i.onload=()=>{clearTimeout(to);res(i.naturalWidth>1);};i.onerror=()=>{clearTimeout(to);res(false);};i.src=url;}));return wikiCache.get(url);}
   async function build(){
     const id=S.id;T.status('Suche Sprites von '+HBW.nameOf(id)+' …');
     // Archiv enthält für Schwarz & Weiß auch Fan-Sprites späterer Pokémon (Nr. 650+) – Stationen nur, wenn es das Pokémon im Spiel gab
     const MAXID={1:151,2:251,3:386,4:493,5:649,6:721},maxFor=st=>st.v==='sun-moon'?802:st.v==='ultra-sun-ultra-moon'?807:/^lets-go/.test(st.v)||st.gen>7?1e9:MAXID[st.gen]||1e9;
+    S.svSrc=S.svSrc||{};
     const res2=await Promise.all(ST.map(async st=>{if(id>maxFor(st))return null;
+      if(st.v==='scarlet-violet'&&S.anim&&S.svSrc[id]!=='archive'){
+        let u=wikiUrl(id,S.shiny),miss=false;if(!(await imgProbe(u))&&S.shiny){u=wikiUrl(id,false);miss=true;if(!(await imgProbe(u)))u=null;}else if(!(await imgProbe(u)))u=null;
+        if(u)return Object.assign({},st,{url:u,shinyMiss:miss,animated:true,wiki:true,px:false});}
       const an=st.once?S.once:S.anim&&(st.ani||st.aniDir||st.aniSd);
       let url=stUrl(st,id,S.shiny,an),ok=await exists(url),shinyMiss=false;
       if(!ok&&an&&(st.aniDir||st.aniSd)){url=stUrl(st,id,S.shiny,false);ok=await exists(url);}
@@ -4427,7 +4448,7 @@ window.regionOpen=function(){
     FORMS=await findForms(id);if(id!==S.id)return;formsUI();
     const L=$('list');L.innerHTML='';
     AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
-      r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
+      r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.wiki?'stehend · Quelle: PokéWiki · ':''}${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
         <label class="same" title="Gleiche Sprites werden gekoppelt: gemeinsam aufgedeckt, als 8er-Form aus zwei Kreisen">Gleiches Sprite wie <select></select> <i class="det"></i></label>
         <input type="text" placeholder="Kommentar (optional)">`;
       const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]'),sm=r.querySelector('.same select');ti.value=S.com[a.k]||'';
@@ -4437,6 +4458,8 @@ window.regionOpen=function(){
       sm.onchange=()=>{S.link[a.k]=sm.value;save();T.reset();};r.dataset.k=a.k;
       cb.onchange=()=>{S.sel[a.k]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};
       ti.oninput=()=>{S.com[a.k]=ti.value;save();};adjUI(r,a);
+      if(a.v==='scarlet-violet'&&S.anim){const lb=document.createElement('label');lb.className='same';lb.innerHTML='Modell <select><option value="wiki">stehend (PokéWiki)</option><option value="archive">Archiv</option></select>';
+        const se=lb.querySelector('select');se.value=S.svSrc[S.id]==='archive'?'archive':'wiki';se.onchange=()=>{S.svSrc[S.id]=se.value;save();build();};r.querySelector('.l').after(lb);}
       L.appendChild(r);});
     const n=selected().length;
     const big=selected().filter(a=>a.ext==='webp'&&a.animated).length;
@@ -4521,7 +4544,8 @@ window.regionOpen=function(){
     return ms||1000;}
   // Animation frisch ab dem ersten Bild starten: neue Blob-Adresse = neues Bild, Zeitachse beginnt bei 0.
   // Erst wenn es fertig dekodiert ist, wird im selben Bild das Canvas (erstes Bild) gegen die Animation getauscht – kein Doppelbild, kein Sprung.
-  async function aniFresh(a){if(!a.el)return;if(!a.blob){try{a.blob=await (await fetch(a.url)).blob();}catch(e){return;}}
+  async function aniFresh(a){if(!a.el)return;if(!a.blob&&!a.noBlob){try{const r=await fetch(a.url);if(!r.ok)throw 0;a.blob=await r.blob();}catch(e){a.noBlob=true;}}
+    if(a.noBlob){a._rn=(a._rn||0)+1;a.el.src=a.url+(a.url.includes('?')?'&':'?')+'r='+a._rn;try{await a.el.decode();}catch(e){}return;}
     const old=a._bu;a._bu=URL.createObjectURL(a.blob);a.el.src=a._bu;try{await a.el.decode();}catch(e){}if(old)setTimeout(()=>{try{URL.revokeObjectURL(old);}catch(e){}},2000);}
   const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
   async function onceStart(a){a.atRest=false;await aniFresh(a);}
@@ -4530,10 +4554,12 @@ window.regionOpen=function(){
       if(a.animated&&!a.once){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
       if(a.once){try{const buf=await (await fetch(a.url)).arrayBuffer();a.onceMs=aniDuration(buf);a.blob=new Blob([buf],{type:/\.gif$/.test(a.url)?'image/gif':'image/png'});}catch(e){a.once=false;a.animated=false;}
         try{const si=await HBW.loadImg(stUrl(a,S.id,S.shiny&&!a.shinyMiss,false));const t=a.trim,r=HBW.trim(si);
-          if(si.naturalWidth===img.naturalWidth&&si.naturalHeight===img.naturalHeight){
-            const X0=Math.min(t.bx,r.bx),Y0=Math.min(t.by,r.by),w=Math.max(t.bx+t.w,r.bx+r.w)-X0,h=Math.max(t.by+t.h,r.by+r.h)-Y0;
+          // Standbild und Animation können unterschiedlich groß sein (Smaragd: 64 vs. 68 px) – beide liegen mittig übereinander
+          const ox=Math.round((img.naturalWidth-si.naturalWidth)/2),oy=Math.round((img.naturalHeight-si.naturalHeight)/2);
+          if(Math.abs(ox)<=12&&Math.abs(oy)<=12){const rb={cv:r.cv,bx:r.bx+ox,by:r.by+oy,w:r.w,h:r.h};
+            const X0=Math.min(t.bx,rb.bx),Y0=Math.min(t.by,rb.by),w=Math.max(t.bx+t.w,rb.bx+rb.w)-X0,h=Math.max(t.by+t.h,rb.by+rb.h)-Y0;
             const mk=src=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src.cv,src.bx-X0,src.by-Y0);return c;};
-            a.trim={cv:mk(t),w,h,bx:X0,by:Y0,bw:w,bh:h,cx:t.cx+(t.bx-X0)};a.restTrim=Object.assign({},a.trim,{cv:mk(r)});}}catch(e){}}
+            a.trim={cv:mk(t),w,h,bx:X0,by:Y0,bw:w,bh:h,cx:t.cx+(t.bx-X0)};a.restTrim=Object.assign({},a.trim,{cv:mk(rb)});}}catch(e){}}
       if(a.pair){   // Gold & Silber: beide Sprites nebeneinander, falls sie sich unterscheiden
         try{const u2=stUrl(Object.assign({},a,{v:a.pair}),S.id,S.shiny&&!a.shinyMiss,false),i2=await HBW.loadImg(u2),t2=HBW.trim(i2),t1=a.trim;
           let same=t1.w===t2.w&&t1.h===t2.h;
@@ -4787,7 +4813,6 @@ window.regionOpen=function(){
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
     comEl.style.visibility='hidden';treeFreeze();
-    TR.nodes.forEach(n=>{const e=n.a;if(n.shown&&!n.coin&&e&&e.animated&&e.el&&e.el.classList.contains('on')){if(e.once){clearTimeout(e._ot);e.atRest=true;}nodeDraw(n,1,false);e.el.classList.remove('on');}});
     ttl.classList.add('away');await HBW.sleep(900);   // Überschrift entspannt ausblenden, damit der ganze Baum frei liegt
     const sh=TR.nodes.filter(n=>n.shown);if(!sh.length)return;
     const H=T.stage.clientHeight,W=T.stage.clientWidth,G=Math.abs((TR.nodes.find(n=>n.main&&n.ti===1)||{y:-600}).y)||600;
