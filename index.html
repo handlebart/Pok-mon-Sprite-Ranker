@@ -825,10 +825,13 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-st .adjB{padding:3px 9px;font-size:12.5px;border-radius:8px}
 #zeitreiseView .zr-st .adjB.set{border-color:#fdd835;color:#fdd835}
 #zeitreiseView .zr-st.off .adjB,#zeitreiseView .zr-st.off .zr-adj{display:none}
-#zeitreiseView .zr-adj{flex:1 1 100%;margin-left:25px;padding:8px 10px;border-radius:10px;background:#14161b;display:grid;gap:6px}
+#zeitreiseView .zr-adj{flex:0 0 auto;width:calc(100% - 25px);box-sizing:border-box;margin-left:25px;padding:8px 10px;border-radius:10px;background:#14161b;display:grid;gap:6px}
 #zeitreiseView .zr-adj[hidden]{display:none}
-#zeitreiseView .zr-adj label{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:8px;font-size:13px;color:#a9adb8}
+#zeitreiseView .zr-adj label{display:grid;grid-template-columns:84px 34px minmax(0,1fr) 34px 46px;align-items:center;gap:8px;font-size:13px;color:#a9adb8}
 #zeitreiseView .zr-adj output{text-align:right;color:#fdd835;font-variant-numeric:tabular-nums}
+#zeitreiseView .zr-adj .nd{padding:2px 0;font-size:16px;line-height:1.2;border-radius:8px}
+#zeitreiseView .zr-adj .hn:empty{display:none}
+#zeitreiseView .zr-adj .hn{margin:0;font-size:12.5px}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -994,7 +997,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 428</div>
+  <div id="verTag">Version 430</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4318,22 +4321,23 @@ window.regionOpen=function(){
       const cb=r.querySelector('input');cb.onchange=()=>{S.forms[f.fname]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};adjUI(r,f);c.appendChild(r);});}
   /* ---------- Feinjustierung pro Station: Kamera fährt zum Kreis, Animation läuft, Regler wirken sofort ---------- */
   let adjCur=null;
-  function adjUI(r,a){
+  function adjTarget(a){if(a.isForm)return a;const L=selected();seq();const me=L.find(x=>x.k===a.k);return me&&me.leadK?L.find(x=>x.k===me.leadK)||a:a;}
+  function adjUI(r,a0){let a=a0;
     const b=document.createElement('button');b.type='button';b.className='adjB';b.textContent='⚙ Position';
     const p=document.createElement('div');p.className='zr-adj';p.hidden=true;
-    p.innerHTML=`<label>Größe <input type="range" data-p="s" min="50" max="160" step="1"><output></output></label>
-      <label>links / rechts <input type="range" data-p="x" min="-30" max="30" step="1"><output></output></label>
-      <label>hoch / runter <input type="range" data-p="y" min="-30" max="30" step="1"><output></output></label>
-      <div class="bar"><button type="button" class="rs">Zurücksetzen</button><button type="button" class="pri ok">Fertig</button></div>`;
+    const row=(t,k,mi,ma)=>`<label>${t}<button type="button" class="nd" data-d="-1">−</button><input type="range" data-p="${k}" min="${mi}" max="${ma}" step="1"><button type="button" class="nd" data-d="1">+</button><output></output></label>`;
+    p.innerHTML=row('Größe','s',25,300)+row('links / rechts','x',-100,100)+row('hoch / runter','y',-100,100)+`
+<p class="hn hint"></p><div class="bar"><button type="button" class="rs">Zurücksetzen</button><button type="button" class="pri ok">Fertig</button></div>`;
     const ins=[...p.querySelectorAll('input')];
-    const fill=()=>{const v=ADJ(a)||{};ins.forEach(i=>{const k=i.dataset.p,val=k==='s'?Math.round((v.s||1)*100):k==='y'?-Math.round((v.y||0)*100)||0:Math.round((v.x||0)*100)||0;i.value=val;
-      i.nextElementSibling.textContent=k==='s'?val+' %':(val>0?'+':'')+val;});
+    p.querySelectorAll('.nd').forEach(bn=>bn.onclick=e=>{e.preventDefault();const i=bn.parentNode.querySelector('input');i.value=+i.value+(+bn.dataset.d);i.dispatchEvent(new Event('input'));});
+    const fill=()=>{a=adjTarget(a0);const v=ADJ(a)||{};const hn=p.querySelector('.hn');if(hn)hn.textContent=a!==a0?'Gleiches Sprite wie '+a.name+' – die Einstellung gilt für beide.':'';ins.forEach(i=>{const k=i.dataset.p,val=k==='s'?Math.round((v.s||1)*100):k==='y'?-Math.round((v.y||0)*100)||0:Math.round((v.x||0)*100)||0;i.value=val;
+      i.parentNode.querySelector('output').textContent=k==='s'?val+' %':(val>0?'+':'')+val;});
       b.classList.toggle('set',!!ADJ(a));};
     ins.forEach(i=>i.oninput=()=>{const o={s:+ins[0].value/100,x:+ins[1].value/100,y:-ins[2].value/100};
       if(o.s===1&&!o.x&&!o.y)delete S.adj[adjKey(a)];else S.adj[adjKey(a)]=o;save();fill();adjApply();});
     p.querySelector('.rs').onclick=()=>{delete S.adj[adjKey(a)];save();fill();adjApply();};
     p.querySelector('.ok').onclick=()=>adjClose();
-    b.onclick=async()=>{if(adjCur&&adjCur.a===a){adjClose();return;}if(adjCur)adjClose(true);if(T.busy)return;
+    b.onclick=async()=>{a=adjTarget(a0);if(adjCur&&adjCur.p===p){adjClose();return;}if(adjCur)adjClose(true);if(T.busy)return;
       T.busy=true;T.updFlow();document.querySelectorAll('#zeitreiseView .zr-adj').forEach(x=>x.hidden=true);p.hidden=false;
       fill();adjCur={a,p};await adjFocus(a);};
     r.querySelector('.l').after(b);r.appendChild(p);fill();
