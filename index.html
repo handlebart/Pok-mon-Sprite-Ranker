@@ -802,6 +802,10 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .hbw-layer.tree.intro .zr-spot{display:block;opacity:0}
 #zeitreiseView .zr-lines .ln.fm{stroke:#fdd835;stroke-width:8;stroke-dasharray:18 16;transition:opacity .45s ease}
 #zeitreiseView .zr-node.form .disc{box-shadow:0 0 0 6px #fdd835,0 0 0 11px #111,0 0 30px rgba(253,216,53,.35);border-radius:50%}
+#zeitreiseView .zr-st label.same select{padding:3px 8px;font-size:12.5px}
+#zeitreiseView .zr-st label.same .det{font-style:normal;color:#fdd835}
+#zeitreiseView .hbw-stage .zr-year.grp .g{white-space:normal;font-size:.27em;line-height:1.1;padding:0 4%}
+#zeitreiseView .hbw-stage.s .zr-year.grp{top:62.5cqh}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -967,7 +971,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 423</div>
+  <div id="verTag">Version 425</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4169,7 +4173,7 @@ window.regionOpen=function(){
     'generation-viii/legends-arceus':'vz','generation-ix/legends-za':'vz','generation-ix/champions':'vz'};
   const MAIN=new Set(['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet']);
   const DEF_ON=['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet'];
-  let S=T.load({id:6,q:'',shiny:false,anim:true,view:'std',loop:false,intro:true,forms:{},sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
+  let S=T.load({id:6,q:'',shiny:false,anim:true,view:'std',loop:false,intro:true,forms:{},link:{},sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
   let SP=null,AV=[],cur=null;   // Sprites des Pokémon, verfügbare Stationen, aktuell gezeigter Eintrag
 
@@ -4240,11 +4244,32 @@ window.regionOpen=function(){
     }));
     return out.sort((a,b)=>a.year-b.year||a.fname.localeCompare(b.fname));
   }
-  /* Reihenfolge im Video: Stationen nach Jahr, jede Form direkt nach ihrer Debüt-Station (bzw. nach dem letzten Spiel davor) */
+  /* ---------- Gleiche Sprites koppeln (8er-Form): automatisch bei identischer Datei bzw. identischem Bild, oder von Hand ---------- */
+  function sameImg(a,b){
+    if(a.url===b.url)return true;
+    if(a.animated||b.animated||!a.trim||!b.trim||a.pairShown||b.pairShown)return false;
+    const t1=a.trim,t2=b.trim;if(t1.w!==t2.w||t1.h!==t2.h)return false;
+    try{const d1=t1.cv.getContext('2d').getImageData(0,0,t1.w,t1.h).data,d2=t2.cv.getContext('2d').getImageData(0,0,t2.w,t2.h).data;
+      for(let i=0;i<d1.length;i+=4){if(Math.abs(d1[i]-d2[i])>6||Math.abs(d1[i+1]-d2[i+1])>6||Math.abs(d1[i+2]-d2[i+2])>6||Math.abs(d1[i+3]-d2[i+3])>6)return false;}return true;}catch(e){return false;}
+  }
+  function couples(){   // liefert {Mitglied-Key: Leit-Key}
+    const L=selected(),lead={},size={};
+    L.forEach((a,i)=>{
+      const m=S.link[a.k]||'auto';let t=null;
+      if(m==='none')t=null;
+      else if(m!=='auto'){const b=L.find(x=>x.k===m);if(b&&L.indexOf(b)<i&&b.gen===a.gen)t=b;}
+      else{for(let j=i-1;j>=0;j--){const b=L[j];if(b.gen===a.gen&&sameImg(b,a)){t=b;break;}}}
+      if(t){const ld=lead[t.k]||t.k;if((size[ld]||1)<3){lead[a.k]=ld;size[ld]=(size[ld]||1)+1;}}
+    });
+    return lead;
+  }
+  /* Reihenfolge im Video: Stationen nach Jahr (gekoppelte als EIN Schritt), jede Form direkt nach ihrer Debüt-Station */
   function seq(){
-    const L=selected(),F=FORMS.filter(f=>S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname)),out=[];
-    L.forEach((a,i)=>{a.tl=i;a._same=i>0&&!!S.same[a.k];out.push(a);});
-    F.forEach(f=>{let at=out.findIndex(x=>!x.isForm&&x.k===f.parentK);
+    const L=selected(),F=FORMS.filter(f=>S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname)),out=[],cp=couples();
+    L.forEach((a,i)=>{a.tl=i;a._same=false;a.grp=null;a.leadK=cp[a.k]||null;});
+    L.forEach(a=>{if(a.leadK){const ld=L.find(x=>x.k===a.leadK);(ld.grp=ld.grp||[ld]).push(a);}});
+    L.forEach(a=>{if(!a.leadK)out.push(a);});
+    F.forEach(f=>{let at=out.findIndex(x=>!x.isForm&&(x.k===f.parentK||(x.grp&&x.grp.some(g=>g.k===f.parentK))));
       if(at<0){at=-1;out.forEach((x,i)=>{if(!x.isForm&&x.year<=f.year)at=i;});}
       let ins=at+1;while(ins<out.length&&out[ins].isForm)ins++;
       f.tl=at>=0?out[at].tl:0;f._same=false;out.splice(ins,0,f);});
@@ -4266,6 +4291,9 @@ window.regionOpen=function(){
     FORMS.forEach(f=>{const on=S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname);const r=document.createElement('div');r.className='zr-st'+(on?'':' off');
       r.innerHTML=`<input type="checkbox" ${on?'checked':''}><img src="${f.url}" alt=""><span class="l"><b>${HBW.esc(f.formLabel)}</b> <small>erstmals ${f.year} · ${HBW.esc(f.name)}${f.animated?' · animiert':''}</small></span>`;
       const cb=r.querySelector('input');cb.onchange=()=>{S.forms[f.fname]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};c.appendChild(r);});}
+  function detUI(){const L=selected();seq();
+    $('list').querySelectorAll('.zr-st').forEach(r=>{const a=L.find(x=>x.k===r.dataset.k),d=r.querySelector('.det');if(!d)return;
+      if(a&&a.leadK){const ld=L.find(x=>x.k===a.leadK);d.textContent='→ gekoppelt mit '+(ld?ld.name:'');}else d.textContent='';});}
   async function build(){
     const id=S.id;T.status('Suche Sprites von '+HBW.nameOf(id)+' …');
     const res2=await Promise.all(ST.map(async st=>{
@@ -4281,10 +4309,13 @@ window.regionOpen=function(){
     const L=$('list');L.innerHTML='';
     AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
       r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
-        <label class="same" title="Kein Pixel-Übergang: das bisherige Bild bleibt stehen, nur Jahr, Spielname und Zeitleiste laufen weiter"><input type="checkbox" ${S.same[a.k]?'checked':''}> Bild bleibt gleich</label>
+        <label class="same" title="Gleiche Sprites werden gekoppelt: gemeinsam aufgedeckt, als 8er-Form aus zwei Kreisen">Gleiches Sprite wie <select></select> <i class="det"></i></label>
         <input type="text" placeholder="Kommentar (optional)">`;
-      const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]'),sm=r.querySelector('.same input');ti.value=S.com[a.k]||'';
-      sm.onchange=()=>{S.same[a.k]=sm.checked;save();T.reset();};
+      const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]'),sm=r.querySelector('.same select');ti.value=S.com[a.k]||'';
+      const prevSame=AV.filter(b=>b.gen===a.gen&&AV.indexOf(b)<AV.indexOf(a));
+      sm.innerHTML='<option value="auto">automatisch</option><option value="none">keinem (eigenes Bild)</option>'+prevSame.map(b=>`<option value="${b.k}">${HBW.esc(b.name)}</option>`).join('');
+      sm.value=S.link[a.k]||'auto';if(!prevSame.length)r.querySelector('.same').style.display='none';
+      sm.onchange=()=>{S.link[a.k]=sm.value;save();T.reset();};r.dataset.k=a.k;
       cb.onchange=()=>{S.sel[a.k]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};
       ti.oninput=()=>{S.com[a.k]=ti.value;save();};
       L.appendChild(r);});
@@ -4328,7 +4359,7 @@ window.regionOpen=function(){
 
   /* Vorladen: Bild laden + zuschneiden; animierte Modelle bekommen ein eigenes, fertig dekodiertes Bild-Element,
      das unsichtbar auf der Bühne mitläuft – beim Wechsel wird es nur noch eingeblendet (kein Nachladen, kein Ruckeln) */
-  async function prep(a){
+  async function prep(a,noEl){
     if(!a.trim){const img=await HBW.loadImg(a.url);a.img=img;a.trim=HBW.trim(img);
       if(a.pair){   // Gold & Silber: beide Sprites nebeneinander, falls sie sich unterscheiden
         try{const u2=stUrl(Object.assign({},a,{v:a.pair}),S.id,S.shiny&&!a.shinyMiss,false),i2=await HBW.loadImg(u2),t2=HBW.trim(i2),t1=a.trim;
@@ -4336,7 +4367,7 @@ window.regionOpen=function(){
           if(same){try{const d1=t1.cv.getContext('2d').getImageData(0,0,t1.w,t1.h).data,d2=t2.cv.getContext('2d').getImageData(0,0,t2.w,t2.h).data;for(let i=0;i<d1.length;i++)if(d1[i]!==d2[i]){same=false;break;}}catch(e){same=false;}}
           if(!same){const gap=Math.round(Math.max(t1.h,t2.h)*0.12),W=t1.w+gap+t2.w,H=Math.max(t1.h,t2.h),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
             x.drawImage(t1.cv,0,H-t1.h);x.drawImage(t2.cv,t1.w+gap,H-t2.h);a.trim={cv:c,w:W,h:H,bx:0,by:0,bw:W,bh:H,cx:W/2};a.pairShown=true;}}catch(e){}}}
-    if(a.animated){
+    if(a.animated&&!noEl){
       if(!a.el){const el=document.createElement('img');el.className='zr-ani';el.alt='';el.decoding='sync';el.src=a.url;a.el=el;}
       if(a.el.parentNode!==T.layer)T.layer.appendChild(a.el);
       a.el.classList.remove('on');a.el.style.position='absolute';
@@ -4394,7 +4425,7 @@ window.regionOpen=function(){
       const it=document.createElement('div');it.className='it';it.style.width=bs+'px';
       const c=document.createElement('canvas');const t=a.trim;
       c.width=Math.round(bs*dpr);c.height=Math.round(bs*dpr);c.style.width=c.style.height=bs+'px';
-      const y=document.createElement('div');y.className='yy hbw-t';y.textContent=a.isForm?a.formLabel:(a.year||'Artwork');
+      const y=document.createElement('div');y.className='yy hbw-t';y.textContent=a.isForm?a.formLabel:a.grp?a.grp[0].year+'/'+String(a.grp[a.grp.length-1].year).slice(-2):(a.year||'Artwork');
       if(a.animated&&a.el){const hold=document.createElement('div');hold.style.cssText=`position:relative;width:${bs}px;height:${bs}px`;const im=a.el;
         aniBox(a,im,bs,bs,0,0);hold.appendChild(im);im.classList.add('on');it.appendChild(hold);}
       else{const x=c.getContext('2d'),f=fitBox(t,c.width,c.height,false);x.imageSmoothingEnabled=!a.px;x.drawImage(t.cv,f.x,f.y,f.w,f.h);it.appendChild(c);}
@@ -4419,14 +4450,26 @@ window.regionOpen=function(){
     world.innerHTML='';const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','zr-lines');world.appendChild(svg);
     const hasF=L.some(a=>a.isForm),G=hasF?690:540,SX=370,SX2=320,SY=180,SY2=150,NT=370,NSd=275,NF=215;
     const gens=[...new Set(L.map(a=>a.gen))].sort((a,b)=>a-b);
-    const nodes=[],byK={},junc={};
+    const nodes=[],byK={},junc={},OV=0.2;   // OV = Überlappung der 8er-Kreise
+    const stations=[];L.forEach(a=>{if(a.isForm)return;stations.push(a);if(a.grp)a.grp.slice(1).forEach(m=>stations.push(m));});
+    stations.sort((a,b)=>a.tl-b.tl);
     gens.forEach((g,ti)=>{
-      const y=-ti*G,inGen=L.filter(a=>a.gen===g&&!a.isForm),main=inGen.find(a=>MAIN.has(a.k));
+      const y=-ti*G,inGen=stations.filter(a=>a.gen===g),main=inGen.find(a=>MAIN.has(a.k));
       junc[g]={x:0,y,ti};
       if(main){const n={a:main,x:0,y,size:main.pairShown?NT*1.15:NT,main:true,gen:g,ti};nodes.push(n);byK[main.k]=n;}
-      // Ableger (dritte Edition) wachsen nach links, Remakes & Nachfolger nach rechts
-      [['ab',-1],['vz',1]].forEach(([kind,dir])=>{inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind).forEach((a,k)=>{
-        const n={a,x:dir*(SX+k*SX2),y:y-SY-k*SY2,size:NSd,main:false,gen:g,ti,k,side:kind};nodes.push(n);byK[a.k]=n;});});
+      // Ableger (dritte Edition) wachsen nach links, Remakes & Nachfolger nach rechts.
+      // Gekoppelte (gleiches Sprite) sitzen direkt am Zwilling (8er-Form), die Kette läuft von dort aus weiter.
+      [['ab',-1],['vz',1]].forEach(([kind,dir])=>{
+        let prev=main?byK[main.k]:{x:0,y,size:0,main:true,isJ:true};
+        inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind).forEach((a,k)=>{
+          const n={a,size:NSd,main:false,gen:g,ti,k,side:kind};
+          const tw=a.leadK?byK[a.leadK]:null;
+          if(tw){const sd=tw.x!==0?Math.sign(tw.x):dir,last=nodes.filter(m=>m.twinOf===tw&&Math.sign(m.x-tw.x)===sd).pop()||tw;
+            n.x=last.x+sd*(last.size/2+n.size/2-Math.min(last.size,n.size)*OV);n.y=last.y;n.twinOf=tw;n.member=true;n.prevNode=null;}
+          else{const fromMain=prev.main;n.x=prev.x+dir*(fromMain?SX:SX2);n.y=prev.y-(fromMain?SY:SY2);n.prevNode=prev.isJ?null:prev;if(prev.isJ)n.prevJ=true;}
+          nodes.push(n);byK[a.k]=n;prev=n;});
+      });
+      // Gekoppelte Hauptedition-Paare in derselben Generation (z. B. Ableger identisch mit Hauptedition) sind oben abgedeckt
     });
     // Formen: hängen am Sprite ihrer Debüt-Station (gestrichelt) – bei Hauptedition schräg nach unten, bei Zweigen weiter nach außen
     const fcount={};
@@ -4442,7 +4485,8 @@ window.regionOpen=function(){
       if(n.form){const ln=document.createElementNS(NS,'line');[['x1',n.from.x],['y1',n.from.y],['x2',n.x],['y2',n.y]].forEach(([k,v])=>ln.setAttribute(k,v));
         ln.setAttribute('class','ln fm');svg.insertBefore(ln,svg.firstChild);n.ln=ln;n.len=0;return;}
       if(n.main){const p=prevTrunk(n.gen);n.from=p?{x:p.x,y:p.y}:null;}
-      else{const sib=nodes.filter(m=>!m.main&&m.gen===n.gen&&m.side===n.side&&m.k===n.k-1)[0];n.from=sib?{x:sib.x,y:sib.y}:{x:0,y:junc[n.gen].y};}
+      else if(n.member){n.from=null;}
+      else{const sib=n.prevNode;n.from=sib?{x:sib.x,y:sib.y}:{x:0,y:junc[n.gen].y};}
       if(n.from){const ln=document.createElementNS(NS,'line');['x1','y1','x2','y2'].forEach((k,i)=>ln.setAttribute(k,[n.from.x,n.from.y,n.x,n.y][i]));
         ln.setAttribute('class','ln'+(n.main?' tr':''));const len=Math.hypot(n.x-n.from.x,n.y-n.from.y);ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;n.len=len;svg.appendChild(ln);n.ln=ln;}
       // Stamm-Linie auch dann, wenn die Hauptedition fehlt (Seitenzweig hängt an einem Knotenpunkt)
@@ -4453,15 +4497,20 @@ window.regionOpen=function(){
     // Kollisionen auflösen: jeder Knoten belegt Kreis + Beschriftung darunter; bewegliche Knoten (Formen, Zweige) rücken nach außen
     const box=n=>({l:n.x-Math.max(n.size/2,n.main?190:150),r:n.x+Math.max(n.size/2,n.main?190:150),t:n.y-n.size/2,b:n.y+n.size/2+(n.main?120:100)});
     const hit=(a,b)=>a.l<b.r+24&&a.r>b.l-24&&a.t<b.b+24&&a.b>b.t-24;
-    const movable=nodes.filter(n=>n.form).concat(nodes.filter(n=>!n.main&&!n.form));
-    for(let pass=0;pass<40;pass++){let moved=false;
-      for(const n of movable){const bn=box(n);
-        for(const m of nodes){if(m===n)continue;if(hit(bn,box(m))){const dir=n.x===0?(n.form?-1:1):Math.sign(n.x);n.x+=dir*60;if(n.form)n.y-=10;moved=true;break;}}}
-      if(!moved)break;}
+    // Editionen bleiben, wo sie sind. Nur Formen suchen sich rund um ihre Station den nächsten freien Platz (kleinster Abstand zuerst).
+    const fixed=nodes.filter(n=>!n.form),placed=[];
+    nodes.filter(n=>n.form).forEach(n=>{
+      const p=n.par,out=p.x===0?0:Math.sign(p.x);
+      const angs=out===0?[125,55,150,30,180,0,205,-25,230,-50]:(out>0?[20,-20,50,-50,80,-80,110,140]:[160,200,130,230,100,260,70,40]);
+      let best=null;
+      for(const R of[300,380,470,570,690]){for(const g of angs){const r=g*Math.PI/180;n.x=p.x+Math.cos(r)*R;n.y=p.y+Math.sin(r)*R;
+        const bn=box(n);if(!fixed.concat(placed).some(m=>m!==p&&hit(bn,box(m)))&&!hit(bn,box(p))){best={x:n.x,y:n.y};break;}}if(best)break;}
+      if(!best){const r=(out===0?125:out>0?20:160)*Math.PI/180;best={x:p.x+Math.cos(r)*690,y:p.y+Math.sin(r)*690};}
+      n.x=best.x;n.y=best.y;placed.push(n);});
     nodes.forEach(n=>{if(n.form&&n.ln){n.ln.setAttribute('x2',n.x);n.ln.setAttribute('y2',n.y);}
       else if(n.ln){n.ln.setAttribute('x2',n.x);n.ln.setAttribute('y2',n.y);const len=Math.hypot(n.x-n.from.x,n.y-n.from.y);n.len=len;n.ln.style.strokeDasharray=len;n.ln.style.strokeDashoffset=len;}});
     // Zweig-Ketten: Linie vom Vorgänger aus aktualisieren, falls der Vorgänger verschoben wurde
-    nodes.forEach(n=>{if(!n.main&&!n.form&&n.ln){const sib=nodes.find(m=>!m.main&&!m.form&&m.gen===n.gen&&m.side===n.side&&m.k===n.k-1);
+    nodes.forEach(n=>{if(!n.main&&!n.form&&n.ln){const sib=n.prevNode;
       const fx=sib?sib.x:0,fy=sib?sib.y:junc[n.gen].y;n.ln.setAttribute('x1',fx);n.ln.setAttribute('y1',fy);const len=Math.hypot(n.x-fx,n.y-fy);n.len=len;n.ln.style.strokeDasharray=len;n.ln.style.strokeDashoffset=len;}
       if(n.form&&n.ln){n.ln.setAttribute('x1',n.par.x);n.ln.setAttribute('y1',n.par.y);}});
     const labLayer=document.createElement('div');labLayer.className='zr-labs';
@@ -4475,6 +4524,15 @@ window.regionOpen=function(){
       const lb=d.querySelector('.lab');lb.style.left=n.x+'px';lb.style.top=(n.y+n.size/2)+'px';labLayer.appendChild(lb);n.lab=lb;
       if(a.animated&&a.el){d.appendChild(a.el);a.el.classList.remove('on');aniBox(a,a.el,n.size,n.size,0,0);}
     });
+    nodes.filter(n=>!n.member&&nodes.some(m=>m.twinOf===n)).forEach(n=>{
+      const mem=nodes.filter(m=>m.twinOf===n),all=[n].concat(mem),x0=Math.min(...all.map(m=>m.x-m.size/2)),x1=Math.max(...all.map(m=>m.x+m.size/2));
+      const sz=Math.min(n.size,mem[0].size)*1.05,gx=all.reduce((t,m)=>t+m.x,0)/all.length;   // Sprite mittig über der Gruppe (2 Kreise: über der Überlappung)
+      const d=document.createElement('div');d.className='zr-node gs';Object.assign(d.style,{left:(gx-sz/2)+'px',top:(n.y-sz/2)+'px',width:sz+'px',height:sz+'px'});
+      d.innerHTML='<canvas width="420" height="420"></canvas>';world.appendChild(d);
+      const gnode={a:n.a,x:gx,y:n.y,size:sz,el:d,cv:d.querySelector('canvas'),gs:true,lab:document.createElement('div'),span:{x0,x1}};
+      if(n.a.animated&&n.a.el){d.appendChild(n.a.el);n.a.el.classList.remove('on');aniBox(n.a,n.a.el,sz,sz,0,0);}
+      n.gnode=gnode;n.members=mem;nodes.push(gnode);
+      n.el.querySelector('canvas').style.display='none';});
     world.appendChild(labLayer);
     TR={nodes,byK,junc,gens,cam:{x:0,y:0,s:1},act:null};
   }
@@ -4503,24 +4561,28 @@ window.regionOpen=function(){
     world.querySelectorAll('.ln').forEach(l=>{l.style.transition='none';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
     TR.cam=camFor(n0);camApply();
     if(S.intro){T.layer.classList.add('intro');size();view={e:ART,block:1,alpha:1,black:true};redraw();}
-    else{T.layer.classList.remove('intro');n0.el.classList.add('on','sil');nodeDraw(n0,1,true);}}
+    else{T.layer.classList.remove('intro');n0.el.classList.add('on','sil');(n0.members||[]).forEach(m=>m.el.classList.add('on','sil'));if(n0.gnode)n0.gnode.el.classList.add('on');nodeDraw(n0.gnode||n0,1,true);}}
   async function treeRun(i){
     const L=treeList(),a=L[i],n=TR.byK[a.k];if(!n)return;
     const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
     if(i===0&&S.intro){await tween(450,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();T.layer.classList.remove('intro');}   // Artwork weg, Baum beginnt
-    const fly=camFly(camFor(n),1150,n.main?0.16:n.form?0.22:0.3);
+    const tgt=n.gnode||n;   // bei 8er-Form: gemeinsames Sprite
+    const camN=n.gnode?{x:(n.gnode.span.x0+n.gnode.span.x1)/2,y:n.y,size:(n.gnode.span.x1-n.gnode.span.x0)*0.82,main:n.main}:n;
+    const fly=camFly(camFor(camN),1150,n.main?0.16:n.form?0.22:0.3);
     // Linie wachsen lassen (bei fehlender Hauptedition zuerst den Stamm bis zum Knotenpunkt)
     const j=TR.junc[n.gen];if(!n.main&&j.ln&&!j.grown){j.grown=true;await grow(j.ln,j.len,450);}
     if(n.form){if(n.ln){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}await HBW.sleep(450);}
     else await grow(n.ln,n.len,600);
     n.el.classList.remove('sil');n.el.classList.add('on');n.el.classList.remove('hbw-pop');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;n.lab.classList.add('on');
+    // 8er-Form: Zwillings-Kreise kommen gleich mit, ihre Beschriftungen ploppen nacheinander auf
+    (n.members||[]).forEach((m,k)=>{m.el.classList.remove('sil');m.el.classList.add('on');m.shown=true;setTimeout(()=>{m.el.classList.remove('hbw-pop');void m.el.offsetWidth;m.el.classList.add('hbw-pop');m.lab.classList.add('on');},260*(k+1));});
+    if(n.gnode){n.gnode.el.classList.add('on');n.gnode.shown=true;}
     const D=(+S.dur||0.9)*1000,maxB=40;
-    if(a._same)nodeDraw(n,1,false);
-    else if(i===0&&!S.intro){await tween(D*0.7,k=>nodeDraw(n,maxB-(maxB-1)*ease(k),false,1));}   // aus der Silhouette heraus
-    else await tween(D*0.7,k=>nodeDraw(n,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
+    if(i===0&&!S.intro){await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,1));}   // aus der Silhouette heraus
+    else await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
     await fly;
     treeFreeze();
-    if(a.animated&&a.el){a.el.classList.add('on');TR.act=n;await HBW.sleep(140);n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);}
+    if(a.animated&&a.el){a.el.classList.add('on');TR.act=tgt;await HBW.sleep(140);tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);}
   }
   function treeFreeze(){const p=TR&&TR.act;if(!p)return;nodeDraw(p,1,false);p.a.el.classList.remove('on');TR.act=null;}
   async function treeOverview(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
@@ -4540,11 +4602,12 @@ window.regionOpen=function(){
       const fly=camFly(camFor(n0),1300,0);await HBW.sleep(600);
       T.layer.classList.add('intro');size();await tween(600,k=>{view={e:ART,block:1,alpha:k,black:true};redraw();});
       await fly;TR.nodes.forEach(n=>n.shown=false);return;}
-    TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop');if(n!==n0){n.el.classList.remove('on');n.lab.classList.remove('on');if(n.a.el)n.a.el.classList.remove('on');}});TR.act=null;
+    const keep=new Set([n0,n0.gnode].concat(n0.members||[]));TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop');if(!keep.has(n)){n.el.classList.remove('on');n.lab.classList.remove('on');if(n.a.el)n.a.el.classList.remove('on');}});TR.act=null;
     world.querySelectorAll('.ln').forEach(l=>{l.style.transition='stroke-dashoffset .9s ease,opacity .3s ease .9s';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
     const fly=camFly(camFor(n0),1300,0);
     if(n0.a.el)n0.a.el.classList.remove('on');
-    await tween(700,k=>nodeDraw(n0,1,false,1-k));n0.el.classList.add('sil');n0.lab.classList.remove('on');nodeDraw(n0,1,true,0);await tween(500,k=>nodeDraw(n0,1,true,k));
+    const t0=n0.gnode||n0;if(n0.gnode){(n0.members||[]).forEach(m=>{m.el.classList.add('sil');m.lab.classList.remove('on');});}
+    await tween(700,k=>nodeDraw(t0,1,false,1-k));n0.el.classList.add('sil');n0.lab.classList.remove('on');nodeDraw(t0,1,true,0);await tween(500,k=>nodeDraw(t0,1,true,k));
     await fly;TR.nodes.forEach(n=>n.shown=false);
   }
 
@@ -4566,18 +4629,23 @@ window.regionOpen=function(){
   const count=()=>{const n=list().length;return n?n+introOff()+(S.fam?1:0)+(S.loop?1:0):0;};
   T.flow({
     count,
-    label:i=>{const L=list();if(S.intro){if(i===0)return 'Offizielles Artwork aufdecken';i--;}if(i<L.length)return `${L[i].year||''} ${L[i].name}`.trim();
+    label:i=>{const L=list();if(S.intro){if(i===0)return 'Offizielles Artwork aufdecken';i--;}if(i<L.length)return (L[i].grp?L[i].grp.map(g=>`${g.year} ${g.name}`).join(' + '):`${L[i].year||''} ${L[i].name}`).trim();
       if(S.fam&&i===L.length)return S.view==='tree'?'Gesamtbild':'Familienfoto';return 'Zurück zum Anfang (Schleife)';},
     reset:async()=>{
       aniOff();cur=null;fam.innerHTML='';comEl.style.visibility='hidden';
       const tree=S.view==='tree';T.layer.classList.toggle('tree',tree);
       T.layer.querySelectorAll('.zr-ani').forEach(x=>x.classList.remove('on'));yEl.style.visibility='hidden';spot.classList.remove('on');titles();buildTl();size();
-      const L=list();view={e:null,block:1,alpha:1,black:false};redraw();
+      view={e:null,block:1,alpha:1,black:false};redraw();
       if(!tree){world.innerHTML='';TR=null;}
-      if(!L.length)return;
-      let done=0;const n=L.length,upd=()=>T.status(`Lade Sprites ${done}/${n} …`+(L.some(a=>a.animated&&!a.decoded)?' (animierte 3D-Modelle brauchen etwas)':''));upd();
-      try{await Promise.all(L.map(a=>prep(a).then(()=>{done++;upd();})).concat(S.intro?[prep(artObj())]:[]));T.status(`Bereit – alle ${n} Stationen vorgeladen.`);}
+      const ALL=selected().concat(seq().filter(a=>a.isForm));
+      if(!ALL.length)return;
+      let done=0;const n=ALL.length,upd=()=>T.status(`Lade Sprites ${done}/${n} …`+(ALL.some(a=>a.animated&&!a.decoded)?' (animierte 3D-Modelle brauchen etwas)':''));upd();
+      try{
+        await Promise.all(ALL.map(a=>prep(a,true).then(()=>{done++;upd();})).concat(S.intro?[prep(artObj())]:[]));   // 1) Bilder + Zuschnitt (für den Gleich-Vergleich)
+        const L0=list();await Promise.all(L0.map(a=>prep(a)));                                                        // 2) animierte Modelle nur für das, was wirklich gezeigt wird
+        T.status(`Bereit – alle ${n} Stationen vorgeladen.`);}
       catch(e){T.status('Ein Sprite konnte nicht geladen werden – Verbindung prüfen und „Zurück auf Anfang“ drücken.');}
+      const L=list();detUI();
       T.layer.classList.remove('intro');
       if(tree){treeBuild(L);treeIdle();}
       else view={e:S.intro?ART:L[0],block:1,alpha:1,black:true},redraw();   // Teaser: Silhouette (Artwork bzw. erste Station)
@@ -4592,9 +4660,10 @@ window.regionOpen=function(){
       if(tree)return treeRun(i);
       const a=L[i];if(!a.trim)await prep(a);
       const c=a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4];spot.style.setProperty('--c',c);spot.classList.add('on');
-      yEl.querySelector('.y').textContent=a.isForm?a.formLabel:(a.year||'Heute');yEl.querySelector('.g').textContent=a.isForm?`erstmals ${a.year} · ${a.name}`:a.name;yEl.style.visibility='visible';pop(yEl);
+      if(a.grp){const y0=a.grp[0].year,y1=a.grp[a.grp.length-1].year;yEl.querySelector('.y').textContent=y0===y1?y0:y0+'–'+y1;}else yEl.querySelector('.y').textContent=a.isForm?a.formLabel:(a.year||'Heute');
+      yEl.classList.toggle('grp',!!a.grp);yEl.querySelector('.g').textContent=a.grp?a.grp.map(g=>g.name).join(' · '):a.isForm?`erstmals ${a.year} · ${a.name}`:a.name;yEl.style.visibility='visible';pop(yEl);
       const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
-      setTl(a.tl);
+      setTl(a.grp?a.grp[a.grp.length-1].tl:a.tl);
       if(a._same){await HBW.sleep(350);return;}   // Bild bleibt, nur Jahr & Zeitleiste weiter
       await show(a);
     }
