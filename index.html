@@ -1011,7 +1011,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 439</div>
+  <div id="verTag">Version 441</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4424,6 +4424,9 @@ window.regionOpen=function(){
   /* Karmesin & Purpur: das Archiv zeigt bei manchen Pokémon die Schwebe-Pose. PokéWiki hat die stehenden Modelle als GIF.
      Standard: PokéWiki, wenn vorhanden; sonst automatisch das Archiv. Umschaltbar an der Station. */
   const wikiUrl=(id,sh)=>'https://www.pokewiki.de/Spezial:Dateipfad/'+encodeURIComponent('Pokémonsprite_'+String(id).padStart(3,'0')+(sh?'_Schillernd':'')+'_KAPU.gif');
+  // Zweite Quelle: WikiDex (spanisches Wiki) mit Bildschirmaufnahmen aus dem Spiel, Dateiname = englischer Name + „EP“ (Escarlata/Púrpura)
+  const dexUrl=(en,sh)=>'https://www.wikidex.net/wiki/Special:FilePath/'+encodeURIComponent((en+' EP'+(sh?' variocolor':'')+'.gif').replace(/ /g,'_'));
+  async function enName(id){try{const sp=await HBW.species(id);const n=(sp.names||[]).find(x=>x.language&&x.language.name==='en');return n?n.name:null;}catch(e){return null;}}
   const wikiCache=new Map();
   function imgProbe(url){if(!wikiCache.has(url))wikiCache.set(url,new Promise(res=>{const i=new Image();const to=setTimeout(()=>res(false),12000);
     i.referrerPolicy='no-referrer';i.onload=()=>{clearTimeout(to);res(i.naturalWidth>1);};i.onerror=()=>{clearTimeout(to);res(false);};i.src=url;}));return wikiCache.get(url);}
@@ -4434,8 +4437,11 @@ window.regionOpen=function(){
     S.svSrc=S.svSrc||{};let wikiFail=false;
     const res2=await Promise.all(ST.map(async st=>{if(id>maxFor(st))return null;
       if(st.v==='scarlet-violet'&&S.anim&&S.svSrc[id]!=='archive'){
-        let u=wikiUrl(id,S.shiny),miss=false;if(!(await imgProbe(u))&&S.shiny){u=wikiUrl(id,false);miss=true;if(!(await imgProbe(u)))u=null;}else if(!(await imgProbe(u)))u=null;
-        if(u)return Object.assign({},st,{url:u,shinyMiss:miss,animated:true,wiki:true,px:false});wikiFail=true;}
+        // Reihenfolge: PokéWiki → WikiDex → Archiv. Fehlt das Shiny, zuerst die Shinys aller Quellen, dann die normalen.
+        const en=await enName(id),cands=[];
+        [S.shiny,false].filter((v,i,a)=>a.indexOf(v)===i).forEach(sh=>{cands.push({u:wikiUrl(id,sh),src:'PokéWiki',sh});if(en)cands.push({u:dexUrl(en,sh),src:'WikiDex',sh});});
+        for(const c of cands){if(await imgProbe(c.u))return Object.assign({},st,{url:c.u,shinyMiss:S.shiny&&!c.sh,animated:true,wiki:true,wsrc:c.src,px:false});}
+        wikiFail=true;}
       const an=st.once?S.once:S.anim&&(st.ani||st.aniDir||st.aniSd);
       let url=stUrl(st,id,S.shiny,an),ok=await exists(url),shinyMiss=false;
       if(!ok&&an&&(st.aniDir||st.aniSd)){url=stUrl(st,id,S.shiny,false);ok=await exists(url);}
@@ -4448,7 +4454,7 @@ window.regionOpen=function(){
     FORMS=await findForms(id);if(id!==S.id)return;formsUI();
     const L=$('list');L.innerHTML='';
     AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
-      r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.wiki?'stehend · Quelle: PokéWiki · ':a.v==='scarlet-violet'&&wikiFail?'<span style="color:#ff8a65">PokéWiki nicht erreichbar – Archiv-Modell</span> · ':a.v==='scarlet-violet'&&S.svSrc[S.id]==='archive'?'Archiv-Modell · ':''}${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
+      r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.wiki?'stehend · Quelle: '+a.wsrc+' · ':a.v==='scarlet-violet'&&wikiFail?'<span style="color:#ff8a65">PokéWiki/WikiDex nicht erreichbar – Archiv-Modell</span> · ':a.v==='scarlet-violet'&&S.svSrc[S.id]==='archive'?'Archiv-Modell · ':''}${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
         <label class="same" title="Gleiche Sprites werden gekoppelt: gemeinsam aufgedeckt, als 8er-Form aus zwei Kreisen">Gleiches Sprite wie <select></select> <i class="det"></i></label>
         <input type="text" placeholder="Kommentar (optional)">`;
       const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]'),sm=r.querySelector('.same select');ti.value=S.com[a.k]||'';
@@ -4458,7 +4464,7 @@ window.regionOpen=function(){
       sm.onchange=()=>{S.link[a.k]=sm.value;save();T.reset();};r.dataset.k=a.k;
       cb.onchange=()=>{S.sel[a.k]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};
       ti.oninput=()=>{S.com[a.k]=ti.value;save();};adjUI(r,a);
-      if(a.v==='scarlet-violet'&&S.anim){const lb=document.createElement('label');lb.className='same';lb.innerHTML='Modell <select><option value="wiki">stehend (PokéWiki)</option><option value="archive">Archiv</option></select>';
+      if(a.v==='scarlet-violet'&&S.anim){const lb=document.createElement('label');lb.className='same';lb.innerHTML='Modell <select><option value="wiki">stehend (PokéWiki/WikiDex)</option><option value="archive">Archiv</option></select>';
         const se=lb.querySelector('select');se.value=S.svSrc[S.id]==='archive'?'archive':'wiki';se.onchange=()=>{S.svSrc[S.id]=se.value;save();build();};r.querySelector('.l').after(lb);}
       L.appendChild(r);});
     const n=selected().length;
@@ -4545,10 +4551,10 @@ window.regionOpen=function(){
   // Animation frisch ab dem ersten Bild starten: neue Blob-Adresse = neues Bild, Zeitachse beginnt bei 0.
   // Erst wenn es fertig dekodiert ist, wird im selben Bild das Canvas (erstes Bild) gegen die Animation getauscht – kein Doppelbild, kein Sprung.
   async function aniFresh(a){if(!a.el)return;if(!a.blob&&!a.noBlob){try{const r=await fetch(a.url,a.wiki?{referrerPolicy:'no-referrer'}:undefined);if(!r.ok)throw 0;a.blob=await r.blob();}catch(e){a.noBlob=true;}}
-    if(a.noBlob){a._rn=(a._rn||0)+1;a.el.src=a.url+(a.url.includes('?')?'&':'?')+'r='+a._rn;try{await a.el.decode();}catch(e){}return;}
+    if(a.noBlob)return;   // ohne Freigabe kein frischer Neustart möglich – lieber sofort zeigen als neu herunterladen
     const old=a._bu;a._bu=URL.createObjectURL(a.blob);a.el.src=a._bu;try{await a.el.decode();}catch(e){}if(old)setTimeout(()=>{try{URL.revokeObjectURL(old);}catch(e){}},2000);}
   const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
-  async function onceStart(a){a.atRest=false;await aniFresh(a);}
+  async function onceStart(a){await aniFresh(a);}
   async function prep(a,noEl){
     if(!a.trim){const img=await HBW.loadImg(a.url,a.wiki?{noRef:true}:undefined);a.img=img;a.trim=HBW.trim(img);
       if(a.animated&&!a.once){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
@@ -4559,7 +4565,7 @@ window.regionOpen=function(){
           if(Math.abs(ox)<=12&&Math.abs(oy)<=12){const rb={cv:r.cv,bx:r.bx+ox,by:r.by+oy,w:r.w,h:r.h};
             const X0=Math.min(t.bx,rb.bx),Y0=Math.min(t.by,rb.by),w=Math.max(t.bx+t.w,rb.bx+rb.w)-X0,h=Math.max(t.by+t.h,rb.by+rb.h)-Y0;
             const mk=src=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src.cv,src.bx-X0,src.by-Y0);return c;};
-            a.trim={cv:mk(t),w,h,bx:X0,by:Y0,bw:w,bh:h,cx:t.cx+(t.bx-X0)};a.restTrim=Object.assign({},a.trim,{cv:mk(rb)});}}catch(e){}}
+            a.trim={cv:mk(t),w,h,bx:X0,by:Y0,bw:w,bh:h,cx:t.cx+(t.bx-X0)};a.restTrim=Object.assign({},a.trim,{cv:mk(rb)});a.atRest=true;}}catch(e){}}
       if(a.pair){   // Gold & Silber: beide Sprites nebeneinander, falls sie sich unterscheiden
         try{const u2=stUrl(Object.assign({},a,{v:a.pair}),S.id,S.shiny&&!a.shinyMiss,false),i2=await HBW.loadImg(u2),t2=HBW.trim(i2),t1=a.trim;
           let same=t1.w===t2.w&&t1.h===t2.h;
@@ -4578,8 +4584,8 @@ window.regionOpen=function(){
     const t=a.trim,img=a.img,f=fitBox(t,boxW,boxH,a.animated,ADJ(a)),sc=f.s,x=offX+f.x,y=offY+f.y;
     Object.assign(el.style,{left:(x-t.bx*sc)+'px',top:(y-t.by*sc)+'px',width:img.naturalWidth*sc+'px',height:img.naturalHeight*sc+'px',imageRendering:a.px?'pixelated':'auto'});}
   function aniPos(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniBox(a,a.el,r.width,r.height,r.left-st.left,r.top-st.top);}
-  async function aniOn(a){if(!a.el)return;aniCur=a;if(a.once)a.atRest=false;await aniFresh(a);if(aniCur!==a)return;aniPos(a);
-    await nextFrame();if(aniCur!==a)return;a.el.classList.add('on');await nextFrame();await nextFrame();if(aniCur!==a)return;view={e:null,block:1,alpha:1,black:false};redraw();   // Animation liegt erst sichtbar über dem Standbild, dann Canvas weg
+  async function aniOn(a){if(!a.el)return;aniCur=a;await aniFresh(a);if(aniCur!==a)return;aniPos(a);
+    await nextFrame();if(aniCur!==a)return;a.el.classList.add('on');if(a.once)a.atRest=false;await nextFrame();await nextFrame();if(aniCur!==a)return;view={e:null,block:1,alpha:1,black:false};redraw();   // Animation liegt erst sichtbar über dem Standbild, dann Canvas weg
     if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{if(aniCur===a){a.atRest=true;view={e:a,block:1,alpha:1,black:false};redraw();a.el.classList.remove('on');}},a.onceMs);}}
   function aniOff(){if(!aniCur)return null;const e=aniCur;aniCur=null;e.el.classList.remove('on');return e;}
   async function show(a){
@@ -4807,7 +4813,7 @@ window.regionOpen=function(){
     else await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
     await fly;
     treeFreeze();
-    if(a.animated&&a.el){if(a.once)a.atRest=false;await aniFresh(a);await nextFrame();a.el.classList.add('on');TR.act=tgt;await nextFrame();await nextFrame();tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);   // erst Animation sichtbar, dann Standbild weg
+    if(a.animated&&a.el){await aniFresh(a);await nextFrame();a.el.classList.add('on');if(a.once)a.atRest=false;TR.act=tgt;await nextFrame();await nextFrame();tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);   // erst Animation sichtbar, dann Standbild weg
       if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(tgt,1,false);a.el.classList.remove('on');},a.onceMs);}}
   }
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
@@ -4860,7 +4866,7 @@ window.regionOpen=function(){
       if(S.fam&&i===L.length)return S.view==='tree'?'Gesamtbild':'Familienfoto';return 'Zurück zum Anfang (Schleife)';},
     reset:async()=>{
       AV.forEach(x=>{if(x._own){Object.assign(x,x._own);delete x._own;}});
-      AV.concat(FORMS).forEach(x=>{x.atRest=false;clearTimeout(x._ot);});
+      AV.concat(FORMS).forEach(x=>{x.atRest=!!x.restTrim;clearTimeout(x._ot);});
       aniOff();cur=null;fam.innerHTML='';comEl.style.visibility='hidden';
       const tree=S.view==='tree';T.layer.classList.toggle('tree',tree);
       T.layer.querySelectorAll('.zr-ani').forEach(x=>x.classList.remove('on'));yEl.style.visibility='hidden';spot.classList.remove('on');titles();buildTl();size();
