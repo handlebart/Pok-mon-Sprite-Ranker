@@ -846,6 +846,13 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 @keyframes zrSpark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--sx),var(--sy)) scale(.2);opacity:0}}
 #zeitreiseView .hbw-layer.zr-punch{animation:zrPunch .3s ease-out}
 @keyframes zrPunch{0%{transform:scale(1)}35%{transform:scale(1.035)}100%{transform:scale(1)}}
+#zeitreiseView .zr-tm{position:absolute;left:8px;top:8px;z-index:20;background:rgba(0,0,0,.72);color:#9be89b;font:600 12px/1.3 ui-monospace,monospace;padding:4px 8px;border-radius:6px;pointer-events:none}
+#zeitreiseView .zr-tm[hidden]{display:none}
+#zeitreiseView .zr-tm.bad{color:#ff8a65}
+#zeitreiseView .zr-noshadow .zr-node .disc{box-shadow:0 0 0 10px var(--c),0 0 0 16px #111!important}
+#zeitreiseView .zr-noshadow .zr-node:not(.main) .disc{box-shadow:0 0 0 7px var(--c),0 0 0 12px #111!important}
+#zeitreiseView .zr-noshadow .zr-node.coin .disc{box-shadow:0 0 0 6px var(--c),0 0 0 11px #111!important}
+#zeitreiseView .zr-noshadow .zr-labs .lab{background:none}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -1011,7 +1018,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 443</div>
+  <div id="verTag">Version 445</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4098,7 +4105,7 @@ window.regionOpen=function(){
     T.$('fmt').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!T.busy)T.setFormat(b.dataset.f);});
     applyBg();
     window.muLoop(T.bg,{canvas:true,tile:()=>Math.max(80,Math.round((T.stage.clientWidth||400)*(T.fmt==='shorts'?.34:.17))),sec:8,
-      active:()=>T.active&&T.$('bgSel').value!=='dark',still:()=>T.$('bgSel').value==='still'});
+      active:()=>T.active&&T.$('bgSel').value!=='dark'&&!window.HBW_NOBG,still:()=>T.$('bgSel').value==='still'});
 
     /* Bühnengröße */
     const rsCbs=[];T.onResize=cb=>rsCbs.push(cb);
@@ -4241,6 +4248,44 @@ window.regionOpen=function(){
   T.layer.innerHTML=`<div class="zr-title hbw-t"><span class="a"></span><span class="b"></span></div><div class="zr-spot"></div><canvas class="zr-cv"></canvas>
     <div class="zr-year hbw-t"><span class="y"></span><span class="g"></span></div><div class="zr-com hbw-t"></div><div class="zr-tl"><div class="track"></div><div class="fill"></div></div><div class="zr-fam"></div>`;
   const q=s=>T.layer.querySelector(s);
+  /* ===================== Testmodus: Bildraten-Messung ===================== */
+  const TM={on:false,act:new Map(),evs:[],drops:[],dec:[],ph:{},fr:0,sum:0,t0:0,maxAni:0,last:0,win:[],cull:false,target:null,
+    set(l,on){if(on)this.act.set(l,(this.act.get(l)||0)+1);else{const v=(this.act.get(l)||1)-1;if(v>0)this.act.set(l,v);else this.act.delete(l);}},
+    ev(l){if(this.on)this.evs.push({t:performance.now(),l});},
+    reset(){this.evs=[];this.drops=[];this.dec=[];this.ph={};this.fr=0;this.sum=0;this.t0=performance.now();this.maxAni=0;this.win=[];this.last=0;}};
+  const tmBox=document.createElement('div');tmBox.className='zr-tm';tmBox.hidden=true;T.layer.appendChild(tmBox);
+  function tmFrame(t){if(!TM.on)return;requestAnimationFrame(tmFrame);
+    if(TM.last){const dt=t-TM.last;TM.fr++;TM.sum+=dt;const ph=[...TM.act.keys()].join('+')||'Ruhe';
+      const ani=T.layer.querySelectorAll('.zr-ani.on').length;TM.maxAni=Math.max(TM.maxAni,ani);
+      const P=TM.ph[ph]=TM.ph[ph]||{n:0,sum:0,d34:0,d50:0};P.n++;P.sum+=dt;if(dt>34)P.d34++;if(dt>50)P.d50++;
+      if(dt>34){const ev=TM.evs.filter(e=>e.t>t-dt-250&&e.t<=t).map(e=>e.l);TM.drops.push({t:Math.round(t-TM.t0),dt:Math.round(dt),ph,ani,ev:[...new Set(ev)].join(', ')});}
+      TM.win.push([t,dt]);while(TM.win.length&&TM.win[0][0]<t-1000)TM.win.shift();
+      if(TM.fr%10===0){const fps=Math.round(1000*TM.win.length/Math.max(1,TM.win.reduce((s2,w)=>s2+w[1],0)));
+        tmBox.textContent=`${fps} fps · Hänger ${TM.drops.length} · ${ph} · Anim ${ani}`;tmBox.classList.toggle('bad',fps<50);}}
+    TM.last=t;}
+  function tmReport(){const n=TM.fr||1,avg=TM.sum/n,c=x=>TM.drops.filter(d=>d.dt>x).length;
+    const L=[];L.push('ZEITREISE TESTPROTOKOLL – '+((document.getElementById('verTag')||{}).textContent||''));
+    L.push('Gerät: '+navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,120));
+    L.push(`Bildschirm ${screen.width}x${screen.height} · DPR ${devicePixelRatio} · Bühne ${T.stage.clientWidth}x${T.stage.clientHeight} · ${T.fmt} · ${S.view==='tree'?'Baum':'Standard'}`);
+    L.push(`Pokémon: ${HBW.nameOf(S.id)}${S.shiny?' (Shiny)':''} · Hintergrund ${window.HBW_NOBG?'AUS':'an'} · Schatten ${T.layer.classList.contains('zr-noshadow')?'AUS':'an'} · nur sichtbare Anim. ${TM.cull?'AN':'aus'}`);
+    L.push(`Dauer ${((performance.now()-TM.t0)/1000).toFixed(1)} s · ${TM.fr} Bilder · Schnitt ${(1000/avg).toFixed(1)} fps · max. gleichzeitig animiert: ${TM.maxAni}`);
+    L.push(`Hänger: >34 ms: ${c(34)} · >50 ms: ${c(50)} · >100 ms: ${c(100)} · >250 ms: ${c(250)}`);
+    L.push('','JE PHASE (Bilder / Schnitt ms / >34 / >50):');
+    Object.entries(TM.ph).sort((a,b)=>b[1].d34-a[1].d34).forEach(([k,v])=>L.push(`  ${k}: ${v.n} / ${(v.sum/v.n).toFixed(1)} / ${v.d34} / ${v.d50}`));
+    L.push('','ANIMATIONEN VORBEREITEN (ms):');TM.dec.forEach(d=>L.push(`  ${d.n}: ${d.ms} ms (${d.how})`));
+    L.push('','GRÖSSTE HÄNGER (Zeit s · Dauer ms · Phase · Anim · Ereignis):');
+    [...TM.drops].sort((a,b)=>b.dt-a.dt).slice(0,25).forEach(d=>L.push(`  ${(d.t/1000).toFixed(2)} · ${d.dt} · ${d.ph} · ${d.ani} · ${d.ev}`));
+    return L.join('\n');}
+  /* Nur sichtbare Animationen (Testschalter): außerhalb des Bildes stillstehen lassen, beim Ziel der Kamerafahrt schon vorher starten */
+  function tmVis(n,c){if(!c)return true;const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.cx+(n.x-c.x)*c.s,y=an.cy+(n.y-c.y)*c.s,r=n.size*0.65*c.s;
+    return x+r>-m&&x-r<W+m&&y+r>-m&&y-r<H+m;}
+  setInterval(()=>{if(!TM.cull||!TR||S.view!=='tree')return;
+    TR.nodes.forEach(n=>{const e=n.a;if(n.coin||!n.shown||!e||!e.animated||!e.el||e.el.parentNode!==n.el)return;
+      const vis=tmVis(n,TR.cam)||tmVis(n,TM.target);
+      if(!vis&&!n._culled&&e.el.classList.contains('on')){n._culled=true;nodeDraw(n,1,false);e.el.classList.remove('on');TM.ev('pausiert: '+e.name);}
+      else if(vis&&n._culled){n._culled=false;if(e.once&&e.atRest)return;const t0=performance.now();
+        aniFresh(e).then(()=>{TM.dec.push({n:e.name+' (wieder an)',ms:Math.round(performance.now()-t0),how:e.noBlob?'Kopie':'Blob'});e.el.classList.add('on');TM.ev('weiter: '+e.name);
+          requestAnimationFrame(()=>requestAnimationFrame(()=>n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height)));});}});},150);
   const cv=q('.zr-cv'),ctx=cv.getContext('2d'),spot=q('.zr-spot'),yEl=q('.zr-year'),comEl=q('.zr-com'),tl=q('.zr-tl'),fam=q('.zr-fam'),ttl=q('.zr-title');
 
   /* ---------- Bedienung ---------- */
@@ -4257,6 +4302,11 @@ window.regionOpen=function(){
     <div class="bar"><label><input type="checkbox" id="zeitreise-intro"> Offizielles Artwork als Einstieg (erst verdeckt, dann in Farbe – danach startet Gen 1)</label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-loop"> Endlosschleife – das Ende geht nahtlos in den Anfang über</label></div>
     <p class="hint">Für die Schleife in CapCut beim weißen Blitz anfangen und direkt nach dem letzten Schritt („Zurück zum Anfang“) schneiden – dann ist das letzte Bild gleich dem ersten.</p>`);
+  T.group('Testmodus',`<p class="hint">Misst, wie flüssig der Ablauf läuft, und schreibt jeden Hänger mit – samt dem, was in dem Moment passiert. Für die Aufnahme fürs Video ausschalten.</p>
+    <div class="bar"><label><input type="checkbox" id="zeitreise-tm"> Testmodus an (Anzeige oben links auf der Bühne)</label></div>
+    <div class="bar"><label><input type="checkbox" id="zeitreise-tmbg"> Hintergrund aus</label><label><input type="checkbox" id="zeitreise-tmsh"> Schatten aus</label><label><input type="checkbox" id="zeitreise-tmcull"> Nur sichtbare Animationen</label></div>
+    <div class="bar"><button type="button" id="zeitreise-tmreset">Messung neu starten</button><button type="button" id="zeitreise-tmshow">Protokoll anzeigen</button><button type="button" id="zeitreise-tmcopy">Protokoll kopieren</button></div>
+    <textarea id="zeitreise-tmlog" readonly hidden style="width:100%;height:260px;font:11px/1.35 ui-monospace,monospace;background:#14161b;color:#cfd3dc;border-radius:8px;padding:8px"></textarea>`);
   T.group('Münzen',`<p class="hint">Gekoppelte Stationen (gleiches Sprite) erscheinen im Baum als Münzen hinter dem Kreis.</p>
     <div class="bar"><label><input type="checkbox" id="zeitreise-xgen"> Auch über Generationen koppeln (z. B. X & Y bis Ultrasonne & Ultramond) – gezeigt wird dann das neueste Modell</label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-spark"> Funken beim Aufprall</label><label><input type="checkbox" id="zeitreise-punch"> Kamera-Punch beim Aufprall</label></div>`);
@@ -4280,6 +4330,13 @@ window.regionOpen=function(){
   $('anim').checked=S.anim;$('anim').onchange=()=>{S.anim=$('anim').checked;save();if(S.id)build();};
   [['xgen','xgen',false],['spark','fxSpark',true],['punch','fxPunch',false]].forEach(([id,k,d])=>{if(S[k]===undefined)S[k]=d;$(id).checked=S[k];
     $(id).onchange=()=>{S[k]=$(id).checked;save();if(k==='xgen'&&S.id)build();};});
+  $('tm').onchange=()=>{TM.on=$('tm').checked;tmBox.hidden=!TM.on;if(TM.on){TM.reset();requestAnimationFrame(tmFrame);}};
+  $('tmbg').onchange=()=>{window.HBW_NOBG=$('tmbg').checked;if(T.bg)T.bg.style.visibility=window.HBW_NOBG?'hidden':'';};
+  $('tmsh').onchange=()=>{T.layer.classList.toggle('zr-noshadow',$('tmsh').checked);};
+  $('tmcull').onchange=()=>{TM.cull=$('tmcull').checked;if(!TM.cull&&TR)TR.nodes.forEach(n=>{if(n._culled){n._culled=false;const e=n.a;if(!(e.once&&e.atRest)){aniFresh(e).then(()=>e.el.classList.add('on'));}}});};
+  $('tmreset').onclick=()=>{TM.reset();$('tmlog').value='';};
+  $('tmshow').onclick=()=>{const l=$('tmlog');l.value=tmReport();l.hidden=false;};
+  $('tmcopy').onclick=async()=>{const r=tmReport();$('tmlog').value=r;$('tmlog').hidden=false;try{await navigator.clipboard.writeText(r);$('tmcopy').textContent='Kopiert ✓';setTimeout(()=>$('tmcopy').textContent='Protokoll kopieren',1500);}catch(e){$('tmlog').select();}};
   if(S.once===undefined)S.once=true;$('once').checked=S.once;$('once').onchange=()=>{S.once=$('once').checked;save();if(S.id)build();};
   $('h1').oninput=$('h2').oninput=()=>{S.h1=$('h1').value;S.h2=$('h2').value;save();titles();};
   $('shiny').onchange=()=>{S.shiny=$('shiny').checked;save();if(S.id)build();};
@@ -4560,7 +4617,8 @@ window.regionOpen=function(){
     return ms||1000;}
   // Animation frisch ab dem ersten Bild starten: neue Blob-Adresse = neues Bild, Zeitachse beginnt bei 0.
   // Erst wenn es fertig dekodiert ist, wird im selben Bild das Canvas (erstes Bild) gegen die Animation getauscht – kein Doppelbild, kein Sprung.
-  async function aniFresh(a){if(!a.el)return;if(!a.blob&&!a.noBlob){try{const r=await fetch(a.url,a.wiki?{referrerPolicy:'no-referrer'}:undefined);if(!r.ok)throw 0;a.blob=await r.blob();}catch(e){a.noBlob=true;}}
+  async function aniFresh(a){if(!a.el)return;const t0=performance.now();TM.set('Anim vorbereiten',1);try{await aniFresh0(a);}finally{TM.set('Anim vorbereiten',0);TM.dec.push({n:a.name+(a.isForm?' '+a.formLabel:''),ms:Math.round(performance.now()-t0),how:a.noBlob?'Kopie':'Blob'});TM.ev('Anim bereit: '+a.name);}}
+  async function aniFresh0(a){if(!a.blob&&!a.noBlob){try{const r=await fetch(a.url,a.wiki?{referrerPolicy:'no-referrer'}:undefined);if(!r.ok)throw 0;a.blob=await r.blob();}catch(e){a.noBlob=true;}}
     if(a.noBlob){   // ohne Freigabe: vorab geladene frische Kopie einsetzen (startet bei Bild 1), dann die nächste Kopie im Hintergrund laden
       if(a.spare&&a.spareReady){const old=a.el,sp=a.spare;sp.className=old.className;sp.style.cssText=old.style.cssText;if(old.parentNode)old.parentNode.replaceChild(sp,old);a.el=sp;}
       spare(a);return;}
@@ -4569,10 +4627,21 @@ window.regionOpen=function(){
   function spare(a){a._rn=(a._rn||0)+1;const im=new Image();if(a.wiki)im.referrerPolicy='no-referrer';im.decoding='sync';im.alt='';
     a.spare=im;a.spareReady=false;im.onload=()=>{im.decode().catch(()=>{}).then(()=>{if(a.spare===im)a.spareReady=true;});};im.src=a.url+(a.url.includes('?')?'&':'?')+'r='+a._rn;}
   async function onceStart(a){await aniFresh(a);}
+  /* Einlauf-Animationen wirklich nur EINMAL abspielen lassen: die Datei selbst umschreiben, statt per Zeitgeber abzuschneiden.
+     GIF: Schleifen-Angabe (NETSCAPE2.0) entfernen → läuft einmal. APNG: num_plays = 1. Danach bleibt das letzte Bild stehen –
+     bei Smaragd & Co. ist das genau das Standbild. So kann nichts mehr „nachzucken“, egal wie genau der Browser die Zeiten nimmt. */
+  function playOnce(buf){const b=new Uint8Array(buf.slice(0));
+    if(b[0]===0x47){for(let i=13;i<b.length-19;i++){if(b[i]===0x21&&b[i+1]===0xFF&&b[i+2]===0x0B&&String.fromCharCode(...b.subarray(i+3,i+14))==='NETSCAPE2.0'){
+      const out=new Uint8Array(b.length-19);out.set(b.subarray(0,i));out.set(b.subarray(i+19),i);return out;}}return b;}
+    const dv=new DataView(b.buffer);let i=8;
+    while(i+12<=b.length){const len=dv.getUint32(i),t=String.fromCharCode(b[i+4],b[i+5],b[i+6],b[i+7]);
+      if(t==='acTL'){dv.setUint32(i+12,1);let c=-1;for(let k=i+4;k<i+8+len;k++){c^=b[k];for(let j=0;j<8;j++)c=(c>>>1)^(0xEDB88320&-(c&1));}dv.setUint32(i+8+len,(c^-1)>>>0);break;}
+      i+=12+len;}
+    return b;}
   async function prep(a,noEl){
     if(!a.trim){const img=await HBW.loadImg(a.url,a.wiki?{noRef:true}:undefined);a.img=img;a.trim=HBW.trim(img);
       if(a.animated&&!a.once){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
-      if(a.once){try{const buf=await (await fetch(a.url)).arrayBuffer();a.onceMs=aniDuration(buf);a.blob=new Blob([buf],{type:/\.gif$/.test(a.url)?'image/gif':'image/png'});}catch(e){a.once=false;a.animated=false;}
+      if(a.once){try{const buf=await (await fetch(a.url)).arrayBuffer();a.onceMs=aniDuration(buf);a.blob=new Blob([playOnce(buf)],{type:/\.gif$/.test(a.url)?'image/gif':'image/png'});}catch(e){a.once=false;a.animated=false;}
         try{const si=await HBW.loadImg(stUrl(a,S.id,S.shiny&&!a.shinyMiss,false));const t=a.trim,r=HBW.trim(si);
           // Standbild und Animation können unterschiedlich groß sein (Smaragd: 64 vs. 68 px) – beide liegen mittig übereinander
           const ox=Math.round((img.naturalWidth-si.naturalWidth)/2),oy=Math.round((img.naturalHeight-si.naturalHeight)/2);
@@ -4601,9 +4670,10 @@ window.regionOpen=function(){
   function aniPos(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniBox(a,a.el,r.width,r.height,r.left-st.left,r.top-st.top);}
   async function aniOn(a,fp){if(!a.el)return;aniCur=a;await (fp||aniFresh(a));if(aniCur!==a)return;aniPos(a);
     await nextFrame();if(aniCur!==a)return;a.el.classList.add('on');if(a.once)a.atRest=false;await nextFrame();await nextFrame();if(aniCur!==a)return;view={e:null,block:1,alpha:1,black:false};redraw();   // Animation liegt erst sichtbar über dem Standbild, dann Canvas weg
-    if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{if(aniCur===a){a.atRest=true;view={e:a,block:1,alpha:1,black:false};redraw();a.el.classList.remove('on');}},a.onceMs);}}
+    if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{if(aniCur===a){a.atRest=true;}},a.onceMs+400);}}
   function aniOff(){if(!aniCur)return null;const e=aniCur;aniCur=null;e.el.classList.remove('on');return e;}
-  async function show(a){
+  async function show(a){TM.ev('Schritt: '+(a.isForm?a.formLabel:a.name));TM.set('Verpixeln',1);try{await show0(a);}finally{TM.set('Verpixeln',0);}}
+  async function show0(a){
     const was=aniOff();if(was){view={e:was,block:1,alpha:1,black:false};redraw();}
     const D=(+S.dur||0.9)*1000,maxB=Math.max(6,Math.round(Math.min(CW,CH)/9)),prev=view.e&&!view.black?view.e:null,fp=a.animated&&a.el?aniFresh(a):null;
     if(S.trans==='pixel'){
@@ -4767,7 +4837,7 @@ window.regionOpen=function(){
     const k=0.78,w=f.w*k,h=f.h*k,cx=f.x+f.w/2+m.sd*W*0.08,cy=H*0.5;x.imageSmoothingEnabled=!e.px;x.globalAlpha=.13;x.drawImage(sil,cx-w/2,cy-h/2,w,h);x.restore();}
   // Münzwurf: jede Münze dreht sich heraus, schlägt am Kreis an (Ruck + Lichtring), optional Funken und Kamera-Punch.
   // Mehrere Münzen kommen als Kette, jede etwas schneller als die vorige.
-  function coinsOut(n,delay,only){const ms=(only||n.members||[]).filter(m=>m.el);let t=delay;
+  function coinsOut(n,delay,only){TM.ev('Münzen');const ms=(only||n.members||[]).filter(m=>m.el);let t=delay;
     ms.forEach((m,k)=>{coinDraw(m);m.el.classList.remove('out');m.el.classList.add('on');m.shown=true;
       const dur=Math.max(430,760-k*110);m.el.style.setProperty('--cd',dur+'ms');
       setTimeout(()=>{void m.el.offsetWidth;m.el.classList.add('out');setTimeout(()=>coinHit(n,m),dur*0.7);},t);t+=Math.max(260,520-k*90);});
@@ -4795,8 +4865,8 @@ window.regionOpen=function(){
     list.forEach(n=>{x0=Math.min(x0,n.x-n.size*.6);x1=Math.max(x1,n.x+n.size*.6);y0=Math.min(y0,n.y-n.size*.6);y1=Math.max(y1,n.y+n.size*.85);});
     const sh=T.fmt==='shorts',aw=W*(sh?.84:.46),ah=H*(sh?.52:.86),s=Math.min(aw/(x1-x0),ah/(y1-y0));
     const an=camAnchor(),midY=sh?H*0.555:H*0.5;return{x:(x0+x1)/2,y:(y0+y1)/2-(midY-an.cy)/s,s};}
-  function camFly(to,ms,dip){const a=Object.assign({},TR.cam);return tween(ms,k=>{const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-    const ls=Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e;TR.cam={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e,s:Math.exp(ls)*(1-(dip||0)*Math.sin(Math.PI*k))};camApply();});}
+  function camFly(to,ms,dip){TM.set('Kamera',1);TM.target=to;const a=Object.assign({},TR.cam);return tween(ms,k=>{const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    const ls=Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e;TR.cam={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e,s:Math.exp(ls)*(1-(dip||0)*Math.sin(Math.PI*k))};camApply();}).then(()=>{TM.set('Kamera',0);if(TM.target===to)TM.target=null;});}
   function grow(ln,len,ms){if(!ln)return HBW.sleep(0);ln.style.opacity=1;ln.style.transition=`stroke-dashoffset ${ms}ms cubic-bezier(.4,0,.2,1)`;void ln.getBoundingClientRect();ln.style.strokeDashoffset=0;return HBW.sleep(ms);}
   function treeIdle(){ttl.classList.remove('away');const L=treeList();if(!TR||!L.length)return;const n0=TR.byK[L[0].k];
     TR.nodes.forEach(n=>{n.el.classList.remove('on','sil','hbw-pop','out');n.lab.classList.remove('on');n.shown=false;if(n.a.el)n.a.el.classList.remove('on');});TR.act=null;
@@ -4823,17 +4893,19 @@ window.regionOpen=function(){
     n.el.classList.remove('sil');n.el.classList.add('on');n.el.classList.remove('hbw-pop');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;n.lab.classList.add('on');
     // Gleiches Sprite in weiteren Editionen: Münzen gleiten hinter dem Kreis hervor, sobald das Sprite steht
     if(a.grpShow)coinsOut(n,(+S.dur||0.9)*1000*0.7+120,a.grpShow.slice(1).map(m=>TR.byK[m.k]).filter(Boolean));
+    TM.ev('Schritt: '+(a.isForm?a.formLabel:a.name));TM.set('Verpixeln',1);
     const D=(+S.dur||0.9)*1000,maxB=40,fp=a.animated&&a.el?aniFresh(a):null;   // Animation schon während des Verpixelns bereitmachen
     if(i===0&&!S.intro){await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,1));}   // aus der Silhouette heraus
     else await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
-    treeFreeze();
+    TM.set('Verpixeln',0);treeFreeze();
     // Übergabe direkt am Ende des Verpixelns – nicht erst warten, bis die Kamera steht
-    if(a.animated&&a.el){await fp;await nextFrame();a.el.classList.add('on');if(a.once)a.atRest=false;TR.act=tgt;await nextFrame();await nextFrame();tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);   // erst Animation sichtbar, dann Standbild weg
-      if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(tgt,1,false);a.el.classList.remove('on');},a.onceMs);}}
+    if(a.animated&&a.el){await fp;await nextFrame();a.el.classList.add('on');TM.ev('Anim an: '+a.name);if(a.once)a.atRest=false;TR.act=tgt;await nextFrame();await nextFrame();tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);   // erst Animation sichtbar, dann Standbild weg
+      if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(tgt,1,false);},a.onceMs+400);}}
     await fly;
   }
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
-  async function treeOverview(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
+  async function treeOverview(){TM.ev('Übersicht');TM.set('Übersicht',1);try{await treeOverview0();}finally{TM.set('Übersicht',0);}}
+  async function treeOverview0(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
     comEl.style.visibility='hidden';treeFreeze();
     ttl.classList.add('away');await HBW.sleep(900);   // Überschrift entspannt ausblenden, damit der ganze Baum frei liegt
     const sh=TR.nodes.filter(n=>n.shown);if(!sh.length)return;
