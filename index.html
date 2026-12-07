@@ -822,6 +822,13 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-node.coin.r .cn{padding:0 7% 0 30%}
 #zeitreiseView .zr-node.coin.l .cn{padding:0 30% 0 7%}
 #zeitreiseView .zr-title.away{opacity:0;transition:opacity 1.1s ease}
+#zeitreiseView .zr-st .adjB{padding:3px 9px;font-size:12.5px;border-radius:8px}
+#zeitreiseView .zr-st .adjB.set{border-color:#fdd835;color:#fdd835}
+#zeitreiseView .zr-st.off .adjB,#zeitreiseView .zr-st.off .zr-adj{display:none}
+#zeitreiseView .zr-adj{flex:1 1 100%;margin-left:25px;padding:8px 10px;border-radius:10px;background:#14161b;display:grid;gap:6px}
+#zeitreiseView .zr-adj[hidden]{display:none}
+#zeitreiseView .zr-adj label{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:8px;font-size:13px;color:#a9adb8}
+#zeitreiseView .zr-adj output{text-align:right;color:#fdd835;font-variant-numeric:tabular-nums}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -987,7 +994,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 426</div>
+  <div id="verTag">Version 428</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4191,6 +4198,8 @@ window.regionOpen=function(){
   const DEF_ON=['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet'];
   let S=T.load({id:6,q:'',shiny:false,anim:true,view:'std',loop:false,intro:true,forms:{},link:{},sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  S.adj=S.adj||{};
+  const adjKey=e=>S.id+'/'+e.k,ADJ=e=>e&&S.adj[adjKey(e)]||null;
   let SP=null,AV=[],cur=null;   // Sprites des Pokémon, verfügbare Stationen, aktuell gezeigter Eintrag
 
   /* ---------- Bühne ---------- */
@@ -4306,7 +4315,45 @@ window.regionOpen=function(){
     if(!FORMS.length){c.innerHTML='<p class="hint">Keine Formen gefunden.</p>';return;}
     FORMS.forEach(f=>{const on=S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname);const r=document.createElement('div');r.className='zr-st'+(on?'':' off');
       r.innerHTML=`<input type="checkbox" ${on?'checked':''}><img src="${f.url}" alt=""><span class="l"><b>${HBW.esc(f.formLabel)}</b> <small>erstmals ${f.year} · ${HBW.esc(f.name)}${f.animated?' · animiert':''}</small></span>`;
-      const cb=r.querySelector('input');cb.onchange=()=>{S.forms[f.fname]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};c.appendChild(r);});}
+      const cb=r.querySelector('input');cb.onchange=()=>{S.forms[f.fname]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};adjUI(r,f);c.appendChild(r);});}
+  /* ---------- Feinjustierung pro Station: Kamera fährt zum Kreis, Animation läuft, Regler wirken sofort ---------- */
+  let adjCur=null;
+  function adjUI(r,a){
+    const b=document.createElement('button');b.type='button';b.className='adjB';b.textContent='⚙ Position';
+    const p=document.createElement('div');p.className='zr-adj';p.hidden=true;
+    p.innerHTML=`<label>Größe <input type="range" data-p="s" min="50" max="160" step="1"><output></output></label>
+      <label>links / rechts <input type="range" data-p="x" min="-30" max="30" step="1"><output></output></label>
+      <label>hoch / runter <input type="range" data-p="y" min="-30" max="30" step="1"><output></output></label>
+      <div class="bar"><button type="button" class="rs">Zurücksetzen</button><button type="button" class="pri ok">Fertig</button></div>`;
+    const ins=[...p.querySelectorAll('input')];
+    const fill=()=>{const v=ADJ(a)||{};ins.forEach(i=>{const k=i.dataset.p,val=k==='s'?Math.round((v.s||1)*100):k==='y'?-Math.round((v.y||0)*100)||0:Math.round((v.x||0)*100)||0;i.value=val;
+      i.nextElementSibling.textContent=k==='s'?val+' %':(val>0?'+':'')+val;});
+      b.classList.toggle('set',!!ADJ(a));};
+    ins.forEach(i=>i.oninput=()=>{const o={s:+ins[0].value/100,x:+ins[1].value/100,y:-ins[2].value/100};
+      if(o.s===1&&!o.x&&!o.y)delete S.adj[adjKey(a)];else S.adj[adjKey(a)]=o;save();fill();adjApply();});
+    p.querySelector('.rs').onclick=()=>{delete S.adj[adjKey(a)];save();fill();adjApply();};
+    p.querySelector('.ok').onclick=()=>adjClose();
+    b.onclick=async()=>{if(adjCur&&adjCur.a===a){adjClose();return;}if(adjCur)adjClose(true);if(T.busy)return;
+      T.busy=true;T.updFlow();document.querySelectorAll('#zeitreiseView .zr-adj').forEach(x=>x.hidden=true);p.hidden=false;
+      fill();adjCur={a,p};await adjFocus(a);};
+    r.querySelector('.l').after(b);r.appendChild(p);fill();
+  }
+  async function adjFocus(a){
+    await prep(a);
+    T.layer.classList.remove('intro');yEl.style.visibility='hidden';comEl.style.visibility='hidden';
+    if(S.view==='tree'&&TR){let n=TR.byK[a.k];if(n&&n.member)n=n.twinOf;if(!n){adjCur.n=null;return;}
+      adjCur.n=n;view={e:null,block:1,alpha:1,black:false};redraw();
+      n.el.classList.remove('sil');n.el.classList.add('on');n.lab.classList.add('on');n.shown=true;coinsOut(n,0);
+      adjApply();await camFly(camFor(n),700,0);}
+    else{aniOff();const c=a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4];spot.style.setProperty('--c',c);spot.classList.add('on');
+      view={e:a,block:1,alpha:1,black:false};redraw();if(a.animated)aniOn(a);}
+  }
+  function adjApply(){if(!adjCur)return;const a=adjCur.a,n=adjCur.n;
+    if(S.view==='tree'){if(!n)return;const e=n.a;
+      if(e.animated&&e.el){if(e.el.parentNode!==n.el)n.el.appendChild(e.el);aniBox(e,e.el,n.size,n.size,0,0);e.el.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);}
+      else nodeDraw(n,1,false);}
+    else{if(a.animated&&a.el)aniPos(a);else{view={e:a,block:1,alpha:1,black:false};redraw();}}}
+  function adjClose(keepBusy){if(!adjCur)return;adjCur.p.hidden=true;adjCur=null;T.busy=false;T.updFlow();if(!keepBusy)T.reset();}
   function detUI(){const L=selected();seq();
     $('list').querySelectorAll('.zr-st').forEach(r=>{const a=L.find(x=>x.k===r.dataset.k),d=r.querySelector('.det');if(!d)return;
       if(a&&a.leadK){const ld=L.find(x=>x.k===a.leadK);d.textContent='→ gekoppelt mit '+(ld?ld.name:'');}else d.textContent='';});}
@@ -4333,7 +4380,7 @@ window.regionOpen=function(){
       sm.value=S.link[a.k]||'auto';if(!prevSame.length)r.querySelector('.same').style.display='none';
       sm.onchange=()=>{S.link[a.k]=sm.value;save();T.reset();};r.dataset.k=a.k;
       cb.onchange=()=>{S.sel[a.k]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};
-      ti.oninput=()=>{S.com[a.k]=ti.value;save();};
+      ti.oninput=()=>{S.com[a.k]=ti.value;save();};adjUI(r,a);
       L.appendChild(r);});
     const n=selected().length;
     const big=selected().filter(a=>a.ext==='webp'&&a.animated).length;
@@ -4352,9 +4399,16 @@ window.regionOpen=function(){
   }
   const off=document.createElement('canvas'),ox=off.getContext('2d'),sil=document.createElement('canvas'),sx=sil.getContext('2d');
   /* gleiche Höhe für alle Stationen, waagrecht nach Schwerpunkt mittig (Schwanz zieht nicht zur Seite), Füße auf einer gemeinsamen Linie */
-  function fitBox(t,bw,bh,animated){let s=bh*(animated?0.66:0.74)/t.h;if(t.w*s>bw*1.02)s=bw*1.02/t.w;const w=t.w*s,h=t.h*s;
-    let x=bw/2-t.cx*s;x=Math.max(-bw*0.01,Math.min(bw*1.01-w,x));return{s,x,y:bh*0.86-h,w,h};}
-  function geom(e){const f=fitBox(e.trim,CW,CH,e.animated);return{x:f.x,y:f.y,w:f.w,h:f.h};}
+  // Breite Motive (z. B. Golbat mit ausgebreiteten Flügeln) werden über die Breite eingepasst und dann mittig gesetzt statt auf die Bodenlinie.
+  // adj = Feinjustierung pro Station: s = Größe (Faktor), x/y = Versatz als Anteil der Fläche
+  function fitBox(t,bw,bh,animated,adj){
+    if(t.mot){let s=bh*0.66/t.mh;if(t.mw*s>bw*0.95)s=bw*0.95/t.mw;s=Math.min(s,bw*1.0/t.w,bh*1.0/t.h);if(adj&&adj.s)s*=adj.s;
+      const w=t.w*s,h=t.h*s;let x=bw/2-w/2,y=bh*0.52-h/2;if(adj){x+=(adj.x||0)*bw;y+=(adj.y||0)*bh;}return{s,x,y,w,h};}
+    let s=bh*(animated?0.66:0.74)/t.h,wide=false;if(t.w*s>bw*1.02){s=bw*1.02/t.w;wide=true;}
+    if(adj&&adj.s)s*=adj.s;const w=t.w*s,h=t.h*s;
+    let x=bw/2-t.cx*s;x=Math.max(-bw*0.01,Math.min(bw*1.01-w,x));let y=wide?bh*0.53-h/2:bh*0.86-h;
+    if(adj){x+=(adj.x||0)*bw;y+=(adj.y||0)*bh;}return{s,x,y,w,h};}
+  function geom(e){const f=fitBox(e.trim,CW,CH,e.animated,ADJ(e));return{x:f.x,y:f.y,w:f.w,h:f.h};}
   function draw(e,block,alpha,black){
     if(!e||!e.trim)return;const g=geom(e),src=e.trim.cv;
     ctx.save();ctx.globalAlpha=alpha==null?1:alpha;
@@ -4375,8 +4429,37 @@ window.regionOpen=function(){
 
   /* Vorladen: Bild laden + zuschneiden; animierte Modelle bekommen ein eigenes, fertig dekodiertes Bild-Element,
      das unsichtbar auf der Bühne mitläuft – beim Wechsel wird es nur noch eingeblendet (kein Nachladen, kein Ruckeln) */
+  /* Bewegungsrahmen: Rahmen über alle Frames einer Animation (Flügelschlag, Sprünge …), damit nichts aus dem Kreis ragt.
+     Braucht ImageDecoder (Chrome, neuere Safari-Versionen). Ergebnis wird pro Datei gespeichert. */
+  const MB=(()=>{try{return JSON.parse(localStorage.getItem('hbw-zr-mbox2')||'{}');}catch(e){return{};}})();
+  async function motionBox(a){
+    if(MB[a.url])return MB[a.url];
+    if(!('ImageDecoder' in window))return null;
+    try{const r=await fetch(a.url);if(!r.ok)return null;
+      const dec=new ImageDecoder({data:r.body,type:/\.gif$/.test(a.url)?'image/gif':'image/webp'});await dec.tracks.ready;await dec.completed;
+      const tr=dec.tracks.selectedTrack,n=tr?tr.frameCount:1;if(n<2){dec.close();return null;}
+      const W=a.img.naturalWidth,H=a.img.naturalHeight,q=Math.min(1,220/Math.max(W,H)),cw=Math.ceil(W*q),ch=Math.ceil(H*q);
+      const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});
+      let x0=cw,y0=ch,x1=-1,y1=-1;const step=Math.max(1,Math.ceil(n/40)),fw=[],fh=[];
+      for(let i=0;i<n;i+=step){const {image}=await dec.decode({frameIndex:i});x.clearRect(0,0,cw,ch);x.drawImage(image,0,0,cw,ch);image.close();
+        const d=x.getImageData(0,0,cw,ch).data;let a0=cw,b0=ch,a1=-1,b1=-1;
+        for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++)if(d[(yy*cw+xx)*4+3]>12){if(xx<a0)a0=xx;if(xx>a1)a1=xx;if(yy<b0)b0=yy;if(yy>b1)b1=yy;}
+        if(a1<0)continue;fw.push((a1-a0+1)/q);fh.push((b1-b0+1)/q);x0=Math.min(x0,a0);y0=Math.min(y0,b0);x1=Math.max(x1,a1);y1=Math.max(y1,b1);}
+      dec.close();if(x1<0)return null;
+      const med=v=>v.sort((p,q2)=>p-q2)[v.length>>1];
+      const u=[Math.max(0,Math.floor(x0/q)-1),Math.max(0,Math.floor(y0/q)-1),0,0];u[2]=Math.min(W,Math.ceil((x1+1)/q)+1)-u[0];u[3]=Math.min(H,Math.ceil((y1+1)/q)+1)-u[1];
+      const m={u,mw:med(fw),mh:med(fh)};MB[a.url]=m;try{const ks=Object.keys(MB);if(ks.length>400)delete MB[ks[0]];localStorage.setItem('hbw-zr-mbox2',JSON.stringify(MB));}catch(e){}
+      return m;}catch(e){return null;}}
+  // Nur wenn sich das Motiv deutlich bewegt (Rahmen über alle Frames >15 % größer als die typische Pose), wird anders eingepasst:
+  // Größe nach der typischen Pose (Median), ganze Bewegung mittig im Kreis. Ruhig stehende Modelle bleiben exakt wie bisher.
+  function motionTrim(t,mb){const m=mb.u;
+    const X0=Math.min(t.bx,m[0]),Y0=Math.min(t.by,m[1]),X1=Math.max(t.bx+t.w,m[0]+m[2]),Y1=Math.max(t.by+t.h,m[1]+m[3]),w=X1-X0,h=Y1-Y0;
+    if(w<=Math.max(t.w,mb.mw)*1.3&&h<=Math.max(t.h,mb.mh)*1.3)return t;
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(t.cv,t.bx-X0,t.by-Y0);
+    return{cv:c,w,h,bx:X0,by:Y0,bw:w,bh:h,cx:w/2,mot:true,mw:mb.mw,mh:mb.mh};}
   async function prep(a,noEl){
     if(!a.trim){const img=await HBW.loadImg(a.url);a.img=img;a.trim=HBW.trim(img);
+      if(a.animated){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
       if(a.pair){   // Gold & Silber: beide Sprites nebeneinander, falls sie sich unterscheiden
         try{const u2=stUrl(Object.assign({},a,{v:a.pair}),S.id,S.shiny&&!a.shinyMiss,false),i2=await HBW.loadImg(u2),t2=HBW.trim(i2),t1=a.trim;
           let same=t1.w===t2.w&&t1.h===t2.h;
@@ -4392,7 +4475,7 @@ window.regionOpen=function(){
     return a;}
   let aniCur=null;
   function aniBox(a,el,boxW,boxH,offX,offY){   // animiertes Bild so platzieren, dass das erste Bild genau über dem Canvas-Motiv liegt
-    const t=a.trim,img=a.img,f=fitBox(t,boxW,boxH,a.animated),sc=f.s,x=offX+f.x,y=offY+f.y;
+    const t=a.trim,img=a.img,f=fitBox(t,boxW,boxH,a.animated,ADJ(a)),sc=f.s,x=offX+f.x,y=offY+f.y;
     Object.assign(el.style,{left:(x-t.bx*sc)+'px',top:(y-t.by*sc)+'px',width:img.naturalWidth*sc+'px',height:img.naturalHeight*sc+'px',imageRendering:a.px?'pixelated':'auto'});}
   function aniPos(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniBox(a,a.el,r.width,r.height,r.left-st.left,r.top-st.top);}
   async function aniOn(a){if(!a.el)return;aniPos(a);a.el.classList.add('on');aniCur=a;
@@ -4555,12 +4638,13 @@ window.regionOpen=function(){
   function coinDraw(m){const c=m.cv,x=c.getContext('2d'),e=m.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
     const f=fitBox(e.trim,W,H,false),img=e.trim.cv;sil.width=img.width;sil.height=img.height;sx.clearRect(0,0,sil.width,sil.height);
     sx.globalCompositeOperation='source-over';sx.drawImage(img,0,0);sx.globalCompositeOperation='source-in';sx.fillStyle='#fff';sx.fillRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';
-    x.imageSmoothingEnabled=!e.px;x.globalAlpha=.13;x.drawImage(sil,f.x+m.sd*W*0.12,f.y-H*0.08,f.w,f.h);x.globalAlpha=1;}
+    x.save();x.beginPath();x.arc(W/2,H/2,W*0.45,0,Math.PI*2);x.clip();   // Prägung bleibt sauber innerhalb der Münze
+    const k=0.78,w=f.w*k,h=f.h*k,cx=f.x+f.w/2+m.sd*W*0.08,cy=H*0.5;x.imageSmoothingEnabled=!e.px;x.globalAlpha=.13;x.drawImage(sil,cx-w/2,cy-h/2,w,h);x.restore();}
   function coinsOut(n,delay){(n.members||[]).forEach((m,k)=>{coinDraw(m);m.el.classList.remove('out');m.el.classList.add('on');m.shown=true;
       setTimeout(()=>{void m.el.offsetWidth;m.el.classList.add('out');},delay+k*230);});}
   function coinsIn(n){(n.members||[]).forEach(m=>{m.el.classList.remove('out','on');m.shown=false;});}
   function nodeDraw(n,block,black,alpha){const c=n.cv,x=c.getContext('2d'),e=n.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
-    const f=fitBox(e.trim,W,H,e.animated);let img=e.trim.cv;
+    const f=fitBox(e.trim,W,H,e.animated,ADJ(e));let img=e.trim.cv;
     x.save();x.globalAlpha=alpha==null?1:alpha;
     if(black){sil.width=img.width;sil.height=img.height;sx.clearRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';sx.drawImage(img,0,0);
       sx.globalCompositeOperation='source-in';sx.fillStyle='#0b0b0d';sx.fillRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';img=sil;}
