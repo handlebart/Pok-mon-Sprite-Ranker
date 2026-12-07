@@ -773,9 +773,31 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-st.off{opacity:.5}
 #zeitreiseView .zr-st.off input[type=text]{display:none}
 
-#zeitreiseView .zr-ani{position:absolute;z-index:2;display:none;pointer-events:none}
+#zeitreiseView .zr-ani{position:absolute;z-index:2;pointer-events:none;opacity:0;transition:opacity .14s linear;will-change:opacity}
+#zeitreiseView .zr-ani.on{opacity:1}
 #zeitreiseView .zr-st label.same{font-size:12.5px;color:#a9adb8;white-space:nowrap}
 #zeitreiseView .zr-st.off label.same{display:none}
+
+/* Verzweigung */
+#zeitreiseView .zr-world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;z-index:2;display:none;will-change:transform}
+#zeitreiseView .hbw-layer.tree .zr-world{display:block}
+#zeitreiseView .hbw-layer.tree .zr-cv,#zeitreiseView .hbw-layer.tree .zr-spot,#zeitreiseView .hbw-layer.tree .zr-tl,#zeitreiseView .hbw-layer.tree .zr-year,#zeitreiseView .hbw-layer.tree .zr-fam{display:none}
+#zeitreiseView .zr-lines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+#zeitreiseView .zr-lines .ln{opacity:0;stroke:rgba(255,255,255,.75);stroke-width:9;stroke-linecap:round;fill:none}
+#zeitreiseView .zr-lines .ln.tr{stroke:#fff;stroke-width:14}
+#zeitreiseView .zr-node{position:absolute;opacity:0;transition:opacity .35s}
+#zeitreiseView .zr-node.on{opacity:1}
+#zeitreiseView .zr-node .disc{position:absolute;inset:4%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 55%,#1b1c21) 0%,#1b1c21 72%);box-shadow:0 0 0 10px var(--c),0 0 0 16px #111,0 18px 40px rgba(0,0,0,.55)}
+#zeitreiseView .zr-node:not(.main) .disc{box-shadow:0 0 0 7px var(--c),0 0 0 12px #111,0 14px 30px rgba(0,0,0,.5)}
+#zeitreiseView .zr-node.sil .disc{background:#1b1c21}
+#zeitreiseView .zr-node canvas{position:absolute;inset:0;width:100%;height:100%}
+#zeitreiseView .zr-node .zr-ani{z-index:1}
+#zeitreiseView .zr-node .lab{position:absolute;left:50%;top:100%;transform:translateX(-50%);text-align:center;margin-top:18px}
+#zeitreiseView .zr-node .lab .y{display:block}
+#zeitreiseView .zr-node .lab .g{display:block;font-size:.55em;color:#fdd835;margin-top:.1em}
+#zeitreiseView .zr-node.sil .lab{visibility:hidden}
+#zeitreiseView .hbw-layer.tree.intro .zr-cv{display:block}
+#zeitreiseView .hbw-layer.tree.intro .zr-spot{display:block;opacity:0}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -941,7 +963,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 417</div>
+  <div id="verTag">Version 421</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4106,8 +4128,7 @@ window.regionOpen=function(){
   const ST=[
     ['generation-i','red-blue','Rot & Blau',1996,1,1,'png',1],
     ['generation-i','yellow','Gelb',1998,1,1,'png',1],
-    ['generation-ii','gold','Gold',1999,2,1,'png',1],
-    ['generation-ii','silver','Silber',1999,2,1,'png',1],
+    ['generation-ii','gold','Gold & Silber',1999,2,1,'png',1],
     ['generation-ii','crystal','Kristall',2000,2,1,'png',1],
     ['generation-iii','ruby-sapphire','Rubin & Saphir',2002,3,1,'png'],
     ['generation-iii','emerald','Smaragd',2004,3,1,'png'],
@@ -4116,26 +4137,33 @@ window.regionOpen=function(){
     ['generation-iv','platinum','Platin',2008,4,1,'png'],
     ['generation-iv','heartgold-soulsilver','HeartGold & SoulSilver',2009,4,1,'png'],
     ['generation-v','black-white','Schwarz & Weiß',2010,5,1,'png',0,0,'animated'],
+    ['generation-v','black-white-2','Schwarz 2 & Weiß 2',2012,5,1,'png',0,0,'animated',null,'black-white'],
     ['generation-vi','x-y','X & Y',2013,6,0,'png',0,0,null,'showdown'],
+    ['generation-vi','omega-ruby-alpha-sapphire','Omega Rubin & Alpha Saphir',2014,6,0,'png',0,0,null,'showdown'],
+    ['generation-vii','sun-moon','Sonne & Mond',2016,7,0,'gif',0,1,null,null,'ultra-sun-ultra-moon'],
     ['generation-vii','ultra-sun-ultra-moon','Ultrasonne & Ultramond',2017,7,0,'gif',0,1],
+    ['generation-vii','lets-go-pikachu-lets-go-eevee',"Let's Go Pikachu & Evoli",2018,7,0,'gif',0,1],
     ['generation-viii','sword-shield','Schwert & Schild',2019,8,0,'webp',0,1],
     ['generation-viii','brilliant-diamond-shining-pearl','Strahlender Diamant & Leuchtende Perle',2021,8,0,'webp',0,1],
     ['generation-viii','legends-arceus','Legenden: Arceus',2022,8,0,'webp',0,1],
     ['generation-ix','scarlet-violet','Karmesin & Purpur',2022,9,0,'webp',0,1],
     ['generation-ix','legends-za','Legenden: Z-A',2025,9,0,'webp',0,1],
     ['generation-ix','champions','Pokémon Champions',2026,9,0,'webp',0,1],
-    ['other','home','Pokémon HOME',2020,10,0,'png'],
-    ['other','official-artwork','Offizielles Artwork',null,11,0,'png']
-  ].map(a=>({g:a[0],v:a[1],k:a[0]+'/'+a[1],name:a[2],year:a[3],gen:a[4],px:!!a[5],ext:a[6],tr:!!a[7],ani:!!a[8],aniDir:a[9]||null,aniSd:a[10]||null}));
+  ].map(a=>({pair:a[1]==='gold'?'silver':null,g:a[0],v:a[1],k:a[0]+'/'+a[1],name:a[2],year:a[3],gen:a[4],px:!!a[5],ext:a[6],tr:!!a[7],ani:!!a[8],aniDir:a[9]||null,aniSd:a[10]||null,dir:a[11]||null}));
   function stUrl(st,id,shiny,anim){
-    const base=HBW.SPR+(st.g==='other'?'other/':'versions/'+st.g+'/')+st.v+'/';
+    const base=HBW.SPR+(st.g==='other'?'other/':'versions/'+st.g+'/')+(st.dir||st.v)+'/';   // Sonne & Mond: gleiche Modelle wie Ultrasonne & Ultramond
     if(anim&&st.aniDir)return base+st.aniDir+'/'+(shiny?'shiny/':'')+id+'.gif';
     if(anim&&st.aniSd)return HBW.SPR+'other/showdown/'+(shiny?'shiny/':'')+id+'.gif';   // X & Y: animierte 3DS-Modelle (Showdown-Sammlung)
     if(st.tr&&!shiny)return base+'transparent/'+id+'.'+st.ext;
     return base+(shiny?'shiny/':'')+id+'.'+st.ext;
   }
-  const DEF_ON=['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/ultra-sun-ultra-moon','generation-viii/sword-shield','generation-ix/scarlet-violet'];
-  let S=T.load({id:6,q:'',shiny:false,anim:true,sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
+  const KIND={'generation-i/yellow':'ab','generation-ii/crystal':'ab','generation-iii/emerald':'ab','generation-iv/platinum':'ab',
+    'generation-iii/firered-leafgreen':'vz','generation-iv/heartgold-soulsilver':'vz','generation-v/black-white-2':'vz','generation-vi/omega-ruby-alpha-sapphire':'vz',
+    'generation-vii/ultra-sun-ultra-moon':'vz','generation-vii/lets-go-pikachu-lets-go-eevee':'vz','generation-viii/brilliant-diamond-shining-pearl':'vz',
+    'generation-viii/legends-arceus':'vz','generation-ix/legends-za':'vz','generation-ix/champions':'vz'};
+  const MAIN=new Set(['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet']);
+  const DEF_ON=['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet'];
+  let S=T.load({id:6,q:'',shiny:false,anim:true,view:'std',loop:false,intro:true,sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
   let SP=null,AV=[],cur=null;   // Sprites des Pokémon, verfügbare Stationen, aktuell gezeigter Eintrag
 
@@ -4153,6 +4181,11 @@ window.regionOpen=function(){
     <p class="hint">{name} wird durch den Namen ersetzt, {jahr} durch das erste Jahr der Zeitreise.</p>`);
   T.group('Stationen',`<p class="hint">Haken = kommt im Video vor. Pro Station ein optionaler Kommentar, der unter der Jahreszahl erscheint.</p><div id="zeitreise-list"></div>
     <div class="bar"><button id="zeitreise-one">Eine pro Generation</button><button id="zeitreise-all">Alle</button></div>`);
+  T.group('Darstellung',`<div class="bar"><span class="seg" id="zeitreise-view"><button data-v="std">Standard</button><button data-v="tree">🌳 Verzweigung</button></span></div>
+    <p class="hint">Verzweigung: pro Generation steht die Hauptedition auf dem Stamm, Nebenversionen (Gelb, Kristall, Platin …) wachsen als Seitenzweige. Die Kamera fliegt mit, am Ende zoomt sie auf den ganzen Baum.</p>
+    <div class="bar"><label><input type="checkbox" id="zeitreise-intro"> Offizielles Artwork als Einstieg (erst verdeckt, dann in Farbe – danach startet Gen 1)</label></div>
+    <div class="bar"><label><input type="checkbox" id="zeitreise-loop"> Endlosschleife – das Ende geht nahtlos in den Anfang über</label></div>
+    <p class="hint">Für die Schleife in CapCut beim weißen Blitz anfangen und direkt nach dem letzten Schritt („Zurück zum Anfang“) schneiden – dann ist das letzte Bild gleich dem ersten.</p>`);
   T.group('Übergang',`<div class="bar"><label>Art <select id="zeitreise-trans"><option value="pixel">Pixel zerfallen / zusammensetzen</option><option value="fade">Überblenden</option><option value="flash">Weißer Blitz</option></select></label>
       <label>Dauer <input type="range" id="zeitreise-dur" min="0.4" max="2" step="0.1"> <b id="zeitreise-durV"></b></label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-fam"> Am Ende Familienfoto mit allen Versionen</label></div>
@@ -4163,6 +4196,11 @@ window.regionOpen=function(){
   $('dur').oninput=()=>{S.dur=+$('dur').value;durLbl();save();};
   $('trans').onchange=()=>{S.trans=$('trans').value;save();};
   $('fam').onchange=()=>{S.fam=$('fam').checked;save();T.reset();};
+  $('intro').checked=S.intro;$('intro').onchange=()=>{S.intro=$('intro').checked;save();T.reset();};
+  $('loop').checked=S.loop;$('loop').onchange=()=>{S.loop=$('loop').checked;save();T.reset();};
+  function viewUI(){$('view').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+    $('fam').parentNode.lastChild.textContent=S.view==='tree'?' Am Ende Gesamtbild: Kamera zoomt auf den ganzen Baum':' Am Ende Familienfoto mit allen Versionen';}
+  $('view').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.view=b.dataset.v;save();viewUI();T.reset();});
   $('anim').checked=S.anim;$('anim').onchange=()=>{S.anim=$('anim').checked;save();if(S.id)build();};
   $('h1').oninput=$('h2').oninput=()=>{S.h1=$('h1').value;S.h2=$('h2').value;save();titles();};
   $('shiny').onchange=()=>{S.shiny=$('shiny').checked;save();if(S.id)build();};
@@ -4192,10 +4230,11 @@ window.regionOpen=function(){
       if(!ok&&S.shiny){shinyMiss=true;url=stUrl(st,id,false,an&&(st.aniDir||st.aniSd)?true:false);ok=await exists(url);if(!ok){url=stUrl(st,id,false,false);ok=await exists(url);}}
       return ok?Object.assign({},st,{url,shinyMiss,animated:!!(an&&(st.ani||/\.gif$/.test(url)))}):null;}));
     if(id!==S.id)return;
+    T.layer.querySelectorAll('.zr-ani').forEach(x=>x.remove());aniCur=null;   // alte vorgeladene Modelle wegräumen
     AV=res2.filter(Boolean).sort((a,b)=>(a.year||9999)-(b.year||9999));
     const L=$('list');L.innerHTML='';
     AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
-      r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.gen>9?'':'Gen '+a.gen}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
+      r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
         <label class="same" title="Kein Pixel-Übergang: das bisherige Bild bleibt stehen, nur Jahr, Spielname und Zeitleiste laufen weiter"><input type="checkbox" ${S.same[a.k]?'checked':''}> Bild bleibt gleich</label>
         <input type="text" placeholder="Kommentar (optional)">`;
       const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]'),sm=r.querySelector('.same input');ti.value=S.com[a.k]||'';
@@ -4241,14 +4280,31 @@ window.regionOpen=function(){
   function tween(ms,fn){return new Promise(res=>{const t0=performance.now();function f(t){const k=Math.min(1,(t-t0)/ms);fn(k);if(k<1)requestAnimationFrame(f);else res();}requestAnimationFrame(f);});}
   const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 
-  async function prep(a){const img=await HBW.loadImg(a.url);a.img=img;a.trim=HBW.trim(img);return a;}
-  const aniEl=document.createElement('img');aniEl.className='zr-ani';aniEl.alt='';T.layer.appendChild(aniEl);
+  /* Vorladen: Bild laden + zuschneiden; animierte Modelle bekommen ein eigenes, fertig dekodiertes Bild-Element,
+     das unsichtbar auf der Bühne mitläuft – beim Wechsel wird es nur noch eingeblendet (kein Nachladen, kein Ruckeln) */
+  async function prep(a){
+    if(!a.trim){const img=await HBW.loadImg(a.url);a.img=img;a.trim=HBW.trim(img);
+      if(a.pair){   // Gold & Silber: beide Sprites nebeneinander, falls sie sich unterscheiden
+        try{const u2=stUrl(Object.assign({},a,{v:a.pair}),S.id,S.shiny&&!a.shinyMiss,false),i2=await HBW.loadImg(u2),t2=HBW.trim(i2),t1=a.trim;
+          let same=t1.w===t2.w&&t1.h===t2.h;
+          if(same){try{const d1=t1.cv.getContext('2d').getImageData(0,0,t1.w,t1.h).data,d2=t2.cv.getContext('2d').getImageData(0,0,t2.w,t2.h).data;for(let i=0;i<d1.length;i++)if(d1[i]!==d2[i]){same=false;break;}}catch(e){same=false;}}
+          if(!same){const gap=Math.round(Math.max(t1.h,t2.h)*0.12),W=t1.w+gap+t2.w,H=Math.max(t1.h,t2.h),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+            x.drawImage(t1.cv,0,H-t1.h);x.drawImage(t2.cv,t1.w+gap,H-t2.h);a.trim={cv:c,w:W,h:H,bx:0,by:0,bw:W,bh:H,cx:W/2};a.pairShown=true;}}catch(e){}}}
+    if(a.animated){
+      if(!a.el){const el=document.createElement('img');el.className='zr-ani';el.alt='';el.decoding='sync';el.src=a.url;a.el=el;}
+      if(a.el.parentNode!==T.layer)T.layer.appendChild(a.el);
+      a.el.classList.remove('on');a.el.style.position='absolute';
+      if(!a.decoded){try{await a.el.decode();}catch(e){}a.decoded=true;}
+    }
+    return a;}
+  let aniCur=null;
   function aniBox(a,el,boxW,boxH,offX,offY){   // animiertes Bild so platzieren, dass das erste Bild genau über dem Canvas-Motiv liegt
     const t=a.trim,img=a.img,f=fitBox(t,boxW,boxH,a.animated),sc=f.s,x=offX+f.x,y=offY+f.y;
     Object.assign(el.style,{left:(x-t.bx*sc)+'px',top:(y-t.by*sc)+'px',width:img.naturalWidth*sc+'px',height:img.naturalHeight*sc+'px',imageRendering:a.px?'pixelated':'auto'});}
-  function aniOn(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniEl.src=a.url;aniBox(a,aniEl,r.width,r.height,r.left-st.left,r.top-st.top);
-    aniEl.style.display='block';view={e:null,block:1,alpha:1,black:false};redraw();}
-  function aniOff(){if(aniEl.style.display!=='block')return null;const e=cur;aniEl.style.display='none';aniEl.removeAttribute('src');return e;}
+  function aniPos(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniBox(a,a.el,r.width,r.height,r.left-st.left,r.top-st.top);}
+  async function aniOn(a){if(!a.el)return;aniPos(a);a.el.classList.add('on');aniCur=a;
+    await HBW.sleep(140);if(aniCur===a){view={e:null,block:1,alpha:1,black:false};redraw();}}   // kurz überblenden, dann Canvas leeren
+  function aniOff(){if(!aniCur)return null;const e=aniCur;aniCur=null;e.el.classList.remove('on');return e;}
   async function show(a){
     const was=aniOff();if(was){view={e:was,block:1,alpha:1,black:false};redraw();}
     const D=(+S.dur||0.9)*1000,maxB=Math.max(6,Math.round(Math.min(CW,CH)/9)),prev=view.e&&!view.black?view.e:null;
@@ -4259,7 +4315,7 @@ window.regionOpen=function(){
       await tween(D,k=>{ctx.clearRect(0,0,CW,CH);if(prev)draw(prev,1,1-k,false);draw(a,1,k,false);});
     }else{T.flash();await HBW.sleep(80);}
     view={e:a,block:1,alpha:1,black:false};redraw();cur=a;
-    if(a.animated)aniOn(a);
+    if(a.animated)await aniOn(a);
   }
 
   /* ---------- Texte, Zeitleiste ---------- */
@@ -4276,6 +4332,7 @@ window.regionOpen=function(){
   }
   function setTl(i){const n=selected().length,f=q('.fill');f.style.width=(n>1?i/(n-1)*100:0)+'%';f.style.backgroundSize=tl.clientWidth+'px 100%';
     [...tl.querySelectorAll('.dot')].forEach((d,k)=>{d.classList.toggle('done',k<=i);d.classList.toggle('cur',k===i);});
+    if(i<0){f.style.width='0';}
     [...tl.querySelectorAll('.lab')].forEach((d,k)=>d.classList.toggle('done',k<=i));}
   function pop(el){el.classList.remove('hbw-pop');void el.offsetWidth;el.classList.add('hbw-pop');}
 
@@ -4292,28 +4349,162 @@ window.regionOpen=function(){
       const c=document.createElement('canvas');const t=a.trim;
       c.width=Math.round(bs*dpr);c.height=Math.round(bs*dpr);c.style.width=c.style.height=bs+'px';
       const y=document.createElement('div');y.className='yy hbw-t';y.textContent=a.year||'Artwork';
-      if(a.animated){const hold=document.createElement('div');hold.style.cssText=`position:relative;width:${bs}px;height:${bs}px`;const im=document.createElement('img');im.src=a.url;im.style.position='absolute';
-        aniBox(a,im,bs,bs,0,0);hold.appendChild(im);it.appendChild(hold);}
+      if(a.animated&&a.el){const hold=document.createElement('div');hold.style.cssText=`position:relative;width:${bs}px;height:${bs}px`;const im=a.el;
+        aniBox(a,im,bs,bs,0,0);hold.appendChild(im);im.classList.add('on');it.appendChild(hold);}
       else{const x=c.getContext('2d'),f=fitBox(t,c.width,c.height,false);x.imageSmoothingEnabled=!a.px;x.drawImage(t.cv,f.x,f.y,f.w,f.h);it.appendChild(c);}
       it.appendChild(y);fam.appendChild(it);pop(it);await HBW.sleep(140);
     }
   }
 
   /* ---------- Ablauf ---------- */
-  const count=()=>{const n=selected().length;return n?n+(S.fam?1:0):0;};
+
+  /* ===================== Einstieg mit offiziellem Artwork ===================== */
+  let ART=null;
+  const artObj=()=>{const url=HBW.art(S.id,S.shiny);if(!ART||ART.url!==url)ART={k:'artwork',url,px:false,animated:false,name:'Offizielles Artwork',gen:0};return ART;};
+  async function introReveal(){const A=ART;titles();
+    await tween(900,k=>{ctx.clearRect(0,0,CW,CH);draw(A,1,1-k,true);draw(A,1,k,false);});view={e:A,block:1,alpha:1,black:false};redraw();T.flash();await HBW.sleep(250);}
+
+  /* ===================== Modus „Verzweigung“ ===================== */
+  const world=document.createElement('div');world.className='zr-world';T.layer.appendChild(world);
+  const NS='http://www.w3.org/2000/svg';
+  let TR=null;   // {nodes:[], byK:{}, cam:{x,y,s}}
+  const treeList=()=>selected();
+  function treeBuild(L){
+    world.innerHTML='';const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','zr-lines');world.appendChild(svg);
+    const G=540,SX=370,SX2=320,SY=180,SY2=150,NT=370,NSd=275;
+    const gens=[...new Set(L.map(a=>a.gen))].sort((a,b)=>a-b);
+    const nodes=[],byK={},junc={};
+    gens.forEach((g,ti)=>{
+      const y=-ti*G,inGen=L.filter(a=>a.gen===g),main=inGen.find(a=>MAIN.has(a.k));
+      junc[g]={x:0,y,ti};
+      if(main){const n={a:main,x:0,y,size:main.pairShown?NT*1.15:NT,main:true,gen:g,ti};nodes.push(n);byK[main.k]=n;}
+      // Ableger (dritte Edition) wachsen nach links, Remakes & Nachfolger nach rechts
+      [['ab',-1],['vz',1]].forEach(([kind,dir])=>{inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind).forEach((a,k)=>{
+        const n={a,x:dir*(SX+k*SX2),y:y-SY-k*SY2,size:NSd,main:false,gen:g,ti,k,side:kind};nodes.push(n);byK[a.k]=n;});});
+    });
+    // Verbindungen: Stamm (Generation zu Generation) und Zweig (Stamm → 1. Nebenversion → 2. …)
+    const prevTrunk=g=>{const i=gens.indexOf(g);return i>0?junc[gens[i-1]]:null;};
+    nodes.forEach(n=>{
+      if(n.main){const p=prevTrunk(n.gen);n.from=p?{x:p.x,y:p.y}:null;}
+      else{const sib=nodes.filter(m=>!m.main&&m.gen===n.gen&&m.side===n.side&&m.k===n.k-1)[0];n.from=sib?{x:sib.x,y:sib.y}:{x:0,y:junc[n.gen].y};}
+      if(n.from){const ln=document.createElementNS(NS,'line');['x1','y1','x2','y2'].forEach((k,i)=>ln.setAttribute(k,[n.from.x,n.from.y,n.x,n.y][i]));
+        ln.setAttribute('class','ln'+(n.main?' tr':''));const len=Math.hypot(n.x-n.from.x,n.y-n.from.y);ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;n.len=len;svg.appendChild(ln);n.ln=ln;}
+      // Stamm-Linie auch dann, wenn die Hauptedition fehlt (Seitenzweig hängt an einem Knotenpunkt)
+    });
+    gens.forEach((g,ti)=>{if(!nodes.some(n=>n.main&&n.gen===g)){const p=prevTrunk(g);if(p){const ln=document.createElementNS(NS,'line');
+      [['x1',p.x],['y1',p.y],['x2',0],['y2',junc[g].y]].forEach(([k,v])=>ln.setAttribute(k,v));ln.setAttribute('class','ln tr');const len=Math.abs(junc[g].y-p.y);
+      ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;svg.appendChild(ln);junc[g].ln=ln;junc[g].len=len;}}});
+    nodes.forEach(n=>{const a=n.a,d=document.createElement('div');d.className='zr-node'+(n.main?' main':'');
+      Object.assign(d.style,{left:(n.x-n.size/2)+'px',top:(n.y-n.size/2)+'px',width:n.size+'px',height:n.size+'px'});
+      d.style.setProperty('--c',a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4]);
+      d.innerHTML=`<div class="disc"></div><canvas width="420" height="420"></canvas><div class="lab hbw-t"><span class="y">${a.year||''}</span><span class="g">${HBW.esc(a.name)}</span></div>`;
+      d.querySelector('.lab').style.fontSize=(n.main?40:30)+'px';
+      world.appendChild(d);n.el=d;n.cv=d.querySelector('canvas');
+      if(a.animated&&a.el){d.appendChild(a.el);a.el.classList.remove('on');aniBox(a,a.el,n.size,n.size,0,0);}
+    });
+    TR={nodes,byK,junc,gens,cam:{x:0,y:0,s:1}};
+  }
+  function nodeDraw(n,block,black,alpha){const c=n.cv,x=c.getContext('2d'),e=n.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
+    const f=fitBox(e.trim,W,H,e.animated);let img=e.trim.cv;
+    x.save();x.globalAlpha=alpha==null?1:alpha;
+    if(black){sil.width=img.width;sil.height=img.height;sx.clearRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';sx.drawImage(img,0,0);
+      sx.globalCompositeOperation='source-in';sx.fillStyle='#0b0b0d';sx.fillRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';img=sil;}
+    if(block>1.01){const w=Math.max(1,Math.round(f.w/block)),h=Math.max(1,Math.round(f.h/block));off.width=w;off.height=h;ox.imageSmoothingEnabled=true;ox.clearRect(0,0,w,h);ox.drawImage(img,0,0,w,h);
+      x.imageSmoothingEnabled=false;x.drawImage(off,0,0,w,h,f.x,f.y,f.w,f.h);}
+    else{x.imageSmoothingEnabled=!e.px;x.drawImage(img,f.x,f.y,f.w,f.h);}
+    x.restore();}
+  const camAnchor=()=>({cx:T.stage.clientWidth*(T.fmt==='shorts'?0.5:0.27),cy:T.stage.clientHeight*(T.fmt==='shorts'?0.5:0.5)});
+  function camApply(){const c=TR.cam,an=camAnchor();world.style.transform=`translate(${an.cx-c.x*c.s}px,${an.cy-c.y*c.s}px) scale(${c.s})`;}
+  function camFor(n){const W=T.stage.clientWidth,H=T.stage.clientHeight,frac=T.fmt==='shorts'?(n.main?0.5:0.44):(n.main?0.32:0.27);
+    return{x:n.x,y:n.y+n.size*0.06,s:Math.min(W,H*1.2)*frac/n.size};}
+  function camAll(list){const W=T.stage.clientWidth,H=T.stage.clientHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    list.forEach(n=>{x0=Math.min(x0,n.x-n.size*.6);x1=Math.max(x1,n.x+n.size*.6);y0=Math.min(y0,n.y-n.size*.6);y1=Math.max(y1,n.y+n.size*.85);});
+    const sh=T.fmt==='shorts',aw=W*(sh?.84:.46),ah=H*(sh?.52:.86),s=Math.min(aw/(x1-x0),ah/(y1-y0));
+    const an=camAnchor(),midY=sh?H*0.555:H*0.5;return{x:(x0+x1)/2,y:(y0+y1)/2-(midY-an.cy)/s,s};}
+  function camFly(to,ms,dip){const a=Object.assign({},TR.cam);return tween(ms,k=>{const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    const ls=Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e;TR.cam={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e,s:Math.exp(ls)*(1-(dip||0)*Math.sin(Math.PI*k))};camApply();});}
+  function grow(ln,len,ms){if(!ln)return HBW.sleep(0);ln.style.opacity=1;ln.style.transition=`stroke-dashoffset ${ms}ms cubic-bezier(.4,0,.2,1)`;void ln.getBoundingClientRect();ln.style.strokeDashoffset=0;return HBW.sleep(ms);}
+  function treeIdle(){const L=treeList();if(!TR||!L.length)return;const n0=TR.byK[L[0].k];
+    TR.nodes.forEach(n=>{n.el.classList.remove('on','sil','hbw-pop');n.shown=false;if(n.a.el)n.a.el.classList.remove('on');});
+    world.querySelectorAll('.ln').forEach(l=>{l.style.transition='none';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
+    TR.cam=camFor(n0);camApply();
+    if(S.intro){T.layer.classList.add('intro');size();view={e:ART,block:1,alpha:1,black:true};redraw();}
+    else{T.layer.classList.remove('intro');n0.el.classList.add('on','sil');nodeDraw(n0,1,true);}}
+  async function treeRun(i){
+    const L=treeList(),a=L[i],n=TR.byK[a.k];if(!n)return;
+    const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
+    if(i===0&&S.intro){await tween(450,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();T.layer.classList.remove('intro');}   // Artwork weg, Baum beginnt
+    const fly=camFly(camFor(n),1150,n.main?0.16:0.3);
+    // Linie wachsen lassen (bei fehlender Hauptedition zuerst den Stamm bis zum Knotenpunkt)
+    const j=TR.junc[n.gen];if(!n.main&&j.ln&&!j.grown){j.grown=true;await grow(j.ln,j.len,450);}
+    await grow(n.ln,n.len,600);
+    n.el.classList.remove('sil');n.el.classList.add('on');n.el.classList.remove('hbw-pop');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;
+    const D=(+S.dur||0.9)*1000,maxB=40;
+    if(i>0&&S.same[a.k])nodeDraw(n,1,false);
+    else if(i===0&&!S.intro){await tween(D*0.7,k=>nodeDraw(n,maxB-(maxB-1)*ease(k),false,1));}   // aus der Silhouette heraus
+    else await tween(D*0.7,k=>nodeDraw(n,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
+    await fly;
+    if(a.animated&&a.el){a.el.classList.add('on');await HBW.sleep(140);n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);}
+  }
+  async function treeOverview(){comEl.style.visibility='hidden';await camFly(camAll(TR.nodes.filter(n=>n.shown)),1600,0);await HBW.sleep(200);}
+  async function treeLoop(){   // zurück in den Startzustand: alles außer dem ersten Knoten ausblenden, Kamera zurück, Silhouette
+    const L=treeList(),n0=TR.byK[L[0].k];comEl.style.visibility='hidden';
+    if(S.intro){   // mit Einstieg: ganzer Baum verschwindet, Artwork-Silhouette kommt zurück
+      TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop','on');if(n.a.el)n.a.el.classList.remove('on');});
+      world.querySelectorAll('.ln').forEach(l=>{l.style.transition='stroke-dashoffset .9s ease,opacity .3s ease .9s';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
+      const fly=camFly(camFor(n0),1300,0);await HBW.sleep(600);
+      T.layer.classList.add('intro');size();await tween(600,k=>{view={e:ART,block:1,alpha:k,black:true};redraw();});
+      await fly;TR.nodes.forEach(n=>n.shown=false);return;}
+    TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop');if(n!==n0){n.el.classList.remove('on');if(n.a.el)n.a.el.classList.remove('on');}});
+    world.querySelectorAll('.ln').forEach(l=>{l.style.transition='stroke-dashoffset .9s ease,opacity .3s ease .9s';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
+    const fly=camFly(camFor(n0),1300,0);
+    if(n0.a.el)n0.a.el.classList.remove('on');
+    await tween(700,k=>nodeDraw(n0,1,false,1-k));n0.el.classList.add('sil');nodeDraw(n0,1,true,0);await tween(500,k=>nodeDraw(n0,1,true,k));
+    await fly;TR.nodes.forEach(n=>n.shown=false);
+  }
+
+  /* ===================== Endlosschleife im Standard-Modus ===================== */
+  async function stdLoop(){
+    const L=selected();comEl.style.visibility='hidden';
+    const items=[...fam.children];items.forEach((it,k)=>{it.style.transition='opacity .4s,transform .4s';it.style.transitionDelay=(k*40)+'ms';it.style.opacity=0;it.style.transform='scale(.7)';});
+    const was=aniOff();if(was){view={e:was,block:1,alpha:1,black:false};}
+    if(view.e)await tween(500,k=>{view.alpha=1-k;redraw();});
+    yEl.style.visibility='hidden';spot.classList.remove('on');setTl(-1);q('.fill').style.width='0';
+    await HBW.sleep(items.length?450:0);fam.innerHTML='';
+    T.layer.querySelectorAll('.zr-ani').forEach(x=>{if(x.parentNode!==T.layer)T.layer.appendChild(x);x.classList.remove('on');});
+    const first=S.intro?ART:L[0];await tween(500,k=>{view={e:first,block:1,alpha:k,black:true};redraw();});cur=null;
+  }
+
+  /* ===================== Ablauf ===================== */
+  const list=()=>S.view==='tree'?treeList():selected();
+  const introOff=()=>S.intro?1:0;
+  const count=()=>{const n=list().length;return n?n+introOff()+(S.fam?1:0)+(S.loop?1:0):0;};
   T.flow({
     count,
-    label:i=>{const L=selected();return i<L.length?`${L[i].year||''} ${L[i].name}`.trim():'Familienfoto';},
+    label:i=>{const L=list();if(S.intro){if(i===0)return 'Offizielles Artwork aufdecken';i--;}if(i<L.length)return `${L[i].year||''} ${L[i].name}`.trim();
+      if(S.fam&&i===L.length)return S.view==='tree'?'Gesamtbild':'Familienfoto';return 'Zurück zum Anfang (Schleife)';},
     reset:async()=>{
-      aniOff();cur=null;fam.innerHTML='';yEl.style.visibility='hidden';comEl.style.visibility='hidden';spot.classList.remove('on');titles();buildTl();size();
-      const L=selected();view={e:null,block:1,alpha:1,black:false};redraw();
+      aniOff();cur=null;fam.innerHTML='';comEl.style.visibility='hidden';
+      const tree=S.view==='tree';T.layer.classList.toggle('tree',tree);
+      T.layer.querySelectorAll('.zr-ani').forEach(x=>x.classList.remove('on'));yEl.style.visibility='hidden';spot.classList.remove('on');titles();buildTl();size();
+      const L=list();view={e:null,block:1,alpha:1,black:false};redraw();
+      if(!tree){world.innerHTML='';TR=null;}
       if(!L.length)return;
-      try{await Promise.all(L.map(prep));}catch(e){T.status('Ein Sprite konnte nicht geladen werden.');}
-      view={e:L[0],block:1,alpha:1,black:true};redraw();   // Teaser: Silhouette der ersten Station
+      let done=0;const n=L.length,upd=()=>T.status(`Lade Sprites ${done}/${n} …`+(L.some(a=>a.animated&&!a.decoded)?' (animierte 3D-Modelle brauchen etwas)':''));upd();
+      try{await Promise.all(L.map(a=>prep(a).then(()=>{done++;upd();})).concat(S.intro?[prep(artObj())]:[]));T.status(`Bereit – alle ${n} Stationen vorgeladen.`);}
+      catch(e){T.status('Ein Sprite konnte nicht geladen werden – Verbindung prüfen und „Zurück auf Anfang“ drücken.');}
+      T.layer.classList.remove('intro');
+      if(tree){treeBuild(L);treeIdle();}
+      else view={e:S.intro?ART:L[0],block:1,alpha:1,black:true},redraw();   // Teaser: Silhouette (Artwork bzw. erste Station)
     },
     run:async i=>{
-      const L=selected();
-      if(i>=L.length)return family();
+      const L=list(),tree=S.view==='tree';
+      if(S.intro){if(i===0)return introReveal();i--;}
+      if(i>=L.length){
+        if(S.fam&&i===L.length)return tree?treeOverview():family();
+        return tree?treeLoop():stdLoop();
+      }
+      if(tree)return treeRun(i);
       const a=L[i];if(!a.trim)await prep(a);
       const c=a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4];spot.style.setProperty('--c',c);spot.classList.add('on');
       yEl.querySelector('.y').textContent=a.year||'Heute';yEl.querySelector('.g').textContent=a.name;yEl.style.visibility='visible';pop(yEl);
@@ -4323,10 +4514,10 @@ window.regionOpen=function(){
       await show(a);
     }
   });
-  T.onResize(()=>{size();if(aniEl.style.display==='block'&&cur)aniOn(cur);buildTl();if(T.stepIdx>=0)setTl(Math.min(T.stepIdx,selected().length-1));});
+  T.onResize(()=>{size();if(aniCur)aniPos(aniCur);if(TR&&S.view==='tree')camApply();buildTl();const si=T.stepIdx-(S.intro?1:0);if(si>=0)setTl(Math.min(si,selected().length-1));});
   T.onFormat(()=>{requestAnimationFrame(()=>{size();buildTl();if(T.steps&&!T.busy)T.reset();});});
   T.onActive(on=>{if(on){HBW.names().catch(()=>{});if(!AV.length&&S.id)loadMon();else size();}});
-  titles();
+  titles();viewUI();
 })();
 
 </script>
