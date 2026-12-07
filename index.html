@@ -798,6 +798,8 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-node.sil .lab{visibility:hidden}
 #zeitreiseView .hbw-layer.tree.intro .zr-cv{display:block}
 #zeitreiseView .hbw-layer.tree.intro .zr-spot{display:block;opacity:0}
+#zeitreiseView .zr-lines .ln.fm{stroke:#fdd835;stroke-width:8;stroke-dasharray:18 16;transition:opacity .45s ease}
+#zeitreiseView .zr-node.form .disc{box-shadow:0 0 0 6px #fdd835,0 0 0 11px #111,0 0 30px rgba(253,216,53,.35);border-radius:50%}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -963,7 +965,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 421</div>
+  <div id="verTag">Version 422</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -3962,6 +3964,8 @@ window.regionOpen=function(){
       pcache.set(id,p);p.catch(()=>pcache.delete(id));}
     return pcache.get(id);
   };
+  const scache=new Map();
+  HBW.species=function(id){if(!scache.has(id)){const p=fetch('https://pokeapi.co/api/v2/pokemon-species/'+id).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});scache.set(id,p);p.catch(()=>scache.delete(id));}return scache.get(id);};
   HBW.SPR='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
   HBW.art=(id,shiny)=>HBW.SPR+'other/official-artwork/'+(shiny?'shiny/':'')+id+'.png';
 
@@ -4163,7 +4167,7 @@ window.regionOpen=function(){
     'generation-viii/legends-arceus':'vz','generation-ix/legends-za':'vz','generation-ix/champions':'vz'};
   const MAIN=new Set(['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet']);
   const DEF_ON=['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet'];
-  let S=T.load({id:6,q:'',shiny:false,anim:true,view:'std',loop:false,intro:true,sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
+  let S=T.load({id:6,q:'',shiny:false,anim:true,view:'std',loop:false,intro:true,forms:{},sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
   let SP=null,AV=[],cur=null;   // Sprites des Pokémon, verfügbare Stationen, aktuell gezeigter Eintrag
 
@@ -4186,6 +4190,7 @@ window.regionOpen=function(){
     <div class="bar"><label><input type="checkbox" id="zeitreise-intro"> Offizielles Artwork als Einstieg (erst verdeckt, dann in Farbe – danach startet Gen 1)</label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-loop"> Endlosschleife – das Ende geht nahtlos in den Anfang über</label></div>
     <p class="hint">Für die Schleife in CapCut beim weißen Blitz anfangen und direkt nach dem letzten Schritt („Zurück zum Anfang“) schneiden – dann ist das letzte Bild gleich dem ersten.</p>`);
+  T.group('Formen',`<p class="hint">Mega-Entwicklungen, Gigadynamax und Regionalformen erscheinen bei ihrem ersten Auftritt – im Stil genau dieses Spiels, mit gestrichelter Linie am Sprite der Station.</p><div id="zeitreise-forms"></div>`);
   T.group('Übergang',`<div class="bar"><label>Art <select id="zeitreise-trans"><option value="pixel">Pixel zerfallen / zusammensetzen</option><option value="fade">Überblenden</option><option value="flash">Weißer Blitz</option></select></label>
       <label>Dauer <input type="range" id="zeitreise-dur" min="0.4" max="2" step="0.1"> <b id="zeitreise-durV"></b></label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-fam"> Am Ende Familienfoto mit allen Versionen</label></div>
@@ -4210,6 +4215,39 @@ window.regionOpen=function(){
   $('all').onclick=()=>{S.sel={};AV.forEach(a=>S.sel[a.k]=true);save();build();};
 
   const selected=()=>AV.filter(a=>S.sel[a.k]);
+  /* ---------- Formen (Mega, Gigadynamax, Regionalformen …): erster Auftritt im Stil des Spiels ---------- */
+  let FORMS=[];
+  const FORM_LABEL=[[/-mega-x$/,'Mega X'],[/-mega-y$/,'Mega Y'],[/-mega$/,'Mega'],[/-gmax$/,'Gigadynamax'],[/-primal$/,'Protomorph'],
+    [/-alola$/,'Alola-Form'],[/-galar$/,'Galar-Form'],[/-hisui$/,'Hisui-Form'],[/-paldea/,'Paldea-Form']];
+  const formLabel=n=>{for(const[r,l]of FORM_LABEL)if(r.test(n))return l;const x=n.split('-').slice(1).join(' ');return x.charAt(0).toUpperCase()+x.slice(1);};
+  const formDefault=n=>FORM_LABEL.some(([r])=>r.test(n));
+  async function findForms(id){
+    let sp;try{sp=await HBW.species(id);}catch(e){return[];}
+    const vars=(sp.varieties||[]).filter(v=>!v.is_default).map(v=>({name:v.pokemon.name,fid:+v.pokemon.url.split('/').filter(Boolean).pop()}));
+    const later=ST.filter(st=>st.gen>=6).sort((a,b)=>a.year-b.year);   // Formen gibt es erst ab Gen 6 (ältere Ordner enthalten nur Fan-Sprites)
+    const out=[];
+    await Promise.all(vars.map(async v=>{
+      for(const st of later){const an=S.anim&&(st.ani||st.aniDir||st.aniSd);
+        // Debüt = erstes Spiel, in dessen EIGENEM Ordner die Form liegt (die Showdown-Sammlung gehört zu keinem Spiel)
+        let sh=S.shiny,base=stUrl(st,v.fid,sh,false),ok=await exists(base);
+        if(!ok&&sh){sh=false;base=stUrl(st,v.fid,false,false);ok=await exists(base);}
+        if(!ok)continue;
+        let url=base;if(an&&(st.aniDir||st.aniSd)){const u2=stUrl(st,v.fid,sh,true);if(await exists(u2))url=u2;}
+        if(ok){out.push(Object.assign({},st,{k:'form/'+v.name,parentK:st.k,isForm:true,fname:v.name,fid:v.fid,formLabel:formLabel(v.name),url,
+          animated:!!(an&&(st.ani||/\.gif$/.test(url))),pair:null,trim:null,el:null,decoded:false}));break;}}
+    }));
+    return out.sort((a,b)=>a.year-b.year||a.fname.localeCompare(b.fname));
+  }
+  /* Reihenfolge im Video: Stationen nach Jahr, jede Form direkt nach ihrer Debüt-Station (bzw. nach dem letzten Spiel davor) */
+  function seq(){
+    const L=selected(),F=FORMS.filter(f=>S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname)),out=[];
+    L.forEach((a,i)=>{a.tl=i;a._same=i>0&&!!S.same[a.k];out.push(a);});
+    F.forEach(f=>{let at=out.findIndex(x=>!x.isForm&&x.k===f.parentK);
+      if(at<0){at=-1;out.forEach((x,i)=>{if(!x.isForm&&x.year<=f.year)at=i;});}
+      let ins=at+1;while(ins<out.length&&out[ins].isForm)ins++;
+      f.tl=at>=0?out[at].tl:0;f._same=false;out.splice(ins,0,f);});
+    return out;
+  }
   const probeCache=new Map();
   function exists(url){if(!probeCache.has(url))probeCache.set(url,fetch(url,{method:'HEAD'}).then(r=>r.ok).catch(()=>false));return probeCache.get(url);}
   async function loadMon(){
@@ -4221,6 +4259,11 @@ window.regionOpen=function(){
     if(!Object.keys(S.sel).length)DEF_ON.forEach(k=>S.sel[k]=true);
     save();await build();
   }
+  function formsUI(){const c=$('forms');c.innerHTML='';
+    if(!FORMS.length){c.innerHTML='<p class="hint">Keine Formen gefunden.</p>';return;}
+    FORMS.forEach(f=>{const on=S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname);const r=document.createElement('div');r.className='zr-st'+(on?'':' off');
+      r.innerHTML=`<input type="checkbox" ${on?'checked':''}><img src="${f.url}" alt=""><span class="l"><b>${HBW.esc(f.formLabel)}</b> <small>erstmals ${f.year} · ${HBW.esc(f.name)}${f.animated?' · animiert':''}</small></span>`;
+      const cb=r.querySelector('input');cb.onchange=()=>{S.forms[f.fname]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};c.appendChild(r);});}
   async function build(){
     const id=S.id;T.status('Suche Sprites von '+HBW.nameOf(id)+' …');
     const res2=await Promise.all(ST.map(async st=>{
@@ -4232,6 +4275,7 @@ window.regionOpen=function(){
     if(id!==S.id)return;
     T.layer.querySelectorAll('.zr-ani').forEach(x=>x.remove());aniCur=null;   // alte vorgeladene Modelle wegräumen
     AV=res2.filter(Boolean).sort((a,b)=>(a.year||9999)-(b.year||9999));
+    FORMS=await findForms(id);if(id!==S.id)return;formsUI();
     const L=$('list');L.innerHTML='';
     AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
       r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
@@ -4338,7 +4382,7 @@ window.regionOpen=function(){
 
   /* ---------- Familienfoto ---------- */
   async function family(){
-    const L=selected().filter((a,i)=>!(i>0&&S.same[a.k]));fam.innerHTML='';
+    const L=seq().filter(a=>!a._same);fam.innerHTML='';
     const w2=aniOff();if(w2){view={e:w2,block:1,alpha:1,black:false};}
     await tween(400,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();
     yEl.style.visibility='hidden';comEl.style.visibility='hidden';spot.classList.remove('on');
@@ -4348,7 +4392,7 @@ window.regionOpen=function(){
       const it=document.createElement('div');it.className='it';it.style.width=bs+'px';
       const c=document.createElement('canvas');const t=a.trim;
       c.width=Math.round(bs*dpr);c.height=Math.round(bs*dpr);c.style.width=c.style.height=bs+'px';
-      const y=document.createElement('div');y.className='yy hbw-t';y.textContent=a.year||'Artwork';
+      const y=document.createElement('div');y.className='yy hbw-t';y.textContent=a.isForm?a.formLabel:(a.year||'Artwork');
       if(a.animated&&a.el){const hold=document.createElement('div');hold.style.cssText=`position:relative;width:${bs}px;height:${bs}px`;const im=a.el;
         aniBox(a,im,bs,bs,0,0);hold.appendChild(im);im.classList.add('on');it.appendChild(hold);}
       else{const x=c.getContext('2d'),f=fitBox(t,c.width,c.height,false);x.imageSmoothingEnabled=!a.px;x.drawImage(t.cv,f.x,f.y,f.w,f.h);it.appendChild(c);}
@@ -4368,23 +4412,33 @@ window.regionOpen=function(){
   const world=document.createElement('div');world.className='zr-world';T.layer.appendChild(world);
   const NS='http://www.w3.org/2000/svg';
   let TR=null;   // {nodes:[], byK:{}, cam:{x,y,s}}
-  const treeList=()=>selected();
+  const treeList=()=>seq();
   function treeBuild(L){
     world.innerHTML='';const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','zr-lines');world.appendChild(svg);
-    const G=540,SX=370,SX2=320,SY=180,SY2=150,NT=370,NSd=275;
+    const hasF=L.some(a=>a.isForm),G=hasF?690:540,SX=370,SX2=320,SY=180,SY2=150,NT=370,NSd=275,NF=215;
     const gens=[...new Set(L.map(a=>a.gen))].sort((a,b)=>a-b);
     const nodes=[],byK={},junc={};
     gens.forEach((g,ti)=>{
-      const y=-ti*G,inGen=L.filter(a=>a.gen===g),main=inGen.find(a=>MAIN.has(a.k));
+      const y=-ti*G,inGen=L.filter(a=>a.gen===g&&!a.isForm),main=inGen.find(a=>MAIN.has(a.k));
       junc[g]={x:0,y,ti};
       if(main){const n={a:main,x:0,y,size:main.pairShown?NT*1.15:NT,main:true,gen:g,ti};nodes.push(n);byK[main.k]=n;}
       // Ableger (dritte Edition) wachsen nach links, Remakes & Nachfolger nach rechts
       [['ab',-1],['vz',1]].forEach(([kind,dir])=>{inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind).forEach((a,k)=>{
         const n={a,x:dir*(SX+k*SX2),y:y-SY-k*SY2,size:NSd,main:false,gen:g,ti,k,side:kind};nodes.push(n);byK[a.k]=n;});});
     });
+    // Formen: hängen am Sprite ihrer Debüt-Station (gestrichelt) – bei Hauptedition schräg nach unten, bei Zweigen weiter nach außen
+    const fcount={};
+    L.filter(a=>a.isForm).forEach(f=>{
+      const par=byK[f.parentK]||nodes.find(n=>n.main&&n.gen===f.gen)||{x:0,y:junc[f.gen]?junc[f.gen].y:0,size:0,main:true};
+      const key=f.parentK,k=fcount[key]=(fcount[key]||0)+1,i=k-1;let x,y;
+      if(par.x===0){const side=i%2?1:-1,step=Math.floor(i/2);x=side*(300+step*250);y=par.y+250+step*40;}
+      else{const sg=Math.sign(par.x);x=par.x+sg*(260+i*240);y=par.y+190;}
+      const n={a:f,x,y,size:NF,main:false,form:true,gen:f.gen,par,from:{x:par.x,y:par.y}};nodes.push(n);byK[f.k]=n;});
     // Verbindungen: Stamm (Generation zu Generation) und Zweig (Stamm → 1. Nebenversion → 2. …)
     const prevTrunk=g=>{const i=gens.indexOf(g);return i>0?junc[gens[i-1]]:null;};
     nodes.forEach(n=>{
+      if(n.form){const ln=document.createElementNS(NS,'line');[['x1',n.from.x],['y1',n.from.y],['x2',n.x],['y2',n.y]].forEach(([k,v])=>ln.setAttribute(k,v));
+        ln.setAttribute('class','ln fm');svg.insertBefore(ln,svg.firstChild);n.ln=ln;n.len=0;return;}
       if(n.main){const p=prevTrunk(n.gen);n.from=p?{x:p.x,y:p.y}:null;}
       else{const sib=nodes.filter(m=>!m.main&&m.gen===n.gen&&m.side===n.side&&m.k===n.k-1)[0];n.from=sib?{x:sib.x,y:sib.y}:{x:0,y:junc[n.gen].y};}
       if(n.from){const ln=document.createElementNS(NS,'line');['x1','y1','x2','y2'].forEach((k,i)=>ln.setAttribute(k,[n.from.x,n.from.y,n.x,n.y][i]));
@@ -4397,8 +4451,9 @@ window.regionOpen=function(){
     nodes.forEach(n=>{const a=n.a,d=document.createElement('div');d.className='zr-node'+(n.main?' main':'');
       Object.assign(d.style,{left:(n.x-n.size/2)+'px',top:(n.y-n.size/2)+'px',width:n.size+'px',height:n.size+'px'});
       d.style.setProperty('--c',a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4]);
-      d.innerHTML=`<div class="disc"></div><canvas width="420" height="420"></canvas><div class="lab hbw-t"><span class="y">${a.year||''}</span><span class="g">${HBW.esc(a.name)}</span></div>`;
-      d.querySelector('.lab').style.fontSize=(n.main?40:30)+'px';
+      d.innerHTML=`<div class="disc"></div><canvas width="420" height="420"></canvas><div class="lab hbw-t"><span class="y">${HBW.esc(a.isForm?a.formLabel:(a.year||''))}</span><span class="g">${HBW.esc(a.isForm?a.year+' · '+a.name:a.name)}</span></div>`;
+      if(n.form)d.classList.add('form');
+      d.querySelector('.lab').style.fontSize=(n.main?40:n.form?28:30)+'px';
       world.appendChild(d);n.el=d;n.cv=d.querySelector('canvas');
       if(a.animated&&a.el){d.appendChild(a.el);a.el.classList.remove('on');aniBox(a,a.el,n.size,n.size,0,0);}
     });
@@ -4415,7 +4470,7 @@ window.regionOpen=function(){
     x.restore();}
   const camAnchor=()=>({cx:T.stage.clientWidth*(T.fmt==='shorts'?0.5:0.27),cy:T.stage.clientHeight*(T.fmt==='shorts'?0.5:0.5)});
   function camApply(){const c=TR.cam,an=camAnchor();world.style.transform=`translate(${an.cx-c.x*c.s}px,${an.cy-c.y*c.s}px) scale(${c.s})`;}
-  function camFor(n){const W=T.stage.clientWidth,H=T.stage.clientHeight,frac=T.fmt==='shorts'?(n.main?0.5:0.44):(n.main?0.32:0.27);
+  function camFor(n){const W=T.stage.clientWidth,H=T.stage.clientHeight,frac=T.fmt==='shorts'?(n.main?0.5:n.form?0.4:0.44):(n.main?0.32:n.form?0.25:0.27);
     return{x:n.x,y:n.y+n.size*0.06,s:Math.min(W,H*1.2)*frac/n.size};}
   function camAll(list){const W=T.stage.clientWidth,H=T.stage.clientHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     list.forEach(n=>{x0=Math.min(x0,n.x-n.size*.6);x1=Math.max(x1,n.x+n.size*.6);y0=Math.min(y0,n.y-n.size*.6);y1=Math.max(y1,n.y+n.size*.85);});
@@ -4434,13 +4489,14 @@ window.regionOpen=function(){
     const L=treeList(),a=L[i],n=TR.byK[a.k];if(!n)return;
     const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
     if(i===0&&S.intro){await tween(450,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();T.layer.classList.remove('intro');}   // Artwork weg, Baum beginnt
-    const fly=camFly(camFor(n),1150,n.main?0.16:0.3);
+    const fly=camFly(camFor(n),1150,n.main?0.16:n.form?0.22:0.3);
     // Linie wachsen lassen (bei fehlender Hauptedition zuerst den Stamm bis zum Knotenpunkt)
     const j=TR.junc[n.gen];if(!n.main&&j.ln&&!j.grown){j.grown=true;await grow(j.ln,j.len,450);}
-    await grow(n.ln,n.len,600);
+    if(n.form){if(n.ln){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}await HBW.sleep(450);}
+    else await grow(n.ln,n.len,600);
     n.el.classList.remove('sil');n.el.classList.add('on');n.el.classList.remove('hbw-pop');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;
     const D=(+S.dur||0.9)*1000,maxB=40;
-    if(i>0&&S.same[a.k])nodeDraw(n,1,false);
+    if(a._same)nodeDraw(n,1,false);
     else if(i===0&&!S.intro){await tween(D*0.7,k=>nodeDraw(n,maxB-(maxB-1)*ease(k),false,1));}   // aus der Silhouette heraus
     else await tween(D*0.7,k=>nodeDraw(n,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
     await fly;
@@ -4476,7 +4532,7 @@ window.regionOpen=function(){
   }
 
   /* ===================== Ablauf ===================== */
-  const list=()=>S.view==='tree'?treeList():selected();
+  const list=()=>seq();
   const introOff=()=>S.intro?1:0;
   const count=()=>{const n=list().length;return n?n+introOff()+(S.fam?1:0)+(S.loop?1:0):0;};
   T.flow({
@@ -4507,14 +4563,14 @@ window.regionOpen=function(){
       if(tree)return treeRun(i);
       const a=L[i];if(!a.trim)await prep(a);
       const c=a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4];spot.style.setProperty('--c',c);spot.classList.add('on');
-      yEl.querySelector('.y').textContent=a.year||'Heute';yEl.querySelector('.g').textContent=a.name;yEl.style.visibility='visible';pop(yEl);
+      yEl.querySelector('.y').textContent=a.isForm?a.formLabel:(a.year||'Heute');yEl.querySelector('.g').textContent=a.isForm?`erstmals ${a.year} · ${a.name}`:a.name;yEl.style.visibility='visible';pop(yEl);
       const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
-      setTl(i);
-      if(i>0&&S.same[a.k]){await HBW.sleep(350);return;}   // Bild bleibt, nur Jahr & Zeitleiste weiter
+      setTl(a.tl);
+      if(a._same){await HBW.sleep(350);return;}   // Bild bleibt, nur Jahr & Zeitleiste weiter
       await show(a);
     }
   });
-  T.onResize(()=>{size();if(aniCur)aniPos(aniCur);if(TR&&S.view==='tree')camApply();buildTl();const si=T.stepIdx-(S.intro?1:0);if(si>=0)setTl(Math.min(si,selected().length-1));});
+  T.onResize(()=>{size();if(aniCur)aniPos(aniCur);if(TR&&S.view==='tree')camApply();buildTl();const si=T.stepIdx-(S.intro?1:0),Lq=seq();if(si>=0&&si<Lq.length)setTl(Lq[si].tl);});
   T.onFormat(()=>{requestAnimationFrame(()=>{size();buildTl();if(T.steps&&!T.busy)T.reset();});});
   T.onActive(on=>{if(on){HBW.names().catch(()=>{});if(!AV.length&&S.id)loadMon();else size();}});
   titles();viewUI();
