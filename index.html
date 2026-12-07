@@ -1018,7 +1018,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 445</div>
+  <div id="verTag">Version 446</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4249,7 +4249,7 @@ window.regionOpen=function(){
     <div class="zr-year hbw-t"><span class="y"></span><span class="g"></span></div><div class="zr-com hbw-t"></div><div class="zr-tl"><div class="track"></div><div class="fill"></div></div><div class="zr-fam"></div>`;
   const q=s=>T.layer.querySelector(s);
   /* ===================== Testmodus: Bildraten-Messung ===================== */
-  const TM={on:false,act:new Map(),evs:[],drops:[],dec:[],ph:{},fr:0,sum:0,t0:0,maxAni:0,last:0,win:[],cull:false,target:null,
+  const TM={on:false,act:new Map(),evs:[],drops:[],dec:[],ph:{},fr:0,sum:0,t0:0,maxAni:0,last:0,win:[],cull:true,target:null,
     set(l,on){if(on)this.act.set(l,(this.act.get(l)||0)+1);else{const v=(this.act.get(l)||1)-1;if(v>0)this.act.set(l,v);else this.act.delete(l);}},
     ev(l){if(this.on)this.evs.push({t:performance.now(),l});},
     reset(){this.evs=[];this.drops=[];this.dec=[];this.ph={};this.fr=0;this.sum=0;this.t0=performance.now();this.maxAni=0;this.win=[];this.last=0;}};
@@ -4279,13 +4279,18 @@ window.regionOpen=function(){
   /* Nur sichtbare Animationen (Testschalter): außerhalb des Bildes stillstehen lassen, beim Ziel der Kamerafahrt schon vorher starten */
   function tmVis(n,c){if(!c)return true;const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.cx+(n.x-c.x)*c.s,y=an.cy+(n.y-c.y)*c.s,r=n.size*0.65*c.s;
     return x+r>-m&&x-r<W+m&&y+r>-m&&y-r<H+m;}
-  setInterval(()=>{if(!TM.cull||!TR||S.view!=='tree')return;
-    TR.nodes.forEach(n=>{const e=n.a;if(n.coin||!n.shown||!e||!e.animated||!e.el||e.el.parentNode!==n.el)return;
-      const vis=tmVis(n,TR.cam)||tmVis(n,TM.target);
-      if(!vis&&!n._culled&&e.el.classList.contains('on')){n._culled=true;nodeDraw(n,1,false);e.el.classList.remove('on');TM.ev('pausiert: '+e.name);}
-      else if(vis&&n._culled){n._culled=false;if(e.once&&e.atRest)return;const t0=performance.now();
-        aniFresh(e).then(()=>{TM.dec.push({n:e.name+' (wieder an)',ms:Math.round(performance.now()-t0),how:e.noBlob?'Kopie':'Blob'});e.el.classList.add('on');TM.ev('weiter: '+e.name);
-          requestAnimationFrame(()=>requestAnimationFrame(()=>n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height)));});}});},150);
+  // höchstens EINE Aktion pro Takt (gegen Lastspitzen): zuerst wieder anwerfen, was im Bild ist, dann was am Ziel der Fahrt sichtbar wird;
+  // angehalten wird nur, wenn die Kamera gerade steht
+  let cullBusy=false;
+  setInterval(()=>{if(!TM.cull||!TR||S.view!=='tree'||cullBusy)return;
+    const cand=TR.nodes.filter(n=>{const e=n.a;return !n.coin&&n.shown&&e&&e.animated&&e.el&&e.el.parentNode===n.el;});
+    const now=cand.find(n=>n._culled&&tmVis(n,TR.cam)&&!(n.a.once&&n.a.atRest))||cand.find(n=>n._culled&&tmVis(n,TM.target)&&!(n.a.once&&n.a.atRest));
+    if(now){const e=now.a;now._culled=false;cullBusy=true;const t0=performance.now();
+      aniFresh(e).then(()=>{TM.dec.push({n:e.name+' (wieder an)',ms:Math.round(performance.now()-t0),how:e.noBlob?'Kopie':'Blob'});e.el.classList.add('on');TM.ev('weiter: '+e.name);
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{now.cv.getContext('2d').clearRect(0,0,now.cv.width,now.cv.height);cullBusy=false;}));});return;}
+    if(TM.act.has('Kamera'))return;
+    const off=cand.find(n=>!n._culled&&n.a.el.classList.contains('on')&&!tmVis(n,TR.cam)&&!tmVis(n,TM.target));
+    if(off){off._culled=true;nodeDraw(off,1,false);off.a.el.classList.remove('on');TM.ev('pausiert: '+off.a.name);}},120);
   const cv=q('.zr-cv'),ctx=cv.getContext('2d'),spot=q('.zr-spot'),yEl=q('.zr-year'),comEl=q('.zr-com'),tl=q('.zr-tl'),fam=q('.zr-fam'),ttl=q('.zr-title');
 
   /* ---------- Bedienung ---------- */
@@ -4304,7 +4309,7 @@ window.regionOpen=function(){
     <p class="hint">Für die Schleife in CapCut beim weißen Blitz anfangen und direkt nach dem letzten Schritt („Zurück zum Anfang“) schneiden – dann ist das letzte Bild gleich dem ersten.</p>`);
   T.group('Testmodus',`<p class="hint">Misst, wie flüssig der Ablauf läuft, und schreibt jeden Hänger mit – samt dem, was in dem Moment passiert. Für die Aufnahme fürs Video ausschalten.</p>
     <div class="bar"><label><input type="checkbox" id="zeitreise-tm"> Testmodus an (Anzeige oben links auf der Bühne)</label></div>
-    <div class="bar"><label><input type="checkbox" id="zeitreise-tmbg"> Hintergrund aus</label><label><input type="checkbox" id="zeitreise-tmsh"> Schatten aus</label><label><input type="checkbox" id="zeitreise-tmcull"> Nur sichtbare Animationen</label></div>
+    <div class="bar"><label><input type="checkbox" id="zeitreise-tmbg"> Hintergrund aus</label><label><input type="checkbox" id="zeitreise-tmsh"> Schatten aus</label><label><input type="checkbox" id="zeitreise-tmcull" checked> Nur sichtbare Animationen</label></div>
     <div class="bar"><button type="button" id="zeitreise-tmreset">Messung neu starten</button><button type="button" id="zeitreise-tmshow">Protokoll anzeigen</button><button type="button" id="zeitreise-tmcopy">Protokoll kopieren</button></div>
     <textarea id="zeitreise-tmlog" readonly hidden style="width:100%;height:260px;font:11px/1.35 ui-monospace,monospace;background:#14161b;color:#cfd3dc;border-radius:8px;padding:8px"></textarea>`);
   T.group('Münzen',`<p class="hint">Gekoppelte Stationen (gleiches Sprite) erscheinen im Baum als Münzen hinter dem Kreis.</p>
