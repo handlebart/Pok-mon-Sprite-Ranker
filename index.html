@@ -1018,7 +1018,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 448</div>
+  <div id="verTag">Version 449</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4267,7 +4267,7 @@ window.regionOpen=function(){
     const L=[];L.push('ZEITREISE TESTPROTOKOLL – '+((document.getElementById('verTag')||{}).textContent||''));
     L.push('Gerät: '+navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,120));
     L.push(`Bildschirm ${screen.width}x${screen.height} · DPR ${devicePixelRatio} · Bühne ${T.stage.clientWidth}x${T.stage.clientHeight} · ${T.fmt} · ${S.view==='tree'?'Baum':'Standard'}`);
-    L.push(`Pokémon: ${HBW.nameOf(S.id)}${S.shiny?' (Shiny)':''} · Hintergrund ${window.HBW_NOBG?'AUS':'an'} · Schatten ${T.layer.classList.contains('zr-noshadow')?'AUS':'an'} · nur sichtbare Anim. ${TM.cull?'AN':'aus'}`);
+    L.push(`Pokémon: ${HBW.nameOf(S.id)}${S.shiny?' (Shiny)':''} · Hintergrund ${window.HBW_NOBG?'AUS':'an'} · Schatten ${T.layer.classList.contains('zr-noshadow')?'AUS':'an'} · nur sichtbare Anim. ${TM.cull?'AN':'aus'} · verkleinert ${S.small?'AN ('+AV.concat(FORMS).filter(a=>a.small).length+' ok, '+AV.concat(FORMS).filter(a=>a.smallFail).length+' fehlgeschlagen)':'aus'}`);
     L.push(`Dauer ${((performance.now()-TM.t0)/1000).toFixed(1)} s · ${TM.fr} Bilder · Schnitt ${(1000/avg).toFixed(1)} fps · max. gleichzeitig animiert: ${TM.maxAni}`);
     L.push(`Hänger: >34 ms: ${c(34)} · >50 ms: ${c(50)} · >100 ms: ${c(100)} · >250 ms: ${c(250)}`);
     L.push('','JE PHASE (Bilder / Schnitt ms / >34 / >50):');
@@ -4321,6 +4321,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       <label>Dauer <input type="range" id="zeitreise-dur" min="0.4" max="2" step="0.1"> <b id="zeitreise-durV"></b></label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-fam"> Am Ende Familienfoto mit allen Versionen</label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-anim"> Animiert, wo es das gibt (Schwarz & Weiß, X & Y, Ultrasonne & Ultramond, Schwert & Schild bis Champions)</label></div>
+    <div class="bar"><label><input type="checkbox" id="zeitreise-small"> Schwere 3D-Modelle verkleinert laden (384 px über den Bild-Dienst wsrv.nl) – einschalten, wenn es ruckelt. Klappt es nicht, wird das Original genommen.</label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-once"> Einlauf-Animationen (Kristall, Smaragd, Gen 4) – laufen einmal ab wie im Kampf, dann bleibt das Sprite stehen</label></div>`);
   const $=T.$;
   $('q').value=S.q||'';$('shiny').checked=S.shiny;$('h1').value=S.h1;$('h2').value=S.h2;$('trans').value=S.trans;$('dur').value=S.dur;$('fam').checked=S.fam;
@@ -4343,6 +4344,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('tmreset').onclick=()=>{TM.reset();$('tmlog').value='';};
   $('tmshow').onclick=()=>{const l=$('tmlog');l.value=tmReport();l.hidden=false;};
   $('tmcopy').onclick=async()=>{const r=tmReport();$('tmlog').value=r;$('tmlog').hidden=false;try{await navigator.clipboard.writeText(r);$('tmcopy').textContent='Kopiert ✓';setTimeout(()=>$('tmcopy').textContent='Protokoll kopieren',1500);}catch(e){$('tmlog').select();}};
+  if(S.small===undefined)S.small=false;$('small').checked=S.small;$('small').onchange=()=>{S.small=$('small').checked;save();if(S.id)build();};
   if(S.once===undefined)S.once=true;$('once').checked=S.once;$('once').onchange=()=>{S.once=$('once').checked;save();if(S.id)build();};
   $('h1').oninput=$('h2').oninput=()=>{S.h1=$('h1').value;S.h2=$('h2').value;save();titles();};
   $('shiny').onchange=()=>{S.shiny=$('shiny').checked;save();if(S.id)build();};
@@ -4503,6 +4505,18 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const wikiCache=new Map();
   function imgProbe(url){if(!wikiCache.has(url))wikiCache.set(url,new Promise(res=>{const i=new Image();const to=setTimeout(()=>res(false),12000);
     i.referrerPolicy='no-referrer';i.onload=()=>{clearTimeout(to);res(i.naturalWidth>1);};i.onerror=()=>{clearTimeout(to);res(false);};i.src=url;}));return wikiCache.get(url);}
+  /* Schwere 3D-Modelle (Let's Go, Schwert & Schild bis Champions, PokéWiki/WikiDex) auf Wunsch über wsrv.nl verkleinert laden.
+     Animierte GIF/WebP bleiben animiert (n=-1). Kommt nichts zurück, bleibt das Original. */
+  const SMALL=384;
+  const isHeavy=a=>a.animated&&!a.once&&(a.gen>=8||/^lets-go/.test(a.v)||a.wiki);
+  const wsrv=u=>'https://wsrv.nl/?url='+encodeURIComponent(u)+'&w='+SMALL+'&h='+SMALL+'&fit=inside&we&n=-1&output=webp';
+  function probeLong(url){if(!wikiCache.has(url))wikiCache.set(url,new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';const to=setTimeout(()=>res(false),30000);
+    i.onload=()=>{clearTimeout(to);res(i.naturalWidth>1);};i.onerror=()=>{clearTimeout(to);res(false);};i.src=url;}));return wikiCache.get(url);}
+  async function shrink(list,id){if(!S.small)return;const h=list.filter(isHeavy);if(!h.length)return;
+    let done=0;T.status('Verkleinere '+h.length+' 3D-Modelle über wsrv.nl … (beim ersten Mal kann das dauern)');
+    await Promise.all(h.map(async a=>{const u=wsrv(a.url);const ok=await probeLong(u);if(id!==S.id)return;
+      if(ok){a.origUrl=a.url;a.url=u;a.small=true;}else a.smallFail=true;
+      done++;T.status('Verkleinere 3D-Modelle … '+done+'/'+h.length);}));}
   async function build(){
     const id=S.id;T.status('Suche Sprites von '+HBW.nameOf(id)+' …');
     // Archiv enthält für Schwarz & Weiß auch Fan-Sprites späterer Pokémon (Nr. 650+) – Stationen nur, wenn es das Pokémon im Spiel gab
@@ -4523,11 +4537,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(id!==S.id)return;
     T.layer.querySelectorAll('.zr-ani').forEach(x=>x.remove());aniCur=null;   // alte vorgeladene Modelle wegräumen
     AV=res2.filter(Boolean).sort((a,b)=>(a.year||9999)-(b.year||9999));
+    await shrink(AV,id);if(id!==S.id)return;
     fitUI(id);
-    FORMS=await findForms(id);if(id!==S.id)return;formsUI();
+    FORMS=await findForms(id);if(id!==S.id)return;await shrink(FORMS,id);if(id!==S.id)return;formsUI();
     const L=$('list');L.innerHTML='';
     AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
-      r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.wiki?'stehend · Quelle: '+a.wsrc+' · ':a.v==='scarlet-violet'&&wikiFail?'<span style="color:#ff8a65">PokéWiki/WikiDex nicht erreichbar – Archiv-Modell</span> · ':a.v==='scarlet-violet'&&S.svSrc[S.id]==='archive'?'Archiv-Modell · ':''}${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
+      r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.wiki?'stehend · Quelle: '+a.wsrc+' · ':a.v==='scarlet-violet'&&wikiFail?'<span style="color:#ff8a65">PokéWiki/WikiDex nicht erreichbar – Archiv-Modell</span> · ':a.v==='scarlet-violet'&&S.svSrc[S.id]==='archive'?'Archiv-Modell · ':''}${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.small?' · <span style="color:#81c784">verkleinert</span>':''}${a.smallFail?' · <span style="color:#ff8a65">Verkleinern fehlgeschlagen – Original</span>':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
         <label class="same" title="Gleiche Sprites werden gekoppelt: gemeinsam aufgedeckt, als 8er-Form aus zwei Kreisen">Gleiches Sprite wie <select></select> <i class="det"></i></label>
         <input type="text" placeholder="Kommentar (optional)">`;
       const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]'),sm=r.querySelector('.same select');ti.value=S.com[a.k]||'';
