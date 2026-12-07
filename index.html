@@ -774,7 +774,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-st.off input[type=text]{display:none}
 
 #zeitreiseView .zr-ani{position:absolute;z-index:2;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s linear,visibility 0s linear .14s}
-#zeitreiseView .zr-ani.on{opacity:1;visibility:visible;transition:opacity .14s linear,visibility 0s}
+#zeitreiseView .zr-ani.on{opacity:1;visibility:visible;transition:none}
 #zeitreiseView .zr-st label.same{font-size:12.5px;color:#a9adb8;white-space:nowrap}
 #zeitreiseView .zr-st.off label.same{display:none}
 
@@ -1011,7 +1011,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 436</div>
+  <div id="verTag">Version 437</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -1144,7 +1144,12 @@ window.muLoop=function(host,opt){
   const cv=document.createElement('canvas');cv.className='muLoopCv';
   cv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none';
   host.style.backgroundImage='none';host.appendChild(cv);
-  const ctx=cv.getContext('2d');let lastKey='',pat=null,img=new Image(),W=0,H=0,dpr=1;
+  const ctx=cv.getContext('2d');let lastKey='',pat=null,img=new Image(),W=0,H=0,dpr=1,drawn=false;
+  // Rückfall: Kann der Browser das Canvas nicht zeichnen (z. B. Speicherlimit auf dem iPhone), steht wenigstens das Muster – ohne Bewegung, also ohne Flackern
+  const fallback=()=>{if(drawn||!cv.parentNode)return;cv.remove();host.style.backgroundImage='url("'+window.MU_PAT_SRC+'")';host.style.backgroundRepeat='repeat';
+    const st=()=>{const t=Math.round(opt.tile());host.style.backgroundSize=t+'px '+t+'px';};st();setInterval(st,1000);};
+  if(!ctx){fallback();return;}
+  setInterval(()=>{const r=host.getBoundingClientRect();if(!drawn&&r.width>2&&r.height>2&&(!opt.active||opt.active()))fallback();},4000);
   const src=window.MU_PAT_SRC;
   img.onload=()=>{pat=ctx.createPattern(img,'repeat');};img.src=src;
   function size(){const r=host.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);
@@ -1162,6 +1167,7 @@ window.muLoop=function(host,opt){
     const s=tile/img.width;
     ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=opt.bg||'#26272c';ctx.fillRect(0,0,W,H);
     ctx.setTransform(s,0,0,s,off-tile,off-tile);ctx.fillStyle=pat;ctx.fillRect(0,0,(W+2*tile)/s,(H+2*tile)/s);
+    try{drawn=drawn||ctx.getImageData(Math.floor(W/2),Math.floor(H/2),1,1).data[3]>0;}catch(e){drawn=true;}
   }
   requestAnimationFrame(frame);
 };
@@ -4034,6 +4040,7 @@ window.regionOpen=function(){
       const d=x.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1,sa=0,sx=0;
       for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const al=d[(y*W+xx)*4+3];if(al>8){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y;sa+=al;sx+=al*xx;}}
       if(x1>=0){bx=x0;by=y0;bw=x1-x0+1;bh=y1-y0+1;cxm=sa?sx/sa-x0:null;}
+      c.width=c.height=0;   // Hilfs-Canvas sofort freigeben (iPhone-Safari hat ein knappes Canvas-Speicherlimit)
     }catch(e){}}
     const cv=document.createElement('canvas');cv.width=bw;cv.height=bh;cv.getContext('2d').drawImage(img,bx,by,bw,bh,0,0,bw,bh);
     return img._trim={cv,w:bw,h:bh,bx,by,bw,bh,cx:cxm==null?bw/2:cxm};   // cx = optischer Schwerpunkt (waagrecht)
@@ -4459,7 +4466,7 @@ window.regionOpen=function(){
     if(adj){x+=(adj.x||0)*bw;y+=(adj.y||0)*bh;}return{s,x,y,w,h};}
   function geom(e){const f=fitBox(e.trim,CW,CH,e.animated,ADJ(e));return{x:f.x,y:f.y,w:f.w,h:f.h};}
   function draw(e,block,alpha,black){
-    if(!e||!e.trim)return;const g=geom(e),src=e.trim.cv;
+    if(!e||!e.trim)return;const g=geom(e),src=(e.atRest&&e.restTrim||e.trim).cv;
     ctx.save();ctx.globalAlpha=alpha==null?1:alpha;
     let img=src;
     if(black){sil.width=src.width;sil.height=src.height;sx.clearRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';sx.drawImage(src,0,0);
@@ -4494,7 +4501,7 @@ window.regionOpen=function(){
         const d=x.getImageData(0,0,cw,ch).data;let a0=cw,b0=ch,a1=-1,b1=-1;
         for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++)if(d[(yy*cw+xx)*4+3]>12){if(xx<a0)a0=xx;if(xx>a1)a1=xx;if(yy<b0)b0=yy;if(yy>b1)b1=yy;}
         if(a1<0)continue;fw.push((a1-a0+1)/q);fh.push((b1-b0+1)/q);x0=Math.min(x0,a0);y0=Math.min(y0,b0);x1=Math.max(x1,a1);y1=Math.max(y1,b1);}
-      dec.close();if(x1<0)return null;
+      dec.close();c.width=c.height=0;if(x1<0)return null;
       const med=v=>v.sort((p,q2)=>p-q2)[v.length>>1];
       const u=[Math.max(0,Math.floor(x0/q)-1),Math.max(0,Math.floor(y0/q)-1),0,0];u[2]=Math.min(W,Math.ceil((x1+1)/q)+1)-u[0];u[3]=Math.min(H,Math.ceil((y1+1)/q)+1)-u[1];
       const m={u,mw:med(fw),mh:med(fh)};MB[a.url]=m;try{const ks=Object.keys(MB);if(ks.length>400)delete MB[ks[0]];localStorage.setItem('hbw-zr-mbox2',JSON.stringify(MB));}catch(e){}
@@ -4512,11 +4519,21 @@ window.regionOpen=function(){
     else{let i=8;const dv=new DataView(buf);while(i+8<=b.length){const len=dv.getUint32(i),t=String.fromCharCode(b[i+4],b[i+5],b[i+6],b[i+7]);
       if(t==='fcTL'){const n=dv.getUint16(i+8+20),d=dv.getUint16(i+8+22)||100;ms+=Math.max(10,n*1000/d);}i+=12+len;}}
     return ms||1000;}
-  async function onceStart(a){if(!a.el||!a.blob)return;try{URL.revokeObjectURL(a._bu);}catch(e){}a._bu=URL.createObjectURL(a.blob);a.el.src=a._bu;try{await a.el.decode();}catch(e){}}
+  // Animation frisch ab dem ersten Bild starten: neue Blob-Adresse = neues Bild, Zeitachse beginnt bei 0.
+  // Erst wenn es fertig dekodiert ist, wird im selben Bild das Canvas (erstes Bild) gegen die Animation getauscht – kein Doppelbild, kein Sprung.
+  async function aniFresh(a){if(!a.el)return;if(!a.blob){try{a.blob=await (await fetch(a.url)).blob();}catch(e){return;}}
+    const old=a._bu;a._bu=URL.createObjectURL(a.blob);a.el.src=a._bu;try{await a.el.decode();}catch(e){}if(old)setTimeout(()=>{try{URL.revokeObjectURL(old);}catch(e){}},2000);}
+  const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+  async function onceStart(a){a.atRest=false;await aniFresh(a);}
   async function prep(a,noEl){
     if(!a.trim){const img=await HBW.loadImg(a.url);a.img=img;a.trim=HBW.trim(img);
       if(a.animated&&!a.once){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
-      if(a.once){try{const buf=await (await fetch(a.url)).arrayBuffer();a.onceMs=aniDuration(buf);a.blob=new Blob([buf],{type:/\.gif$/.test(a.url)?'image/gif':'image/png'});}catch(e){a.once=false;a.animated=false;}}
+      if(a.once){try{const buf=await (await fetch(a.url)).arrayBuffer();a.onceMs=aniDuration(buf);a.blob=new Blob([buf],{type:/\.gif$/.test(a.url)?'image/gif':'image/png'});}catch(e){a.once=false;a.animated=false;}
+        try{const si=await HBW.loadImg(stUrl(a,S.id,S.shiny&&!a.shinyMiss,false));const t=a.trim,r=HBW.trim(si);
+          if(si.naturalWidth===img.naturalWidth&&si.naturalHeight===img.naturalHeight){
+            const X0=Math.min(t.bx,r.bx),Y0=Math.min(t.by,r.by),w=Math.max(t.bx+t.w,r.bx+r.w)-X0,h=Math.max(t.by+t.h,r.by+r.h)-Y0;
+            const mk=src=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src.cv,src.bx-X0,src.by-Y0);return c;};
+            a.trim={cv:mk(t),w,h,bx:X0,by:Y0,bw:w,bh:h,cx:t.cx+(t.bx-X0)};a.restTrim=Object.assign({},a.trim,{cv:mk(r)});}}catch(e){}}
       if(a.pair){   // Gold & Silber: beide Sprites nebeneinander, falls sie sich unterscheiden
         try{const u2=stUrl(Object.assign({},a,{v:a.pair}),S.id,S.shiny&&!a.shinyMiss,false),i2=await HBW.loadImg(u2),t2=HBW.trim(i2),t1=a.trim;
           let same=t1.w===t2.w&&t1.h===t2.h;
@@ -4535,9 +4552,9 @@ window.regionOpen=function(){
     const t=a.trim,img=a.img,f=fitBox(t,boxW,boxH,a.animated,ADJ(a)),sc=f.s,x=offX+f.x,y=offY+f.y;
     Object.assign(el.style,{left:(x-t.bx*sc)+'px',top:(y-t.by*sc)+'px',width:img.naturalWidth*sc+'px',height:img.naturalHeight*sc+'px',imageRendering:a.px?'pixelated':'auto'});}
   function aniPos(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniBox(a,a.el,r.width,r.height,r.left-st.left,r.top-st.top);}
-  async function aniOn(a){if(!a.el)return;if(a.once)await onceStart(a);aniPos(a);a.el.classList.add('on');aniCur=a;
-    if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{if(aniCur===a){view={e:a,block:1,alpha:1,black:false};redraw();a.el.classList.remove('on');}},a.onceMs);}
-    await HBW.sleep(140);if(aniCur===a){view={e:null,block:1,alpha:1,black:false};redraw();}}   // kurz überblenden, dann Canvas leeren
+  async function aniOn(a){if(!a.el)return;aniCur=a;if(a.once)a.atRest=false;await aniFresh(a);if(aniCur!==a)return;aniPos(a);
+    await nextFrame();if(aniCur!==a)return;a.el.classList.add('on');await nextFrame();await nextFrame();if(aniCur!==a)return;view={e:null,block:1,alpha:1,black:false};redraw();   // Animation liegt erst sichtbar über dem Standbild, dann Canvas weg
+    if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{if(aniCur===a){a.atRest=true;view={e:a,block:1,alpha:1,black:false};redraw();a.el.classList.remove('on');}},a.onceMs);}}
   function aniOff(){if(!aniCur)return null;const e=aniCur;aniCur=null;e.el.classList.remove('on');return e;}
   async function show(a){
     const was=aniOff();if(was){view={e:was,block:1,alpha:1,black:false};redraw();}
@@ -4715,7 +4732,7 @@ window.regionOpen=function(){
     if(S.fxPunch){T.layer.classList.remove('zr-punch');void T.layer.offsetWidth;T.layer.classList.add('zr-punch');}}
   function coinsIn(n){(n.members||[]).forEach(m=>{m.el.classList.remove('out','on');m.shown=false;});}
   function nodeDraw(n,block,black,alpha){const c=n.cv,x=c.getContext('2d'),e=n.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
-    const f=fitBox(e.trim,W,H,e.animated,ADJ(e));let img=e.trim.cv;
+    const f=fitBox(e.trim,W,H,e.animated,ADJ(e));let img=(e.atRest&&e.restTrim||e.trim).cv;
     x.save();x.globalAlpha=alpha==null?1:alpha;
     if(black){sil.width=img.width;sil.height=img.height;sx.clearRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';sx.drawImage(img,0,0);
       sx.globalCompositeOperation='source-in';sx.fillStyle='#0b0b0d';sx.fillRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';img=sil;}
@@ -4764,12 +4781,13 @@ window.regionOpen=function(){
     else await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
     await fly;
     treeFreeze();
-    if(a.animated&&a.el){if(a.once)await onceStart(a);a.el.classList.add('on');TR.act=tgt;await HBW.sleep(140);tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);
-      if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{nodeDraw(tgt,1,false);a.el.classList.remove('on');},Math.max(0,a.onceMs-140));}}
+    if(a.animated&&a.el){if(a.once)a.atRest=false;await aniFresh(a);await nextFrame();a.el.classList.add('on');TR.act=tgt;await nextFrame();await nextFrame();tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);   // erst Animation sichtbar, dann Standbild weg
+      if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(tgt,1,false);a.el.classList.remove('on');},a.onceMs);}}
   }
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
     comEl.style.visibility='hidden';treeFreeze();
+    TR.nodes.forEach(n=>{const e=n.a;if(n.shown&&!n.coin&&e&&e.animated&&e.el&&e.el.classList.contains('on')){if(e.once){clearTimeout(e._ot);e.atRest=true;}nodeDraw(n,1,false);e.el.classList.remove('on');}});
     ttl.classList.add('away');await HBW.sleep(900);   // Überschrift entspannt ausblenden, damit der ganze Baum frei liegt
     const sh=TR.nodes.filter(n=>n.shown);if(!sh.length)return;
     const H=T.stage.clientHeight,W=T.stage.clientWidth,G=Math.abs((TR.nodes.find(n=>n.main&&n.ti===1)||{y:-600}).y)||600;
@@ -4817,6 +4835,7 @@ window.regionOpen=function(){
       if(S.fam&&i===L.length)return S.view==='tree'?'Gesamtbild':'Familienfoto';return 'Zurück zum Anfang (Schleife)';},
     reset:async()=>{
       AV.forEach(x=>{if(x._own){Object.assign(x,x._own);delete x._own;}});
+      AV.concat(FORMS).forEach(x=>{x.atRest=false;clearTimeout(x._ot);});
       aniOff();cur=null;fam.innerHTML='';comEl.style.visibility='hidden';
       const tree=S.view==='tree';T.layer.classList.toggle('tree',tree);
       T.layer.querySelectorAll('.zr-ani').forEach(x=>x.classList.remove('on'));yEl.style.visibility='hidden';spot.classList.remove('on');titles();buildTl();size();
@@ -4829,7 +4848,7 @@ window.regionOpen=function(){
         await Promise.all(ALL.map(a=>prep(a,true).then(()=>{done++;upd();})).concat(S.intro?[prep(artObj())]:[]));   // 1) Bilder + Zuschnitt (für den Gleich-Vergleich)
         const L0=list().filter(a=>!a.coinStep);await Promise.all(L0.map(a=>prep(a)));
         for(const x of L0){if(!x.grp||new Set(x.grp.map(g=>g.gen)).size<2)continue;   // über Generationen gekoppelt: neuestes Modell zeigen
-          const nw=x.grp[x.grp.length-1];await prep(nw);const keys=['url','img','trim','el','animated','decoded','once','onceMs','blob','px','pairShown'];
+          const nw=x.grp[x.grp.length-1];await prep(nw);const keys=['url','img','trim','restTrim','el','animated','decoded','once','onceMs','blob','px','pairShown'];
           x._own={};keys.forEach(k=>x._own[k]=x[k]);keys.forEach(k=>x[k]=nw[k]);}                                                        // 2) animierte Modelle nur für das, was wirklich gezeigt wird
         T.status(`Bereit – alle ${n} Stationen vorgeladen.`);}
       catch(e){T.status('Ein Sprite konnte nicht geladen werden – Verbindung prüfen und „Zurück auf Anfang“ drücken.');}
