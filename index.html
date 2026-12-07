@@ -1018,7 +1018,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 449</div>
+  <div id="verTag">Version 450</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4289,7 +4289,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     // Wieder einblenden OHNE neu zu laden: das Bild ist schon dekodiert, es läuft einfach weiter (Neustart kostete bei großen Modellen bis 150 ms)
     if(now){const e=now.a;now._culled=false;cullBusy=true;e.el.classList.add('on');TM.ev('weiter: '+e.name);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{now.cv.getContext('2d').clearRect(0,0,now.cv.width,now.cv.height);cullBusy=false;}));return;}
-    if(TM.act.has('Kamera'))return;
+    if(TM.act.has('Kamera')||TR.ovw)return;
     const off=cand.find(n=>!n._culled&&n.a.el.classList.contains('on')&&!tmVis(n,TR.cam)&&!tmVis(n,TM.target));
     if(off){off._culled=true;nodeDraw(off,1,false);off.a.el.classList.remove('on');TM.ev('pausiert: '+off.a.name);}},120);
   const cv=q('.zr-cv'),ctx=cv.getContext('2d'),spot=q('.zr-spot'),yEl=q('.zr-year'),comEl=q('.zr-com'),tl=q('.zr-tl'),fam=q('.zr-fam'),ttl=q('.zr-title');
@@ -4515,7 +4515,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function shrink(list,id){if(!S.small)return;const h=list.filter(isHeavy);if(!h.length)return;
     let done=0;T.status('Verkleinere '+h.length+' 3D-Modelle über wsrv.nl … (beim ersten Mal kann das dauern)');
     await Promise.all(h.map(async a=>{const u=wsrv(a.url);const ok=await probeLong(u);if(id!==S.id)return;
-      if(ok){a.origUrl=a.url;a.url=u;a.small=true;}else a.smallFail=true;
+      if(ok){a.origUrl=a.url;a.url=u;a.small=true;}
+      else{ // PokéWiki lässt den Dienst evtl. nicht rein – dann dasselbe Modell von WikiDex verkleinert versuchen
+        for(const c of (a.alts||[])){const u2=wsrv(c.u);if(await probeLong(u2)){a.origUrl=a.url;a.url=u2;a.small=true;a.wsrc=c.src;break;}}
+        if(!a.small)a.smallFail=true;}
       done++;T.status('Verkleinere 3D-Modelle … '+done+'/'+h.length);}));}
   async function build(){
     const id=S.id;T.status('Suche Sprites von '+HBW.nameOf(id)+' …');
@@ -4527,7 +4530,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         // Reihenfolge: PokéWiki → WikiDex → Archiv. Fehlt das Shiny, zuerst die Shinys aller Quellen, dann die normalen.
         const en=await enName(id),cands=[];
         [S.shiny,false].filter((v,i,a)=>a.indexOf(v)===i).forEach(sh=>{cands.push({u:wikiUrl(id,sh),src:'PokéWiki',sh});if(en)cands.push({u:dexUrl(en,sh),src:'WikiDex',sh});});
-        for(const c of cands){if(await imgProbe(c.u))return Object.assign({},st,{url:c.u,shinyMiss:S.shiny&&!c.sh,animated:true,wiki:true,wsrc:c.src,px:false});}
+        for(const c of cands){if(await imgProbe(c.u))return Object.assign({},st,{url:c.u,shinyMiss:S.shiny&&!c.sh,animated:true,wiki:true,wsrc:c.src,px:false,alts:cands.filter(x=>x!==c&&x.sh===c.sh)});}
         wikiFail=true;}
       const an=st.once?S.once:S.anim&&(st.ani||st.aniDir||st.aniSd);
       let url=stUrl(st,id,S.shiny,an),ok=await exists(url),shinyMiss=false;
@@ -4928,7 +4931,13 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function treeOverview(){TM.ev('Übersicht');TM.set('Übersicht',1);try{await treeOverview0();}finally{TM.set('Übersicht',0);}}
   async function treeOverview0(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
     comEl.style.visibility='hidden';treeFreeze();
-    ttl.classList.add('away');await HBW.sleep(900);   // Überschrift entspannt ausblenden, damit der ganze Baum frei liegt
+    ttl.classList.add('away');
+    // Angehaltene Animationen JETZT nacheinander wieder anwerfen, solange die Kamera noch steht – nicht erst während der Fahrt,
+    // wo das Nachladen großer Modelle als Ruckler sichtbar wäre. Höchstens ~1,8 s.
+    TR.ovw=true;const t0=performance.now(),wake=TR.nodes.filter(n=>n._culled&&n.a&&n.a.el&&!(n.a.once&&n.a.atRest));
+    for(const n of wake){if(performance.now()-t0>1800)break;if(!n._culled)continue;n._culled=false;n.a.el.classList.add('on');TM.ev('vorab weiter: '+n.a.name);
+      await nextFrame();await nextFrame();n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);await HBW.sleep(140);}
+    const rest=900-(performance.now()-t0);if(rest>0)await HBW.sleep(rest);   // Überschrift entspannt ausblenden, damit der ganze Baum frei liegt
     const sh=TR.nodes.filter(n=>n.shown);if(!sh.length)return;
     const H=T.stage.clientHeight,W=T.stage.clientWidth,G=Math.abs((TR.nodes.find(n=>n.main&&n.ti===1)||{y:-600}).y)||600;
     const span=T.fmt==='shorts'?3.1:2.3;let s=Math.min(H*(T.fmt==='shorts'?.62:.8)/(span*G),W*(T.fmt==='shorts'?.98:.62)/1500);
@@ -4936,7 +4945,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const from={x:0,y:topY+half*0.6,s},to={x:0,y:botY-half*0.6,s};
     await camFly(from,1100,0);
     const gens=Math.max(1,(botY-topY)/G);await camFly(to,Math.min(9000,900+gens*650),0);await HBW.sleep(250);}
-  async function treeLoop(){ttl.classList.remove('away');   // zurück in den Startzustand: alles außer dem ersten Knoten ausblenden, Kamera zurück, Silhouette
+  async function treeLoop(){ttl.classList.remove('away');if(TR)TR.ovw=false;   // zurück in den Startzustand: alles außer dem ersten Knoten ausblenden, Kamera zurück, Silhouette
     const L=treeList(),n0=TR.byK[L[0].k];comEl.style.visibility='hidden';
     if(S.intro){   // mit Einstieg: ganzer Baum verschwindet, Artwork-Silhouette kommt zurück
       TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop','on','out');n.lab.classList.remove('on');if(n.a.el)n.a.el.classList.remove('on');});TR.act=null;
