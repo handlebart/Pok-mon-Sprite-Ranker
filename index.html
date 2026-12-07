@@ -1002,7 +1002,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 433</div>
+  <div id="verTag">Version 435</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4170,13 +4170,13 @@ window.regionOpen=function(){
     ['generation-i','red-blue','Rot & Blau',1996,1,1,'png',1],
     ['generation-i','yellow','Gelb',1998,1,1,'png',1],
     ['generation-ii','gold','Gold & Silber',1999,2,1,'png',1],
-    ['generation-ii','crystal','Kristall',2000,2,1,'png',1],
+    ['generation-ii','crystal','Kristall',2000,2,1,'png',1,0,'animated'],
     ['generation-iii','ruby-sapphire','Rubin & Saphir',2002,3,1,'png'],
-    ['generation-iii','emerald','Smaragd',2004,3,1,'png'],
+    ['generation-iii','emerald','Smaragd',2004,3,1,'png',0,0,'animated:png'],
     ['generation-iii','firered-leafgreen','Feuerrot & Blattgrün',2004,3,1,'png'],
-    ['generation-iv','diamond-pearl','Diamant & Perl',2006,4,1,'png'],
-    ['generation-iv','platinum','Platin',2008,4,1,'png'],
-    ['generation-iv','heartgold-soulsilver','HeartGold & SoulSilver',2009,4,1,'png'],
+    ['generation-iv','diamond-pearl','Diamant & Perl',2006,4,1,'png',0,0,'animated:png'],
+    ['generation-iv','platinum','Platin',2008,4,1,'png',0,0,'animated:png'],
+    ['generation-iv','heartgold-soulsilver','HeartGold & SoulSilver',2009,4,1,'png',0,0,'animated:png'],
     ['generation-v','black-white','Schwarz & Weiß',2010,5,1,'png',0,0,'animated'],
     ['generation-v','black-white-2','Schwarz 2 & Weiß 2',2012,5,1,'png',0,0,'animated',null,'black-white'],
     ['generation-vi','x-y','X & Y',2013,6,0,'png',0,0,null,'showdown'],
@@ -4190,10 +4190,10 @@ window.regionOpen=function(){
     ['generation-ix','scarlet-violet','Karmesin & Purpur',2022,9,0,'webp',0,1],
     ['generation-ix','legends-za','Legenden: Z-A',2025,9,0,'webp',0,1],
     ['generation-ix','champions','Pokémon Champions',2026,9,0,'webp',0,1],
-  ].map(a=>({pair:a[1]==='gold'?'silver':null,g:a[0],v:a[1],k:a[0]+'/'+a[1],name:a[2],year:a[3],gen:a[4],px:!!a[5],ext:a[6],tr:!!a[7],ani:!!a[8],aniDir:a[9]||null,aniSd:a[10]||null,dir:a[11]||null}));
+  ].map(a=>({pair:a[1]==='gold'?'silver':null,g:a[0],v:a[1],k:a[0]+'/'+a[1],name:a[2],year:a[3],gen:a[4],px:!!a[5],ext:a[6],tr:!!a[7],ani:!!a[8],aniDir:a[9]?a[9].split(':')[0]:null,once:!!a[9]&&a[4]<=4,aniExt:a[9]&&a[9].split(':')[1]||'gif',aniSd:a[10]||null,dir:a[11]||null}));
   function stUrl(st,id,shiny,anim){
     const base=HBW.SPR+(st.g==='other'?'other/':'versions/'+st.g+'/')+(st.dir||st.v)+'/';   // Sonne & Mond: gleiche Modelle wie Ultrasonne & Ultramond
-    if(anim&&st.aniDir)return base+st.aniDir+'/'+(shiny?'shiny/':'')+id+'.gif';
+    if(anim&&st.aniDir)return base+st.aniDir+'/'+(shiny?'shiny/':'')+id+'.'+st.aniExt;   // Kristall: animierte GIFs, Smaragd: animierte PNGs
     if(anim&&st.aniSd)return HBW.SPR+'other/showdown/'+(shiny?'shiny/':'')+id+'.gif';   // X & Y: animierte 3DS-Modelle (Showdown-Sammlung)
     if(st.tr)return base+'transparent/'+(shiny?'shiny/':'')+id+'.'+st.ext;   // Gen 1/2: auch Shinys gibt es freigestellt (sonst weißer Hintergrund)
     return base+(shiny?'shiny/':'')+id+'.'+st.ext;
@@ -4234,7 +4234,8 @@ window.regionOpen=function(){
   T.group('Übergang',`<div class="bar"><label>Art <select id="zeitreise-trans"><option value="pixel">Pixel zerfallen / zusammensetzen</option><option value="fade">Überblenden</option><option value="flash">Weißer Blitz</option></select></label>
       <label>Dauer <input type="range" id="zeitreise-dur" min="0.4" max="2" step="0.1"> <b id="zeitreise-durV"></b></label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-fam"> Am Ende Familienfoto mit allen Versionen</label></div>
-    <div class="bar"><label><input type="checkbox" id="zeitreise-anim"> Animiert, wo es das gibt (Schwarz & Weiß, X & Y, Ultrasonne & Ultramond, Schwert & Schild bis Champions)</label></div>`);
+    <div class="bar"><label><input type="checkbox" id="zeitreise-anim"> Animiert, wo es das gibt (Schwarz & Weiß, X & Y, Ultrasonne & Ultramond, Schwert & Schild bis Champions)</label></div>
+    <div class="bar"><label><input type="checkbox" id="zeitreise-once"> Einlauf-Animationen (Kristall, Smaragd, Gen 4) – laufen einmal ab wie im Kampf, dann bleibt das Sprite stehen</label></div>`);
   const $=T.$;
   $('q').value=S.q||'';$('shiny').checked=S.shiny;$('h1').value=S.h1;$('h2').value=S.h2;$('trans').value=S.trans;$('dur').value=S.dur;$('fam').checked=S.fam;
   const durLbl=()=>$('durV').textContent=HBW.num(+$('dur').value,1)+' s';durLbl();
@@ -4247,6 +4248,7 @@ window.regionOpen=function(){
     $('fam').parentNode.lastChild.textContent=S.view==='tree'?' Am Ende Kamerafahrt zurück durch alle Generationen':' Am Ende Familienfoto mit allen Versionen';}
   $('view').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.view=b.dataset.v;save();viewUI();T.reset();});
   $('anim').checked=S.anim;$('anim').onchange=()=>{S.anim=$('anim').checked;save();if(S.id)build();};
+  if(S.once===undefined)S.once=true;$('once').checked=S.once;$('once').onchange=()=>{S.once=$('once').checked;save();if(S.id)build();};
   $('h1').oninput=$('h2').oninput=()=>{S.h1=$('h1').value;S.h2=$('h2').value;save();titles();};
   $('shiny').onchange=()=>{S.shiny=$('shiny').checked;save();if(S.id)build();};
   $('load').onclick=()=>loadMon();
@@ -4274,7 +4276,7 @@ window.regionOpen=function(){
         if(!ok)continue;
         let url=base;if(an&&(st.aniDir||st.aniSd)){const u2=stUrl(st,v.fid,sh,true);if(await exists(u2))url=u2;}
         if(ok){out.push(Object.assign({},st,{k:'form/'+v.name,parentK:st.k,isForm:true,fname:v.name,fid:v.fid,formLabel:formLabel(v.name),url,
-          animated:!!(an&&(st.ani||/\.gif$/.test(url))),pair:null,trim:null,el:null,decoded:false}));break;}}
+          animated:!!(an&&(st.ani||/\.gif$/.test(url)||/\/animated\//.test(url))),pair:null,trim:null,el:null,decoded:false}));break;}}
     }));
     return out.sort((a,b)=>a.year-b.year||a.fname.localeCompare(b.fname));
   }
@@ -4383,11 +4385,11 @@ window.regionOpen=function(){
     // Archiv enthält für Schwarz & Weiß auch Fan-Sprites späterer Pokémon (Nr. 650+) – Stationen nur, wenn es das Pokémon im Spiel gab
     const MAXID={1:151,2:251,3:386,4:493,5:649,6:721},maxFor=st=>st.v==='sun-moon'?802:st.v==='ultra-sun-ultra-moon'?807:/^lets-go/.test(st.v)||st.gen>7?1e9:MAXID[st.gen]||1e9;
     const res2=await Promise.all(ST.map(async st=>{if(id>maxFor(st))return null;
-      const an=S.anim&&(st.ani||st.aniDir||st.aniSd);
+      const an=st.once?S.once:S.anim&&(st.ani||st.aniDir||st.aniSd);
       let url=stUrl(st,id,S.shiny,an),ok=await exists(url),shinyMiss=false;
       if(!ok&&an&&(st.aniDir||st.aniSd)){url=stUrl(st,id,S.shiny,false);ok=await exists(url);}
       if(!ok&&S.shiny){shinyMiss=true;url=stUrl(st,id,false,an&&(st.aniDir||st.aniSd)?true:false);ok=await exists(url);if(!ok){url=stUrl(st,id,false,false);ok=await exists(url);}}
-      return ok?Object.assign({},st,{url,shinyMiss,animated:!!(an&&(st.ani||/\.gif$/.test(url)))}):null;}));
+      return ok?Object.assign({},st,{url,shinyMiss,animated:!!(an&&(st.ani||/\.gif$/.test(url)||/\/animated\//.test(url))),once:!!(st.once&&an&&/\/animated\//.test(url))}):null;}));
     if(id!==S.id)return;
     T.layer.querySelectorAll('.zr-ani').forEach(x=>x.remove());aniCur=null;   // alte vorgeladene Modelle wegräumen
     AV=res2.filter(Boolean).sort((a,b)=>(a.year||9999)-(b.year||9999));
@@ -4460,7 +4462,7 @@ window.regionOpen=function(){
     if(MB[a.url])return MB[a.url];
     if(!('ImageDecoder' in window))return null;
     try{const r=await fetch(a.url);if(!r.ok)return null;
-      const dec=new ImageDecoder({data:r.body,type:/\.gif$/.test(a.url)?'image/gif':'image/webp'});await dec.tracks.ready;await dec.completed;
+      const dec=new ImageDecoder({data:r.body,type:/\.gif$/.test(a.url)?'image/gif':/\.png$/.test(a.url)?'image/png':'image/webp'});await dec.tracks.ready;await dec.completed;
       const tr=dec.tracks.selectedTrack,n=tr?tr.frameCount:1;if(n<2){dec.close();return null;}
       const W=a.img.naturalWidth,H=a.img.naturalHeight,q=Math.min(1,220/Math.max(W,H)),cw=Math.ceil(W*q),ch=Math.ceil(H*q);
       const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});
@@ -4481,9 +4483,17 @@ window.regionOpen=function(){
     if(w<=Math.max(t.w,mb.mw)*1.3&&h<=Math.max(t.h,mb.mh)*1.3)return t;
     const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(t.cv,t.bx-X0,t.by-Y0);
     return{cv:c,w,h,bx:X0,by:Y0,bw:w,bh:h,cx:w/2,mot:true,mw:mb.mw,mh:mb.mh};}
+  /* Einlauf-Animationen: Gesamtdauer aus der Datei lesen (GIF: Verzögerung je Bild, APNG: fcTL), Animation bei jedem Zeigen frisch starten */
+  function aniDuration(buf){const b=new Uint8Array(buf);let ms=0;
+    if(b[0]===0x47){for(let i=0;i<b.length-6;i++)if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===4){const d=b[i+4]|(b[i+5]<<8);ms+=(d<=1?10:d)*10;i+=6;}}
+    else{let i=8;const dv=new DataView(buf);while(i+8<=b.length){const len=dv.getUint32(i),t=String.fromCharCode(b[i+4],b[i+5],b[i+6],b[i+7]);
+      if(t==='fcTL'){const n=dv.getUint16(i+8+20),d=dv.getUint16(i+8+22)||100;ms+=Math.max(10,n*1000/d);}i+=12+len;}}
+    return ms||1000;}
+  async function onceStart(a){if(!a.el||!a.blob)return;try{URL.revokeObjectURL(a._bu);}catch(e){}a._bu=URL.createObjectURL(a.blob);a.el.src=a._bu;try{await a.el.decode();}catch(e){}}
   async function prep(a,noEl){
     if(!a.trim){const img=await HBW.loadImg(a.url);a.img=img;a.trim=HBW.trim(img);
-      if(a.animated){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
+      if(a.animated&&!a.once){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
+      if(a.once){try{const buf=await (await fetch(a.url)).arrayBuffer();a.onceMs=aniDuration(buf);a.blob=new Blob([buf],{type:/\.gif$/.test(a.url)?'image/gif':'image/png'});}catch(e){a.once=false;a.animated=false;}}
       if(a.pair){   // Gold & Silber: beide Sprites nebeneinander, falls sie sich unterscheiden
         try{const u2=stUrl(Object.assign({},a,{v:a.pair}),S.id,S.shiny&&!a.shinyMiss,false),i2=await HBW.loadImg(u2),t2=HBW.trim(i2),t1=a.trim;
           let same=t1.w===t2.w&&t1.h===t2.h;
@@ -4502,7 +4512,8 @@ window.regionOpen=function(){
     const t=a.trim,img=a.img,f=fitBox(t,boxW,boxH,a.animated,ADJ(a)),sc=f.s,x=offX+f.x,y=offY+f.y;
     Object.assign(el.style,{left:(x-t.bx*sc)+'px',top:(y-t.by*sc)+'px',width:img.naturalWidth*sc+'px',height:img.naturalHeight*sc+'px',imageRendering:a.px?'pixelated':'auto'});}
   function aniPos(a){const r=cv.getBoundingClientRect(),st=T.stage.getBoundingClientRect();aniBox(a,a.el,r.width,r.height,r.left-st.left,r.top-st.top);}
-  async function aniOn(a){if(!a.el)return;aniPos(a);a.el.classList.add('on');aniCur=a;
+  async function aniOn(a){if(!a.el)return;if(a.once)await onceStart(a);aniPos(a);a.el.classList.add('on');aniCur=a;
+    if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{if(aniCur===a){view={e:a,block:1,alpha:1,black:false};redraw();a.el.classList.remove('on');}},a.onceMs);}
     await HBW.sleep(140);if(aniCur===a){view={e:null,block:1,alpha:1,black:false};redraw();}}   // kurz überblenden, dann Canvas leeren
   function aniOff(){if(!aniCur)return null;const e=aniCur;aniCur=null;e.el.classList.remove('on');return e;}
   async function show(a){
@@ -4712,7 +4723,8 @@ window.regionOpen=function(){
     else await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
     await fly;
     treeFreeze();
-    if(a.animated&&a.el){a.el.classList.add('on');TR.act=tgt;await HBW.sleep(140);tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);}
+    if(a.animated&&a.el){if(a.once)await onceStart(a);a.el.classList.add('on');TR.act=tgt;await HBW.sleep(140);tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);
+      if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{nodeDraw(tgt,1,false);a.el.classList.remove('on');},Math.max(0,a.onceMs-140));}}
   }
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
