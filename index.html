@@ -1018,7 +1018,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 446</div>
+  <div id="verTag">Version 447</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4277,7 +4277,8 @@ window.regionOpen=function(){
     [...TM.drops].sort((a,b)=>b.dt-a.dt).slice(0,25).forEach(d=>L.push(`  ${(d.t/1000).toFixed(2)} · ${d.dt} · ${d.ph} · ${d.ani} · ${d.ev}`));
     return L.join('\n');}
   /* Nur sichtbare Animationen (Testschalter): außerhalb des Bildes stillstehen lassen, beim Ziel der Kamerafahrt schon vorher starten */
-  function tmVis(n,c){if(!c)return true;const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.cx+(n.x-c.x)*c.s,y=an.cy+(n.y-c.y)*c.s,r=n.size*0.65*c.s;
+  function tmVis(n,c){if(!c)return false;   // kein Ziel = zählt nicht als sichtbar (Fehler in 446: galt als „sichtbar“, darum wurde nie pausiert)
+const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.cx+(n.x-c.x)*c.s,y=an.cy+(n.y-c.y)*c.s,r=n.size*0.65*c.s;
     return x+r>-m&&x-r<W+m&&y+r>-m&&y-r<H+m;}
   // höchstens EINE Aktion pro Takt (gegen Lastspitzen): zuerst wieder anwerfen, was im Bild ist, dann was am Ziel der Fahrt sichtbar wird;
   // angehalten wird nur, wenn die Kamera gerade steht
