@@ -806,6 +806,22 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-st label.same .det{font-style:normal;color:#fdd835}
 #zeitreiseView .hbw-stage .zr-year.grp .g{white-space:normal;font-size:.27em;line-height:1.1;padding:0 4%}
 #zeitreiseView .hbw-stage.s .zr-year.grp{top:62.5cqh}
+#zeitreiseView .zr-node{z-index:2}
+#zeitreiseView .zr-node.coin{z-index:1;transform:translate(var(--dx),var(--dy)) scale(.35) rotate(-25deg);transition:none}
+#zeitreiseView .zr-node.coin:not(.out){opacity:0!important}
+#zeitreiseView .zr-node.coin.out{opacity:1;transform:none;transition:transform .7s cubic-bezier(.3,1.45,.55,1),opacity .18s}
+#zeitreiseView .zr-node.coin .disc{inset:0;overflow:hidden;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 42%,#2a2b31) 0%,#1d1e23 70%);box-shadow:0 0 0 6px var(--c),0 0 0 11px #111,inset 0 0 0 3px rgba(255,255,255,.08),inset 0 0 0 9px rgba(0,0,0,.25),0 12px 26px rgba(0,0,0,.55)}
+#zeitreiseView .zr-node.coin .disc::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.38) 50%,transparent 62%);transform:translateX(-120%)}
+#zeitreiseView .zr-node.coin.out .disc::after{transition:transform .8s ease .55s;transform:translateX(120%)}
+#zeitreiseView .zr-node.coin canvas{inset:0;width:100%;height:100%}
+#zeitreiseView .zr-node.coin .cn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 12%;line-height:1}
+#zeitreiseView .zr-node.coin .cn .y{display:block;font-size:1.25em}
+#zeitreiseView .zr-node.coin .cn .g{display:block;font-size:.5em;color:#fdd835;margin-top:.25em;line-height:1.1}
+#zeitreiseView .zr-node.coin .cn .g{white-space:normal}
+#zeitreiseView .zr-labs .lab{padding:.08em .35em .12em;border-radius:.4em;background:radial-gradient(ellipse at center,rgba(22,23,28,.92) 45%,rgba(22,23,28,0) 75%)}
+#zeitreiseView .zr-node.coin.r .cn{padding:0 7% 0 30%}
+#zeitreiseView .zr-node.coin.l .cn{padding:0 30% 0 7%}
+#zeitreiseView .zr-title.away{opacity:0;transition:opacity 1.1s ease}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -971,7 +987,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 425</div>
+  <div id="verTag">Version 426</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4464,9 +4480,13 @@ window.regionOpen=function(){
         inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind).forEach((a,k)=>{
           const n={a,size:NSd,main:false,gen:g,ti,k,side:kind};
           const tw=a.leadK?byK[a.leadK]:null;
-          if(tw){const sd=tw.x!==0?Math.sign(tw.x):dir,last=nodes.filter(m=>m.twinOf===tw&&Math.sign(m.x-tw.x)===sd).pop()||tw;
-            n.x=last.x+sd*(last.size/2+n.size/2-Math.min(last.size,n.size)*OV);n.y=last.y;n.twinOf=tw;n.member=true;n.prevNode=null;}
-          else{const fromMain=prev.main;n.x=prev.x+dir*(fromMain?SX:SX2);n.y=prev.y-(fromMain?SY:SY2);n.prevNode=prev.isJ?null:prev;if(prev.isJ)n.prevJ=true;}
+          if(tw){   // Münze: schaut halb hinter dem Zwilling hervor (Ableger links, verzweigt rechts)
+            const sd=tw.x!==0?Math.sign(tw.x):dir,same=nodes.filter(m=>m.twinOf===tw&&m.sd===sd).length;
+            n.size=Math.round(tw.size*0.56);n.sd=sd;n.coin=true;n.member=true;n.twinOf=tw;n.prevNode=null;
+            n.x=tw.x+sd*(tw.size/2+n.size*0.26+same*n.size*0.8);n.y=tw.y-tw.size*0.08+same*n.size*0.42;
+            tw.coinExt=tw.coinExt||{};tw.coinExt[sd]=Math.max(tw.coinExt[sd]||0,Math.abs(n.x-tw.x)+n.size/2-tw.size/2);
+            nodes.push(n);byK[a.k]=n;return;}
+          const fromMain=prev.main,ext=(prev.coinExt&&prev.coinExt[dir])||0;n.x=prev.x+dir*((fromMain?SX:SX2)+ext);n.y=prev.y-(fromMain?SY:SY2);n.prevNode=prev.isJ?null:prev;if(prev.isJ)n.prevJ=true;
           nodes.push(n);byK[a.k]=n;prev=n;});
       });
       // Gekoppelte Hauptedition-Paare in derselben Generation (z. B. Ableger identisch mit Hauptedition) sind oben abgedeckt
@@ -4517,6 +4537,9 @@ window.regionOpen=function(){
     nodes.forEach(n=>{const a=n.a,d=document.createElement('div');d.className='zr-node'+(n.main?' main':'');
       Object.assign(d.style,{left:(n.x-n.size/2)+'px',top:(n.y-n.size/2)+'px',width:n.size+'px',height:n.size+'px'});
       d.style.setProperty('--c',a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4]);
+      if(n.coin){d.className='zr-node coin';d.style.setProperty('--dx',(n.twinOf.x-n.x)+'px');d.style.setProperty('--dy',(n.twinOf.y-n.y)+'px');
+        d.classList.add(n.sd>0?'r':'l');d.innerHTML=`<div class="disc"></div><canvas width="300" height="300"></canvas><div class="cn hbw-t"><span class="y">${HBW.esc(a.year||'')}</span><span class="g">${HBW.esc(a.name)}</span></div>`;
+        d.querySelector('.cn').style.fontSize=Math.round(n.size*0.2)+'px';world.appendChild(d);n.el=d;n.cv=d.querySelector('canvas');n.lab=document.createElement('div');return;}
       d.innerHTML=`<div class="disc"></div><canvas width="420" height="420"></canvas><div class="lab hbw-t"><span class="y">${HBW.esc(a.isForm?a.formLabel:(a.year||''))}</span><span class="g">${HBW.esc(a.isForm?a.year+' · '+a.name:a.name)}</span></div>`;
       if(n.form)d.classList.add('form');
       d.querySelector('.lab').style.fontSize=(n.main?40:n.form?28:30)+'px';
@@ -4524,18 +4547,18 @@ window.regionOpen=function(){
       const lb=d.querySelector('.lab');lb.style.left=n.x+'px';lb.style.top=(n.y+n.size/2)+'px';labLayer.appendChild(lb);n.lab=lb;
       if(a.animated&&a.el){d.appendChild(a.el);a.el.classList.remove('on');aniBox(a,a.el,n.size,n.size,0,0);}
     });
-    nodes.filter(n=>!n.member&&nodes.some(m=>m.twinOf===n)).forEach(n=>{
-      const mem=nodes.filter(m=>m.twinOf===n),all=[n].concat(mem),x0=Math.min(...all.map(m=>m.x-m.size/2)),x1=Math.max(...all.map(m=>m.x+m.size/2));
-      const sz=Math.min(n.size,mem[0].size)*1.05,gx=all.reduce((t,m)=>t+m.x,0)/all.length;   // Sprite mittig über der Gruppe (2 Kreise: über der Überlappung)
-      const d=document.createElement('div');d.className='zr-node gs';Object.assign(d.style,{left:(gx-sz/2)+'px',top:(n.y-sz/2)+'px',width:sz+'px',height:sz+'px'});
-      d.innerHTML='<canvas width="420" height="420"></canvas>';world.appendChild(d);
-      const gnode={a:n.a,x:gx,y:n.y,size:sz,el:d,cv:d.querySelector('canvas'),gs:true,lab:document.createElement('div'),span:{x0,x1}};
-      if(n.a.animated&&n.a.el){d.appendChild(n.a.el);n.a.el.classList.remove('on');aniBox(n.a,n.a.el,sz,sz,0,0);}
-      n.gnode=gnode;n.members=mem;nodes.push(gnode);
-      n.el.querySelector('canvas').style.display='none';});
+    nodes.filter(n=>!n.member&&nodes.some(m=>m.twinOf===n)).forEach(n=>{const mem=nodes.filter(m=>m.twinOf===n),all=[n].concat(mem);
+      n.members=mem;n.span={x0:Math.min(...all.map(m=>m.x-m.size/2)),x1:Math.max(...all.map(m=>m.x+m.size/2))};});
     world.appendChild(labLayer);
     TR={nodes,byK,junc,gens,cam:{x:0,y:0,s:1},act:null};
   }
+  function coinDraw(m){const c=m.cv,x=c.getContext('2d'),e=m.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
+    const f=fitBox(e.trim,W,H,false),img=e.trim.cv;sil.width=img.width;sil.height=img.height;sx.clearRect(0,0,sil.width,sil.height);
+    sx.globalCompositeOperation='source-over';sx.drawImage(img,0,0);sx.globalCompositeOperation='source-in';sx.fillStyle='#fff';sx.fillRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';
+    x.imageSmoothingEnabled=!e.px;x.globalAlpha=.13;x.drawImage(sil,f.x+m.sd*W*0.12,f.y-H*0.08,f.w,f.h);x.globalAlpha=1;}
+  function coinsOut(n,delay){(n.members||[]).forEach((m,k)=>{coinDraw(m);m.el.classList.remove('out');m.el.classList.add('on');m.shown=true;
+      setTimeout(()=>{void m.el.offsetWidth;m.el.classList.add('out');},delay+k*230);});}
+  function coinsIn(n){(n.members||[]).forEach(m=>{m.el.classList.remove('out','on');m.shown=false;});}
   function nodeDraw(n,block,black,alpha){const c=n.cv,x=c.getContext('2d'),e=n.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
     const f=fitBox(e.trim,W,H,e.animated);let img=e.trim.cv;
     x.save();x.globalAlpha=alpha==null?1:alpha;
@@ -4556,27 +4579,26 @@ window.regionOpen=function(){
   function camFly(to,ms,dip){const a=Object.assign({},TR.cam);return tween(ms,k=>{const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     const ls=Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e;TR.cam={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e,s:Math.exp(ls)*(1-(dip||0)*Math.sin(Math.PI*k))};camApply();});}
   function grow(ln,len,ms){if(!ln)return HBW.sleep(0);ln.style.opacity=1;ln.style.transition=`stroke-dashoffset ${ms}ms cubic-bezier(.4,0,.2,1)`;void ln.getBoundingClientRect();ln.style.strokeDashoffset=0;return HBW.sleep(ms);}
-  function treeIdle(){const L=treeList();if(!TR||!L.length)return;const n0=TR.byK[L[0].k];
-    TR.nodes.forEach(n=>{n.el.classList.remove('on','sil','hbw-pop');n.lab.classList.remove('on');n.shown=false;if(n.a.el)n.a.el.classList.remove('on');});TR.act=null;
+  function treeIdle(){ttl.classList.remove('away');const L=treeList();if(!TR||!L.length)return;const n0=TR.byK[L[0].k];
+    TR.nodes.forEach(n=>{n.el.classList.remove('on','sil','hbw-pop','out');n.lab.classList.remove('on');n.shown=false;if(n.a.el)n.a.el.classList.remove('on');});TR.act=null;
     world.querySelectorAll('.ln').forEach(l=>{l.style.transition='none';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
     TR.cam=camFor(n0);camApply();
     if(S.intro){T.layer.classList.add('intro');size();view={e:ART,block:1,alpha:1,black:true};redraw();}
-    else{T.layer.classList.remove('intro');n0.el.classList.add('on','sil');(n0.members||[]).forEach(m=>m.el.classList.add('on','sil'));if(n0.gnode)n0.gnode.el.classList.add('on');nodeDraw(n0.gnode||n0,1,true);}}
+    else{T.layer.classList.remove('intro');n0.el.classList.add('on','sil');coinsIn(n0);nodeDraw(n0,1,true);}}
   async function treeRun(i){
     const L=treeList(),a=L[i],n=TR.byK[a.k];if(!n)return;
     const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
     if(i===0&&S.intro){await tween(450,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();T.layer.classList.remove('intro');}   // Artwork weg, Baum beginnt
-    const tgt=n.gnode||n;   // bei 8er-Form: gemeinsames Sprite
-    const camN=n.gnode?{x:(n.gnode.span.x0+n.gnode.span.x1)/2,y:n.y,size:(n.gnode.span.x1-n.gnode.span.x0)*0.82,main:n.main}:n;
+    const tgt=n;
+    const camN=n.members?{x:(n.span.x0+n.span.x1)/2,y:n.y,size:Math.max(n.size,(n.span.x1-n.span.x0)*0.78),main:n.main}:n;
     const fly=camFly(camFor(camN),1150,n.main?0.16:n.form?0.22:0.3);
     // Linie wachsen lassen (bei fehlender Hauptedition zuerst den Stamm bis zum Knotenpunkt)
     const j=TR.junc[n.gen];if(!n.main&&j.ln&&!j.grown){j.grown=true;await grow(j.ln,j.len,450);}
     if(n.form){if(n.ln){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}await HBW.sleep(450);}
     else await grow(n.ln,n.len,600);
     n.el.classList.remove('sil');n.el.classList.add('on');n.el.classList.remove('hbw-pop');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;n.lab.classList.add('on');
-    // 8er-Form: Zwillings-Kreise kommen gleich mit, ihre Beschriftungen ploppen nacheinander auf
-    (n.members||[]).forEach((m,k)=>{m.el.classList.remove('sil');m.el.classList.add('on');m.shown=true;setTimeout(()=>{m.el.classList.remove('hbw-pop');void m.el.offsetWidth;m.el.classList.add('hbw-pop');m.lab.classList.add('on');},260*(k+1));});
-    if(n.gnode){n.gnode.el.classList.add('on');n.gnode.shown=true;}
+    // Gleiches Sprite in weiteren Editionen: Münzen gleiten hinter dem Kreis hervor, sobald das Sprite steht
+    coinsOut(n,(+S.dur||0.9)*1000*0.7+120);
     const D=(+S.dur||0.9)*1000,maxB=40;
     if(i===0&&!S.intro){await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,1));}   // aus der Silhouette heraus
     else await tween(D*0.7,k=>nodeDraw(tgt,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5)));
@@ -4584,9 +4606,10 @@ window.regionOpen=function(){
     treeFreeze();
     if(a.animated&&a.el){a.el.classList.add('on');TR.act=tgt;await HBW.sleep(140);tgt.cv.getContext('2d').clearRect(0,0,tgt.cv.width,tgt.cv.height);}
   }
-  function treeFreeze(){const p=TR&&TR.act;if(!p)return;nodeDraw(p,1,false);p.a.el.classList.remove('on');TR.act=null;}
+  function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
     comEl.style.visibility='hidden';treeFreeze();
+    ttl.classList.add('away');await HBW.sleep(900);   // Überschrift entspannt ausblenden, damit der ganze Baum frei liegt
     const sh=TR.nodes.filter(n=>n.shown);if(!sh.length)return;
     const H=T.stage.clientHeight,W=T.stage.clientWidth,G=Math.abs((TR.nodes.find(n=>n.main&&n.ti===1)||{y:-600}).y)||600;
     const span=T.fmt==='shorts'?3.1:2.3;let s=Math.min(H*(T.fmt==='shorts'?.62:.8)/(span*G),W*(T.fmt==='shorts'?.98:.62)/1500);
@@ -4594,19 +4617,19 @@ window.regionOpen=function(){
     const from={x:0,y:topY+half*0.6,s},to={x:0,y:botY-half*0.6,s};
     await camFly(from,1100,0);
     const gens=Math.max(1,(botY-topY)/G);await camFly(to,Math.min(9000,900+gens*650),0);await HBW.sleep(250);}
-  async function treeLoop(){   // zurück in den Startzustand: alles außer dem ersten Knoten ausblenden, Kamera zurück, Silhouette
+  async function treeLoop(){ttl.classList.remove('away');   // zurück in den Startzustand: alles außer dem ersten Knoten ausblenden, Kamera zurück, Silhouette
     const L=treeList(),n0=TR.byK[L[0].k];comEl.style.visibility='hidden';
     if(S.intro){   // mit Einstieg: ganzer Baum verschwindet, Artwork-Silhouette kommt zurück
-      TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop','on');n.lab.classList.remove('on');if(n.a.el)n.a.el.classList.remove('on');});TR.act=null;
+      TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop','on','out');n.lab.classList.remove('on');if(n.a.el)n.a.el.classList.remove('on');});TR.act=null;
       world.querySelectorAll('.ln').forEach(l=>{l.style.transition='stroke-dashoffset .9s ease,opacity .3s ease .9s';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
       const fly=camFly(camFor(n0),1300,0);await HBW.sleep(600);
       T.layer.classList.add('intro');size();await tween(600,k=>{view={e:ART,block:1,alpha:k,black:true};redraw();});
       await fly;TR.nodes.forEach(n=>n.shown=false);return;}
-    const keep=new Set([n0,n0.gnode].concat(n0.members||[]));TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop');if(!keep.has(n)){n.el.classList.remove('on');n.lab.classList.remove('on');if(n.a.el)n.a.el.classList.remove('on');}});TR.act=null;
+    const keep=new Set([n0]);coinsIn(n0);TR.nodes.forEach(n=>{n.el.classList.remove('hbw-pop');if(!keep.has(n)){n.el.classList.remove('on');n.lab.classList.remove('on');if(n.a.el)n.a.el.classList.remove('on');}});TR.act=null;
     world.querySelectorAll('.ln').forEach(l=>{l.style.transition='stroke-dashoffset .9s ease,opacity .3s ease .9s';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
     const fly=camFly(camFor(n0),1300,0);
     if(n0.a.el)n0.a.el.classList.remove('on');
-    const t0=n0.gnode||n0;if(n0.gnode){(n0.members||[]).forEach(m=>{m.el.classList.add('sil');m.lab.classList.remove('on');});}
+    const t0=n0;
     await tween(700,k=>nodeDraw(t0,1,false,1-k));n0.el.classList.add('sil');n0.lab.classList.remove('on');nodeDraw(t0,1,true,0);await tween(500,k=>nodeDraw(t0,1,true,k));
     await fly;TR.nodes.forEach(n=>n.shown=false);
   }
