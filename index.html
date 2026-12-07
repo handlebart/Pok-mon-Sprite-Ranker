@@ -1018,7 +1018,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 447</div>
+  <div id="verTag">Version 448</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4286,9 +4286,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   setInterval(()=>{if(!TM.cull||!TR||S.view!=='tree'||cullBusy)return;
     const cand=TR.nodes.filter(n=>{const e=n.a;return !n.coin&&n.shown&&e&&e.animated&&e.el&&e.el.parentNode===n.el;});
     const now=cand.find(n=>n._culled&&tmVis(n,TR.cam)&&!(n.a.once&&n.a.atRest))||cand.find(n=>n._culled&&tmVis(n,TM.target)&&!(n.a.once&&n.a.atRest));
-    if(now){const e=now.a;now._culled=false;cullBusy=true;const t0=performance.now();
-      aniFresh(e).then(()=>{TM.dec.push({n:e.name+' (wieder an)',ms:Math.round(performance.now()-t0),how:e.noBlob?'Kopie':'Blob'});e.el.classList.add('on');TM.ev('weiter: '+e.name);
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{now.cv.getContext('2d').clearRect(0,0,now.cv.width,now.cv.height);cullBusy=false;}));});return;}
+    // Wieder einblenden OHNE neu zu laden: das Bild ist schon dekodiert, es läuft einfach weiter (Neustart kostete bei großen Modellen bis 150 ms)
+    if(now){const e=now.a;now._culled=false;cullBusy=true;e.el.classList.add('on');TM.ev('weiter: '+e.name);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{now.cv.getContext('2d').clearRect(0,0,now.cv.width,now.cv.height);cullBusy=false;}));return;}
     if(TM.act.has('Kamera'))return;
     const off=cand.find(n=>!n._culled&&n.a.el.classList.contains('on')&&!tmVis(n,TR.cam)&&!tmVis(n,TM.target));
     if(off){off._culled=true;nodeDraw(off,1,false);off.a.el.classList.remove('on');TM.ev('pausiert: '+off.a.name);}},120);
