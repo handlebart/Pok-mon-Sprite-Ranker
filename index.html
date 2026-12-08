@@ -1131,7 +1131,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 462</div>
+  <div id="verTag">Version 463</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4365,6 +4365,7 @@ window.regionOpen=function(){
   }
   // Weibchen-Variante: liegt im Archiv immer in einem Unterordner „female/“ direkt vor dem Dateinamen
   const femOf=u=>u.replace(/\/(\d+\.(png|gif|webp))$/,'/female/$1');
+  const LINK_DEF='none';   // neue Pokémon: keine Kopplungen, bis man sie selbst setzt
   const KIND={'generation-i/yellow':'ab','generation-ii/crystal':'ab','generation-iii/emerald':'ab','generation-iv/platinum':'ab',
     'generation-iii/firered-leafgreen':'vz','generation-iv/heartgold-soulsilver':'vz','generation-v/black-white-2':'vz','generation-vi/omega-ruby-alpha-sapphire':'vz',
     'generation-vii/ultra-sun-ultra-moon':'vz','generation-vii/lets-go-pikachu-lets-go-eevee':'vz','generation-viii/brilliant-diamond-shining-pearl':'vz',
@@ -4508,6 +4509,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('female').checked=!!S.female;$('female').onchange=()=>{S.female=$('female').checked;perTouch();if(S.id)build();};
   /* ----- Presets: jedes Pokémon hat seine eigenen Stations-Einstellungen ----- */
   const PER_KEYS=['sel','link','com','forms'];
+  // Standard: keine Kopplungen. Bestehende Presets behalten ihr bisheriges „automatisch“ (einmalig fest eingetragen).
+  if(!S.linkV2){const fix=o=>{o.link=o.link||{};Object.keys(o.sel||{}).forEach(k=>{if(!o.link[k])o.link[k]='auto';});};
+    Object.values(S.per||{}).forEach(fix);fix(S);S.linkV2=true;save();}
   if(!S.per){S.per={};S.defSel=Object.assign({},S.sel);if(S.id&&Object.keys(S.sel).length)S.per[S.id]={sel:{...S.sel},link:{...S.link},com:{...S.com},forms:{...S.forms},shiny:!!S.shiny,female:!!S.female,t0:Date.now()};save();}
   function perTouch(){if(!S.id)return;const o=S.per[S.id]||{t0:Date.now()};PER_KEYS.forEach(k=>o[k]=JSON.parse(JSON.stringify(S[k]||{})));o.shiny=!!S.shiny;o.female=!!S.female;S.per[S.id]=o;save();presetUI();}
   function perApply(id){const o=S.per[id];
@@ -4586,7 +4590,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function couples(){   // liefert {Mitglied-Key: Leit-Key}
     const L=selected(),lead={},size={};
     L.forEach((a,i)=>{
-      const m=S.link[a.k]||'auto';let t=null;
+      const m=S.link[a.k]||LINK_DEF;let t=null;
       if(m==='none')t=null;
       else if(m!=='auto'){const b=L.find(x=>x.k===m);if(b&&L.indexOf(b)<i&&(b.gen===a.gen||S.xgen))t=b;}
       else{for(let j=i-1;j>=0;j--){const b=L[j];if(b.gen===a.gen&&sameImg(b,a)){t=b;break;}}}
@@ -4667,7 +4671,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       ed.insertAdjacentHTML('beforeend',`<div data-s="link" hidden><label>Gleiches Sprite wie <select></select></label><p class="hint">Gekoppelte Stationen werden gemeinsam aufgedeckt – als Münze hinter dem Kreis.</p></div>`);
       const sm=ed.querySelector('[data-s=link] select');
       sm.innerHTML='<option value="auto">automatisch</option><option value="none">keinem (eigenes Bild)</option>'+prevSame.map(b=>`<option value="${b.k}">${HBW.esc(b.name)}</option>`).join('');
-      sm.value=S.link[a.k]||'auto';sm.onchange=()=>{S.link[a.k]=sm.value;perTouch();T.reset();};}
+      sm.value=S.link[a.k]||LINK_DEF;sm.onchange=()=>{S.link[a.k]=sm.value;perTouch();T.reset();};}
     // Kommentar
     bt.insertAdjacentHTML('beforeend','<button type="button" data-a="com" title="Kommentar unter der Jahreszahl">💬</button>');
     ed.insertAdjacentHTML('beforeend','<div data-s="com" hidden><input type="text" placeholder="Kommentar unter der Jahreszahl (optional)"></div>');
@@ -4812,7 +4816,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       const cb=r.querySelector('input[type=checkbox]'),ti=r.querySelector('input[type=text]'),sm=r.querySelector('.same select');ti.value=S.com[a.k]||'';
       const prevSame=AV.filter(b=>(b.gen===a.gen||S.xgen)&&AV.indexOf(b)<AV.indexOf(a));
       sm.innerHTML='<option value="auto">automatisch</option><option value="none">keinem (eigenes Bild)</option>'+prevSame.map(b=>`<option value="${b.k}">${HBW.esc(b.name)}</option>`).join('');
-      sm.value=S.link[a.k]||'auto';if(!prevSame.length)r.querySelector('.same').style.display='none';
+      sm.value=S.link[a.k]||LINK_DEF;if(!prevSame.length)r.querySelector('.same').style.display='none';
       sm.onchange=()=>{S.link[a.k]=sm.value;save();T.reset();};r.dataset.k=a.k;
       cb.onchange=()=>{S.sel[a.k]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};
       ti.oninput=()=>{S.com[a.k]=ti.value;save();};adjUI(r,a);
@@ -5234,15 +5238,22 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const SC=document.createElement('canvas');
   async function sampPrep(n){const e=n&&n.a;if(!e||!e.wiki||e.sampTrim!==undefined)return;e.sampTrim=null;
     try{const im=await HBW.loadImg(stUrl(e,e.isForm?e.fid:S.id,S.shiny&&!e.shinyMiss,false));e.sampTrim=HBW.trim(im);}catch(err){}}
-  const srcTrim=e=>e.wiki&&e.sampTrim?e.sampTrim:(e.atRest&&e.restTrim||e.trim);
-  function sample(n){const e=n.a,out=[],cs=n.size/PG;
+  const srcTrim=e=>e.atRest&&e.restTrim||e.trim;
+  // Farben eines Archiv-Sprites (für Bilder, die nicht ausgelesen werden dürfen – PokéWiki)
+  function palette(e){if(e._pal)return e._pal;const pal=[];
+    try{const t=e.sampTrim;if(t){SC.width=SC.height=24;const x=SC.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,24,24);x.drawImage(t.cv,0,0,24,24);
+      const d=x.getImageData(0,0,24,24).data;for(let i=0;i<d.length;i+=4)if(d[i+3]>150)pal.push([d[i],d[i+1],d[i+2]]);}}catch(err){}
+    if(!pal.length)pal.push((genCol(e).match(/\w\w/g)||['88','88','88']).map(h=>parseInt(h,16)));return e._pal=pal;}
+  function sample(n){const e=n.a,out=[],cs=n.size/PG;let f={x:PG*.2,y:PG*.15,w:PG*.6,h:PG*.7};
     try{if(!e.trim)throw 0;SC.width=SC.height=PG;const x=SC.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,PG,PG);
-      const f=fitBox(e.trim,PG,PG,e.animated,ADJ(e)),img=srcTrim(e).cv;x.imageSmoothingEnabled=true;x.drawImage(img,f.x,f.y,f.w,f.h);
-      const d=x.getImageData(0,0,PG,PG).data;
+      f=fitBox(e.trim,PG,PG,e.animated,ADJ(e));const img=(e.atRest&&e.restTrim||e.trim).cv;x.imageSmoothingEnabled=true;x.drawImage(img,f.x,f.y,f.w,f.h);
+      const d=x.getImageData(0,0,PG,PG).data;   // wirft bei Bildern ohne Freigabe (PokéWiki)
       for(let j=0;j<PG;j++)for(let i=0;i<PG;i++){const p=(j*PG+i)*4;if(d[p+3]<110)continue;out.push({x:n.x-n.size/2+(i+.5)*cs,y:n.y-n.size/2+(j+.5)*cs,c:[d[p],d[p+1],d[p+2]],s:cs});}}
     catch(err){}
-    if(out.length<12){const col=(genCol(e).match(/\w\w/g)||['88','88','88']).map(h=>parseInt(h,16));   // Rückfall: runde Wolke in Generationsfarbe
-      for(let j=0;j<PG;j++)for(let i=0;i<PG;i++){const dx=(i+.5)/PG-.5,dy=(j+.5)/PG-.5;if(dx*dx+dy*dy<.09)out.push({x:n.x+dx*n.size,y:n.y+dy*n.size,c:col,s:cs});}}
+    if(out.length<12){   // Form unbekannt → weiche Wolke im Bildbereich, Farben vom Archiv-Sprite (keine falsche Pose!)
+      const pal=palette(e),cx=f.x+f.w/2,cy=f.y+f.h/2,rx=f.w*.42,ry=f.h*.42;
+      for(let j=0;j<PG;j++)for(let i=0;i<PG;i++){const dx=(i+.5-cx)/rx,dy=(j+.5-cy)/ry,r=dx*dx+dy*dy;if(r>1||Math.random()<r*.55)continue;
+        out.push({x:n.x-n.size/2+(i+.5)*cs,y:n.y-n.size/2+(j+.5)*cs,c:pal[Math.random()*pal.length|0],s:cs,soft:1});}}
     return out;}
   function scatter(dst,n){return dst.map(t=>({x:t.x+(Math.random()-.5)*n.size*1.8,y:t.y+(Math.random()-.2)*n.size*1.5,c:t.c,s:t.s*.5}));}
   // Flug: jede Ziel-Zelle bekommt ein Teilchen aus der Quelle; übrige Quell-Teilchen verglühen unterwegs.
@@ -5298,9 +5309,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function stamp(n){embDraw(n);zs('stamp');n.el.classList.remove('press','thud');void n.el.offsetWidth;n.el.classList.add('press','thud','pressed');TM.ev('Prägung: '+n.a.name);await HBW.sleep(480);n.el.classList.remove('press');}
   const holdMs=a=>a.once&&a.animated?(a.onceMs||1500)+150:(S.cHold??1)*1000;
   async function landReveal(n,a,D){   // Wolke liegt als Raster im Kreis → zum scharfen Sprite verfeinern, dann Animation übernehmen
-    const fp=a.animated&&a.el?aniFresh(a):null,B=420/PG;pClear();
+    const fp=a.animated&&a.el?aniFresh(a):null,B=420/PG;
     zs(n.form?'form':'reveal',a.gen);cry(a,.05);
-    await tween(D*.6,k=>nodeDraw(n,B-(B-1)*ease(k),false,1));
+    if(pc){pc.style.transition='opacity .28s ease';pc.style.opacity=0;setTimeout(()=>{pClear();pc.style.transition='none';pc.style.opacity=1;},300);}
+    await tween(D*.6,k=>nodeDraw(n,B-(B-1)*ease(k),false,Math.min(1,k*4)));
     if(a.animated&&a.el){await fp;await nextFrame();a.el.classList.add('on');if(a.once)a.atRest=false;TR.act=n;await nextFrame();await nextFrame();n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);
       if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(n,1,false);},a.onceMs+400);}}}
   async function cloudRun(i){
