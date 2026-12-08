@@ -912,6 +912,21 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-preI small{color:#a9adb8;font-size:11px}
 #zeitreiseView .zr-preI .x{padding:3px 7px;font-size:12px;border-radius:8px;background:#2a2f3a;border:none;color:#cfd5e0}
 #zeitreiseView .zr-preI .x.sure{background:#b3261e;color:#fff}
+/* ===== Pixelwolke (v459) ===== */
+#zeitreiseView .zr-pc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#zeitreiseView .zr-node canvas.emb{opacity:0;transition:opacity .25s ease}
+#zeitreiseView .zr-node.stamped canvas.emb{opacity:1}
+#zeitreiseView .zr-node canvas:not(.emb){transition:transform .14s ease,filter .14s ease,opacity .3s ease}
+#zeitreiseView .zr-node .zr-ani{transition:filter .14s ease,opacity .3s ease}
+#zeitreiseView .zr-node.press canvas:not(.emb){transform:scale(.92);filter:brightness(1.4)}
+#zeitreiseView .zr-node.press .zr-ani{filter:brightness(1.4)}
+#zeitreiseView .zr-node.press .disc{filter:brightness(1.45)}
+#zeitreiseView .zr-node.split canvas:not(.emb),#zeitreiseView .zr-node.split .zr-ani{opacity:.6}
+#zeitreiseView .zr-finLab{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap;z-index:7;pointer-events:none;color:#fff;font-weight:900}
+#zeitreiseView .zr-finLab .y{display:block}
+#zeitreiseView .zr-finLab .g{display:block;font-size:.55em;color:#fdd835;margin-top:.1em}
+#zeitreiseView .zr-finLab.arr{color:#fdd835;transform:translate(-50%,-50%);text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#zeitreiseView [hidden]{display:none!important}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -1114,7 +1129,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 458</div>
+  <div id="verTag">Version 459</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4382,7 +4397,7 @@ window.regionOpen=function(){
   function tmReport(){const n=TM.fr||1,avg=TM.sum/n,c=x=>TM.drops.filter(d=>d.dt>x).length;
     const L=[];L.push('ZEITREISE TESTPROTOKOLL – '+((document.getElementById('verTag')||{}).textContent||''));
     L.push('Gerät: '+navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,120));
-    L.push(`Bildschirm ${screen.width}x${screen.height} · DPR ${devicePixelRatio} · Bühne ${T.stage.clientWidth}x${T.stage.clientHeight} · ${T.fmt} · ${S.view==='tree'?'Baum':'Standard'}`);
+    L.push(`Bildschirm ${screen.width}x${screen.height} · DPR ${devicePixelRatio} · Bühne ${T.stage.clientWidth}x${T.stage.clientHeight} · ${T.fmt} · ${isTree()?'Baum':'Standard'}`);
     L.push(`Pokémon: ${HBW.nameOf(S.id)}${S.shiny?' (Shiny)':''} · Hintergrund ${window.HBW_NOBG?'AUS':'an'} · Schatten ${T.layer.classList.contains('zr-noshadow')?'AUS':'an'} · nur sichtbare Anim. ${TM.cull?'AN':'aus'} · verkleinert ${S.small?'AN ('+AV.concat(FORMS).filter(a=>a.small).length+' ok, '+AV.concat(FORMS).filter(a=>a.smallFail).length+' fehlgeschlagen)':'aus'}`);
     L.push(`Dauer ${((performance.now()-TM.t0)/1000).toFixed(1)} s · ${TM.fr} Bilder · Schnitt ${(1000/avg).toFixed(1)} fps · max. gleichzeitig animiert: ${TM.maxAni}`);
     L.push(`Hänger: >34 ms: ${c(34)} · >50 ms: ${c(50)} · >100 ms: ${c(100)} · >250 ms: ${c(250)}`);
@@ -4399,7 +4414,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   // höchstens EINE Aktion pro Takt (gegen Lastspitzen): zuerst wieder anwerfen, was im Bild ist, dann was am Ziel der Fahrt sichtbar wird;
   // angehalten wird nur, wenn die Kamera gerade steht
   let cullBusy=false;
-  setInterval(()=>{if(!TM.cull||!TR||S.view!=='tree'||cullBusy)return;
+  setInterval(()=>{if(!TM.cull||!TR||S.view!=='tree'||cullBusy)return;   /* Pixelwolke: es läuft ohnehin nur eine Animation */
     const cand=TR.nodes.filter(n=>{const e=n.a;return !n.coin&&n.shown&&e&&e.animated&&e.el&&e.el.parentNode===n.el;});
     const now=cand.find(n=>n._culled&&tmVis(n,TR.cam)&&!(n.a.once&&n.a.atRest))||cand.find(n=>n._culled&&tmVis(n,TM.target)&&!(n.a.once&&n.a.atRest));
     // Wieder einblenden OHNE neu zu laden: das Bild ist schon dekodiert, es läuft einfach weiter (Neustart kostete bei großen Modellen bis 150 ms)
@@ -4423,7 +4438,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <p class="hint">{name} wird durch den Namen ersetzt, {jahr} durch das erste Jahr der Zeitreise.</p>`);
   T.group('Stationen',`<p class="hint">Karte antippen = kommt im Video vor (✓) oder nicht. ⚙ Position · 🪙 Kopplung · 💬 Kommentar unter der Jahreszahl.</p><div id="zeitreise-list" class="zr-cards"></div>
     <div class="bar"><button id="zeitreise-one">Eine pro Generation</button><button id="zeitreise-all">Alle</button></div>`);
-  T.group('Darstellung',`<div class="bar"><span class="seg" id="zeitreise-view"><button data-v="std">Standard</button><button data-v="tree">🌳 Verzweigung</button></span></div>
+  T.group('Darstellung',`<div class="bar"><span class="seg" id="zeitreise-view"><button data-v="std">Standard</button><button data-v="tree">🌳 Verzweigung</button><button data-v="cloud">✨ Pixelwolke</button></span></div>
+    <div class="bar" id="zeitreise-cloudBar"><label>Prägung nach <input type="range" id="zeitreise-cHold" min="0.3" max="3" step="0.1"> <b id="zeitreise-cHoldL"></b></label></div>
+    <p class="hint" id="zeitreise-cloudHint">Pixelwolke: Das Pokémon formt sich, wird als Prägung in den Kreis gestanzt und fliegt als Pixelwolke zur nächsten Station – es läuft immer nur eine Animation. Einlauf-Animationen werden erst nach ihrem Ablauf geprägt, Modelle nach der eingestellten Zeit.</p>
     <p class="hint">Verzweigung: pro Generation steht die Hauptedition auf dem Stamm, Nebenversionen (Gelb, Kristall, Platin …) wachsen als Seitenzweige. Die Kamera fliegt mit, am Ende zoomt sie auf den ganzen Baum.</p>
     <div class="bar"><label><input type="checkbox" id="zeitreise-intro"> Offizielles Artwork als Einstieg (erst verdeckt, dann in Farbe – danach startet Gen 1)</label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-loop"> Endlosschleife – das Ende geht nahtlos in den Anfang über</label></div>
@@ -4464,7 +4481,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('intro').checked=S.intro;$('intro').onchange=()=>{S.intro=$('intro').checked;save();T.reset();};
   $('loop').checked=S.loop;$('loop').onchange=()=>{S.loop=$('loop').checked;save();T.reset();};
   function viewUI(){$('view').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
-    $('fam').parentNode.lastChild.textContent=S.view==='tree'?' Am Ende Kamerafahrt zurück durch alle Generationen':' Am Ende Familienfoto mit allen Versionen';}
+    $('cloudBar').hidden=$('cloudHint').hidden=S.view!=='cloud';
+    $('fam').parentNode.lastChild.textContent=S.view==='cloud'?' Am Ende Rauszoom – der Baum fällt zusammen, erstes und letztes Sprite bleiben':isTree()?' Am Ende Kamerafahrt zurück durch alle Generationen':' Am Ende Familienfoto mit allen Versionen';}
+  {const hl=()=>$('cHoldL').textContent=(S.cHold??1).toLocaleString('de-DE',{minimumFractionDigits:1})+' s';$('cHold').value=S.cHold??1;hl();
+    $('cHold').oninput=()=>{S.cHold=+$('cHold').value;hl();save();if(T.updDur)T.updDur();};}
   $('view').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.view=b.dataset.v;save();viewUI();T.reset();});
   $('anim').checked=S.anim;$('anim').onchange=()=>{S.anim=$('anim').checked;save();if(S.id)build();};
   [['xgen','xgen',false],['spark','fxSpark',true],['punch','fxPunch',false]].forEach(([id,k,d])=>{if(S[k]===undefined)S[k]=d;$(id).checked=S[k];
@@ -4579,7 +4599,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     L.forEach((a,i)=>{a.tl=i;a._same=false;a.grp=null;a.grpShow=null;a.leadK=cp[a.k]||null;});
     L.forEach(a=>{if(a.leadK){const ld=L.find(x=>x.k===a.leadK);(ld.grp=ld.grp||[ld]).push(a);}});
     const used=new Set();
-    const grpOn=S.fgroup!==false&&S.view==='tree';
+    const grpOn=S.fgroup!==false&&isTree();
     const formsOf=st=>{const fs=F.filter(f=>f.parentK===st.k&&!used.has(f));fs.forEach(f=>{used.add(f);f.tl=st.tl;f.orphanOf=null;f._same=false;f.fgrp=null;});
       if(grpOn&&fs.length>1){fs[0].fgrp=fs.slice();out.push(fs[0]);}else fs.forEach(f=>out.push(f));return fs.length;};
     L.forEach(a=>{if(a.leadK)return;out.push(a);
@@ -4693,7 +4713,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function adjFocus(a){
     await prep(a);
     T.layer.classList.remove('intro');yEl.style.visibility='hidden';comEl.style.visibility='hidden';
-    if(S.view==='tree'&&TR){let n=TR.byK[a.k];if(n&&n.member)n=n.twinOf;if(!n){adjCur.n=null;return;}
+    if(isTree()&&TR){let n=TR.byK[a.k];if(n&&n.member)n=n.twinOf;if(!n){adjCur.n=null;return;}
       adjCur.n=n;view={e:null,block:1,alpha:1,black:false};redraw();
       n.el.classList.remove('sil');n.el.classList.add('on');n.lab.classList.add('on');n.shown=true;coinsOut(n,0);
       adjApply();await camFly(camFor(n),700,0);}
@@ -4701,7 +4721,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       view={e:a,block:1,alpha:1,black:false};redraw();if(a.animated)aniOn(a);}
   }
   function adjApply(){if(!adjCur)return;const a=adjCur.a,n=adjCur.n;
-    if(S.view==='tree'){if(!n)return;const e=n.a;
+    if(isTree()){if(!n)return;const e=n.a;
       if(e.animated&&e.el){if(e.el.parentNode!==n.el)n.el.appendChild(e.el);aniBox(e,e.el,n.size,n.size,0,0);e.el.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);}
       else nodeDraw(n,1,false);}
     else{if(a.animated&&a.el)aniPos(a);else{view={e:a,block:1,alpha:1,black:false};redraw();}}}
@@ -5002,6 +5022,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const NS='http://www.w3.org/2000/svg';
   let TR=null;   // {nodes:[], byK:{}, cam:{x,y,s}}
   const treeList=()=>seq();
+  function isTree(){return S.view==='tree'||S.view==='cloud';}
   function treeBuild(L){
     world.innerHTML='';const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','zr-lines');world.appendChild(svg);
     const hasF=L.some(a=>a.isForm),G=hasF?690:540,SX=370,SX2=320,SY=180,SY2=150,NT=370,NSd=275,NF=215;
@@ -5091,10 +5112,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(n.coin){d.className='zr-node coin';d.style.setProperty('--dx',(n.twinOf.x-n.x)+'px');d.style.setProperty('--dy',(n.twinOf.y-n.y)+'px');
         d.classList.add(n.sd>0?'r':'l');d.innerHTML=`<div class="disc"></div><canvas width="300" height="300"></canvas><div class="cn hbw-t"><span class="y">${HBW.esc(a.year||'')}</span><span class="g">${HBW.esc(a.name)}</span></div>`;
         d.querySelector('.cn').style.fontSize=Math.round(n.size*0.2)+'px';world.appendChild(d);n.el=d;n.cv=d.querySelector('canvas');n.lab=document.createElement('div');return;}
-      d.innerHTML=`<div class="disc"></div><canvas width="420" height="420"></canvas><div class="lab hbw-t"><span class="y">${HBW.esc(a.isForm?a.formLabel:(a.year||''))}</span><span class="g">${HBW.esc(a.isForm?a.year+' · '+a.name:a.name)}</span></div>`;
+      d.innerHTML=`<div class="disc"></div><canvas class="emb" width="420" height="420"></canvas><canvas width="420" height="420"></canvas><div class="lab hbw-t"><span class="y">${HBW.esc(a.isForm?a.formLabel:(a.year||''))}</span><span class="g">${HBW.esc(a.isForm?a.year+' · '+a.name:a.name)}</span></div>`;
       if(n.form)d.classList.add('form');
       d.querySelector('.lab').style.fontSize=(n.main?40:n.form?28:30)+'px';
-      world.appendChild(d);n.el=d;n.cv=d.querySelector('canvas');
+      world.appendChild(d);n.el=d;n.cv=d.querySelector('canvas:not(.emb)');n.emb=d.querySelector('canvas.emb');
       const lb=d.querySelector('.lab');lb.style.left=n.x+'px';lb.style.top=(n.y+n.size/2)+'px';labLayer.appendChild(lb);n.lab=lb;
       if(a.animated&&a.el){d.appendChild(a.el);a.el.classList.remove('on');aniBox(a,a.el,n.size,n.size,0,0);}
     });
@@ -5141,7 +5162,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function camFly(to,ms,dip){TM.set('Kamera',1);TM.target=to;const a=Object.assign({},TR.cam);return tween(ms,k=>{const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     const ls=Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e;TR.cam={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e,s:Math.exp(ls)*(1-(dip||0)*Math.sin(Math.PI*k))};camApply();}).then(()=>{TM.set('Kamera',0);if(TM.target===to)TM.target=null;});}
   function grow(ln,len,ms){if(!ln)return HBW.sleep(0);ln.style.opacity=1;ln.style.transition=`stroke-dashoffset ${ms}ms cubic-bezier(.4,0,.2,1)`;void ln.getBoundingClientRect();ln.style.strokeDashoffset=0;return HBW.sleep(ms);}
-  function treeIdle(){ttl.classList.remove('away');const L=treeList();if(!TR||!L.length)return;const n0=TR.byK[L[0].k];
+  function treeIdle(){ttl.classList.remove('away');cloudReset();const L=treeList();if(!TR||!L.length)return;const n0=TR.byK[L[0].k];
     TR.nodes.forEach(n=>{n.el.classList.remove('on','sil','hbw-pop','out');n.lab.classList.remove('on');n.shown=false;if(n.a.el)n.a.el.classList.remove('on');});TR.act=null;
     world.querySelectorAll('.ln').forEach(l=>{l.style.transition='none';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
     TR.cam=camFor(n0);camApply();
@@ -5196,6 +5217,139 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     ns.forEach(n=>{const e=n.a;if(!(e.animated&&e.el))return;n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);
       if(e.once){clearTimeout(e._ot);e._ot=setTimeout(()=>{e.atRest=true;nodeDraw(n,1,false);},e.onceMs+400);}});
     await fly;}
+  /* ===================== PIXELWOLKE (eigener Modus auf Basis der Verzweigung) =====================
+     Station: Wolke fliegt an → Pokémon formt sich → Animation → Prägung wird gestanzt → beim nächsten Schritt zerfällt es wieder zur Wolke.
+     Es läuft also immer nur EINE Animation. Ende: Rauszoom, erstes Sprite kehrt zurück, Baum fällt zusammen, erstes + letztes bleiben. */
+  const PG=28;                                    // Wolken-Raster (Zellen über den Kreis)
+  let pc=null,pcx=null;
+  function pInit(){const host=world.parentNode;if(!pc){pc=document.createElement('canvas');pc.className='zr-pc';host.appendChild(pc);pcx=pc.getContext('2d');}
+    const d=Math.min(2,devicePixelRatio||1),W=host.clientWidth,H=host.clientHeight;if(pc.width!==Math.round(W*d)||pc.height!==Math.round(H*d)){pc.width=Math.round(W*d);pc.height=Math.round(H*d);}
+    pcx.setTransform(d,0,0,d,0,0);return{W,H};}
+  function pClear(){if(pc){pcx.setTransform(1,0,0,1,0,0);pcx.clearRect(0,0,pc.width,pc.height);}}
+  const SC=document.createElement('canvas');
+  function sample(n){const e=n.a,out=[],cs=n.size/PG;
+    try{if(!e.trim)throw 0;SC.width=SC.height=PG;const x=SC.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,PG,PG);
+      const f=fitBox(e.trim,PG,PG,e.animated,ADJ(e)),img=(e.atRest&&e.restTrim||e.trim).cv;x.imageSmoothingEnabled=true;x.drawImage(img,f.x,f.y,f.w,f.h);
+      const d=x.getImageData(0,0,PG,PG).data;
+      for(let j=0;j<PG;j++)for(let i=0;i<PG;i++){const p=(j*PG+i)*4;if(d[p+3]<110)continue;out.push({x:n.x-n.size/2+(i+.5)*cs,y:n.y-n.size/2+(j+.5)*cs,c:[d[p],d[p+1],d[p+2]],s:cs});}}
+    catch(err){}
+    if(out.length<12){const col=(genCol(e).match(/\w\w/g)||['88','88','88']).map(h=>parseInt(h,16));   // Rückfall: runde Wolke in Generationsfarbe
+      for(let j=0;j<PG;j++)for(let i=0;i<PG;i++){const dx=(i+.5)/PG-.5,dy=(j+.5)/PG-.5;if(dx*dx+dy*dy<.09)out.push({x:n.x+dx*n.size,y:n.y+dy*n.size,c:col,s:cs});}}
+    return out;}
+  function scatter(dst,n){return dst.map(t=>({x:t.x+(Math.random()-.5)*n.size*1.8,y:t.y+(Math.random()-.2)*n.size*1.5,c:t.c,s:t.s*.5}));}
+  // Flug: jede Ziel-Zelle bekommt ein Teilchen aus der Quelle; übrige Quell-Teilchen verglühen unterwegs
+  function cloudFly(src,dst,ms,{fadeIn=false,fadeOut=false,spread=.4}={}){
+    if(!src.length||!dst.length)return HBW.sleep(ms);
+    const perm=src.slice().sort(()=>Math.random()-.5),P=[];
+    const mk=(s,t,keep)=>{const dx=t.x-s.x,dy=t.y-s.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,b=(Math.random()-.5)*L*spread+L*.1;
+      return{x0:s.x,y0:s.y,x1:t.x,y1:t.y,cx:(s.x+t.x)/2+nx*b,cy:(s.y+t.y)/2+ny*b-L*.06,c0:s.c,c1:t.c,s0:s.s,s1:t.s,d:Math.random()*.3,keep};};
+    dst.forEach((t,j)=>P.push(mk(perm[j%perm.length],t,1)));
+    perm.slice(dst.length).forEach(s=>P.push(mk(s,dst[Math.random()*dst.length|0],0)));
+    TM.set('Wolke',1);
+    return tween(ms,k=>{const{W,H}=pInit(),c=TR.cam,an=camAnchor();pcx.clearRect(0,0,W,H);
+      for(const p of P){const kk=Math.min(1,Math.max(0,(k-p.d)/.7)),e=ease(kk),u=1-e;
+        const wx=u*u*p.x0+2*u*e*p.cx+e*e*p.x1,wy=u*u*p.y0+2*u*e*p.cy+e*e*p.y1;
+        const sx=an.cx+(wx-c.x)*c.s,sy=an.cy+(wy-c.y)*c.s;if(sx<-40||sy<-40||sx>W+40||sy>H+40)continue;
+        const sz=Math.max(1.5,(p.s0+(p.s1-p.s0)*e)*c.s*(1+.55*Math.sin(Math.PI*kk)));
+        let a=p.keep?1:1-kk;if(fadeIn)a*=Math.min(1,k*3.5);if(fadeOut)a*=1-Math.max(0,(kk-.75)/.25);if(a<=.02)continue;
+        const r=p.c0[0]+(p.c1[0]-p.c0[0])*e|0,g=p.c0[1]+(p.c1[1]-p.c0[1])*e|0,b=p.c0[2]+(p.c1[2]-p.c0[2])*e|0;
+        pcx.globalAlpha=a;pcx.fillStyle=`rgb(${r},${g},${b})`;pcx.fillRect(sx-sz/2,sy-sz/2,sz,sz);}
+      pcx.globalAlpha=1;}).then(()=>TM.set('Wolke',0));}
+  // Prägung: gestanzte Silhouette im Kreis (wie bei den Münzen, nur kräftiger), bleibt nach dem Zerfallen stehen
+  function embDraw(n){const c=n.emb;if(!c)return;const x=c.getContext('2d'),e=n.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
+    const f=fitBox(e.trim,W,H,e.animated,ADJ(e)),img=(e.atRest&&e.restTrim||e.trim).cv;
+    const tint=col=>{sil.width=img.width;sil.height=img.height;sx.clearRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';sx.drawImage(img,0,0);
+      sx.globalCompositeOperation='source-in';sx.fillStyle=col;sx.fillRect(0,0,sil.width,sil.height);sx.globalCompositeOperation='source-over';return sil;};
+    x.save();x.beginPath();x.arc(W/2,H/2,W*.47,0,Math.PI*2);x.clip();x.imageSmoothingEnabled=!e.px;
+    const o=Math.max(2,W*.008);
+    x.globalAlpha=.55;x.drawImage(tint('#000'),f.x-o,f.y-o,f.w,f.h);        // Schatten oben links (eingedrückt)
+    x.globalAlpha=.22;x.drawImage(tint('#fff'),f.x+o,f.y+o,f.w,f.h);        // Lichtkante unten rechts
+    x.globalAlpha=.38;x.drawImage(tint('#15161b'),f.x,f.y,f.w,f.h);         // Vertiefung
+    x.restore();}
+  function dissolve(n){if(!n)return;clearTimeout(n.a._ot);n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);if(n.a.el)n.a.el.classList.remove('on');n.el.classList.add('emb');if(n.el.classList.contains('pressed'))n.el.classList.add('stamped');}
+  async function stamp(n){embDraw(n);zs('stamp');n.el.classList.remove('press','thud');void n.el.offsetWidth;n.el.classList.add('press','thud','pressed');TM.ev('Prägung: '+n.a.name);await HBW.sleep(480);n.el.classList.remove('press');}
+  const holdMs=a=>a.once&&a.animated?(a.onceMs||1500)+150:(S.cHold??1)*1000;
+  async function landReveal(n,a,D){   // Wolke liegt als Raster im Kreis → zum scharfen Sprite verfeinern, dann Animation übernehmen
+    const fp=a.animated&&a.el?aniFresh(a):null,B=420/PG;pClear();
+    zs(n.form?'form':'reveal',a.gen);cry(a,.05);
+    await tween(D*.6,k=>nodeDraw(n,B-(B-1)*ease(k),false,1));
+    if(a.animated&&a.el){await fp;await nextFrame();a.el.classList.add('on');if(a.once)a.atRest=false;TR.act=n;await nextFrame();await nextFrame();n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);
+      if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(n,1,false);},a.onceMs+400);}}}
+  async function cloudRun(i){
+    const L=treeList(),a=L[i];
+    if(a.coinStep)return treeRun(i);                     // Münzen wie in der Verzweigung (Sprite steht ja noch)
+    const ns=a.fgrp&&a.fgrp.length>1?a.fgrp.map(f=>TR.byK[f.k]).filter(Boolean):[TR.byK[a.k]].filter(Boolean);if(!ns.length)return;
+    const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
+    if(i===0&&S.intro){await tween(450,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();T.layer.classList.remove('intro');}
+    const D=(+S.dur||0.9)*1000,car=TR.carrier;
+    if(a.isForm&&car)return cloudForm(ns,car,D);
+    const n=ns[0];TM.ev('Wolke → '+(a.isForm?a.formLabel:a.name));
+    const camN=n.members?{x:(n.span.x0+n.span.x1)/2,y:n.y,size:Math.max(n.size,(n.span.x1-n.span.x0)*.78),main:n.main}:n;
+    const fly=camFly(camFor(camN),1150,car?.12:0);zs('cloud',1.15);
+    (async()=>{const j=TR.junc[n.gen];if(!n.main&&j&&j.ln&&!j.grown){j.grown=true;await grow(j.ln,j.len,450);}
+      if(n.form){if(n.ln){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}}else if(n.ln)await grow(n.ln,n.len,700);})();
+    n.el.classList.remove('sil','emb','stamped','pressed');n.el.classList.add('on');n.el.classList.remove('hbw-pop');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;n.lab.classList.add('on');
+    const dst=sample(n);let src;
+    if(car&&car!==n){src=sample(car);dissolve(car);}else{src=scatter(dst,n);}
+    n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);
+    await cloudFly(src,dst,1150,{fadeIn:!car});await fly;
+    if(a.grpShow)coinsOut(n,D*.6+120,a.grpShow.slice(1).map(m=>TR.byK[m.k]).filter(Boolean));
+    await landReveal(n,a,D);TR.carrier=n;
+    await HBW.sleep(holdMs(a));await stamp(n);}
+  // Formen: ein Teil der Wolke löst sich vom Pokémon der Station, formt die Form(en), wird geprägt und fliegt zurück
+  async function cloudForm(ns,car,D){
+    const fly=camFly(camAll(ns.concat([car])),1150,.1);zs('cloud',1.15);zs('form');
+    ns.forEach(n=>{if(n.ln){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}
+      n.el.classList.remove('sil','emb','stamped','pressed');n.el.classList.add('on','hbw-pop');n.shown=true;n.lab.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);});
+    const all=sample(car),parts=ns.map((n,k)=>all.filter((p,j)=>j%(ns.length+1)===k));   // Station behält ihren Teil
+    car.el.classList.add('split');
+    const tg=ns.map(n=>sample(n));
+    await Promise.all(ns.map((n,k)=>cloudFly(parts[k].length?parts[k]:all,tg[k],1150,{})));await fly;
+    for(const n of ns)landReveal(n,n.a,D);await HBW.sleep(D*.6+60);
+    await HBW.sleep(Math.max(...ns.map(n=>holdMs(n.a))));
+    await Promise.all(ns.map(n=>stamp(n)));
+    // zurück zur Station
+    const back=ns.map(n=>{const s=sample(n);dissolve(n);return s;});const home=sample(car);zs('cloud',.9);
+    await Promise.all(back.map(s=>cloudFly(s,home,900,{fadeOut:true})));pClear();
+    car.el.classList.remove('split','thud');void car.el.offsetWidth;car.el.classList.add('thud');}
+  // Finale: Rauszoom → erstes Sprite kehrt zurück → Baum fällt zusammen → erstes & letztes bleiben
+  async function cloudEnd(){
+    comEl.style.visibility='hidden';ttl.classList.add('away');await HBW.sleep(600);
+    const L=treeList().filter(x=>!x.coinStep&&!x.isForm),first=L.length&&TR.byK[L[0].k],last=TR.carrier||first;if(!first)return;
+    const sh=TR.nodes.filter(n=>n.shown);zs('overview',1.4);await camFly(camAll(sh),1400,0);await HBW.sleep(250);
+    if(first!==last){first.el.classList.remove('emb','thud','stamped','pressed');void first.el.offsetWidth;first.el.classList.add('thud');zs('reveal',first.a.gen);
+      const fp=first.a.animated&&first.a.el?aniFresh(first.a):null;const B=420/PG;
+      await tween(650,k=>nodeDraw(first,B-(B-1)*ease(k),false,Math.min(1,k*2)));
+      if(fp){await fp;first.a.el.classList.add('on');await nextFrame();await nextFrame();first.cv.getContext('2d').clearRect(0,0,first.cv.width,first.cv.height);}}
+    await HBW.sleep(550);
+    // Zusammenfallen
+    const fall=TR.nodes.filter(n=>n.shown&&n!==first&&n!==last);zs('collapse',1.2);
+    world.querySelectorAll('.ln').forEach(l=>{l.style.transition='opacity .5s ease';l.style.opacity=0;});
+    fall.sort((p,q)=>q.y-p.y).forEach((n,k)=>{const el=n.el,dl=k*35;el.classList.remove('thud','hbw-pop','press');
+      el.style.transition=`transform .9s cubic-bezier(.55,0,.9,.5) ${dl}ms, opacity .8s ease ${dl+100}ms`;
+      el.style.transform=`translate(${(Math.random()-.5)*n.size*.8}px,${n.size*2.6}px) rotate(${(Math.random()-.5)*80}deg) scale(.35)`;el.style.opacity=0;
+      if(n.lab){n.lab.style.transition='opacity .35s';n.lab.classList.remove('on');}});
+    [first,last].forEach(n=>{if(n.lab){n.lab.style.transition='opacity .35s';n.lab.classList.remove('on');}});
+    await HBW.sleep(950+fall.length*35);
+    // erstes & letztes an ihren Platz
+    const{W,H}=pInit(),c=TR.cam,an=camAnchor(),shorts=T.fmt==='shorts';
+    const sz=shorts?Math.min(W*.6,H*.27):Math.min(H*.5,W*.3),pos=shorts?[[W/2,H*.25],[W/2,H*.7]]:[[W*.3,H*.46],[W*.7,H*.46]];
+    const pair=first===last?[first]:[first,last];
+    pair.forEach((n,k)=>{const[sx,sy]=pair.length===1?[W/2,H*.48]:pos[k],wx=c.x+(sx-an.cx)/c.s,wy=c.y+(sy-an.cy)/c.s,s=(sz/c.s)/n.size;
+      n.el.classList.remove('thud','hbw-pop','press','emb');n.el.style.transition='transform 1s cubic-bezier(.3,1.25,.5,1)';n.el.style.transform=`translate(${wx-n.x}px,${wy-n.y}px) scale(${s})`;});
+    zs('final');await HBW.sleep(1000);
+    pair.forEach((n,k)=>{const[sx,sy]=pair.length===1?[W/2,H*.48]:pos[k],d=document.createElement('div');d.className='zr-finLab hbw-t';
+      d.innerHTML=`<span class="y">${HBW.esc(n.a.year||'')}</span><span class="g">${HBW.esc(n.a.name)}</span>`;
+      Object.assign(d.style,{left:sx+'px',top:(sy+sz*.52)+'px',fontSize:Math.round(sz*.15)+'px'});world.parentNode.appendChild(d);pop(d);});
+    if(pair.length>1){const ar=document.createElement('div');ar.className='zr-finLab arr';ar.textContent=shorts?'▼':'▶';
+      Object.assign(ar.style,shorts?{left:W/2+'px',top:((H*.25+sz*.81+H*.7-sz/2)/2)+'px',fontSize:Math.round(sz*.16)+'px'}:{left:W/2+'px',top:(H*.46-sz*.1)+'px',fontSize:Math.round(sz*.2)+'px'});
+      world.parentNode.appendChild(ar);pop(ar);}
+    await HBW.sleep(400);}
+  async function cloudLoop(){zs('loop',1);world.style.transition='opacity .45s';world.style.opacity=0;
+    world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>{x.style.transition='opacity .4s';x.style.opacity=0;});await HBW.sleep(480);
+    cloudReset();treeBuild(treeList());treeIdle();world.style.opacity=1;await HBW.sleep(450);}
+  function cloudReset(){pClear();if(world.parentNode)world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>x.remove());if(TR)TR.carrier=null;}
+
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){TM.ev('Übersicht');TM.set('Übersicht',1);try{await treeOverview0();}finally{TM.set('Übersicht',0);}}
   async function treeOverview0(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
@@ -5313,11 +5467,23 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     loop:{name:'Zurück zum Anfang',v:[
       ['Zurückspulen',(t,d=1.3)=>{const n=Math.round(d*30);for(let k=0;k<n;k++)zTone(t+k*d/n,900+k*1400/n,.02,{type:'square',vol:.03,a:.001});}],
       ['Swoosh rückwärts',(t,d=1.3)=>{zSwell(t,d,2600,300,{vol:.3});}]]},
+    cloud:{name:'Pixelwolke fliegt (Pixelwolke)',v:[
+      ['Glitzer-Wolke',(t,d=1.1)=>{zSwell(t,d,1200,5200,{q:3,vol:.2});for(let k=0;k<16;k++)zTone(t+k*d/16,1600+Math.random()*2600,.05,{vol:.025,a:.002});}],
+      ['Wusch',(t,d=1.1)=>{zSwell(t,d,450,2200,{vol:.3});}]]},
+    stamp:{name:'Prägung wird gestanzt (Pixelwolke)',v:[
+      ['Prägestempel',t=>{zTone(t,150,.18,{to:60,vol:.38,a:.002});zNoise(t,.06,{type:'bandpass',f:1900,q:1.5,vol:.3,a:.001});zTone(t+.03,1568,.45,{vol:.05,a:.002});}],
+      ['Weicher Druck',t=>{zTone(t,190,.22,{to:95,vol:.3,a:.003});}]]},
+    collapse:{name:'Baum fällt zusammen (Pixelwolke)',v:[
+      ['Zusammenfallen',(t,d=1.2)=>{for(let k=0;k<11;k++){zNoise(t+k*.085,.09,{type:'lowpass',f:700-k*35,vol:.2,a:.003});zTone(t+k*.085,320-k*18,.08,{vol:.06,a:.002});}}],
+      ['Rutschen',(t,d=1.2)=>{zSwell(t,d,1800,220,{vol:.32});}]]},
+    final:{name:'Erstes & letztes Sprite (Pixelwolke)',v:[
+      ['Akkord',t=>{[523,784,1046,1318].forEach((f,k)=>zTone(t+k*.07,f,1.2,{type:'triangle',vol:.09}));}],
+      ['8-Bit-Fanfare',t=>{[0,4,7,12,7,12].forEach((st,k)=>zTone(t+k*.09,523*Math.pow(2,st/12),.12,{type:'square',vol:.06,a:.002}));}]]},
     fam:{name:'Familienfoto (Standard-Ansicht)',v:[
       ['Plopp-Tonleiter',(t,i=0)=>{const f=523*Math.pow(2,ZP[i%11]/12);zTone(t,f,.14,{type:'triangle',vol:.14});}],
       ['Klick',(t,i=0)=>{zTone(t,1400,.03,{type:'square',vol:.05,a:.001});}]]},
   };
-  const ZS_ORDER=['intro','flash','cam','line','pixel','reveal','coin','coinHit','form','overview','loop','fam'];
+  const ZS_ORDER=['intro','flash','cam','line','pixel','reveal','coin','coinHit','form','cloud','stamp','overview','collapse','final','loop','fam'];
   const ZS_DEF={pixel:'off',line:'off'};
   function zs(kind,arg,at){try{if(!S.sOn)return;const c=zsAudio();if(!c)return;const v=(S.sSel||{})[kind]??ZS_DEF[kind]??0;if(v==='off')return;
     ZSOUNDS[kind].v[+v][1](c.currentTime+.01+(at||0),arg);}catch(e){}}
@@ -5360,8 +5526,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const count=()=>{const n=list().length;return n?n+introOff()+(S.fam?1:0)+(S.loop?1:0):0;};
   // geschätzte Dauer eines Schritts in ms (für die Gesamtdauer-Anzeige / Zieldauer) – entspricht den Zeiten in treeRun & Co.
   let estL=null,estT=0;
-  function estimate(i){const now=performance.now();if(!estL||now-estT>60){estL=list();estT=now;}const L=estL,tree=S.view==='tree',D=(+S.dur||0.9)*1000;
+  function estimate(i){const now=performance.now();if(!estL||now-estT>60){estL=list();estT=now;}const L=estL,tree=isTree(),D=(+S.dur||0.9)*1000;
     if(S.intro){if(i===0)return 1150;i--;}
+    if(S.view==='cloud'){
+      if(i>=L.length){if(S.fam&&i===L.length){const n=L.filter(a=>!a.coinStep).length;return 600+1400+250+650+550+950+n*35+1000+400;}return 930;}
+      const a=L[i];if(a.coinStep){let t=0;a.coins.forEach((m,k)=>t+=Math.max(260,520-k*90));return 700+t+500;}
+      const g=a.fgrp||[a],h=Math.max(...g.map(x=>holdMs(x)));return 1150+D*.6+h+480+(a.isForm&&i>0?960:0);}
     if(i>=L.length){
       if(S.fam&&i===L.length){if(tree){const g=new Set(L.map(a=>a.gen)).size;return 900+1100+Math.min(9000,900+Math.max(1,g-1)*1.05*650)+250;}
         return 400+L.filter(a=>!a._same&&!a.coinStep).length*140+300;}
@@ -5374,12 +5544,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   T.flow({
     count,estimate,
     label:i=>{const L=list();if(S.intro){if(i===0)return 'Offizielles Artwork aufdecken';i--;}if(i<L.length){const x=L[i],g=x.coinStep?x.coins:x.grpShow;if(x.fgrp)return 'Formen: '+x.fgrp.map(f=>f.formLabel).join(' + ');return (g?(x.coinStep?'Münze: ':'')+g.map(g=>`${g.year} ${g.name}`).join(' + '):x.isForm?`${x.formLabel} (${x.name})`:`${x.year||''} ${x.name}`).trim();}
-      if(S.fam&&i===L.length)return S.view==='tree'?'Gesamtbild':'Familienfoto';return 'Zurück zum Anfang (Schleife)';},
+      if(S.fam&&i===L.length)return S.view==='cloud'?'Finale: erstes & letztes Sprite':isTree()?'Gesamtbild':'Familienfoto';return 'Zurück zum Anfang (Schleife)';},
     reset:async()=>{
       AV.forEach(x=>{if(x._own){Object.assign(x,x._own);delete x._own;}});
       AV.concat(FORMS).forEach(x=>{x.atRest=!!x.restTrim;clearTimeout(x._ot);});
-      aniOff();cur=null;fam.innerHTML='';comEl.style.visibility='hidden';
-      const tree=S.view==='tree';T.layer.classList.toggle('tree',tree);
+      aniOff();cur=null;fam.innerHTML='';comEl.style.visibility='hidden';cloudReset();world.style.opacity='';
+      const tree=isTree();T.layer.classList.toggle('tree',tree);
       T.layer.querySelectorAll('.zr-ani').forEach(x=>x.classList.remove('on'));yEl.style.visibility='hidden';spot.classList.remove('on');titles();buildTl();size();
       view={e:null,block:1,alpha:1,black:false};redraw();
       if(!tree){world.innerHTML='';TR=null;}
@@ -5400,12 +5570,13 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       else view={e:S.intro?ART:L[0],block:1,alpha:1,black:true},redraw();   // Teaser: Silhouette (Artwork bzw. erste Station)
     },
     run:async i=>{
-      const L=list(),tree=S.view==='tree';
+      const L=list(),tree=isTree();
       if(S.intro){if(i===0)return introReveal();i--;}
       if(i>=L.length){
-        if(S.fam&&i===L.length)return tree?treeOverview():family();
-        return tree?treeLoop():stdLoop();
+        if(S.fam&&i===L.length)return S.view==='cloud'?cloudEnd():tree?treeOverview():family();
+        return S.view==='cloud'?cloudLoop():tree?treeLoop():stdLoop();
       }
+      if(S.view==='cloud')return cloudRun(i);
       if(tree)return treeRun(i);
       if(L[i].coinStep){if(aniCur!==L[i].lead&&view.e!==L[i].lead)await show(L[i].lead);const g=L[i].coins,y0=g[0].year,y1=g[g.length-1].year;   // gleiches Bild, weitere Editionen: Jahr & Namen wechseln
         yEl.querySelector('.y').textContent=y0===y1?y0:y0+'–'+y1;yEl.classList.toggle('grp',g.length>1);yEl.querySelector('.g').textContent=g.map(x=>x.name).join(' · ');pop(yEl);
@@ -5420,7 +5591,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       await show(a);
     }
   });
-  T.onResize(()=>{size();if(aniCur)aniPos(aniCur);if(TR&&S.view==='tree')camApply();buildTl();const si=T.stepIdx-(S.intro?1:0),Lq=seq();if(si>=0&&si<Lq.length)setTl(Lq[si].tl);});
+  T.onResize(()=>{size();if(aniCur)aniPos(aniCur);if(TR&&isTree())camApply();buildTl();const si=T.stepIdx-(S.intro?1:0),Lq=seq();if(si>=0&&si<Lq.length)setTl(Lq[si].tl);});
   T.onFormat(()=>{requestAnimationFrame(()=>{size();buildTl();if(T.steps&&!T.busy)T.reset();});});
   T.onActive(on=>{if(on){HBW.names().then(presetUI).catch(()=>{});presetUI();if(!AV.length&&S.id)loadMon();else size();}});
   titles();viewUI();
