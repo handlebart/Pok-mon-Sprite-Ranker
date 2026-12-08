@@ -1131,7 +1131,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 464</div>
+  <div id="verTag">Version 465</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4724,7 +4724,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function adjFocus(a){
     await prep(a);
     T.layer.classList.remove('intro');yEl.style.visibility='hidden';comEl.style.visibility='hidden';
-    if(isTree()&&TR){let n=TR.byK[a.k];if(n&&n.member)n=n.twinOf;if(!n){adjCur.n=null;return;}
+    if(isTree()&&TR){   // Szene frisch aufbauen – sonst steht z. B. noch das Finale (Pixelwolke) oder die Schlussfahrt im Bild
+      cloudReset();world.style.opacity='';treeBuild(treeList());treeIdle();T.layer.classList.remove('intro');
+      TR.nodes.forEach(m=>{m.el.classList.remove('on','sil');m.lab.classList.remove('on');m.shown=false;});
+      let n=TR.byK[a.k];if(n&&n.member)n=n.twinOf;if(!n){adjCur.n=null;return;}
       adjCur.n=n;view={e:null,block:1,alpha:1,black:false};redraw();
       n.el.classList.remove('sil');n.el.classList.add('on');n.lab.classList.add('on');n.shown=true;coinsOut(n,0);
       adjApply();await camFly(camFor(n),700,0);}
