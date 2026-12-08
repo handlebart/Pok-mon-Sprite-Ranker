@@ -1052,7 +1052,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 453</div>
+  <div id="verTag">Version 454</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4806,7 +4806,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const stations=[];L.forEach(a=>{if(a.isForm||a.coinStep)return;stations.push(a);if(a.grp)a.grp.slice(1).forEach(m=>stations.push(m));});
     stations.sort((a,b)=>a.tl-b.tl);
     gens.forEach((g,ti)=>{
-      const y=-ti*G,inGen=stations.filter(a=>a.gen===g),main=inGen.find(a=>MAIN.has(a.k)&&!a.leadK);
+      // Münzen über Generationen (z. B. Sonne & Mond gekoppelt mit X & Y): hat ihre Generation sonst keine Station, sitzen sie in der Generation ihres Zwillings
+      const genOf=a=>{if(a.leadK&&!gens.includes(a.gen)){const ld=stations.find(x=>x.k===a.leadK);if(ld)return ld.gen;}return a.gen;};
+      const y=-ti*G,inGen=stations.filter(a=>genOf(a)===g),main=inGen.find(a=>MAIN.has(a.k)&&!a.leadK);
       junc[g]={x:0,y,ti};
       if(main){const n={a:main,x:0,y,size:main.pairShown?NT*1.15:NT,main:true,gen:g,ti};nodes.push(n);byK[main.k]=n;}
       // Ableger (dritte Edition) wachsen nach links, Remakes & Nachfolger nach rechts.
