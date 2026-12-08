@@ -1131,7 +1131,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 460</div>
+  <div id="verTag">Version 461</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -5242,24 +5242,28 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       for(let j=0;j<PG;j++)for(let i=0;i<PG;i++){const dx=(i+.5)/PG-.5,dy=(j+.5)/PG-.5;if(dx*dx+dy*dy<.09)out.push({x:n.x+dx*n.size,y:n.y+dy*n.size,c:col,s:cs});}}
     return out;}
   function scatter(dst,n){return dst.map(t=>({x:t.x+(Math.random()-.5)*n.size*1.8,y:t.y+(Math.random()-.2)*n.size*1.5,c:t.c,s:t.s*.5}));}
-  // Flug: jede Ziel-Zelle bekommt ein Teilchen aus der Quelle; übrige Quell-Teilchen verglühen unterwegs
-  function cloudFly(src,dst,ms,{fadeIn=false,fadeOut=false,spread=.4}={}){
-    if(!src.length||!dst.length)return HBW.sleep(ms);
-    const perm=src.slice().sort(()=>Math.random()-.5),P=[];
-    const mk=(s,t,keep)=>{const dx=t.x-s.x,dy=t.y-s.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,b=(Math.random()-.5)*L*spread+L*.1;
-      return{x0:s.x,y0:s.y,x1:t.x,y1:t.y,cx:(s.x+t.x)/2+nx*b,cy:(s.y+t.y)/2+ny*b-L*.06,c0:s.c,c1:t.c,s0:s.s,s1:t.s,d:Math.random()*.3,keep};};
-    dst.forEach((t,j)=>P.push(mk(perm[j%perm.length],t,1)));
-    perm.slice(dst.length).forEach(s=>P.push(mk(s,dst[Math.random()*dst.length|0],0)));
+  // Flug: jede Ziel-Zelle bekommt ein Teilchen aus der Quelle; übrige Quell-Teilchen verglühen unterwegs.
+  // Mehrere Wolken (z. B. Aufteilung in Mega X + Mega Y) werden in EINEM Durchgang gezeichnet – sonst wischt eine die andere weg.
+  function cloudFlyN(list,ms){
+    const P=[];
+    list.forEach(({src,dst,fadeIn=false,fadeOut=false,spread=.4})=>{if(!src.length||!dst.length)return;
+      const perm=src.slice().sort(()=>Math.random()-.5);
+      const mk=(s,t,keep)=>{const dx=t.x-s.x,dy=t.y-s.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,b=(Math.random()-.5)*L*spread+L*.1;
+        return{x0:s.x,y0:s.y,x1:t.x,y1:t.y,cx:(s.x+t.x)/2+nx*b,cy:(s.y+t.y)/2+ny*b-L*.06,c0:s.c,c1:t.c,s0:s.s,s1:t.s,d:Math.random()*.3,keep,fi:fadeIn,fo:fadeOut};};
+      dst.forEach((t,j)=>P.push(mk(perm[j%perm.length],t,1)));
+      perm.slice(dst.length).forEach(s=>P.push(mk(s,dst[Math.random()*dst.length|0],0)));});
+    if(!P.length)return HBW.sleep(ms);
     TM.set('Wolke',1);
     return tween(ms,k=>{const{W,H}=pInit(),c=TR.cam,an=camAnchor();pcx.clearRect(0,0,W,H);
       for(const p of P){const kk=Math.min(1,Math.max(0,(k-p.d)/.7)),e=ease(kk),u=1-e;
         const wx=u*u*p.x0+2*u*e*p.cx+e*e*p.x1,wy=u*u*p.y0+2*u*e*p.cy+e*e*p.y1;
         const sx=an.cx+(wx-c.x)*c.s,sy=an.cy+(wy-c.y)*c.s;if(sx<-40||sy<-40||sx>W+40||sy>H+40)continue;
         const sz=Math.max(1.5,(p.s0+(p.s1-p.s0)*e)*c.s*(1+.55*Math.sin(Math.PI*kk)));
-        let a=p.keep?1:1-kk;if(fadeIn)a*=Math.min(1,k*3.5);if(fadeOut)a*=1-Math.max(0,(kk-.75)/.25);if(a<=.02)continue;
+        let a=p.keep?1:1-kk;if(p.fi)a*=Math.min(1,k*3.5);if(p.fo)a*=1-Math.max(0,(kk-.75)/.25);if(a<=.02)continue;
         const r=p.c0[0]+(p.c1[0]-p.c0[0])*e|0,g=p.c0[1]+(p.c1[1]-p.c0[1])*e|0,b=p.c0[2]+(p.c1[2]-p.c0[2])*e|0;
         pcx.globalAlpha=a;pcx.fillStyle=`rgb(${r},${g},${b})`;pcx.fillRect(sx-sz/2,sy-sz/2,sz,sz);}
       pcx.globalAlpha=1;}).then(()=>TM.set('Wolke',0));}
+  const cloudFly=(src,dst,ms,o={})=>cloudFlyN([Object.assign({src,dst},o)],ms);
   // Prägung: gestanzte Silhouette im Kreis (wie bei den Münzen, nur kräftiger), bleibt nach dem Zerfallen stehen
   function embDraw(n){const c=n.emb;if(!c)return;const x=c.getContext('2d'),e=n.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
     const f=fitBox(e.trim,W,H,e.animated,ADJ(e)),img=(e.atRest&&e.restTrim||e.trim).cv;
@@ -5310,7 +5314,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       n.el.classList.remove('sil','emb','stamped','pressed');n.el.classList.add('on','hbw-pop');n.shown=true;n.lab.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);});
     const all=sample(car),parts=ns.map((n,k)=>all.filter((p,j)=>j%ns.length===k));
     car.el.classList.add('split');
-    await Promise.all(ns.map((n,k)=>cloudFly(parts[k].length?parts[k]:all,sample(n),1150,{})));await fly;
+    await cloudFlyN(ns.map((n,k)=>({src:parts[k].length?parts[k]:all,dst:sample(n)})),1150);await fly;
     for(const n of ns)landReveal(n,n.a,D);await HBW.sleep(D*.6+60);
     TR.extra=(TR.extra||[]).concat(ns);
     await HBW.sleep(Math.max(...ns.map(n=>holdMs(n.a))));
