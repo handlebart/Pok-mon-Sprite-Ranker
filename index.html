@@ -1052,7 +1052,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 455</div>
+  <div id="verTag">Version 456</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4447,9 +4447,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     await Promise.all(vars.map(async v=>{
       if(GF[v.name]){const st=ST.find(x=>x.k===GF[v.name][0]);   // Spielform: Debüt fest vorgegeben (ältere Ordner sonst nicht vertrauenswürdig)
         if(st){let sh=S.shiny,base=stUrl(st,v.fid,sh,false),ok=await exists(base);if(!ok&&sh){sh=false;base=stUrl(st,v.fid,false,false);ok=await exists(base);}
-          if(ok){let url=base;const an=S.anim&&st.aniDir&&!st.once;if(an){const u2=stUrl(st,v.fid,sh,true);if(await exists(u2))url=u2;}
-            out.push(Object.assign({},st,{k:'form/'+v.name,parentK:st.k,isForm:true,gform:true,fname:v.name,fid:v.fid,formLabel:formLabel(v.name),url,once:false,
-              animated:!!(an&&/\/animated\//.test(url)),pair:null,trim:null,el:null,decoded:false}));return;}}}
+          if(ok){let url=base;const an=st.once?S.once:S.anim&&st.aniDir;if(an){const u2=stUrl(st,v.fid,sh,true);if(await exists(u2))url=u2;}
+            const isAni=!!(an&&/\/animated\//.test(url));   // Smaragd/Gen 4: Einlauf-Animation einmal, dann Ruhepose – wie bei der normalen Station
+            out.push(Object.assign({},st,{k:'form/'+v.name,parentK:st.k,isForm:true,gform:true,fname:v.name,fid:v.fid,formLabel:formLabel(v.name),url,once:!!(st.once&&isAni),shinyMiss:S.shiny&&!sh,
+              animated:isAni,pair:null,trim:null,el:null,decoded:false}));return;}}}
       for(const st of later){const an=S.anim&&(st.ani||st.aniDir||st.aniSd);
         // Debüt = erstes Spiel, in dessen EIGENEM Ordner die Form liegt (die Showdown-Sammlung gehört zu keinem Spiel)
         let sh=S.shiny,base=stUrl(st,v.fid,sh,false),ok=await exists(base);
@@ -4759,7 +4760,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(!a.trim){const img=await HBW.loadImg(a.url,a.wiki?{noRef:true}:undefined);a.img=img;a.trim=HBW.trim(img);
       if(a.animated&&!a.once){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
       if(a.once){try{const buf=await (await fetch(a.url)).arrayBuffer();a.onceMs=aniDuration(buf);a.blob=new Blob([playOnce(buf)],{type:/\.gif$/.test(a.url)?'image/gif':'image/png'});}catch(e){a.once=false;a.animated=false;}
-        try{const su=stUrl(a,S.id,S.shiny&&!a.shinyMiss,false),si=await HBW.loadImg(a.fem?femOf(su):su);const t=a.trim,r=HBW.trim(si);
+        try{const su=stUrl(a,a.isForm?a.fid:S.id,S.shiny&&!a.shinyMiss,false),si=await HBW.loadImg(a.fem?femOf(su):su);const t=a.trim,r=HBW.trim(si);
           // Standbild und Animation können unterschiedlich groß sein (Smaragd: 64 vs. 68 px) – beide liegen mittig übereinander
           const ox=Math.round((img.naturalWidth-si.naturalWidth)/2),oy=Math.round((img.naturalHeight-si.naturalHeight)/2);
           if(Math.abs(ox)<=12&&Math.abs(oy)<=12){const rb={cv:r.cv,bx:r.bx+ox,by:r.by+oy,w:r.w,h:r.h};
@@ -5046,8 +5047,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     await tween(D*0.7,k=>ns.forEach(n=>nodeDraw(n,maxB-(maxB-1)*ease(k),false,Math.min(1,k*2.5))));
     TM.set('Verpixeln',0);treeFreeze();
     for(let k=0;k<ns.length;k++){const n=ns[k],e=n.a;if(!(e.animated&&e.el))continue;await fps[k];}
-    await nextFrame();ns.forEach(n=>{const e=n.a;if(e.animated&&e.el)e.el.classList.add('on');});await nextFrame();await nextFrame();
-    ns.forEach(n=>{const e=n.a;if(e.animated&&e.el)n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);});
+    await nextFrame();ns.forEach(n=>{const e=n.a;if(e.animated&&e.el){e.el.classList.add('on');if(e.once)e.atRest=false;}});await nextFrame();await nextFrame();
+    ns.forEach(n=>{const e=n.a;if(!(e.animated&&e.el))return;n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);
+      if(e.once){clearTimeout(e._ot);e._ot=setTimeout(()=>{e.atRest=true;nodeDraw(n,1,false);},e.onceMs+400);}});
     await fly;}
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){TM.ev('Übersicht');TM.set('Übersicht',1);try{await treeOverview0();}finally{TM.set('Übersicht',0);}}
