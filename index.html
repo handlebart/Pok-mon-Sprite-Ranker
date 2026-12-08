@@ -1114,7 +1114,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 457</div>
+  <div id="verTag">Version 458</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4223,7 +4223,7 @@ window.regionOpen=function(){
       const sec=T.load({}).autoSec||o.autoSec||2.5;
       T.group('Ablauf',`<div class="bar"><button class="pri big" id="${key}-next">Weiter ▶</button><button id="${key}-reset">⟲ Zurück auf Anfang</button></div>
         <div class="bar"><button id="${key}-auto">▶ Automatisch abspielen</button><label>Pause nach jedem Schritt <input type="number" id="${key}-autoSec" min="0" max="20" step="0.1" value="${sec}"> s</label></div>
-        <div class="bar" id="${key}-durBar" hidden><label>Zieldauer <input type="number" id="${key}-target" min="0" max="600" step="1" placeholder="aus" style="width:70px"> s</label><span id="${key}-dur" style="font-size:13px;color:#cfd3dc"></span></div>
+        <div class="bar" id="${key}-durBar" hidden><label>Zieldauer <input type="number" id="${key}-target" min="0" max="600" step="1" placeholder="aus" style="width:70px"> s</label><span id="${key}-durInfo" style="font-size:13px;color:#cfd3dc"></span></div>
         <p class="hint" id="${key}-durHint" hidden>Mit Zieldauer stellt das Tool die Pause selbst so ein, dass das Short genau so lang wird (gemessen ab dem weißen Blitz). Feld leer lassen = Pause von Hand.</p>
         <p class="hint" id="${key}-stepInfo"></p><p class="hint">Tastatur: Pfeil rechts = Weiter. Automatisch abspielen: vorher die Bildschirmaufnahme starten – es gibt ein 3-2-1 und einen kurzen weißen Blitz als Startmarke für CapCut.</p>`);
       {const sec2=T.$('next').closest('.grp');T.ctrl.insertBefore(sec2,T.ctrl.children[1]||null);}   // Ablauf direkt unter die Überschrift
@@ -4237,7 +4237,7 @@ window.regionOpen=function(){
     /* Gesamtdauer bei „Automatisch abspielen“ schätzen (ab dem weißen Blitz) – und auf Wunsch die Pause so setzen, dass die Zieldauer passt */
     T.updDur=function(){
       const bar=T.$('durBar');if(!bar||!T.steps||!T.steps.estimate)return;bar.hidden=false;T.$('durHint').hidden=false;
-      const n=T.steps.count(),out=T.$('dur');if(!n){out.textContent='';return;}
+      const n=T.steps.count(),out=T.$('durInfo');if(!n){out.textContent='';return;}
       let sum=120;for(let i=0;i<n;i++)sum+=T.steps.estimate(i)||0;
       const tg=+T.$('target').value||0,inp=T.$('autoSec'),fmt=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
       const last=T.lastRun?` · letzter Durchlauf: ${fmt(T.lastRun/1000)} s`:'';
@@ -4455,6 +4455,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       <button type="button" id="zeitreise-cTest">▶ Alt</button><button type="button" id="zeitreise-cTest2">▶ Neu</button></div>
     <p class="hint">Rufe stammen aus der PokéAPI. „Passend zur Generation“ = alter 8-Bit-Ruf bis Gen 5, neuer ab X & Y. Pokémon ab Gen 6 haben keinen alten Ruf – dort kommt immer der neue. Megas & Formen nutzen ihren eigenen Ruf, falls es einen gibt.</p>`);
   const $=T.$;
+  if(!(+S.dur>0))S.dur=0.9;if(!S.trans)S.trans='pixel';   // alter Fehler (NaN) reparieren
   $('q').value=S.q||'';$('shiny').checked=S.shiny;$('h1').value=S.h1;$('h2').value=S.h2;$('trans').value=S.trans;$('dur').value=S.dur;$('fam').checked=S.fam;
   const durLbl=()=>$('durV').textContent=HBW.num(+$('dur').value,1)+' s';durLbl();
   $('dur').oninput=()=>{S.dur=+$('dur').value;durLbl();save();if(T.updDur)T.updDur();};
