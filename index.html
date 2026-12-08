@@ -853,6 +853,65 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-noshadow .zr-node:not(.main) .disc{box-shadow:0 0 0 7px var(--c),0 0 0 12px #111!important}
 #zeitreiseView .zr-noshadow .zr-node.coin .disc{box-shadow:0 0 0 6px var(--c),0 0 0 11px #111!important}
 #zeitreiseView .zr-noshadow .zr-labs .lab{background:none}
+/* ===== Karten für Stationen & Formen (v457) ===== */
+#zeitreiseView .zr-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin:6px 0 10px}
+#zeitreiseView .zr-card{position:relative;background:#1d2027;border:2px solid color-mix(in srgb,var(--gc) 55%,#2c303a);border-radius:16px;overflow:hidden;
+  box-shadow:0 6px 14px rgba(0,0,0,.35);display:flex;flex-direction:column;transition:opacity .15s,border-color .15s,filter .15s}
+#zeitreiseView .zr-card.off{opacity:.45;filter:grayscale(.7);border-color:#2c303a}
+#zeitreiseView .zr-card .ci{position:relative;aspect-ratio:1/1;cursor:pointer;
+  background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--gc) 32%,#20232b) 0,#17191f 72%)}
+#zeitreiseView .zr-card .ci img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+#zeitreiseView .zr-card .ci.px img{image-rendering:pixelated}
+#zeitreiseView .zr-card .cy{position:absolute;left:7px;top:7px;background:#15171c;color:#fff;font:900 13px/22px system-ui,-apple-system,sans-serif;padding:0 8px;border-radius:11px;box-shadow:0 0 0 2px var(--gc)}
+#zeitreiseView .zr-card .ctog{position:absolute;right:7px;top:7px;width:24px;height:24px;border-radius:50%;background:#2f9e44;color:#fff;font:900 14px/24px system-ui;text-align:center;box-shadow:0 0 0 2px #15171c}
+#zeitreiseView .zr-card.off .ctog{background:#3a3f4b}
+#zeitreiseView .zr-card .cani{position:absolute;right:8px;bottom:7px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);border-radius:8px;padding:1px 6px}
+#zeitreiseView .zr-card .cbd{padding:7px 9px 2px;cursor:pointer;flex:1}
+#zeitreiseView .zr-card .cn{font:900 14px/1.2 system-ui,-apple-system,sans-serif;color:#fff}
+#zeitreiseView .zr-card .csub{font-size:12px;color:#a9adb8;margin-top:2px}
+#zeitreiseView .zr-card .cm{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;font-size:11px}
+#zeitreiseView .zr-card .cm em,#zeitreiseView .zr-card .cm i{font-style:normal;background:#2a2f3a;border-radius:8px;padding:1px 6px;color:#cfd5e0;font-weight:700}
+#zeitreiseView .zr-card .cm em.ok{background:#1f3d26;color:#8fe39f}
+#zeitreiseView .zr-card .cm em.bad{background:#4a2420;color:#ffab91}
+#zeitreiseView .zr-card .cm i.det{background:#4a3d10;color:#fdd835}
+#zeitreiseView .zr-card .cm i.det[hidden],#zeitreiseView .zr-card .cm i.det:empty{display:none}
+#zeitreiseView .zr-card .cbt{display:grid;grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:4px;padding:6px 7px 8px}
+#zeitreiseView .zr-card .cbt button{border:none;border-radius:9px;background:#2a2f3a;color:#fff;padding:7px 0;font-size:15px;line-height:1;cursor:pointer;min-height:34px}
+#zeitreiseView .zr-card .cbt button.set{box-shadow:inset 0 0 0 2px #fdd835}
+#zeitreiseView .zr-card .cbt button.act{background:#f59e0b;color:#111}
+#zeitreiseView .zr-card.off .cbt,#zeitreiseView .zr-card.off .ced{display:none}
+#zeitreiseView .zr-card .ced{display:none;padding:0 9px 10px}
+#zeitreiseView .zr-card .ced [data-s]{display:grid;gap:6px}
+#zeitreiseView .zr-card .ced [data-s][hidden]{display:none}
+#zeitreiseView .zr-card .ced label{display:grid;gap:4px;font-size:13px;color:#a9adb8}
+#zeitreiseView .zr-card .ced select,#zeitreiseView .zr-card .ced input[type=text]{width:100%;box-sizing:border-box}
+#zeitreiseView .zr-card .ced .hint{margin:0;font-size:12px}
+#zeitreiseView .zr-card .ced .zr-adj{width:100%;margin:0}
+/* geöffnete Karte: ganze Reihe, Bild links, Bedienung rechts */
+#zeitreiseView .zr-card.open{grid-column:1/-1;display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto auto 1fr;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.3),0 6px 14px rgba(0,0,0,.35)}
+#zeitreiseView .zr-card.open .ci{grid-row:1/4;aspect-ratio:auto;min-height:132px}
+#zeitreiseView .zr-card.open .cbd{grid-column:2}
+#zeitreiseView .zr-card.open .cbt{grid-column:2;grid-template-columns:repeat(auto-fill,44px)}
+#zeitreiseView .zr-card.open .ced{display:block;grid-column:1/-1;padding-top:6px}
+@media (max-width:420px){#zeitreiseView .zr-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #zeitreiseView .zr-card.open{grid-template-columns:104px minmax(0,1fr)}#zeitreiseView .zr-card.open .ci{min-height:104px}}
+/* Presets */
+#zeitreiseView .zr-pre{margin:10px 0 4px;padding:10px;border-radius:14px;background:#17191f;border:1px solid #2c303a}
+#zeitreiseView .zr-preHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#zeitreiseView .zr-preHead b{color:#fff;font-size:15px}
+#zeitreiseView .zr-preHead span{background:#2a2f3a;border-radius:9px;padding:0 7px;font-size:12px;font-weight:800;color:#fdd835}
+#zeitreiseView .zr-preHead span:empty{display:none}
+#zeitreiseView .zr-preHead button{margin-left:auto;padding:5px 12px;font-size:13px}
+#zeitreiseView .zr-preHead button[hidden]{display:none}
+#zeitreiseView #zeitreise-preList{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding:2px 0 6px}
+#zeitreiseView .zr-preI{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px;background:#1d2027;border:2px solid #2c303a;border-radius:14px;padding:4px 6px 4px 4px;cursor:pointer}
+#zeitreiseView .zr-preI.cur{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.3)}
+#zeitreiseView .zr-preI img{width:44px;height:44px;image-rendering:pixelated;background:#14161b;border-radius:10px}
+#zeitreiseView .zr-preI span{display:grid;line-height:1.2}
+#zeitreiseView .zr-preI b{color:#fff;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zeitreiseView .zr-preI small{color:#a9adb8;font-size:11px}
+#zeitreiseView .zr-preI .x{padding:3px 7px;font-size:12px;border-radius:8px;background:#2a2f3a;border:none;color:#cfd5e0}
+#zeitreiseView .zr-preI .x.sure{background:#b3261e;color:#fff}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -958,6 +1017,9 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 .prevTime .tb{animation:tbpop 4s cubic-bezier(.3,1.6,.5,1) infinite}
 @keyframes tbpop{0%,4%{transform:scale(.6);opacity:0}14%{transform:scale(1.12);opacity:1}22%,86%{transform:scale(1);opacity:1}96%,100%{transform:scale(.6);opacity:0}}
 .prevTime .ty text{font:800 11px system-ui,-apple-system,sans-serif;fill:#e9e2ff;opacity:.85}
+/* gleich dicker Rahmen: Innenteil füllt die (auf Reihenhöhe gestreckte) Karte ganz aus */
+.toolCard{display:flex;align-items:stretch}
+.toolCard .in{flex:1 1 auto;width:100%;box-sizing:border-box;justify-content:flex-start}
 /* vier Karten: Querformat eine Reihe, sonst 2 × 2 */
 #toolCards{max-width:1320px;gap:22px}
 .toolCard{flex:1 1 230px;max-width:300px}
@@ -1052,7 +1114,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 456</div>
+  <div id="verTag">Version 457</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4352,10 +4414,14 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   T.group('Pokémon',`<div class="bar"><input type="text" id="zeitreise-q" list="hbwNames" placeholder="Name oder Nummer, z. B. Glurak" style="flex:1 1 200px">
       <button class="pri" id="zeitreise-load">Laden</button><label><input type="checkbox" id="zeitreise-shiny"> Shiny</label><label title="Ab Gen 4 sehen viele Pokémon als Weibchen anders aus (z. B. Pikachu, Garados, Hippopotas)"><input type="checkbox" id="zeitreise-female"> ♀ Weibchen</label></div>
     <div class="zr-fit" id="zeitreise-fit" hidden></div>
+    <div class="zr-pre"><div class="zr-preHead"><b>Vorbereitete Pokémon</b><span id="zeitreise-preN"></span><button type="button" id="zeitreise-preNext">Nächstes ›</button></div>
+      <div id="zeitreise-preList"></div>
+      <p class="hint">Jedes Pokémon merkt sich seine eigene Auswahl, Kopplungen, Kommentare, Formen, Positionen, Shiny und ♀ – automatisch, sobald du etwas änderst. Ein neues Pokémon startet mit der Standard-Auswahl, nicht mit den Einstellungen des vorigen.</p>
+      <div class="bar"><button type="button" id="zeitreise-preDef">Auswahl als Standard für neue Pokémon</button><button type="button" id="zeitreise-preReset">Dieses Pokémon zurücksetzen</button></div></div>
     <div class="bar"><label style="flex:1 1 100%">Überschrift <input type="text" id="zeitreise-h1" style="width:100%"></label>
       <label style="flex:1 1 100%">Unterzeile <input type="text" id="zeitreise-h2" style="width:100%"></label></div>
     <p class="hint">{name} wird durch den Namen ersetzt, {jahr} durch das erste Jahr der Zeitreise.</p>`);
-  T.group('Stationen',`<p class="hint">Haken = kommt im Video vor. Pro Station ein optionaler Kommentar, der unter der Jahreszahl erscheint.</p><div id="zeitreise-list"></div>
+  T.group('Stationen',`<p class="hint">Karte antippen = kommt im Video vor (✓) oder nicht. ⚙ Position · 🪙 Kopplung · 💬 Kommentar unter der Jahreszahl.</p><div id="zeitreise-list" class="zr-cards"></div>
     <div class="bar"><button id="zeitreise-one">Eine pro Generation</button><button id="zeitreise-all">Alle</button></div>`);
   T.group('Darstellung',`<div class="bar"><span class="seg" id="zeitreise-view"><button data-v="std">Standard</button><button data-v="tree">🌳 Verzweigung</button></span></div>
     <p class="hint">Verzweigung: pro Generation steht die Hauptedition auf dem Stamm, Nebenversionen (Gelb, Kristall, Platin …) wachsen als Seitenzweige. Die Kamera fliegt mit, am Ende zoomt sie auf den ganzen Baum.</p>
@@ -4412,15 +4478,39 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   if(S.small===undefined)S.small=false;$('small').checked=S.small;$('small').onchange=()=>{S.small=$('small').checked;save();if(S.id)build();};
   if(S.once===undefined)S.once=true;$('once').checked=S.once;$('once').onchange=()=>{S.once=$('once').checked;save();if(S.id)build();};
   $('h1').oninput=$('h2').oninput=()=>{S.h1=$('h1').value;S.h2=$('h2').value;save();titles();};
-  $('shiny').onchange=()=>{S.shiny=$('shiny').checked;save();if(S.id)build();};
+  $('shiny').onchange=()=>{S.shiny=$('shiny').checked;perTouch();if(S.id)build();};
   if(S.gforms===undefined)S.gforms=true;if(S.fgroup===undefined)S.fgroup=true;
   $('gforms').checked=S.gforms;$('gforms').onchange=()=>{S.gforms=$('gforms').checked;save();formsUI();T.reset();};
   $('fgroup').checked=S.fgroup;$('fgroup').onchange=()=>{S.fgroup=$('fgroup').checked;save();T.reset();};
-  $('female').checked=!!S.female;$('female').onchange=()=>{S.female=$('female').checked;save();if(S.id)build();};
+  $('female').checked=!!S.female;$('female').onchange=()=>{S.female=$('female').checked;perTouch();if(S.id)build();};
+  /* ----- Presets: jedes Pokémon hat seine eigenen Stations-Einstellungen ----- */
+  const PER_KEYS=['sel','link','com','forms'];
+  if(!S.per){S.per={};S.defSel=Object.assign({},S.sel);if(S.id&&Object.keys(S.sel).length)S.per[S.id]={sel:{...S.sel},link:{...S.link},com:{...S.com},forms:{...S.forms},shiny:!!S.shiny,female:!!S.female,t0:Date.now()};save();}
+  function perTouch(){if(!S.id)return;const o=S.per[S.id]||{t0:Date.now()};PER_KEYS.forEach(k=>o[k]=JSON.parse(JSON.stringify(S[k]||{})));o.shiny=!!S.shiny;o.female=!!S.female;S.per[S.id]=o;save();presetUI();}
+  function perApply(id){const o=S.per[id];
+    if(o){PER_KEYS.forEach(k=>S[k]=JSON.parse(JSON.stringify(o[k]||{})));S.shiny=!!o.shiny;S.female=!!o.female;}
+    else{S.sel=Object.assign({},S.defSel||{});S.link={};S.com={};S.forms={};}
+    if(!Object.keys(S.sel).length)DEF_ON.forEach(k=>S.sel[k]=true);
+    $('shiny').checked=!!S.shiny;$('female').checked=!!S.female;}
+  function presetUI(){const L=$('preList'),ids=Object.keys(S.per).map(Number).sort((a,b)=>(S.per[a].t0||0)-(S.per[b].t0||0));
+    $('preN').textContent=ids.length?ids.length:'';$('preNext').hidden=ids.length<2;
+    if(!ids.length){L.innerHTML='<p class="hint" style="margin:4px 0">Noch keine – lade ein Pokémon und stell es ein.</p>';return;}
+    L.innerHTML=ids.map(id=>{const o=S.per[id],n=Object.values(o.sel||{}).filter(Boolean).length,c=Object.values(o.link||{}).filter(v=>v&&v!=='auto').length,
+      m=Object.values(o.com||{}).filter(v=>(v||'').trim()).length;
+      return `<div class="zr-preI${id===S.id?' cur':''}" data-id="${id}"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${o.shiny?'shiny/':''}${id}.png" alt="">
+        <span><b>${HBW.esc(HBW.nameOf(id))}</b><small>${n} Stationen${c?' · '+c+' 🪙':''}${m?' · '+m+' 💬':''}${o.shiny?' · ✨':''}${o.female?' · ♀':''}</small></span><button type="button" class="x" title="Preset löschen">✕</button></div>`;}).join('');
+    L.querySelectorAll('.zr-preI').forEach(el=>{const id=+el.dataset.id;
+      el.onclick=e=>{if(e.target.closest('.x')){if(confirmDel(el)){delete S.per[id];save();presetUI();}return;}if(id!==S.id&&!T.busy){$('q').value=HBW.nameOf(id);loadMon();}};});}
+  // zweimal tippen statt Dialog (Browser-Dialoge stören die Aufnahme)
+  function confirmDel(el){const b=el.querySelector('.x');if(b.classList.contains('sure'))return true;b.classList.add('sure');b.textContent='Löschen?';setTimeout(()=>{b.classList.remove('sure');b.textContent='✕';},2500);return false;}
+  $('preNext').onclick=()=>{const ids=Object.keys(S.per).map(Number).sort((a,b)=>(S.per[a].t0||0)-(S.per[b].t0||0));if(!ids.length||T.busy)return;
+    const i=ids.indexOf(S.id),nx=ids[(i+1)%ids.length];$('q').value=HBW.nameOf(nx);loadMon();};
+  $('preDef').onclick=()=>{S.defSel=Object.assign({},S.sel);save();const b=$('preDef');b.textContent='Gemerkt ✓';setTimeout(()=>b.textContent='Auswahl als Standard für neue Pokémon',1500);};
+  $('preReset').onclick=()=>{if(!S.id)return;delete S.per[S.id];Object.keys(S.adj||{}).forEach(k=>{if(k.startsWith(S.id+'/'))delete S.adj[k];});perApply(S.id);save();presetUI();build();};
   $('load').onclick=()=>loadMon();
   $('q').addEventListener('keydown',e=>{if(e.key==='Enter')loadMon();});
-  $('one').onclick=()=>{S.sel={};DEF_ON.forEach(k=>S.sel[k]=true);save();build();};
-  $('all').onclick=()=>{S.sel={};AV.forEach(a=>S.sel[a.k]=true);save();build();};
+  $('one').onclick=()=>{S.sel={};DEF_ON.forEach(k=>S.sel[k]=true);perTouch();build();};
+  $('all').onclick=()=>{S.sel={};AV.forEach(a=>S.sel[a.k]=true);perTouch();build();};
 
   const selected=()=>AV.filter(a=>S.sel[a.k]);
   /* ---------- Formen (Mega, Gigadynamax, Regionalformen …): erster Auftritt im Stil des Spiels ---------- */
@@ -4511,19 +4601,68 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const probeCache=new Map();
   function exists(url){if(!probeCache.has(url))probeCache.set(url,fetch(url,{method:'HEAD'}).then(r=>r.ok).catch(()=>false));return probeCache.get(url);}
   async function loadMon(){
+    for(let i=0;i<60&&T.busy&&!adjCur;i++)await HBW.sleep(50);   // kurz warten, falls gerade neu aufgebaut wird
     if(T.busy)return;
     await HBW.names().catch(()=>{});
     const id=HBW.idOf($('q').value)||(S.id&&!$('q').value.trim()?S.id:null);
     if(!id){T.status('Pokémon nicht gefunden – Namen aus der Liste wählen oder Nummer eingeben.');return;}
+    if(id!==S.id){if(S.id&&S.per[S.id])perTouch();perApply(id);}
     S.id=id;S.q=HBW.nameOf(id);$('q').value=S.q;
     if(!Object.keys(S.sel).length)DEF_ON.forEach(k=>S.sel[k]=true);
-    save();await build();
+    save();presetUI();await build();
   }
-  function formsUI(){const c=$('forms');c.innerHTML='';
-    if(!FORMS.length){c.innerHTML='<p class="hint">Keine Formen gefunden.</p>';return;}
-    FORMS.forEach(f=>{const on=S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname);const r=document.createElement('div');r.className='zr-st'+(on?'':' off');
+  function formsUI(){const c=$('forms');c.innerHTML='';c.className='zr-cards';
+    if(!FORMS.length){c.className='';c.innerHTML='<p class="hint">Keine Formen gefunden.</p>';return;}
+    FORMS.forEach(f=>c.appendChild(formCard(f)));
+    if(0)FORMS.forEach(f=>{const on=S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname);const r=document.createElement('div');r.className='zr-st'+(on?'':' off');
       r.innerHTML=`<input type="checkbox" ${on?'checked':''}><img src="${f.url}" alt=""><span class="l"><b>${HBW.esc(f.formLabel)}</b> <small>erstmals ${f.year} · ${HBW.esc(f.name)}${f.animated?' · animiert':''}</small></span>`;
       const cb=r.querySelector('input');cb.onchange=()=>{S.forms[f.fname]=cb.checked;r.classList.toggle('off',!cb.checked);save();T.reset();};adjUI(r,f);c.appendChild(r);});}
+  /* ---------- Karten (Stationen & Formen) – angelehnt an die Karten der Pokémon-Region ---------- */
+  const genCol=a=>a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4];
+  function cardSync(cd){const open=[...cd.querySelectorAll('.ced > [data-s]')].some(x=>!x.hidden)||[...cd.querySelectorAll('.ced > .zr-adj')].some(x=>!x.hidden);
+    cd.classList.toggle('open',open);cd.querySelectorAll('.cbt button[data-a]').forEach(b=>{const sec=b.dataset.a==='adj'?cd.querySelector('.zr-adj'):cd.querySelector(`.ced > [data-s="${b.dataset.a}"]`);b.classList.toggle('act',!!sec&&!sec.hidden);});}
+  function cardOpen(cd,name){cd.querySelectorAll('.ced > [data-s]').forEach(x=>{if(x.dataset.s!==name)x.hidden=true;});
+    const sec=cd.querySelector(`.ced > [data-s="${name}"]`);if(sec)sec.hidden=!sec.hidden;
+    if(name!=='adj'&&adjCur&&adjCur.p.closest('.zr-card')===cd)adjClose();
+    cardSync(cd);if(cd.classList.contains('open'))setTimeout(()=>cd.scrollIntoView({block:'nearest',behavior:'smooth'}),30);}
+  function cardShell(a,{title,sub,chips,on,img}){const cd=document.createElement('div');cd.className='zr-card'+(on?'':' off');cd.dataset.k=a.k;cd.style.setProperty('--gc',genCol(a));
+    cd.innerHTML=`<div class="ci${a.px!==false&&a.gen<=5?' px':''}"><img src="${img||a.url}" alt="" loading="lazy"><span class="cy">${a.year||'–'}</span><span class="ctog" title="Im Video an/aus">${on?'✓':''}</span>${a.animated?'<span class="cani" title="animiert">▶</span>':''}</div>
+      <div class="cbd"><div class="cn">${title}</div>${sub?`<div class="csub">${sub}</div>`:''}<div class="cm">${chips.join('')}<i class="det"></i></div></div>
+      <div class="cbt"></div><div class="ced"></div>`;return cd;}
+  const chip=(t,cls)=>`<em${cls?` class="${cls}"`:''}>${t}</em>`;
+  function stationCard(a,wikiFail){const on=!!S.sel[a.k];
+    const chips=[chip(a.gen>9?'Spin-off':'Gen '+a.gen),chip(MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt')];
+    if(a.wiki)chips.push(chip('stehend · '+a.wsrc,'ok'));else if(a.v==='scarlet-violet'&&wikiFail)chips.push(chip('PokéWiki nicht erreichbar','bad'));
+    if(a.small)chips.push(chip('verkleinert','ok'));if(a.smallFail)chips.push(chip('Verkleinern fehlgeschlagen','bad'));
+    if(a.fem)chips.push(chip('♀'));if(a.shinyMiss)chips.push(chip('kein Shiny','bad'));
+    const cd=cardShell(a,{title:HBW.esc(a.name),chips,on});const bt=cd.querySelector('.cbt'),ed=cd.querySelector('.ced');
+    // Antippen der Karte (nicht der Knöpfe) = an/aus
+    cd.querySelector('.ci').onclick=cd.querySelector('.cbd').onclick=()=>{if(T.busy)return;S.sel[a.k]=!S.sel[a.k];cd.classList.toggle('off',!S.sel[a.k]);cd.querySelector('.ctog').textContent=S.sel[a.k]?'✓':'';perTouch();T.reset();};
+    // Kopplung
+    const prevSame=AV.filter(b=>(b.gen===a.gen||S.xgen)&&AV.indexOf(b)<AV.indexOf(a));
+    if(prevSame.length){bt.insertAdjacentHTML('beforeend','<button type="button" data-a="link" title="Gleiches Sprite wie … (Münze)">🪙</button>');
+      ed.insertAdjacentHTML('beforeend',`<div data-s="link" hidden><label>Gleiches Sprite wie <select></select></label><p class="hint">Gekoppelte Stationen werden gemeinsam aufgedeckt – als Münze hinter dem Kreis.</p></div>`);
+      const sm=ed.querySelector('[data-s=link] select');
+      sm.innerHTML='<option value="auto">automatisch</option><option value="none">keinem (eigenes Bild)</option>'+prevSame.map(b=>`<option value="${b.k}">${HBW.esc(b.name)}</option>`).join('');
+      sm.value=S.link[a.k]||'auto';sm.onchange=()=>{S.link[a.k]=sm.value;perTouch();T.reset();};}
+    // Kommentar
+    bt.insertAdjacentHTML('beforeend','<button type="button" data-a="com" title="Kommentar unter der Jahreszahl">💬</button>');
+    ed.insertAdjacentHTML('beforeend','<div data-s="com" hidden><input type="text" placeholder="Kommentar unter der Jahreszahl (optional)"></div>');
+    const ti=ed.querySelector('[data-s=com] input');ti.value=S.com[a.k]||'';
+    const comMark=()=>bt.querySelector('[data-a=com]').classList.toggle('set',!!(S.com[a.k]||'').trim());
+    ti.oninput=()=>{S.com[a.k]=ti.value;perTouch();comMark();};comMark();
+    // Modell bei Karmesin & Purpur
+    if(a.v==='scarlet-violet'&&S.anim){bt.insertAdjacentHTML('beforeend','<button type="button" data-a="src" title="Welches Modell">🧍</button>');
+      ed.insertAdjacentHTML('beforeend','<div data-s="src" hidden><label>Modell <select><option value="wiki">stehend (PokéWiki/WikiDex)</option><option value="archive">Archiv</option></select></label></div>');
+      const se=ed.querySelector('[data-s=src] select');se.value=S.svSrc[S.id]==='archive'?'archive':'wiki';se.onchange=()=>{S.svSrc[S.id]=se.value;perTouch();build();};}
+    bt.querySelectorAll('button[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();cardOpen(cd,b.dataset.a);});
+    adjUI(cd,a);return cd;}
+  function formCard(f){const on=S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname);
+    const cd=cardShell(f,{title:HBW.esc(f.formLabel),sub:'erstmals '+HBW.esc(f.name),chips:[chip(f.gform?'Spielform':'Form')],on});
+    cd.classList.add('form');
+    cd.querySelector('.ci').onclick=cd.querySelector('.cbd').onclick=()=>{if(T.busy)return;const v=!(S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname));S.forms[f.fname]=v;
+      cd.classList.toggle('off',!v);cd.querySelector('.ctog').textContent=v?'✓':'';perTouch();T.reset();};
+    adjUI(cd,f);return cd;}
   /* ---------- Feinjustierung pro Station: Kamera fährt zum Kreis, Animation läuft, Regler wirken sofort ---------- */
   let adjCur=null;
   function adjTarget(a){if(a.isForm)return a;const L=selected();seq();const me=L.find(x=>x.k===a.k);return me&&me.leadK?L.find(x=>x.k===me.leadK)||a:a;}
@@ -4539,13 +4678,16 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       i.parentNode.querySelector('output').textContent=k==='s'?val+' %':(val>0?'+':'')+val;});
       b.classList.toggle('set',!!ADJ(a));};
     ins.forEach(i=>i.oninput=()=>{const o={s:+ins[0].value/100,x:+ins[1].value/100,y:-ins[2].value/100};
-      if(o.s===1&&!o.x&&!o.y)delete S.adj[adjKey(a)];else S.adj[adjKey(a)]=o;save();fill();adjApply();});
+      if(o.s===1&&!o.x&&!o.y)delete S.adj[adjKey(a)];else S.adj[adjKey(a)]=o;perTouch();fill();adjApply();});
     p.querySelector('.rs').onclick=()=>{delete S.adj[adjKey(a)];save();fill();adjApply();};
     p.querySelector('.ok').onclick=()=>adjClose();
     b.onclick=async()=>{a=adjTarget(a0);if(adjCur&&adjCur.p===p){adjClose();return;}if(adjCur)adjClose(true);if(T.busy)return;
       T.busy=true;T.updFlow();document.querySelectorAll('#zeitreiseView .zr-adj').forEach(x=>x.hidden=true);p.hidden=false;
+      const cd=p.closest('.zr-card');if(cd){cardOpen(cd,'adj');}
       fill();adjCur={a,p};await adjFocus(a);};
-    r.querySelector('.l').after(b);r.appendChild(p);fill();
+    const host=r.querySelector('.cbt');
+    if(host){b.textContent='⚙';b.title='Position & Größe im Kreis';b.dataset.a='adj';host.prepend(b);r.querySelector('.ced').prepend(p);}
+    else{r.querySelector('.l').after(b);r.appendChild(p);}fill();
   }
   async function adjFocus(a){
     await prep(a);
@@ -4562,10 +4704,11 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(e.animated&&e.el){if(e.el.parentNode!==n.el)n.el.appendChild(e.el);aniBox(e,e.el,n.size,n.size,0,0);e.el.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);}
       else nodeDraw(n,1,false);}
     else{if(a.animated&&a.el)aniPos(a);else{view={e:a,block:1,alpha:1,black:false};redraw();}}}
-  function adjClose(keepBusy){if(!adjCur)return;adjCur.p.hidden=true;adjCur=null;T.busy=false;T.updFlow();if(!keepBusy)T.reset();}
+  function adjClose(keepBusy){if(!adjCur)return;adjCur.p.hidden=true;const cd=adjCur.p.closest('.zr-card');adjCur=null;if(cd)cardSync(cd);T.busy=false;T.updFlow();if(!keepBusy)T.reset();}
   function detUI(){const L=selected();seq();
-    $('list').querySelectorAll('.zr-st').forEach(r=>{const a=L.find(x=>x.k===r.dataset.k),d=r.querySelector('.det');if(!d)return;
-      if(a&&a.leadK){const ld=L.find(x=>x.k===a.leadK);d.textContent='→ gekoppelt mit '+(ld?ld.name:'');}else d.textContent='';});}
+    $('list').querySelectorAll('.zr-card').forEach(r=>{const a=L.find(x=>x.k===r.dataset.k),d=r.querySelector('.det');if(!d)return;
+      if(a&&a.leadK){const ld=L.find(x=>x.k===a.leadK);d.textContent='🪙 mit '+(ld?ld.name:'');d.hidden=false;}else{d.textContent='';d.hidden=true;}
+      const lb=r.querySelector('[data-a=link]');if(lb)lb.classList.toggle('set',!!(a&&a.leadK));});}
   /* Eignung fürs Short: Gut = seit dem Debüt in jeder Generation dabei, Mittel = Lücke, aber in Gen 9 zurück, Schwach = in keinem Gen-9-Spiel */
   function fitUI(id){const el=$('fit');if(!AV.length){el.hidden=true;return;}
     const name=HBW.nameOf(id),gens=new Set(AV.map(a=>a.gen)),g0=Math.min(...gens),miss=[];for(let g=g0;g<=9;g++)if(!gens.has(g))miss.push(g);
@@ -4638,7 +4781,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     fitUI(id);
     FORMS=await findForms(id);if(id!==S.id)return;await shrink(FORMS,id);if(id!==S.id)return;formsUI();
     const L=$('list');L.innerHTML='';
-    AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
+    AV.forEach(a=>L.appendChild(stationCard(a,wikiFail)));
+    if(0)AV.forEach(a=>{const r=document.createElement('div');r.className='zr-st'+(S.sel[a.k]?'':' off');
       r.innerHTML=`<input type="checkbox" ${S.sel[a.k]?'checked':''}><img src="${a.url}" alt=""><span class="l"><b>${a.year||'–'}</b> · ${a.name} <small>${a.wiki?'stehend · Quelle: '+a.wsrc+' · ':a.v==='scarlet-violet'&&wikiFail?'<span style="color:#ff8a65">PokéWiki/WikiDex nicht erreichbar – Archiv-Modell</span> · ':a.v==='scarlet-violet'&&S.svSrc[S.id]==='archive'?'Archiv-Modell · ':''}${a.gen>9?'':'Gen '+a.gen} · ${MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt'}${a.animated?' · animiert':''}${a.small?' · <span style="color:#81c784">verkleinert</span>':''}${a.smallFail?' · <span style="color:#ff8a65">Verkleinern fehlgeschlagen – Original</span>':''}${a.fem?' · ♀ Weibchen':''}${a.shinyMiss?' · kein Shiny':''}</small></span>
         <label class="same" title="Gleiche Sprites werden gekoppelt: gemeinsam aufgedeckt, als 8er-Form aus zwei Kreisen">Gleiches Sprite wie <select></select> <i class="det"></i></label>
         <input type="text" placeholder="Kommentar (optional)">`;
@@ -5277,7 +5421,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   });
   T.onResize(()=>{size();if(aniCur)aniPos(aniCur);if(TR&&S.view==='tree')camApply();buildTl();const si=T.stepIdx-(S.intro?1:0),Lq=seq();if(si>=0&&si<Lq.length)setTl(Lq[si].tl);});
   T.onFormat(()=>{requestAnimationFrame(()=>{size();buildTl();if(T.steps&&!T.busy)T.reset();});});
-  T.onActive(on=>{if(on){HBW.names().catch(()=>{});if(!AV.length&&S.id)loadMon();else size();}});
+  T.onActive(on=>{if(on){HBW.names().then(presetUI).catch(()=>{});presetUI();if(!AV.length&&S.id)loadMon();else size();}});
   titles();viewUI();
 })();
 
