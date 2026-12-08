@@ -927,6 +927,8 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView .zr-finLab .g{display:block;font-size:.55em;color:#fdd835;margin-top:.1em}
 #zeitreiseView .zr-finLab.arr{color:#fdd835;transform:translate(-50%,-50%);text-shadow:0 2px 10px rgba(0,0,0,.6)}
 #zeitreiseView [hidden]{display:none!important}
+#zeitreiseView .zr-finLn{stroke:#fff;stroke-linecap:round}
+#zeitreiseView .zr-finLab{padding:.08em .4em .12em;border-radius:.4em;background:radial-gradient(ellipse at center,rgba(22,23,28,.92) 45%,rgba(22,23,28,0) 75%);margin-top:.35em}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -1129,7 +1131,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 459</div>
+  <div id="verTag">Version 460</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4893,10 +4895,13 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(t.cv,t.bx-X0,t.by-Y0);
     return{cv:c,w,h,bx:X0,by:Y0,bw:w,bh:h,cx:w/2,mot:true,mw:mb.mw,mh:mb.mh};}
   /* Einlauf-Animationen: Gesamtdauer aus der Datei lesen (GIF: Verzögerung je Bild, APNG: fcTL), Animation bei jedem Zeigen frisch starten */
-  function aniDuration(buf){const b=new Uint8Array(buf);let ms=0;
-    if(b[0]===0x47){for(let i=0;i<b.length-6;i++)if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===4){const d=b[i+4]|(b[i+5]<<8);ms+=(d<=1?10:d)*10;i+=6;}}
+  // Dauer bis die Ruhepose erreicht ist: Summe aller Bildzeiten OHNE die Standzeit des letzten Bildes
+  // (Gen 4 hängt dort z. B. 3 s an – das Einlaufen selbst ist längst vorbei)
+  function aniDuration(buf){const b=new Uint8Array(buf),fr=[];
+    if(b[0]===0x47){for(let i=0;i<b.length-6;i++)if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===4){const d=b[i+4]|(b[i+5]<<8);fr.push((d<=1?10:d)*10);i+=6;}}
     else{let i=8;const dv=new DataView(buf);while(i+8<=b.length){const len=dv.getUint32(i),t=String.fromCharCode(b[i+4],b[i+5],b[i+6],b[i+7]);
-      if(t==='fcTL'){const n=dv.getUint16(i+8+20),d=dv.getUint16(i+8+22)||100;ms+=Math.max(10,n*1000/d);}i+=12+len;}}
+      if(t==='fcTL'){const n=dv.getUint16(i+8+20),d=dv.getUint16(i+8+22)||100;fr.push(Math.max(10,n*1000/d));}i+=12+len;}}
+    if(fr.length>1)fr.pop();const ms=fr.reduce((x,y)=>x+y,0);
     return ms||1000;}
   // Animation frisch ab dem ersten Bild starten: neue Blob-Adresse = neues Bild, Zeitachse beginnt bei 0.
   // Erst wenn es fertig dekodiert ist, wird im selben Bild das Canvas (erstes Bild) gegen die Animation getauscht – kein Doppelbild, kein Sprung.
@@ -5277,12 +5282,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(n,1,false);},a.onceMs+400);}}}
   async function cloudRun(i){
     const L=treeList(),a=L[i];
-    if(a.coinStep)return treeRun(i);                     // Münzen wie in der Verzweigung (Sprite steht ja noch)
+    if(a.coinStep){if(TR.carrier)TR.carrier.el.classList.remove('split');return treeRun(i);}   // Münzen wie in der Verzweigung; Hülle färbt sich wieder ein
     const ns=a.fgrp&&a.fgrp.length>1?a.fgrp.map(f=>TR.byK[f.k]).filter(Boolean):[TR.byK[a.k]].filter(Boolean);if(!ns.length)return;
     const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
     if(i===0&&S.intro){await tween(450,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();T.layer.classList.remove('intro');}
     const D=(+S.dur||0.9)*1000,car=TR.carrier;
-    if(a.isForm&&car)return cloudForm(ns,car,D);
+    if(a.isForm&&car)return cloudForm(ns,car,D,i);
     const n=ns[0];TM.ev('Wolke → '+(a.isForm?a.formLabel:a.name));
     const camN=n.members?{x:(n.span.x0+n.span.x1)/2,y:n.y,size:Math.max(n.size,(n.span.x1-n.span.x0)*.78),main:n.main}:n;
     const fly=camFly(camFor(camN),1150,car?.12:0);zs('cloud',1.15);
@@ -5290,39 +5295,44 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(n.form){if(n.ln){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}}else if(n.ln)await grow(n.ln,n.len,700);})();
     n.el.classList.remove('sil','emb','stamped','pressed');n.el.classList.add('on');n.el.classList.remove('hbw-pop');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;n.lab.classList.add('on');
     const dst=sample(n);let src;
-    if(car&&car!==n){src=sample(car);dissolve(car);}else{src=scatter(dst,n);}
+    if(car&&car!==n){src=sample(car);(TR.extra||[]).forEach(x=>{src=src.concat(sample(x));dissolve(x);});TR.extra=[];car.el.classList.remove('split');dissolve(car);}
+    else{src=scatter(dst,n);}
     n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);
     await cloudFly(src,dst,1150,{fadeIn:!car});await fly;
     if(a.grpShow)coinsOut(n,D*.6+120,a.grpShow.slice(1).map(m=>TR.byK[m.k]).filter(Boolean));
     await landReveal(n,a,D);TR.carrier=n;
     await HBW.sleep(holdMs(a));await stamp(n);}
-  // Formen: ein Teil der Wolke löst sich vom Pokémon der Station, formt die Form(en), wird geprägt und fliegt zurück
-  async function cloudForm(ns,car,D){
+  // Formen: das Pokémon der Station teilt sich in Wolken und bleibt als blasse Hülle zurück; die Formen bleiben stehen.
+  // Bei den Münzen (oder gleich danach, wenn keine kommen) färbt sich die Hülle wieder ein. Beim nächsten Schritt zerfallen alle gemeinsam.
+  async function cloudForm(ns,car,D,i){
     const fly=camFly(camAll(ns.concat([car])),1150,.1);zs('cloud',1.15);zs('form');
     ns.forEach(n=>{if(n.ln){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}
       n.el.classList.remove('sil','emb','stamped','pressed');n.el.classList.add('on','hbw-pop');n.shown=true;n.lab.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);});
-    const all=sample(car),parts=ns.map((n,k)=>all.filter((p,j)=>j%(ns.length+1)===k));   // Station behält ihren Teil
+    const all=sample(car),parts=ns.map((n,k)=>all.filter((p,j)=>j%ns.length===k));
     car.el.classList.add('split');
-    const tg=ns.map(n=>sample(n));
-    await Promise.all(ns.map((n,k)=>cloudFly(parts[k].length?parts[k]:all,tg[k],1150,{})));await fly;
+    await Promise.all(ns.map((n,k)=>cloudFly(parts[k].length?parts[k]:all,sample(n),1150,{})));await fly;
     for(const n of ns)landReveal(n,n.a,D);await HBW.sleep(D*.6+60);
+    TR.extra=(TR.extra||[]).concat(ns);
     await HBW.sleep(Math.max(...ns.map(n=>holdMs(n.a))));
     await Promise.all(ns.map(n=>stamp(n)));
-    // zurück zur Station
-    const back=ns.map(n=>{const s=sample(n);dissolve(n);return s;});const home=sample(car);zs('cloud',.9);
-    await Promise.all(back.map(s=>cloudFly(s,home,900,{fadeOut:true})));pClear();
-    car.el.classList.remove('split','thud');void car.el.offsetWidth;car.el.classList.add('thud');}
-  // Finale: Rauszoom → erstes Sprite kehrt zurück → Baum fällt zusammen → erstes & letztes bleiben
+    const L=treeList(),nx=L[i+1];if(!(nx&&nx.coinStep&&TR.byK[nx.lead.k]===car))car.el.classList.remove('split');}
+  // Finale: erstes Sprite wird schon VOR dem Rauszoom (außerhalb des Bildes) zurückgesetzt → Rauszoom → Mitte fällt weg,
+  // gestrichelte Linie zwischen erstem (unten) und letztem (oben) → beide rücken zusammen, Anordnung wie im Baum
+  // Gesamtbild fürs Finale: Überschrift ist schon weg → fast die ganze Höhe nutzen
+  function camFit(list){const W=T.stage.clientWidth,H=T.stage.clientHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    list.forEach(n=>{x0=Math.min(x0,n.x-n.size*.55);x1=Math.max(x1,n.x+n.size*.55);y0=Math.min(y0,n.y-n.size*.55);y1=Math.max(y1,n.y+n.size*.75);});
+    const s=Math.min(W*.92/(x1-x0),H*.88/(y1-y0)),an=camAnchor();return{x:(x0+x1)/2-(W/2-an.cx)/s*(T.fmt==='shorts'?0:1)*0,y:(y0+y1)/2,s};}
+  function scrPos(n){const c=TR.cam,an=camAnchor();return{x:an.cx+(n.x-c.x)*c.s,y:an.cy+(n.y-c.y)*c.s,sz:n.size*c.s};}
   async function cloudEnd(){
-    comEl.style.visibility='hidden';ttl.classList.add('away');await HBW.sleep(600);
+    comEl.style.visibility='hidden';ttl.classList.add('away');
     const L=treeList().filter(x=>!x.coinStep&&!x.isForm),first=L.length&&TR.byK[L[0].k],last=TR.carrier||first;if(!first)return;
-    const sh=TR.nodes.filter(n=>n.shown);zs('overview',1.4);await camFly(camAll(sh),1400,0);await HBW.sleep(250);
-    if(first!==last){first.el.classList.remove('emb','thud','stamped','pressed');void first.el.offsetWidth;first.el.classList.add('thud');zs('reveal',first.a.gen);
-      const fp=first.a.animated&&first.a.el?aniFresh(first.a):null;const B=420/PG;
-      await tween(650,k=>nodeDraw(first,B-(B-1)*ease(k),false,Math.min(1,k*2)));
-      if(fp){await fp;first.a.el.classList.add('on');await nextFrame();await nextFrame();first.cv.getContext('2d').clearRect(0,0,first.cv.width,first.cv.height);}}
-    await HBW.sleep(550);
-    // Zusammenfallen
+    if(first!==last){const{W,H}=pInit(),p=scrPos(first),vis=p.x+p.sz/2>0&&p.x-p.sz/2<W&&p.y+p.sz/2>0&&p.y-p.sz/2<H;
+      first.el.classList.remove('emb','thud','stamped','pressed');
+      if(vis)tween(400,k=>nodeDraw(first,1,false,k));else nodeDraw(first,1,false,1);
+      if(first.a.animated&&first.a.el){aniFresh(first.a).then(async()=>{first.a.el.classList.add('on');await nextFrame();await nextFrame();first.cv.getContext('2d').clearRect(0,0,first.cv.width,first.cv.height);});}}
+    await HBW.sleep(600);
+    const sh=TR.nodes.filter(n=>n.shown);zs('overview',1.4);await camFly(camFit(sh),1400,0);await HBW.sleep(250);
+    // Mitte fällt weg, gleichzeitig entsteht die gestrichelte Linie
     const fall=TR.nodes.filter(n=>n.shown&&n!==first&&n!==last);zs('collapse',1.2);
     world.querySelectorAll('.ln').forEach(l=>{l.style.transition='opacity .5s ease';l.style.opacity=0;});
     fall.sort((p,q)=>q.y-p.y).forEach((n,k)=>{const el=n.el,dl=k*35;el.classList.remove('thud','hbw-pop','press');
@@ -5330,25 +5340,32 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       el.style.transform=`translate(${(Math.random()-.5)*n.size*.8}px,${n.size*2.6}px) rotate(${(Math.random()-.5)*80}deg) scale(.35)`;el.style.opacity=0;
       if(n.lab){n.lab.style.transition='opacity .35s';n.lab.classList.remove('on');}});
     [first,last].forEach(n=>{if(n.lab){n.lab.style.transition='opacity .35s';n.lab.classList.remove('on');}});
+    let fl=null;
+    if(first!==last){const svg=world.querySelector('svg.zr-lines');fl=document.createElementNS(NS,'line');fl.setAttribute('class','zr-finLn');
+      fl.setAttribute('x1',first.x);fl.setAttribute('y1',first.y);fl.setAttribute('x2',last.x);fl.setAttribute('y2',last.y);svg.appendChild(fl);
+      const cs=TR.cam.s;fl.style.strokeWidth=(5/cs)+'px';fl.style.strokeDasharray=`${16/cs} ${12/cs}`;
+      fl.style.opacity=0;void fl.getBoundingClientRect();fl.style.transition='opacity .8s ease .3s';fl.style.opacity=1;}
     await HBW.sleep(950+fall.length*35);
-    // erstes & letztes an ihren Platz
+    // zusammenrücken: letztes oben, erstes unten – wie im Baum
     const{W,H}=pInit(),c=TR.cam,an=camAnchor(),shorts=T.fmt==='shorts';
-    const sz=shorts?Math.min(W*.6,H*.27):Math.min(H*.5,W*.3),pos=shorts?[[W/2,H*.25],[W/2,H*.7]]:[[W*.3,H*.46],[W*.7,H*.46]];
-    const pair=first===last?[first]:[first,last];
-    pair.forEach((n,k)=>{const[sx,sy]=pair.length===1?[W/2,H*.48]:pos[k],wx=c.x+(sx-an.cx)/c.s,wy=c.y+(sy-an.cy)/c.s,s=(sz/c.s)/n.size;
-      n.el.classList.remove('thud','hbw-pop','press','emb');n.el.style.transition='transform 1s cubic-bezier(.3,1.25,.5,1)';n.el.style.transform=`translate(${wx-n.x}px,${wy-n.y}px) scale(${s})`;});
-    zs('final');await HBW.sleep(1000);
-    pair.forEach((n,k)=>{const[sx,sy]=pair.length===1?[W/2,H*.48]:pos[k],d=document.createElement('div');d.className='zr-finLab hbw-t';
-      d.innerHTML=`<span class="y">${HBW.esc(n.a.year||'')}</span><span class="g">${HBW.esc(n.a.name)}</span>`;
-      Object.assign(d.style,{left:sx+'px',top:(sy+sz*.52)+'px',fontSize:Math.round(sz*.15)+'px'});world.parentNode.appendChild(d);pop(d);});
-    if(pair.length>1){const ar=document.createElement('div');ar.className='zr-finLab arr';ar.textContent=shorts?'▼':'▶';
-      Object.assign(ar.style,shorts?{left:W/2+'px',top:((H*.25+sz*.81+H*.7-sz/2)/2)+'px',fontSize:Math.round(sz*.16)+'px'}:{left:W/2+'px',top:(H*.46-sz*.1)+'px',fontSize:Math.round(sz*.2)+'px'});
-      world.parentNode.appendChild(ar);pop(ar);}
-    await HBW.sleep(400);}
+    const szT=shorts?Math.min(W*.5,H*.24):Math.min(H*.3,W*.25),pair=first===last?[first]:[last,first];
+    const yT=pair.length===1?[H*.48]:shorts?[H*.27,H*.69]:[H*.24,H*.7];
+    const st=pair.map((n,k)=>({n,p:scrPos(n),x:an.cx,y:yT[k]}));
+    pair.forEach(n=>{n.el.classList.remove('thud','hbw-pop','press','emb');n.el.style.transition='none';});
+    const back=t=>1-Math.pow(1-t,3)*(1-1.4*t*(1-t));   // leichtes Nachfedern
+    await tween(1100,k=>{const e=back(k),w=[];
+      st.forEach(o=>{const sx=o.p.x+(o.x-o.p.x)*e,sy=o.p.y+(o.y-o.p.y)*e,sz=o.p.sz+(szT-o.p.sz)*e,wx=c.x+(sx-an.cx)/c.s,wy=c.y+(sy-an.cy)/c.s;
+        o.n.el.style.transform=`translate(${wx-o.n.x}px,${wy-o.n.y}px) scale(${sz/o.p.sz})`;w.push([wx,wy]);});
+      if(fl&&w.length===2){fl.setAttribute('x1',w[1][0]);fl.setAttribute('y1',w[1][1]);fl.setAttribute('x2',w[0][0]);fl.setAttribute('y2',w[0][1]);}});
+    zs('final');
+    st.forEach(o=>{const d=document.createElement('div');d.className='zr-finLab hbw-t';
+      d.innerHTML=`<div><span class="y">${HBW.esc(o.n.a.year||'')}</span><span class="g">${HBW.esc(o.n.a.name)}</span></div>`;
+      Object.assign(d.style,{left:o.x+'px',top:(o.y+szT*.5)+'px',fontSize:Math.round(szT*.15)+'px'});world.parentNode.appendChild(d);pop(d.firstChild);});
+    await HBW.sleep(500);}
   async function cloudLoop(){zs('loop',1);world.style.transition='opacity .45s';world.style.opacity=0;
     world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>{x.style.transition='opacity .4s';x.style.opacity=0;});await HBW.sleep(480);
     cloudReset();treeBuild(treeList());treeIdle();world.style.opacity=1;await HBW.sleep(450);}
-  function cloudReset(){pClear();if(world.parentNode)world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>x.remove());if(TR)TR.carrier=null;}
+  function cloudReset(){pClear();if(TR)TR.extra=[];if(world.parentNode)world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>x.remove());if(TR)TR.carrier=null;}
 
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){TM.ev('Übersicht');TM.set('Übersicht',1);try{await treeOverview0();}finally{TM.set('Übersicht',0);}}
@@ -5529,9 +5546,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function estimate(i){const now=performance.now();if(!estL||now-estT>60){estL=list();estT=now;}const L=estL,tree=isTree(),D=(+S.dur||0.9)*1000;
     if(S.intro){if(i===0)return 1150;i--;}
     if(S.view==='cloud'){
-      if(i>=L.length){if(S.fam&&i===L.length){const n=L.filter(a=>!a.coinStep).length;return 600+1400+250+650+550+950+n*35+1000+400;}return 930;}
+      if(i>=L.length){if(S.fam&&i===L.length){const n=L.filter(a=>!a.coinStep).length;return 600+1400+250+950+n*35+1100+500;}return 930;}
       const a=L[i];if(a.coinStep){let t=0;a.coins.forEach((m,k)=>t+=Math.max(260,520-k*90));return 700+t+500;}
-      const g=a.fgrp||[a],h=Math.max(...g.map(x=>holdMs(x)));return 1150+D*.6+h+480+(a.isForm&&i>0?960:0);}
+      const g=a.fgrp||[a],h=Math.max(...g.map(x=>holdMs(x)));return 1150+D*.6+h+480;}
     if(i>=L.length){
       if(S.fam&&i===L.length){if(tree){const g=new Set(L.map(a=>a.gen)).size;return 900+1100+Math.min(9000,900+Math.max(1,g-1)*1.05*650)+250;}
         return 400+L.filter(a=>!a._same&&!a.coinStep).length*140+300;}
