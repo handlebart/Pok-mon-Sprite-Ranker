@@ -1052,7 +1052,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 451</div>
+  <div id="verTag">Version 453</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4118,7 +4118,7 @@ window.regionOpen=function(){
     T.save=obj=>{try{localStorage.setItem(SK,JSON.stringify(obj));}catch(e){}};
     /* Gruppen in der Bedienung */
     T.group=(title,html)=>{const s=document.createElement('section');s.className='grp';s.innerHTML=(title?`<h2>${title}</h2>`:'')+html;T.ctrl.appendChild(s);return s;};
-    T.group('',`<div class="bar"><b style="font:900 19px system-ui;color:#fff">${HBW.esc(o.title)}</b><span class="wsTag">WERKSTATT</span></div><p class="hint">${o.desc||''}</p><p class="status" id="${key}-status"></p>`);
+    T.group('',`<div class="bar"><b style="font:900 19px system-ui;color:#fff">${HBW.esc(o.title)}</b>${o.menu?"":"<span class=\"wsTag\">WERKSTATT</span>"}</div><p class="hint">${o.desc||''}</p><p class="status" id="${key}-status"></p>`);
     T.status=t=>{const s=T.$('status');if(s)s.textContent=t||'';};
 
     /* Format + Hintergrund */
@@ -4437,7 +4437,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     L.forEach((a,i)=>{a.tl=i;a._same=false;a.grp=null;a.grpShow=null;a.leadK=cp[a.k]||null;});
     L.forEach(a=>{if(a.leadK){const ld=L.find(x=>x.k===a.leadK);(ld.grp=ld.grp||[ld]).push(a);}});
     const used=new Set();
-    const formsOf=st=>{const fs=F.filter(f=>f.parentK===st.k&&!used.has(f));fs.forEach(f=>{used.add(f);f.tl=st.tl;f._same=false;out.push(f);});return fs.length;};
+    const formsOf=st=>{const fs=F.filter(f=>f.parentK===st.k&&!used.has(f));fs.forEach(f=>{used.add(f);f.tl=st.tl;f.orphanOf=null;f._same=false;out.push(f);});return fs.length;};
     L.forEach(a=>{if(a.leadK)return;out.push(a);
       if(!a.grp){formsOf(a);return;}
       a.grp.sort((p,q)=>p.tl-q.tl);a.grpShow=[a];let cur=formsOf(a)?null:'lead';
@@ -4447,8 +4447,11 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         else{cur={coinStep:true,lead:a,coins:[m],k:'coins/'+m.k,tl:m.tl,year:m.year,gen:m.gen,name:m.name};out.push(cur);}
         if(formsOf(m))cur=null;});
       if(a.grpShow.length<2)a.grpShow=null;});
-    F.filter(f=>!used.has(f)).forEach(f=>{let at=-1;out.forEach((x,i)=>{if(!x.isForm&&!x.coinStep&&x.year<=f.year)at=i;});
-      let ins=at+1;while(ins<out.length&&out[ins].isForm)ins++;f.tl=at>=0?out[at].tl:0;f._same=false;out.splice(ins,0,f);});
+    // Form ohne eigene Station (z. B. Hisui-Tornupto: in Legenden: Arceus gab es nur die Hisui-Form): nach Erscheinungs-REIHENFOLGE einsortieren,
+    // nicht nur nach Jahr (Legenden: Arceus und Karmesin & Purpur sind beide 2022). Die gestrichelte Linie kommt dann von der Station davor.
+    const ord=x=>ST.findIndex(t=>t.v===x.v);
+    F.filter(f=>!used.has(f)).forEach(f=>{let at=-1;out.forEach((x,i)=>{if(!x.isForm&&!x.coinStep&&ord(x)<=ord(f))at=i;});
+      let ins=at+1;while(ins<out.length&&out[ins].isForm)ins++;f.tl=at>=0?out[at].tl:0;f.orphanOf=at>=0?out[at].k:null;f._same=false;out.splice(ins,0,f);});
     return out;
   }
   const probeCache=new Map();
@@ -4810,7 +4813,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       // Gekoppelte (gleiches Sprite) sitzen direkt am Zwilling (8er-Form), die Kette läuft von dort aus weiter.
       [['ab',-1],['vz',1]].forEach(([kind,dir])=>{
         let prev=main?byK[main.k]:{x:0,y,size:0,main:true,isJ:true};
-        inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind).forEach((a,k)=>{
+        // Fächer: jede Nebenedition zweigt DIREKT von der Hauptedition ab (nicht als Kette hintereinander) – neuere weiter oben
+        const sideL=inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind),fanN=sideL.filter(a=>!a.leadK).length;
+        const FAN=fanN<=1?[[Math.atan2(SY,SX),Math.hypot(SX,SY)]]:fanN===2?[[-2,685],[32,400]]:[[-30,760],[0,700],[32,400]];
+        if(fanN>1)FAN.forEach(f=>f[0]=f[0]*Math.PI/180);
+        const base=prev;let fi=0;
+        sideL.forEach((a,k)=>{
           const n={a,size:NSd,main:false,gen:g,ti,k,side:kind};
           const tw=a.leadK?byK[a.leadK]:null;
           if(tw){   // Münze: schaut halb hinter dem Zwilling hervor (Ableger links, verzweigt rechts)
@@ -4820,7 +4828,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
             n.x=tw.x+sd*Math.cos(ang)*R;n.y=tw.y+Math.sin(ang)*R;
             tw.coinExt=tw.coinExt||{};tw.coinExt[sd]=Math.max(tw.coinExt[sd]||0,Math.abs(n.x-tw.x)+n.size/2-tw.size/2);
             nodes.push(n);byK[a.k]=n;return;}
-          const fromMain=prev.main,ext=(prev.coinExt&&prev.coinExt[dir])||0;n.x=prev.x+dir*((fromMain?SX:SX2)+ext);n.y=prev.y-(fromMain?SY:SY2);n.prevNode=prev.isJ?null:prev;if(prev.isJ)n.prevJ=true;
+          const ext=(base.coinExt&&base.coinExt[dir])||0,[fa,fr]=FAN[Math.min(fi++,FAN.length-1)];
+          n.x=base.x+dir*(Math.cos(fa)*fr+ext);n.y=base.y-Math.sin(fa)*fr;n.prevNode=base.isJ?null:base;if(base.isJ)n.prevJ=true;
           nodes.push(n);byK[a.k]=n;prev=n;});
       });
       // Gekoppelte Hauptedition-Paare in derselben Generation (z. B. Ableger identisch mit Hauptedition) sind oben abgedeckt
@@ -4829,7 +4838,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const fcount={};
     L.filter(a=>a.isForm).forEach(f=>{
       const par=byK[f.parentK]||nodes.find(n=>n.main&&n.gen===f.gen)||{x:0,y:junc[f.gen]?junc[f.gen].y:0,size:0,main:true};
-      const key=f.parentK,k=fcount[key]=(fcount[key]||0)+1,i=k-1;let x,y;
+      const key=byK[f.parentK]?f.parentK:'gen'+f.gen,k=fcount[key]=(fcount[key]||0)+1,i=k-1;let x,y;
       if(par.x===0){const side=i%2?1:-1,step=Math.floor(i/2);x=side*(300+step*250);y=par.y+250+step*40;}
       else{const sg=Math.sign(par.x);x=par.x+sg*(260+i*240);y=par.y+190;}
       const n={a:f,x,y,size:NF,main:false,form:true,gen:f.gen,par,from:{x:par.x,y:par.y}};nodes.push(n);byK[f.k]=n;});
