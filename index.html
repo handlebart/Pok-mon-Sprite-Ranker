@@ -1280,7 +1280,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 497</div>
+  <div id="verTag">Version 498</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6531,7 +6531,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       acc.forEach((s,i)=>{if(s[7])C[i]=[...s.slice(0,7)].map(v=>v/s[7]);});}
     let G=C.map(f=>({f,m:[0,0,0],s:[0,0,0],n:0}));
     X.forEach((p,j)=>{const g=G[A[j]];g.n++;for(let q=0;q<3;q++){g.m[q]+=p.m[q];g.s[q]+=p.s[q];}});
-    G=G.filter(g=>g.n>X.length*0.004);G.forEach(g=>{g.m=g.m.map(v=>v/g.n);g.s=g.s.map(v=>v/g.n);});
+    G=G.filter(g=>g.n>X.length*0.002);G.forEach(g=>{g.m=g.m.map(v=>v/g.n);g.s=g.s.map(v=>v/g.n);});
+    // Ausreißer: Pixel, die schlecht zu ihrer Gruppe passen (z. B. Rückenflossen, die beim Shiny rot werden, aber beim weißen Körper gelandet sind),
+    // bekommen eigene Gruppen – so lange es eine erkennbare Stelle ist und noch Platz ist (max. 16 Gruppen für die Grafikeinheit)
+    for(let round=0;round<3&&G.length<16;round++){const out=X.filter(p=>Math.min(...G.map(g=>fd(p.f,g.f)))>0.12);if(out.length<X.length*0.004)break;
+      let c=out[0].f.slice();for(let it=0;it<8;it++){const near=out.filter(p=>fd(p.f,c)<0.12);if(!near.length)break;c=[0,1,2,3,4,5,6].map(q=>near.reduce((a,p)=>a+p.f[q],0)/near.length);}
+      const mem=out.filter(p=>fd(p.f,c)<0.12);if(mem.length<X.length*0.002)break;const g={f:c,m:[0,0,0],s:[0,0,0],n:mem.length};mem.forEach(p=>{for(let q=0;q<3;q++){g.m[q]+=p.m[q]/mem.length;g.s[q]+=p.s[q]/mem.length;}});G.push(g);}
     return G.sort((a,b)=>b.n-a.n);}
   // Flächen aus licht-unabhängigen Gruppen: nur wirklich gleich aufgebaute zusammenlegen
   function surfacesF(G){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -6858,10 +6863,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function FF(v,src){if(!own(v,src))return P.Fa;return P.S&&P.S[src]?P.S[src].F:[];}
   function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
   const PS=(v,src)=>({g:GG(v,src),F:FF(v,src)}),CG=()=>GG(V(),srcOf(P.id));
-  function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],10,id*7919+1);return{g,F:surfacesF(g)};}
+  function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g)};}
   async function ensureSrc(src,force){P.S=P.S||{};if(P.S[src]&&!force)return P.S[src];const pr=await getPair(P.id,src),fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
-    const g=clustersF(pairs,10,P.id*7919+(src==='px'?3:5)),F=surfacesF(g);
+    const g=clustersF(pairs,16,P.id*7919+(src==='px'?3:5)),F=surfacesF(g);
     P.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice())};return P.S[src];}
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}
