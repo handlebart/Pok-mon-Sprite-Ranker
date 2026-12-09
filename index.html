@@ -1126,6 +1126,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #shinyView .cs-edit{margin-top:14px;padding:12px;border:2px solid #f59e0b;border-radius:16px;background:#15171c}
 /* größeres Farbrad */
 #shinyView #shiny-wheel{width:min(100%,400px)}
+#shinyView #shiny-cut.on{background:#f59e0b;color:#111}
 
 .prevTime .ta{animation:taflow 1.6s linear infinite}
 @keyframes taflow{to{stroke-dashoffset:-38}}
@@ -1277,7 +1278,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 493</div>
+  <div id="verTag">Version 494</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6564,6 +6565,23 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
           mx=c=>{const t=w1*A[c]+w2*Z[c];return ln?(c?nl[c]+(t-nl[c])*0.45:nl[c]):t;},o3=rgb(mx(0),mx(1),mx(2));c.out=(o3[0]<<16)|(o3[1]<<8)|o3[2];}
         cache.set(key,c);}
       ent[i]=c;line[i]=c.ln;if(d[p+3]>=40){G[i]=c.g;opaque++;}}
+    // Abgetrennte Stellen („Stelle abtrennen“): ein zusammenhängender Bereich einer Gruppe, dessen Lage im Bild zu einer gespeicherten
+    // Stelle passt (z. B. Flamme oben rechts), bekommt deren eigene Fläche – auch wenn die Farbe exakt dieselbe ist wie am Bauch.
+    const rfix=new Map();
+    if(Gs.some(g=>g.reg)){let x0=W,y0=H,x1=0,y1=0;for(let i=0;i<n;i++)if(G[i]>=0){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+      const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),par=new Map();Gs.forEach((g,i)=>{if(g.reg){if(!par.has(g.reg.p))par.set(g.reg.p,[]);par.get(g.reg.p).push(i);}});
+      // Je zusammenhängendem Bereich: Woran grenzt er? Die abgetrennte Flamme grenzt an die übrige Flamme, der Bauch an den Körper.
+      // Das bleibt auch gleich, wenn sich die Flamme in der Animation bewegt. Zusätzlich hilft die Lage, wenn die Nachbarn nicht eindeutig sind.
+      const seen=new Uint8Array(n);
+      for(let s0=0;s0<n;s0++){const p0=G[s0];if(p0<0||seen[s0]||!par.has(p0))continue;const mem=[s0];seen[s0]=1;let sx=0,sy=0;const nb=new Map();
+        for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W,y=(i/W)|0;sx+=x;sy+=y;
+          for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx,gj=G[j];
+            if(gj===p0){if(!seen[j]&&Math.abs(dx)<=1&&Math.abs(dy)<=1){seen[j]=1;mem.push(j);}}else if(gj>=0&&!line[j])nb.set(gj,(nb.get(gj)||0)+1);}}
+        let top=-1,tc=0;nb.forEach((c,g)=>{if(c>tc){tc=c;top=g;}});
+        const cx=(sx/mem.length-x0)/bw,cy=(sy/mem.length-y0)/bh;let best=-1,bs=-1;
+        for(const ri of par.get(p0)){const rg=Gs[ri].reg,near=Math.hypot(rg.c[0]-cx,rg.c[1]-cy)<(rg.r||0.12);
+          const sc=(rg.a!=null&&rg.a.includes(top)?2:0)+(near?1:0);if(sc>=2&&sc>bs){bs=sc;best=ri;}else if(rg.a==null&&near&&sc>bs){bs=sc;best=ri;}}
+        if(best>=0)for(const i of mem){G[i]=best;rfix.set(i,best);}}}
     // Pixel-Sprites: einzelne Ausreißer-Pixel (1–4 Stück), die ringsum von EINER anderen Fläche umgeben sind, gehören zu dieser
     // (z. B. gelbe Punkte auf blauem Körper, gesprenkelte Schattierung). Umrisse und echte Details sind ausgenommen.
     const fix=new Map();
@@ -6599,6 +6617,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(v){out=new ImageData(W,H);const od=out.data;
       for(let i=0,p=0;i<n;i++,p+=4){const a=d[p+3];if(!a)continue;od[p+3]=a;
         if(det[i]){od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];continue;}
+        if(rfix.has(i)&&!fix.has(i)){const x=D[rfix.get(i)];if(x){const o3=rgb(...applyX(x,lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];}else{od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];}continue;}
         if(fix.has(i)){const o3=rgb(...applyX(D[fix.get(i)],lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];continue;}
         const c=ent[i].out;od[p]=c>>16;od[p+1]=(c>>8)&255;od[p+2]=c&255;}}
     return{G,det,out};}
@@ -6712,7 +6731,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   let P=null;   // {id,g:[{m,n}],vars:[{n,t:[],lock:[]}],cur}
   const LET='ABCD';
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA}])):undefined,sv:2,vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA}])):undefined,sv:2,vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+HBW.nameOf(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
@@ -6946,6 +6965,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <div id="shiny-ed" class="cs-ed" hidden>
       <div class="cs-edHead"><span class="a"></span>→<span class="b"></span><b id="shiny-edN"></b><button id="shiny-lock">🔓</button><button id="shiny-one">↺</button></div>
       <div class="bar"><button id="shiny-split">✂ Stufen einzeln</button><button id="shiny-join">⛓ Mit anderer Fläche verbinden</button></div>
+      <div class="bar"><button id="shiny-cut">🪄 Stelle abtrennen</button></div>
+      <p class="hint" id="shiny-cutHint" hidden>Jetzt im Bild genau auf die Stelle tippen, die eine eigene Fläche werden soll (z. B. die Flamme). Gleich gefärbte Stellen woanders bleiben, wo sie sind.</p>
       <p class="hint" id="shiny-joinHint" hidden>Jetzt die Fläche antippen (im Bild oder unten), die dazugehören soll.</p>
       <div class="cs-wheelW"><canvas id="shiny-wheel" width="520" height="520"></canvas></div>
       <p class="hint" style="margin:0;text-align:center">Innen: Farbe (Mitte blass → außen kräftig) · Außenring: Helligkeit (dunkel → hell)</p>
@@ -7037,6 +7058,18 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     rendered.clear();perTouch();}
   $('split').onclick=()=>{if(SEL<0)return;const f=P.F[SEL],keep=P.F.filter(x=>x!==f).map(x=>x.gi);const oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));
     remap([...keep,...f.gi.map(g=>[g])],nf=>oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(x=>x.gi[0]===f.gi[0]);swUI();if(SEL>=0)hlOn(SEL);};
+  let CUT=false;$('cut').onclick=()=>{CUT=!CUT;$('cutHint').hidden=!CUT;$('cut').classList.toggle('on',CUT);};
+  function doCut(res,m,j){CUT=false;$('cutHint').hidden=true;$('cut').classList.remove('on');const G0=CG(),gi=res.G[j];if(gi<0||!G0[gi])return;
+    const W=m.W,H=m.H,mem=[j],seen=new Uint8Array(W*H);seen[j]=1;let sx=0,sy=0,x0=W,y0=H,x1=0,y1=0;
+    for(let i=0;i<res.G.length;i++)if(res.G[i]>=0){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W,y=(i/W)|0;sx+=x;sy+=y;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;if(!seen[k]&&res.G[k]===gi){seen[k]=1;mem.push(k);}}}
+    const nb=new Map(),ms=new Set(mem);mem.forEach(i=>{const x=i%W,y=(i/W)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;if(ms.has(k))continue;const gk=res.G[k];if(gk>=0&&gk!==gi)nb.set(gk,(nb.get(gk)||0)+1);}});
+    const nbs=[...nb.entries()].sort((a,b)=>b[1]-a[1]),anc=nbs.filter(([g,c])=>c>=nbs[0][1]*0.35).map(([g])=>g).slice(0,3);
+    const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),cx=(sx/mem.length-x0)/bw,cy=(sy/mem.length-y0)/bh;let rr=0;mem.forEach(i=>{rr=Math.max(rr,Math.hypot((i%W-x0)/bw-cx,((i/W|0)-y0)/bh-cy));});
+    const parent=G0[gi].reg?G0[gi].reg.p:gi,ng=Object.assign({},G0[parent],{reg:{p:parent,a:nbs.length?anc:null,c:[+cx.toFixed(3),+cy.toFixed(3)],r:+Math.min(0.3,rr*1.35+0.03).toFixed(3)},n:Math.max(1,Math.round(mem.length))});
+    delete ng.sp;G0.push(ng);const ni=G0.length-1,oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));const src=oldIdx.get(gi);
+    remap([...P.F.map(f=>f.gi),[ni]],nf=>nf.gi[0]===ni?src:oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(f=>f.gi.includes(ni));uiAll();T.reset();
+    T.status('Stelle abgetrennt – sie ist jetzt eine eigene Fläche.');}
   let JOIN=false;$('join').onclick=()=>{if(SEL<0)return;JOIN=!JOIN;$('joinHint').hidden=!JOIN;$('join').classList.toggle('on',JOIN);};
   function doJoin(i){JOIN=false;$('joinHint').hidden=true;$('join').classList.remove('on');if(i===SEL||i<0)return;const a=P.F[SEL],b=P.F[i];const oldIdx=new Map();P.F.forEach((x,k)=>x.gi.forEach(g=>oldIdx.set(g,k)));
     const keepA=SEL;remap([...P.F.filter(x=>x!==a&&x!==b).map(x=>x.gi),[...a.gi,...b.gi]],nf=>nf.gi.includes(a.gi[0])?keepA:oldIdx.get(nf.gi[0]));
@@ -7119,10 +7152,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       const e=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,nl=lab(d[0],d[1],d[2]),sl=e&&e[3]>25?lab(e[0],e[1],e[2]):null;
       let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(f=>f.gi.includes(gi));
       if(S.prot!==false&&liveProt(pr,PS(V(),srcOf(P.id))).has(fi)){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlLive(r,liveParams(pr,null,fi));return;}
+      if(CUT){CUT=false;$('cutHint').hidden=true;$('cut').classList.remove('on');T.status('Beim 3D-Modell geht „Stelle abtrennen“ nicht (es bewegt sich zu stark) – dort trennt die Erkennung schon sauber.');return;}
       if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);return;}
     const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
     const j=py*m.W+px;if(res.G[j]<0){SEL=-1;swUI();return;}
     if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlDet(res,m,j);return;}
+    if(CUT){doCut(res,m,j);return;}
     const fi=P.F.findIndex(f=>f.gi.includes(res.G[j]));if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);
     const ctrl=$('ed');if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
   main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{clearTimeout(pressT);if(pressed){pressed=false;preview();}});
