@@ -1078,7 +1078,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 /* Bedienung */
 #shinyView .cs-var{min-width:46px;font-weight:900;font-size:17px}
 #shinyView .cs-var.on{background:#f59e0b;color:#111;border-color:#f59e0b}
-#shinyView .cs-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;margin:8px 0}
+#shinyView .cs-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
 #shinyView .cs-swI{position:relative;display:grid;grid-template-columns:1fr 1.4fr;height:46px;padding:0;border-radius:12px;overflow:hidden;border:2px solid #2c303a;cursor:pointer}
 #shinyView .cs-swI span{display:block}
 #shinyView .cs-swI small{position:absolute;right:4px;bottom:2px;font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
@@ -1109,6 +1109,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #shinyView .cs-preI .x.sure{background:#b3261e;color:#fff}
 #shinyView [hidden]{display:none!important}
 #shinyView .cs-lab .in,#shinyView .cs-cell .cl .in{display:inline-block}
+#shinyView #shiny-join.on{background:#f59e0b;color:#111}
 
 .prevTime .ta{animation:taflow 1.6s linear infinite}
 @keyframes taflow{to{stroke-dashoffset:-38}}
@@ -1212,7 +1213,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 474</div>
+  <div id="verTag">Version 476</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6380,6 +6381,30 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         a.m=mix(a.m,b.m);a.s=mix(a.s,b.s);a.n=t;G.splice(j,1);ch=true;break;}}
     return G.sort((a,b)=>b.n-a.n);}
 
+  /* ---------- Farbflächen: Abstufungen (Licht/Schatten) einer Farbe zu EINER Fläche zusammenfassen ----------
+     Gleicher Farbton + gleiche Veränderung beim Shiny, nur andere Helligkeit → eine Fläche (z. B. Glurak-Körper hell + Schatten).
+     Man stellt eine Farbe ein, die Abstufungen werden automatisch daraus abgeleitet. */
+  const hdiff=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+  function surfaces(G){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+    const same=(a,b)=>{const[La,Ca,ha]=lch(a.m),[Lb,Cb,hb]=lch(b.m),[,Sa,sha]=lch(a.s||a.m),[,Sb,shb]=lch(b.s||b.m);
+      if(Math.abs(La-Lb)>0.38)return false;
+      const chrom=Ca>0.03&&Cb>0.03;if(chrom!==(Ca>0.03||Cb>0.03))return false;
+      if(chrom?hdiff(ha,hb)>28:Math.abs(La-Lb)>0.15)return false;
+      const sc=Sa>0.04&&Sb>0.04;if(sc!==(Sa>0.04||Sb>0.04))return false;   // beim Shiny: beide bunt oder beide grau
+      if(sc&&hdiff(sha,shb)>35)return false;
+      return true;};
+    for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(same(G[i],G[j]))par[f(j)]=f(i);
+    const map=new Map();G.forEach((g,i)=>{const r=f(i);if(!map.has(r))map.set(r,[]);map.get(r).push(i);});
+    return[...map.values()];}
+  function surfInfo(G,F){return F.map(gi=>{const n=gi.reduce((a,i)=>a+G[i].n,0),m=[0,1,2].map(c=>gi.reduce((a,i)=>a+G[i].m[c]*G[i].n,0)/n);
+    return{gi:gi.slice().sort((a,b)=>G[a].m[0]-G[b].m[0]),m,n};}).sort((a,b)=>b.n-a.n);}
+  /* Umfärben einer Fläche: bunte Flächen über Farbton-Drehung + Sättigungs-Faktor + Helligkeits-Verschiebung (Abstufungen bleiben erhalten),
+     graue Flächen über einfache Verschiebung. */
+  function xform(f,t){if(!t)return null;const[SL,SC,Sh]=lch(f.m),[TL,TC,Th]=lch(t);
+    if(SC>0.035)return{k:'c',dL:TL-SL,kC:Math.min(3,TC/SC),dh:Th-Sh};return{k:'a',d:[t[0]-f.m[0],t[1]-f.m[1],t[2]-f.m[2]]};}
+  function applyX(x,l){if(!x)return l;if(x.k==='a')return[l[0]+x.d[0],l[1]+x.d[1],l[2]+x.d[2]];
+    const C=Math.hypot(l[1],l[2]),h=Math.atan2(l[2],l[1])+x.dh*Math.PI/180,C2=C*x.kC;return[l[0]+x.dL,C2*Math.cos(h),C2*Math.sin(h)];}
+
   /* ---------- Rezept anwenden ----------
      1) Jeder Pixel bekommt seine Gruppe (über Normal- UND Shiny-Farbe, wo es das Shiny gibt).
      2) Kleine, abgeschlossene Flächen, die ringsum an ANDERE Gruppen grenzen (Augen, Pupillen, Glanzpunkte), sind „Details“
@@ -6389,7 +6414,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function process(N,Sh,P,v,o){
     const W=N.width,H=N.height,n=W*H,d=N.data,e=Sh&&Sh.width===W&&Sh.height===H?Sh.data:null,q=o.quant;
     const Gs=P.g,G=new Int16Array(n).fill(-1),line=new Uint8Array(n),ent=new Array(n),cache=new Map();
-    const D=v?Gs.map((g,i)=>{const t=v.t[i];return t?[t[0]-g.m[0],t[1]-g.m[1],t[2]-g.m[2]]:[0,0,0];}):null;
+    let D=null;if(v){D=new Array(Gs.length).fill(null);P.F.forEach((f,fi)=>{const x=xform(f,v.t[fi]);f.gi.forEach(i=>D[i]=x);});}
     let opaque=0;
     for(let i=0,p=0;i<n;i++,p+=4){if(!d[p+3])continue;
       let r=d[p],g=d[p+1],b=d[p+2];const nk=q?((r>>2)<<12|(g>>2)<<6|(b>>2)):(r<<16|g<<8|b),sk=e&&e[p+3]?((e[p]>>3)<<10|(e[p+1]>>3)<<5|(e[p+2]>>3)):32767,key=nk*32768+sk;
@@ -6399,24 +6424,28 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         let i1=0,i2=0,d1=1e9,d2=1e9;for(let j=0;j<Gs.length;j++){const x=sl?jd(nc,sl,Gs[j],o.wL):2*dist(nc,Gs[j].m);if(x<d1){d2=d1;i2=i1;d1=x;i1=j;}else if(x<d2){d2=x;i2=j;}}
         let w2=0;if(o.soft&&Gs.length>1){const rr=d1/(d2||1e-9);if(rr>0.55)w2=(rr-0.55)/0.45*0.5;}
         c={g:i1,ln:nc[0]<0.3?1:0,out:0,l:nl};
-        if(D){const a=D[i1],z=D[i2],w1=1-w2,lk=o.px&&nl[0]<0.32?0:1,ck=o.px&&nl[0]<0.32?0.45:1,   // Pixel-Umrisse bleiben dunkel
-          o3=rgb(nl[0]+lk*(w1*a[0]+w2*z[0]),nl[1]+ck*(w1*a[1]+w2*z[1]),nl[2]+ck*(w1*a[2]+w2*z[2]));c.out=(o3[0]<<16)|(o3[1]<<8)|o3[2];}
+        if(D){const w1=1-w2,A=applyX(D[i1],nl),Z=D[i2]===D[i1]?A:applyX(D[i2],nl),ln=o.px&&nl[0]<0.32,   // Pixel-Umrisse bleiben dunkel
+          mx=c=>{const t=w1*A[c]+w2*Z[c];return ln?(c?nl[c]+(t-nl[c])*0.45:nl[c]):t;},o3=rgb(mx(0),mx(1),mx(2));c.out=(o3[0]<<16)|(o3[1]<<8)|o3[2];}
         cache.set(key,c);}
       ent[i]=c;line[i]=c.ln;if(d[p+3]>=40){G[i]=c.g;opaque++;}}
     const det=new Uint8Array(n);
-    if(o.protect&&opaque){const comp=new Int32Array(n).fill(-1),stack=new Int32Array(n),minC=Math.max(4,opaque*0.0004),maxC=opaque*0.015,R=Math.max(2,Math.round(Math.max(W,H)/60));let cid=0;
-      for(let s0=0;s0<n;s0++){if(G[s0]<0||comp[s0]>=0||line[s0])continue;const gg=G[s0];let sp=0;stack[sp++]=s0;comp[s0]=cid;const mem=[];
+    if(o.protect&&opaque){const sf=new Int16Array(Gs.length);P.F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const SG=new Int16Array(n);for(let i=0;i<n;i++)SG[i]=G[i]>=0?sf[G[i]]:-1;const comp=new Int32Array(n).fill(-1),stack=new Int32Array(n),minC=Math.max(4,opaque*0.0004),maxC=opaque*0.015,R=Math.max(2,Math.round(Math.max(W,H)/60));let cid=0;
+      for(let s0=0;s0<n;s0++){if(SG[s0]<0||comp[s0]>=0||line[s0])continue;const gg=SG[s0];let sp=0;stack[sp++]=s0;comp[s0]=cid;const mem=[];
         while(sp){const i=stack[--sp];mem.push(i);const x=i%W;
-          if(x>0){const j=i-1;if(comp[j]<0&&G[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
-          if(x<W-1){const j=i+1;if(comp[j]<0&&G[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
-          if(i>=W){const j=i-W;if(comp[j]<0&&G[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
-          if(i<n-W){const j=i+W;if(comp[j]<0&&G[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}}
+          if(x>0){const j=i-1;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(x<W-1){const j=i+1;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(i>=W){const j=i-W;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(i<n-W){const j=i+W;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}}
         if(mem.length>=minC&&mem.length<=maxC){let same=0,other=0,edge=0;const nb=[0,0,0],cm=[0,0,0];for(const i of mem){const l=ent[i].l;cm[0]+=l[0];cm[1]+=l[1];cm[2]+=l[2];}
           for(const i of mem){const x0=i%W,y0=(i/W)|0;
             for(const[dx,dy]of DIRS){let xx=x0+dx,yy=y0+dy;if(xx<0||yy<0||xx>=W||yy>=H){edge++;continue;}let j=yy*W+xx;if(comp[j]===cid)continue;
-              for(let k=0;k<R;k++){if(G[j]<0){edge++;break;}if(!line[j]){if(G[j]===gg)same++;else{other++;const l=ent[j].l;nb[0]+=l[0];nb[1]+=l[1];nb[2]+=l[2];}break;}xx+=dx;yy+=dy;if(xx<0||yy<0||xx>=W||yy>=H)break;j=yy*W+xx;}}}
+              for(let k=0;k<R;k++){if(SG[j]<0){edge++;break;}if(!line[j]){if(SG[j]===gg)same++;else{other++;const l=ent[j].l;nb[0]+=l[0];nb[1]+=l[1];nb[2]+=l[2];}break;}xx+=dx;yy+=dy;if(xx<0||yy<0||xx>=W||yy>=H)break;j=yy*W+xx;}}}
           if(other>=3&&other>same*3&&edge<=(same+other)*0.1&&dist(cm.map(x=>x/mem.length),nb.map(x=>x/other))>0.02)for(const i of mem)det[i]=1;}
-        cid++;}}
+        cid++;}
+      // Einheitlich je Fläche: ist der Großteil einer Fläche „Detail“ (z. B. beide Augen), wird die ganze Fläche geschützt –
+      // einzelne Brocken einer großen Fläche (Körper) dagegen nie.
+      const tot=new Float64Array(P.F.length),dc=new Float64Array(P.F.length);for(let i=0;i<n;i++){const f=SG[i];if(f<0)continue;tot[f]++;if(det[i])dc[f]++;}
+      for(let i=0;i<n;i++){const f=SG[i];det[i]=f>=0&&dc[f]>=tot[f]*0.4?1:0;}}
     let out=null;
     if(v){out=new ImageData(W,H);const od=out.data;
       for(let i=0,p=0;i<n;i++,p+=4){const a=d[p+3];if(!a)continue;od[p+3]=a;
@@ -6532,25 +6561,27 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   let P=null;   // {id,g:[{m,n}],vars:[{n,t:[],lock:[]}],cur}
   const LET='ABCD';
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n})),vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n})),F:P.F.map(f=>f.gi),vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+HBW.nameOf(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
     const art=await getPair(id,'art');
-    const old=perGet(id);if(old&&old.g&&old.g.length&&!old.g[0].s)recalc=true;   // alte Einteilung ohne Shiny-Abgleich → neu
-    let g=old&&!recalc&&old.g&&old.g.length?old.g:clusters(art.n.frames[0].img,art.pair?art.s.frames[0].img:null,S.k,id*7919+S.k);
-    P={id,k:old&&!recalc?old.k||S.k:S.k,g,vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[]}],cur:old&&!recalc?old.cur||0:0};
+    const old=perGet(id);if(old&&(!old.F||!old.g||!old.g.length||!old.g[0].s))recalc=true;   // ältere Einteilung (ohne Shiny-Abgleich / ohne Flächen) → neu
+    let g=old&&!recalc&&old.g&&old.g.length?old.g:clusters(art.n.frames[0].img,art.pair?art.s.frames[0].img:null,KFINE,id*7919+KFINE);
+    const F=surfInfo(g,old&&!recalc&&old.F?old.F:surfaces(g));
+    P={id,k:KFINE,g,F,vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[]}],cur:old&&!recalc?old.cur||0:0};
     if(recalc&&old&&old.vars){P.vars=old.vars.map(v=>({n:v.n,t:[],lock:[]}));}   // neue Gruppen → Farben neu würfeln
     P.vars.forEach(v=>{if(!v.t.length&&!old?.vars)dice(v,'harm');});
     if(recalc)P.vars.forEach(v=>dice(v,'harm'));
     if(P.cur>=P.vars.length)P.cur=0;
     S.id=id;save();if(old||recalc)perTouch();
-    T.status(`${HBW.nameOf(id)} – ${P.g.length} Farbgruppen.`);}
+    T.status(`${HBW.nameOf(id)} – ${P.F.length} Farbflächen.`);}
   const V=()=>P.vars[P.cur];
+  const KFINE=12;   // feine Vor-Einteilung; was zusammengehört, fassen die Flächen automatisch zusammen
 
   /* ---------- Würfeln ---------- */
   function dice(v,mode){const R=Math.random,base=60+R()*240;let used=[];
-    P.g.forEach((g,i)=>{if(v.lock[i])return;const[L,C,h]=lch(g.m);
+    P.F.forEach((g,i)=>{if(v.lock[i])return;const[L,C,h]=lch(g.m);
       if(C<0.035){ // Schwarz/Weiß/Grau: meist lassen, bei „Bunt“ manchmal leicht tönen
         if(mode==='wild'&&R()<0.35){v.t[i]=fromLch(L,0.04+R()*0.04,R()*360);}else v.t[i]=null;return;}
       let nh,nc=C,nl=L;
@@ -6561,7 +6592,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
 
   /* ---------- Bilder je Rolle (Original / Shiny / Variante) ---------- */
   const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[ImageData],delays,px}
-  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(v.t)+(S.prot!==false):'');
+  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(v.t)+JSON.stringify(P.F.map(f=>f.gi))+(S.prot!==false):'');
   const popts=(src,pr)=>({soft:!pr.px,protect:S.prot!==false,quant:src!=='art',wL:src==='art'?0.55:0.3,px:pr.px});
   async function render(id,src,role,v){const k=rkey(id,src,role,v);if(rendered.has(k))return rendered.get(k);
     const pr=await getPair(id,src),m=role==='shiny'?pr.s:pr.n;if(!m)throw new Error('fehlt');
@@ -6575,7 +6606,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   /* ---------- Bühne ---------- */
   T.layer.innerHTML=`<div class="cs-title hbw-t"><span class="n"></span><span class="s"></span></div>
     <div class="cs-main"><canvas class="cs-cv"></canvas><canvas class="cs-hl"></canvas><div class="cs-spark"></div><div class="cs-q hbw-t">?</div></div>
-    <div class="cs-lab hbw-t"></div><div class="cs-grid"></div><div class="cs-vote hbw-t"></div><div class="cs-hint">Antippen = Farbgruppe wählen · gedrückt halten = Original</div>`;
+    <div class="cs-lab hbw-t"></div><div class="cs-grid"></div><div class="cs-vote hbw-t"></div><div class="cs-hint">Antippen = Fläche wählen · gedrückt halten = Original</div>`;
   const q=s=>T.layer.querySelector(s),ttl=q('.cs-title'),main=q('.cs-main'),cv=q('.cs-cv'),hl=q('.cs-hl'),spark=q('.cs-spark'),qm=q('.cs-q'),labEl=q('.cs-lab'),grid=q('.cs-grid'),vote=q('.cs-vote'),hint=q('.cs-hint');
   const ctx=cv.getContext('2d');
   // Abspieler: jede Fläche zeigt ein „Bild“ (r) – animierte laufen in einer gemeinsamen Schleife
@@ -6644,17 +6675,19 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       <div class="bar"><button id="shiny-exp">⇪ Exportieren</button><button id="shiny-imp">⇩ Übernehmen</button><input type="file" id="shiny-file" accept=".json,application/json" hidden></div><p class="hint" id="shiny-preMsg">Jedes Pokémon merkt sich seine Varianten automatisch. „Übernehmen“ führt zusammen (neuere Fassung gewinnt) – für den Austausch iPhone ↔ iPad.</p></div>`);
   T.group('Varianten',`<div class="bar" id="shiny-vars"></div><div class="bar"><button id="shiny-vAdd">＋ Variante</button><button id="shiny-vDup">⧉ Kopieren</button><button id="shiny-vDel">✕ Löschen</button></div>`);
   T.group('Farben',`<div class="bar"><button class="pri" id="shiny-dH">🎲 Harmonisch</button><button id="shiny-dW">🎲 Bunt</button><button id="shiny-dR">↺ Original</button></div>
-    <p class="hint">Im Bild auf eine Stelle tippen = diese Farbgruppe wählen · Bild gedrückt halten = Original vergleichen · 🔒 = bleibt beim Würfeln.</p>
+    <p class="hint">Im Bild auf eine Stelle tippen = diese Fläche wählen · Bild gedrückt halten = Original vergleichen · 🔒 = bleibt beim Würfeln.</p>
     <div id="shiny-sw" class="cs-sw"></div>
     <div id="shiny-ed" class="cs-ed" hidden>
       <div class="cs-edHead"><span class="a"></span>→<span class="b"></span><b id="shiny-edN"></b><button id="shiny-lock">🔓</button><button id="shiny-one">↺</button></div>
+      <div class="bar"><button id="shiny-split">✂ Stufen einzeln</button><button id="shiny-join">⛓ Mit anderer Fläche verbinden</button></div>
+      <p class="hint" id="shiny-joinHint" hidden>Jetzt die Fläche antippen (im Bild oder unten), die dazugehören soll.</p>
       <label>Farbton<input type="range" id="shiny-h" min="0" max="360" step="1" class="cs-hue"></label>
       <label>Sättigung<input type="range" id="shiny-c" min="0" max="0.32" step="0.002"></label>
       <label>Helligkeit<input type="range" id="shiny-l" min="0.08" max="0.98" step="0.005"></label>
       <div class="cs-quick" id="shiny-quick"></div></div>
     <div class="bar"><label><input type="checkbox" id="shiny-prot"> Kleine Details schützen (Augen, Pupillen, Glanzpunkte bleiben original)</label></div>
-    <p class="hint">Die Farbgruppen entstehen aus dem Vergleich mit dem offiziellen Shiny: Flächen, die dort getrennt umgefärbt wurden, sind auch hier getrennt.</p>
-    <div class="bar"><label>Farbgruppen <input type="range" id="shiny-k" min="3" max="14" step="1"> <b id="shiny-kL"></b></label><button id="shiny-kGo">Neu einteilen</button></div>`);
+    <p class="hint">Die Flächen entstehen aus dem Vergleich mit dem offiziellen Shiny: Was dort getrennt umgefärbt wurde, ist auch hier getrennt. Hell- und Schattenstufen einer Farbe sind eine Fläche – du stellst eine Farbe ein, die Abstufungen folgen automatisch.</p>
+    <div class="bar"><button id="shiny-kGo">↻ Flächen neu erkennen</button></div>`);
   T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
     <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
@@ -6679,32 +6712,44 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('vDel').onclick=()=>{if(!P||P.vars.length<2)return;P.vars.splice(P.cur,1);relabel();P.cur=Math.max(0,P.cur-1);perTouch();uiAll();T.reset();};
   /* Farben */
   let SEL=-1;
-  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;const v=V(),tot=P.g.reduce((a,g)=>a+g.n,0);
-    P.g.forEach((g,i)=>{const t=v.t[i]||g.m,b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');
-      b.innerHTML=`<span style="background:${css(g.m)}"></span><span style="background:${css(t)}"></span><small>${Math.round(g.n/tot*100)}%</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
+  const shades=(f,x)=>f.gi.map(i=>css(x?applyX(x,P.g[i].m):P.g[i].m));
+  const grad=a=>a.length>1?`linear-gradient(180deg,${a.slice().reverse().join(',')})`:a[0];
+  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;const v=V(),tot=P.F.reduce((a,g)=>a+g.n,0);
+    P.F.forEach((g,i)=>{const x=xform(g,v.t[i]),b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');
+      b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${g.gi.length>1?g.gi.length+' Stufen · ':''}${Math.round(g.n/tot*100)}%</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
     edUI();}
-  function edUI(){const e=$('ed');if(!P||SEL<0||SEL>=P.g.length){e.hidden=true;hlOff();return;}e.hidden=false;const v=V(),g=P.g[SEL],t=v.t[SEL]||g.m,[L,C,h]=lch(t);
-    e.querySelector('.a').style.background=css(g.m);e.querySelector('.b').style.background=css(t);$('edN').textContent='Gruppe '+(SEL+1);
+  function edUI(){const e=$('ed');if(!P||SEL<0||SEL>=P.F.length){e.hidden=true;hlOff();return;}e.hidden=false;const v=V(),g=P.F[SEL],t=v.t[SEL]||g.m,[L,C,h]=lch(t);
+    e.querySelector('.a').style.background=grad(shades(g));e.querySelector('.b').style.background=grad(shades(g,xform(g,v.t[SEL])));$('edN').textContent='Fläche '+(SEL+1);
+    $('split').hidden=g.gi.length<2;$('split').textContent='✂ '+g.gi.length+' Stufen einzeln';
     $('h').value=h;$('c').value=C;$('l').value=L;$('lock').textContent=v.lock[SEL]?'🔒':'🔓';$('lock').classList.toggle('on',!!v.lock[SEL]);
     $('c').style.setProperty('--a',css(fromLch(L,0,h)));$('c').style.setProperty('--b',css(fromLch(L,0.25,h)));
     $('l').style.setProperty('--a',css(fromLch(0.15,C,h)));$('l').style.setProperty('--b',css(fromLch(0.95,C,h)));}
-  function pick(i){SEL=SEL===i?-1:i;swUI();if(SEL>=0)hlOn(SEL);}
+  function pick(i){if(JOIN){doJoin(i);return;}SEL=SEL===i?-1:i;swUI();if(SEL>=0)hlOn(SEL);}
   let upT=0;function changed(){if(!P)return;swUI();clearTimeout(upT);upT=setTimeout(()=>{perTouch();if(T.stepIdx<0&&!T.busy)preview();},60);}
   const setT=()=>{const v=V();v.t[SEL]=fromLch(+$('l').value,+$('c').value,+$('h').value);changed();};
   ['h','c','l'].forEach(k=>$(k).oninput=()=>{if(SEL>=0)setT();});
+  // Flächen trennen / verbinden (Rezepte aller Varianten werden mitgeführt)
+  function remap(newF,from){   // from: für jede neue Fläche die alte Flächennummer, deren Farbe sie übernimmt
+    const old=P.F;P.F=surfInfo(P.g,newF);P.vars.forEach(v=>{const t=[],l=[];P.F.forEach((f,i)=>{const o=from(f);const x=o<0?null:xform(old[o],v.t[o]);t[i]=x?applyX(x,f.m):null;l[i]=o<0?false:!!v.lock[o];});v.t=t;v.lock=l;});
+    rendered.clear();perTouch();}
+  $('split').onclick=()=>{if(SEL<0)return;const f=P.F[SEL],keep=P.F.filter(x=>x!==f).map(x=>x.gi);const oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));
+    remap([...keep,...f.gi.map(g=>[g])],nf=>oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(x=>x.gi[0]===f.gi[0]);swUI();if(SEL>=0)hlOn(SEL);};
+  let JOIN=false;$('join').onclick=()=>{if(SEL<0)return;JOIN=!JOIN;$('joinHint').hidden=!JOIN;$('join').classList.toggle('on',JOIN);};
+  function doJoin(i){JOIN=false;$('joinHint').hidden=true;$('join').classList.remove('on');if(i===SEL||i<0)return;const a=P.F[SEL],b=P.F[i];const oldIdx=new Map();P.F.forEach((x,k)=>x.gi.forEach(g=>oldIdx.set(g,k)));
+    const keepA=SEL;remap([...P.F.filter(x=>x!==a&&x!==b).map(x=>x.gi),[...a.gi,...b.gi]],nf=>nf.gi.includes(a.gi[0])?keepA:oldIdx.get(nf.gi[0]));
+    SEL=P.F.findIndex(x=>x.gi.includes(a.gi[0]));swUI();hlOn(SEL);}
   $('lock').onclick=()=>{const v=V();v.lock[SEL]=!v.lock[SEL];changed();};
   $('one').onclick=()=>{V().t[SEL]=null;changed();};
   {const Q=[0,25,50,95,140,185,215,260,290,330];$('quick').innerHTML=Q.map(h=>`<button data-h="${h}" style="background:hsl(${h},75%,55%)"></button>`).join('')+'<button data-g="w" style="background:#f2f2f2"></button><button data-g="k" style="background:#1d1d22"></button><button data-g="y" style="background:#d4af37"></button>';
-    $('quick').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(SEL<0)return;const g=P.g[SEL],[L,C]=lch(V().t[SEL]||g.m);
+    $('quick').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(SEL<0)return;const g=P.F[SEL],[L,C]=lch(V().t[SEL]||g.m);
       if(b.dataset.h!=null){V().t[SEL]=fromLch(Math.min(.9,Math.max(.35,L)),Math.max(.12,C),+b.dataset.h+20);}
       else V().t[SEL]=b.dataset.g==='w'?fromLch(.95,.01,90):b.dataset.g==='k'?fromLch(.22,.01,270):fromLch(.78,.13,90);
       edUI();changed();});}
   $('dH').onclick=()=>{if(!P)return;dice(V(),'harm');changed();};
   $('dW').onclick=()=>{if(!P)return;dice(V(),'wild');changed();};
-  $('dR').onclick=()=>{if(!P)return;const v=V();P.g.forEach((g,i)=>{if(!v.lock[i])v.t[i]=null;});changed();};
+  $('dR').onclick=()=>{if(!P)return;const v=V();P.F.forEach((g,i)=>{if(!v.lock[i])v.t[i]=null;});changed();};
   $('prot').onchange=()=>{S.prot=$('prot').checked;save();if(!T.busy)T.reset();};
-  $('k').oninput=()=>{$('kL').textContent=$('k').value;};
-  $('kGo').onclick=async()=>{if(!P||T.busy)return;S.k=+$('k').value;save();SEL=-1;await go(P.id,{recalc:true});};
+  $('kGo').onclick=async()=>{if(!P||T.busy)return;SEL=-1;await go(P.id,{recalc:true});};
   /* Short */
   $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.mode=b.dataset.m;save();uiAll();T.reset();});
   $('title').oninput=()=>{S.title=$('title').value;save();setTitle();};
@@ -6717,7 +6762,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
     $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('voteT').value=S.vote||'';$('title').value=S.title||'';
-    $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;$('k').value=P?P.k:S.k;$('kL').textContent=$('k').value;
+    $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;
     varsUI();swUI();preUI();}
   /* Presets */
   function preUI(){const L=$('preList');const ids=Object.keys(S.per).map(Number).sort((a,b)=>(S.per[a].t0||0)-(S.per[b].t0||0));
@@ -6741,7 +6786,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function hlOn(i){if(!P||T.stepIdx>=0)return;if(!MAIN.r||!MAIN.box)return;
     const{m,res}=await classify(),c=hl,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
     const mk=new ImageData(m.W,m.H),o=mk.data;let hit=0;
-    for(let j=0;j<res.G.length;j++){if(res.G[j]!==i)continue;const p=j*4;if(res.det[j]){o[p]=255;o[p+1]=80;o[p+2]=80;o[p+3]=150;}else{o[p]=o[p+1]=o[p+2]=255;o[p+3]=230;hit++;}}
+    const set=new Set(P.F[i]?P.F[i].gi:[]);for(let j=0;j<res.G.length;j++){if(!set.has(res.G[j]))continue;const p=j*4;if(res.det[j]){o[p]=255;o[p+1]=80;o[p+2]=80;o[p+3]=150;}else{o[p]=o[p+1]=o[p+2]=255;o[p+3]=230;hit++;}}
     const t=tmp(m.W,m.H);t.x.clearRect(0,0,m.W,m.H);t.x.putImageData(mk,0,0);const{dx,dy,sc}=MAIN.box;x.imageSmoothingEnabled=false;x.drawImage(t.c,m.bx,m.by,m.bw,m.bh,dx,dy,m.bw*sc,m.bh*sc);
     hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
   function hlDet(res,m,j0){const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);const mk=new ImageData(m.W,m.H),o=mk.data;
@@ -6760,7 +6805,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
     const j=py*m.W+px;if(res.G[j]<0){SEL=-1;swUI();return;}
     if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlDet(res,m,j);return;}
-    SEL=res.G[j];swUI();hlOn(SEL);
+    const fi=P.F.findIndex(f=>f.gi.includes(res.G[j]));if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);
     const ctrl=$('ed');if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
   main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{clearTimeout(pressT);if(pressed){pressed=false;preview();}});
 
@@ -6812,7 +6857,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     reset:async()=>{clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       STEPS=steps();T.status('Bereite Bilder vor …');
-      try{await preload();T.status(`${HBW.nameOf(P.id)} – ${P.g.length} Farbgruppen · ${P.vars.length} Variante(n) · Quelle: ${SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
+      try{await preload();T.status(`${HBW.nameOf(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
       await preview();},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
   let started=false;
