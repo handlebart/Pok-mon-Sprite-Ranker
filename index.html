@@ -1217,7 +1217,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 481</div>
+  <div id="verTag">Version 482</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6430,7 +6430,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(!add.length)break;
       const e=Sh&&Sh.width===N.width?Sh.data:null,scale=g.reduce((a,x)=>a+x.n,0)/opaque;
       add.forEach(({c,fi})=>{if(g.length>=16)return;const mS=[0,0,0],sS=[0,0,0];c.mem.forEach(i=>{const p=i*4,a=lab(d[p],d[p+1],d[p+2]),b=e&&e[p+3]>=40?lab(e[p],e[p+1],e[p+2]):a;for(let q=0;q<3;q++){mS[q]+=a[q];sS[q]+=b[q];}});
-        const k=c.mem.length,ng={m:mS.map(v=>v/k),s:sS.map(v=>v/k),n:Math.max(1,Math.round(k*scale))};g.push(ng);const ni=g.length-1;
+        const k=c.mem.length,ng={m:mS.map(v=>v/k),s:sS.map(v=>v/k),n:Math.max(1,Math.round(k*scale)),sp:1};g.push(ng);const ni=g.length-1;
         tmp.F[fi].gi.forEach(gi=>CL.push([ni,gi]));changed=true;});
       F=surfaces(g,CL);if(!changed)break;}
     return{g,F,CL};}
@@ -6458,7 +6458,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       let c=cache.get(key);
       if(!c){if(q){r=(r&252)|2;g=(g&252)|2;b=(b&252)|2;}
         const nl=lab(r,g,b);let sl=sk===32767?null:lab(((sk>>10)<<3)|4,(((sk>>5)&31)<<3)|4,((sk&31)<<3)|4),nc=nl;
-        let i1=0,i2=0,d1=1e9,d2=1e9;for(let j=0;j<Gs.length;j++){const x=sl?jd(nc,sl,Gs[j],o.wL):2*dist(nc,Gs[j].m);if(x<d1){d2=d1;i2=i1;d1=x;i1=j;}else if(x<d2){d2=x;i2=j;}}
+        let i1=0,i2=0,d1=1e9,d2=1e9;for(let j=0;j<Gs.length;j++){const x=(sl?jd(nc,sl,Gs[j],o.wL):2*dist(nc,Gs[j].m))*(o.quant&&Gs[j].sp?(o.px?4:1.6):1);if(x<d1){d2=d1;i2=i1;d1=x;i1=j;}else if(x<d2){d2=x;i2=j;}}
         let w2=0;if(o.soft&&Gs.length>1){const rr=d1/(d2||1e-9);if(rr>0.55)w2=(rr-0.55)/0.45*0.5;}
         c={g:i1,ln:nc[0]<0.3?1:0,out:0,l:nl};
         if(D){const w1=1-w2,A=applyX(D[i1],nl),Z=D[i2]===D[i1]?A:applyX(D[i2],nl),ln=o.px&&nl[0]<0.32,   // Pixel-Umrisse bleiben dunkel
@@ -6585,7 +6585,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         const rc={x:x0,y:y0,w:x1-x0,h:y1-y0},sc=Math.min(1,MAXD/Math.max(rc.w,rc.h)),useLive=GL.ok(),step=Math.max(1,Math.ceil(A.fr.length/(useLive?32:MAXF))),tot=B?2:1;
         if(useLive){live={n:makeStream(A,rc),s:B?makeStream(B,rc):null,rc,next:0,busy:false};lsc=sc;}
         n=await webpFrames(A,rc,sc,step,k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(k*100/tot)} %`));
-        if(B)s=await webpFrames(B,rc,Math.min(1,MAXD/Math.max(rc.w,rc.h)),Math.max(1,Math.ceil(B.fr.length/MAXF)),k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(50+k*50)} %`));}
+        if(B)s=await webpFrames(B,rc,sc,step,k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(50+k*50)} %`));}
       const pair=!!s&&s.W===n.W&&s.H===n.H&&s.frames.length===n.frames.length;
       bbox(n);if(s){bbox(s);if(pair){const X0=Math.min(n.bx,s.bx),Y0=Math.min(n.by,s.by),X1=Math.max(n.bx+n.bw,s.bx+s.bw),Y1=Math.max(n.by+n.bh,s.by+s.bh);
         [n,s].forEach(m=>Object.assign(m,{bx:X0,by:Y0,bw:X1-X0,bh:Y1-Y0}));}}
@@ -6599,7 +6599,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   let P=null;   // {id,g:[{m,n}],vars:[{n,t:[],lock:[]}],cur}
   const LET='ABCD';
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n})),F:P.F.map(f=>f.gi),sv:2,vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0})),F:P.F.map(f=>f.gi),sv:2,vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+HBW.nameOf(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
@@ -6608,6 +6608,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     let g,Fr;
     if(old&&!recalc&&old.g&&old.g.length&&old.F){g=old.g;Fr=old.F;}
     else{g=clusters(art.n.frames[0].img,art.pair?art.s.frames[0].img:null,KFINE,id*7919+KFINE);const sp=splitSpatial(art.n.frames[0].img,art.pair?art.s.frames[0].img:null,g);g=sp.g;Fr=sp.F;}
+    g.forEach((x,i)=>{if(i>=KFINE)x.sp=1;});   // alles nach der Vor-Einteilung sind räumlich abgetrennte Teile
     const F=surfInfo(g,Fr);
     P={id,k:KFINE,g,F,vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[]}],cur:old&&!recalc?old.cur||0:0};
     if(recalc&&old&&old.vars){P.vars=old.vars.map(v=>({n:v.n,t:[],lock:[]}));}   // neue Gruppen → Farben neu würfeln
@@ -6651,7 +6652,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       slots.forEach(s=>{if(s.r&&s.r.live===L)s.dirty=true;});}).catch(()=>{L.busy=false;});}
   const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,upSrc=null,upVer=-1;
     const VS='attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
-    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform vec4 uP[16];uniform vec3 uQ[16];
+    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform float uK[16];uniform float uSoft;uniform vec4 uP[16];uniform vec3 uQ[16];
       float lin(float c){return c<=0.04045?c/12.92:pow((c+0.055)/1.055,2.4);}
       float gam(float c){return c<=0.0031308?12.92*c:1.055*pow(max(c,0.),1./2.4)-0.055;}
       vec3 toLab(vec3 c){vec3 r=vec3(lin(c.r),lin(c.g),lin(c.b));
@@ -6669,8 +6670,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         float i1=0.,i2=0.,d1=1e9,d2=1e9;
         for(int k=0;k<16;k++){if(float(k)>=uN)break;vec3 a=n-uM[k],x=(s-n)-(uS[k]-uM[k]);
           float d=hs?uWL*a.x*a.x+a.y*a.y+a.z*a.z+uWL*x.x*x.x+x.y*x.y+x.z*x.z:2.*(.55*a.x*a.x+a.y*a.y+a.z*a.z);
-          if(d<d1){d2=d1;i2=i1;d1=d;i1=float(k);}else if(d<d2){d2=d;i2=float(k);}}
-        float rr=d1/max(d2,1e-9),w2=rr>.55?(rr-.55)/.45*.5:0.;
+          d*=uK[k];if(d<d1){d2=d1;i2=i1;d1=d;i1=float(k);}else if(d<d2){d2=d;i2=float(k);}}
+        float rr=d1/max(d2,1e-9),w2=uSoft>.5&&rr>.55?(rr-.55)/.45*.5:0.;
         vec4 p1=par(i1);
         if(p1.x>3.5){if(p1.x<4.5)gl_FragColor=vec4(.9,.9,.9,.9);else if(p1.x<5.5)gl_FragColor=vec4(0.);else gl_FragColor=vec4(.85,.27,.27,.85);return;}
         if(p1.x>2.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}
@@ -6680,7 +6681,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o));return o;};
       const pg=g.createProgram();g.attachShader(pg,sh(g.VERTEX_SHADER,VS));g.attachShader(pg,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(pg);if(!g.getProgramParameter(pg,g.LINK_STATUS))throw new Error('link');g.useProgram(pg);
       const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const ap=g.getAttribLocation(pg,'p');g.enableVertexAttribArray(ap);g.vertexAttribPointer(ap,2,g.FLOAT,false,0,0);
-      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uP','uQ'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
+      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uK','uSoft','uP','uQ'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
       const mk=()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER].forEach(p=>g.texParameteri(g.TEXTURE_2D,p,g.NEAREST));
         g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return t;};
       g.activeTexture(g.TEXTURE1);tSh=mk();g.activeTexture(g.TEXTURE0);tImg=mk();g.uniform1i(loc.uImg,0);g.uniform1i(loc.uSh,1);
@@ -6690,7 +6691,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(upSrc!==src||upVer!==ver){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,tSh);if(shs)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,shs);
         g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tImg);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src);upSrc=src;upVer=ver;}
       g.uniform1f(loc.uHasSh,shs?1:0);g.uniform1f(loc.uN,par.N);g.uniform1f(loc.uWL,par.wL);g.uniform3fv(loc.uM,par.M);g.uniform3fv(loc.uS,par.S);
-      g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
+      g.uniform1fv(loc.uK,par.K);g.uniform1f(loc.uSoft,0);g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
     return{ok:init,render};})();
   function liveProt(pr){const key=JSON.stringify(P.F.map(f=>f.gi));if(pr.protKey===key)return pr.prot;
     const sf=new Int16Array(P.g.length);P.F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const tot=new Float64Array(P.F.length),dc=new Float64Array(P.F.length),o=Object.assign({},popts('3d',pr),{protect:true});
@@ -6702,20 +6703,24 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(prot.has(fi)){Pp[i*4]=3;return;}const x=xform(f,v.t[fi]);if(!x)return;
       if(x.k==='c'){Pp[i*4]=1;Pp[i*4+1]=x.dL;Pp[i*4+2]=x.kC;Pp[i*4+3]=x.dh*Math.PI/180;}else{Pp[i*4]=2;Q[i*3]=x.d[0];Q[i*3+1]=x.d[1];Q[i*3+2]=x.d[2];}}));
     const M=new Float32Array(48),Sg=new Float32Array(48);P.g.slice(0,16).forEach((gg,i)=>{for(let q=0;q<3;q++){M[i*3+q]=gg.m[q];Sg[i*3+q]=(gg.s||gg.m)[q];}});
-    return{P:Pp,Q,M,S:Sg,N:Math.min(16,P.g.length),wL:0.3};}
+    const K=new Float32Array(16).fill(1);P.g.slice(0,16).forEach((gg,i)=>{if(gg.sp)K[i]=1.6;});
+    return{P:Pp,Q,M,S:Sg,K,N:Math.min(16,P.g.length),wL:0.3};}
 
   /* ---------- Bilder je Rolle (Original / Shiny / Variante) ---------- */
   const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[ImageData],delays,px}
-  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(v.t)+JSON.stringify(P.F.map(f=>f.gi))+(S.prot!==false):'');
-  const popts=(src,pr)=>({soft:!pr.px,protect:S.prot!==false,quant:src!=='art',wL:src==='art'?0.55:0.3,px:pr.px});
+  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(TT(v,src))+JSON.stringify(P.F.map(f=>f.gi))+(S.prot!==false):'');
+  const popts=(src,pr)=>({soft:src==='art',protect:S.prot!==false,quant:src!=='art',wL:src==='art'?0.55:0.3,px:pr.px});
+  // Rezept je Quelle: verknüpft = alle nutzen v.t (Artwork); getrennt = Pixel/3D haben eigene Kopien
+  function TT(v,src){if(!v.sep||src==='art')return v.t;v.ts=v.ts||{};if(!v.ts[src])v.ts[src]=v.t.slice();return v.ts[src];}
+  const ED=()=>({t:TT(V(),srcOf(P.id)),lock:V().lock});
   async function render(id,src,role,v){const k=rkey(id,src,role,v);if(rendered.has(k))return rendered.get(k);
     const pr=await getPair(id,src),m=role==='shiny'?pr.s:pr.n;if(!m)throw new Error('fehlt');
     if(pr.live){if(role==='shiny'&&!pr.live.s)throw new Error('fehlt');const n=pr.n,out={live:pr.live,pr,role,v,W:pr.live.rc.w,H:pr.live.rc.h,bx:n.bx/pr.sc,by:n.by/pr.sc,bw:n.bw/pr.sc,bh:n.bh/pr.sc,px:false,frames:[null],delays:[1e9]};
-      if(role==='custom')out.par=liveParams(pr,v);rendered.set(k,out);return out;}
+      if(role==='custom')out.par=liveParams(pr,{t:TT(v,src)});rendered.set(k,out);return out;}
     const out={W:m.W,H:m.H,bx:m.bx,by:m.by,bw:m.bw,bh:m.bh,px:pr.px,delays:m.frames.map(x=>x.delay),frames:[]};
     if(role!=='custom')out.frames=m.frames.map(f=>f.img);
     else{const o=popts(src,pr);
-      for(let i=0;i<m.frames.length;i++){out.frames.push(process(m.frames[i].img,pr.pair?pr.s.frames[i].img:null,P,v,o).out);if(i%6===5)await HBW.sleep(0);}
+      for(let i=0;i<m.frames.length;i++){out.frames.push(process(m.frames[i].img,pr.pair?pr.s.frames[i].img:null,P,{t:TT(v,src)},o).out);if(i%6===5)await HBW.sleep(0);}
       const cs=[...rendered.keys()].filter(x=>x.includes('|custom|'));while(cs.length>=6)rendered.delete(cs.shift());}   // Speicher am iPhone schonen
     rendered.set(k,out);return out;}
 
@@ -6793,7 +6798,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <p class="hint" id="shiny-srcHint"></p>
     <div class="cs-pre"><b>Vorbereitete Pokémon</b><div id="shiny-preList"></div>
       <div class="bar"><button id="shiny-exp">⇪ Exportieren</button><button id="shiny-imp">⇩ Übernehmen</button><input type="file" id="shiny-file" accept=".json,application/json" hidden></div><p class="hint" id="shiny-preMsg">Jedes Pokémon merkt sich seine Varianten automatisch. „Übernehmen“ führt zusammen (neuere Fassung gewinnt) – für den Austausch iPhone ↔ iPad.</p></div>`);
-  T.group('Varianten',`<div class="bar" id="shiny-vars"></div><div class="bar"><button id="shiny-vAdd">＋ Variante</button><button id="shiny-vDup">⧉ Kopieren</button><button id="shiny-vDel">✕ Löschen</button></div>`);
+  T.group('Varianten',`<div class="bar" id="shiny-vars"></div><div class="bar"><button id="shiny-vAdd">＋ Variante</button><button id="shiny-vDup">⧉ Kopieren</button><button id="shiny-vDel">✕ Löschen</button></div>
+    <div class="bar"><label><input type="checkbox" id="shiny-sep"> Artwork, Pixel &amp; 3D getrennt einfärben</label></div>
+    <p class="hint" id="shiny-sepHint"></p><div class="bar" id="shiny-sepBar"><button id="shiny-fromArt">↧ Farben vom Artwork übernehmen</button></div>`);
   T.group('Farben',`<div class="bar"><button class="pri" id="shiny-dH">🎲 Harmonisch</button><button id="shiny-dW">🎲 Bunt</button><button id="shiny-dR">↺ Original</button></div>
     <p class="hint">Im Bild auf eine Stelle tippen = diese Fläche wählen · Bild gedrückt halten = Original vergleichen · 🔒 = bleibt beim Würfeln.</p>
     <div id="shiny-sw" class="cs-sw"></div>
@@ -6824,7 +6831,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   /* Varianten */
   function varsUI(){const c=$('vars');c.innerHTML='';if(!P)return;
     P.vars.forEach((v,i)=>{const b=document.createElement('button');b.className='cs-var'+(i===P.cur?' on':'');b.textContent=v.n;b.onclick=()=>{P.cur=i;perTouch();uiAll();T.reset();};c.appendChild(b);});
+    const v=V(),src=srcOf(P.id),nm={art:'Artwork',px:'Pixel-Sprite','3d':'3D-Modell'}[src];$('sep').checked=!!v.sep;
+    $('sepHint').innerHTML=v.sep?`Du bearbeitest gerade <b>nur das ${nm}</b>. Andere Quelle oben unter „Pokémon“ wählen, um sie einzeln einzufärben.`:'Jede Änderung gilt für Artwork, Pixel und 3D gleichzeitig.';
+    $('sepBar').hidden=!v.sep||src==='art';
     $('vAdd').disabled=P.vars.length>=4;$('vDup').disabled=P.vars.length>=4;$('vDel').disabled=P.vars.length<2;}
+  $('sep').onchange=()=>{const v=V();v.sep=$('sep').checked;if(v.sep){v.ts={px:v.t.slice(),'3d':v.t.slice()};}else delete v.ts;rendered.clear();perTouch();uiAll();T.reset();};
+  $('fromArt').onclick=()=>{const v=V(),src=srcOf(P.id);if(!v.sep||src==='art')return;v.ts[src]=v.t.slice();rendered.clear();changed();varsUI();};
   const relabel=()=>P.vars.forEach((v,i)=>v.n=LET[i]);
   $('vAdd').onclick=()=>{if(!P||P.vars.length>=4)return;const v={n:'',t:[],lock:[]};dice(v,'harm');P.vars.push(v);relabel();P.cur=P.vars.length-1;perTouch();uiAll();T.reset();};
   $('vDup').onclick=()=>{if(!P||P.vars.length>=4)return;const v=JSON.parse(JSON.stringify(V()));P.vars.push(v);relabel();P.cur=P.vars.length-1;perTouch();uiAll();T.reset();};
@@ -6833,11 +6845,11 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   let SEL=-1;
   const shades=(f,x)=>f.gi.map(i=>css(x?applyX(x,P.g[i].m):P.g[i].m));
   const grad=a=>a.length>1?`linear-gradient(180deg,${a.slice().reverse().join(',')})`:a[0];
-  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;const v=V(),tot=P.F.reduce((a,g)=>a+g.n,0);
+  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;const v=ED(),tot=P.F.reduce((a,g)=>a+g.n,0);
     P.F.forEach((g,i)=>{const x=xform(g,v.t[i]),b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');
       b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${g.gi.length>1?g.gi.length+' Stufen · ':''}${Math.round(g.n/tot*100)}%</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
     edUI();}
-  function edUI(){const e=$('ed');if(!P||SEL<0||SEL>=P.F.length){e.hidden=true;hlOff();return;}e.hidden=false;const v=V(),g=P.F[SEL],t=v.t[SEL]||g.m,[L,C,h]=lch(t);
+  function edUI(){const e=$('ed');if(!P||SEL<0||SEL>=P.F.length){e.hidden=true;hlOff();return;}e.hidden=false;const v=ED(),g=P.F[SEL],t=v.t[SEL]||g.m,[L,C,h]=lch(t);
     e.querySelector('.a').style.background=grad(shades(g));e.querySelector('.b').style.background=grad(shades(g,xform(g,v.t[SEL])));$('edN').textContent='Fläche '+(SEL+1);
     $('split').hidden=g.gi.length<2;$('split').textContent='✂ '+g.gi.length+' Stufen einzeln';
     WH.cur=[L,C,h];wheelDraw();$('lock').textContent=v.lock[SEL]?'🔒':'🔓';$('lock').classList.toggle('on',!!v.lock[SEL]);
@@ -6862,20 +6874,20 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function wheelSet(e,zone){const c=$('wheel'),b=c.getBoundingClientRect(),k=WS/b.width,dx=(e.clientX-b.left)*k-WS/2,dy=(e.clientY-b.top)*k-WS/2;let[L,C,h]=WH.cur;
     if(zone==='d'){C=Math.min(1,Math.hypot(dx,dy)/RD)*CMAX;h=(Math.atan2(-dy,dx)*180/Math.PI+360)%360;}
     else{let a=(Math.atan2(dy,dx)*180/Math.PI-A0+720)%360;if(a>AS)a=a>AS+(360-AS)/2?0:AS;L=0.1+a/AS*0.88;}
-    WH.cur=[L,C,h];if(SEL>=0){V().t[SEL]=fromLch(L,Math.min(C,maxC(L,h)),h);changed();}wheelDraw();}
+    WH.cur=[L,C,h];if(SEL>=0){ED().t[SEL]=fromLch(L,Math.min(C,maxC(L,h)),h);changed();}wheelDraw();}
   {const c=$('wheel');let zone=null;
     c.addEventListener('pointerdown',e=>{if(SEL<0)return;const b=c.getBoundingClientRect(),k=WS/b.width,r=Math.hypot((e.clientX-b.left)*k-WS/2,(e.clientY-b.top)*k-WS/2);
       zone=r<=RD+10?'d':r<=RO+14?'r':null;if(!zone)return;e.preventDefault();c.setPointerCapture(e.pointerId);wheelSet(e,zone);});
     c.addEventListener('pointermove',e=>{if(zone)wheelSet(e,zone);});
-    const end=()=>{if(zone&&SEL>=0)recentAdd(V().t[SEL]);zone=null;};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);}
+    const end=()=>{if(zone&&SEL>=0)recentAdd(ED().t[SEL]);zone=null;};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);}
   // Zuletzt verwendete Farben
   if(!S.recent||!S.recent.length)S.recent=[[0,25],[0,60],[0,100],[0,150],[0,200],[0,255],[0,290],[0,330]].map(([,h])=>fromLch(0.68,0.15,h)).concat([fromLch(.95,.01,90),fromLch(.22,.01,270),fromLch(.78,.13,90)]);
   function recentAdd(t){if(!t)return;const r=t.map(v=>+v.toFixed(4));S.recent=[r,...S.recent.filter(q=>dist(q,r)>0.0004)].slice(0,16);save();recentUI();}
   function recentUI(){const el=$('recent');if(!el)return;el.innerHTML=S.recent.map((t,i)=>`<button data-i="${i}" style="background:${css(t)}"></button>`).join('');
-    el.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(SEL<0)return;const t=S.recent[+b.dataset.i];V().t[SEL]=t.slice();WH.cur=lch(t);wheelDraw();changed();recentAdd(t);});}
+    el.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(SEL<0)return;const t=S.recent[+b.dataset.i];ED().t[SEL]=t.slice();WH.cur=lch(t);wheelDraw();changed();recentAdd(t);});}
   // Flächen trennen / verbinden (Rezepte aller Varianten werden mitgeführt)
   function remap(newF,from){   // from: für jede neue Fläche die alte Flächennummer, deren Farbe sie übernimmt
-    const old=P.F;P.F=surfInfo(P.g,newF);P.vars.forEach(v=>{const t=[],l=[];P.F.forEach((f,i)=>{const o=from(f);const x=o<0?null:xform(old[o],v.t[o]);t[i]=x?applyX(x,f.m):null;l[i]=o<0?false:!!v.lock[o];});v.t=t;v.lock=l;});
+    const old=P.F;P.F=surfInfo(P.g,newF);const mp=tt=>P.F.map(f=>{const o=from(f);const x=o<0?null:xform(old[o],tt[o]);return x?applyX(x,f.m):null;});P.vars.forEach(v=>{v.lock=P.F.map(f=>{const o=from(f);return o<0?false:!!v.lock[o];});v.t=mp(v.t);if(v.ts)Object.keys(v.ts).forEach(k=>v.ts[k]=mp(v.ts[k]));});
     rendered.clear();perTouch();}
   $('split').onclick=()=>{if(SEL<0)return;const f=P.F[SEL],keep=P.F.filter(x=>x!==f).map(x=>x.gi);const oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));
     remap([...keep,...f.gi.map(g=>[g])],nf=>oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(x=>x.gi[0]===f.gi[0]);swUI();if(SEL>=0)hlOn(SEL);};
@@ -6884,10 +6896,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const keepA=SEL;remap([...P.F.filter(x=>x!==a&&x!==b).map(x=>x.gi),[...a.gi,...b.gi]],nf=>nf.gi.includes(a.gi[0])?keepA:oldIdx.get(nf.gi[0]));
     SEL=P.F.findIndex(x=>x.gi.includes(a.gi[0]));swUI();hlOn(SEL);}
   $('lock').onclick=()=>{const v=V();v.lock[SEL]=!v.lock[SEL];changed();};
-  $('one').onclick=()=>{V().t[SEL]=null;changed();};
-  $('dH').onclick=()=>{if(!P)return;dice(V(),'harm');changed();};
-  $('dW').onclick=()=>{if(!P)return;dice(V(),'wild');changed();};
-  $('dR').onclick=()=>{if(!P)return;const v=V();P.F.forEach((g,i)=>{if(!v.lock[i])v.t[i]=null;});changed();};
+  $('one').onclick=()=>{ED().t[SEL]=null;changed();};
+  $('dH').onclick=()=>{if(!P)return;dice(ED(),'harm');changed();};
+  $('dW').onclick=()=>{if(!P)return;dice(ED(),'wild');changed();};
+  $('dR').onclick=()=>{if(!P)return;const v=ED();P.F.forEach((g,i)=>{if(!v.lock[i])v.t[i]=null;});changed();};
   $('prot').onchange=()=>{S.prot=$('prot').checked;save();if(!T.busy)T.reset();};
   $('kGo').onclick=async()=>{if(!P||T.busy)return;SEL=-1;await go(P.id,{recalc:true});};
   /* Short */
