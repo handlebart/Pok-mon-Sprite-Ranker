@@ -1133,7 +1133,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 470</div>
+  <div id="verTag">Version 472</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4626,12 +4626,18 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     try{const d1=t1.cv.getContext('2d').getImageData(0,0,t1.w,t1.h).data,d2=t2.cv.getContext('2d').getImageData(0,0,t2.w,t2.h).data;
       for(let i=0;i<d1.length;i+=4){if(Math.abs(d1[i]-d2[i])>6||Math.abs(d1[i+1]-d2[i+1])>6||Math.abs(d1[i+2]-d2[i+2])>6||Math.abs(d1[i+3]-d2[i+3])>6)return false;}return true;}catch(e){return false;}
   }
+  // Feste Kopplungen (gleiche Sprites/Modelle): S/W 2 → S/W; ORAS, Sonne & Mond, Ultrasonne & Ultramond → X & Y.
+  // Fehlt der Partner (z. B. Gen-7-Pokémon ohne X & Y), nimmt das Tool den nächsten in der Liste. Nur „keinem“ an der Karte hebt sie auf.
+  const FIXED_LINK={'generation-v/black-white-2':['generation-v/black-white'],'generation-vi/omega-ruby-alpha-sapphire':['generation-vi/x-y'],
+    'generation-vii/sun-moon':['generation-vi/x-y'],'generation-vii/ultra-sun-ultra-moon':['generation-vi/x-y','generation-vii/sun-moon']};
+  function linkOf(k){const v=S.link[k];if(v&&v!=='auto')return v;return FIXED_LINK[k]?'fixed':(v||LINK_DEF);}
   function couples(){   // liefert {Mitglied-Key: Leit-Key}
     const L=selected(),lead={},size={};
     L.forEach((a,i)=>{
-      const m=S.link[a.k]||LINK_DEF;let t=null;
+      const m=linkOf(a.k);let t=null;
       if(m==='none')t=null;
-      else if(m!=='auto'){const b=L.find(x=>x.k===m);if(b&&L.indexOf(b)<i&&(b.gen===a.gen||S.xgen))t=b;}
+      else if(m==='fixed'){for(const k of FIXED_LINK[a.k]){const b=L.find(x=>x.k===k);if(b&&L.indexOf(b)<i){t=b;break;}}}
+      else if(m!=='auto'){const b=L.find(x=>x.k===m);if(b&&L.indexOf(b)<i&&(b.gen===a.gen||S.xgen||(FIXED_LINK[a.k]||[]).includes(b.k)))t=b;}
       else{for(let j=i-1;j>=0;j--){const b=L[j];if(b.gen===a.gen&&sameImg(b,a)){t=b;break;}}}
       if(t){const ld=lead[t.k]||t.k;if((size[ld]||1)<4){lead[a.k]=ld;size[ld]=(size[ld]||1)+1;}}
     });
@@ -4739,12 +4745,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     // Antippen der Karte (nicht der Knöpfe) = an/aus
     cd.querySelector('.ci').onclick=cd.querySelector('.cbd').onclick=()=>{if(T.busy)return;S.sel[a.k]=!S.sel[a.k];cd.classList.toggle('off',!S.sel[a.k]);cd.querySelector('.ctog').textContent=S.sel[a.k]?'✓':'';perTouch();T.reset();};
     // Kopplung
-    const prevSame=AV.filter(b=>(b.gen===a.gen||S.xgen)&&AV.indexOf(b)<AV.indexOf(a));
+    const prevSame=AV.filter(b=>(b.gen===a.gen||S.xgen||(FIXED_LINK[a.k]||[]).includes(b.k))&&AV.indexOf(b)<AV.indexOf(a));
     if(prevSame.length){bt.insertAdjacentHTML('beforeend','<button type="button" data-a="link" title="Gleiches Sprite wie … (Münze)">🪙</button>');
       ed.insertAdjacentHTML('beforeend',`<div data-s="link" hidden><label>Gleiches Sprite wie <select></select></label><p class="hint">Gekoppelte Stationen werden gemeinsam aufgedeckt – als Münze hinter dem Kreis.</p></div>`);
       const sm=ed.querySelector('[data-s=link] select');
-      sm.innerHTML='<option value="auto">automatisch</option><option value="none">keinem (eigenes Bild)</option>'+prevSame.map(b=>`<option value="${b.k}">${HBW.esc(b.name)}</option>`).join('');
-      sm.value=S.link[a.k]||LINK_DEF;sm.onchange=()=>{S.link[a.k]=sm.value;perTouch();T.reset();};}
+      sm.innerHTML=(FIXED_LINK[a.k]?'<option value="fixed">fest (Standard)</option>':'')+'<option value="auto">automatisch</option><option value="none">keinem (eigenes Bild)</option>'+prevSame.map(b=>`<option value="${b.k}">${HBW.esc(b.name)}</option>`).join('');
+      sm.value=linkOf(a.k);sm.onchange=()=>{S.link[a.k]=sm.value;perTouch();T.reset();};}
     // Kommentar
     bt.insertAdjacentHTML('beforeend','<button type="button" data-a="com" title="Kommentar unter der Jahreszahl">💬</button>');
     ed.insertAdjacentHTML('beforeend','<div data-s="com" hidden><input type="text" placeholder="Kommentar unter der Jahreszahl (optional)"></div>');
@@ -4753,8 +4759,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     ti.oninput=()=>{S.com[a.k]=ti.value;perTouch();comMark();};comMark();
     // Modell bei Karmesin & Purpur
     if(a.v==='scarlet-violet'&&S.anim){bt.insertAdjacentHTML('beforeend','<button type="button" data-a="src" title="Welches Modell">🧍</button>');
-      ed.insertAdjacentHTML('beforeend','<div data-s="src" hidden><label>Modell <select><option value="wiki">stehend (PokéWiki/WikiDex)</option><option value="archive">Archiv</option></select></label></div>');
-      const se=ed.querySelector('[data-s=src] select');se.value=S.svSrc[S.id]==='archive'?'archive':'wiki';se.onchange=()=>{S.svSrc[S.id]=se.value;perTouch();build();};}
+      ed.insertAdjacentHTML('beforeend','<div data-s="src" hidden><label>Modell <select><option value="archive">Archiv (Standard)</option><option value="wiki">stehend ('+(a.emb?'eingebaut':'PokéWiki/WikiDex')+')</option></select></label></div>');
+      const se=ed.querySelector('[data-s=src] select');se.value=S.svSrc[S.id]||(a.emb?'wiki':'archive');se.onchange=()=>{S.svSrc[S.id]=se.value;perTouch();build();};}
     bt.querySelectorAll('button[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();cardOpen(cd,b.dataset.a);});
     adjUI(cd,a);return cd;}
   function formCard(f){const on=S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname);
@@ -4868,7 +4874,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       // fest eingebautes Modell (aktuell: Glurak, stehend) – darf ausgelesen werden, also saubere Wolke & Prägung
       const emb=(window.ZR_EMB||{})[id+'/'+st.v];
       if(emb&&S.anim&&!S.shiny&&!svFem&&S.svSrc[id]!=='archive')return Object.assign({},st,{url:emb,animated:true,emb:true,wsrc:'eingebaut',px:false,shinyMiss:false});
-      if(st.v==='scarlet-violet'&&S.anim&&S.svSrc[id]!=='archive'&&!svFem){
+      if(st.v==='scarlet-violet'&&S.anim&&S.svSrc[id]==='wiki'&&!svFem){   // Standard ist das Archiv – PokéWiki nur, wenn an der Karte gewählt
         // Reihenfolge: PokéWiki → WikiDex → Archiv. Fehlt das Shiny, zuerst die Shinys aller Quellen, dann die normalen.
         const en=await enName(id),cands=[];
         [S.shiny,false].filter((v,i,a)=>a.indexOf(v)===i).forEach(sh=>{cands.push({u:wikiUrl(id,sh),src:'PokéWiki',sh});if(en)cands.push({u:dexUrl(en,sh),src:'WikiDex',sh});});
@@ -5402,7 +5408,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const fp=a.animated&&a.el?aniFresh(a):null,B=420/PG;
     zs(n.form?'form':'reveal',a.gen);cry(a,.05);
     if(pc){pc.style.transition='opacity .28s ease';pc.style.opacity=0;setTimeout(()=>{pClear();pc.style.transition='none';pc.style.opacity=1;},300);}
-    await tween(D*.6,k=>nodeDraw(n,B-(B-1)*ease(k),false,Math.min(1,k*4)));
+    await tween(D*.6,k=>nodeDraw(n,B-(B-1)*ease(k),false,1));   // sofort voll deckend – nur die Wolke darüber blendet aus (kein Abdunkeln)
     if(a.animated&&a.el){await fp;await nextFrame();a.el.classList.add('on');if(a.once)a.atRest=false;TR.act=n;await nextFrame();await nextFrame();n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);
       if(a.once){clearTimeout(a._ot);a._ot=setTimeout(()=>{a.atRest=true;nodeDraw(n,1,false);},a.onceMs+400);}}}
   async function cloudRun(i){
