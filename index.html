@@ -1133,7 +1133,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 468</div>
+  <div id="verTag">Version 469</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -5189,8 +5189,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       const angs=out===0?(pref<0?Lf.concat(Rf):Rf.concat(Lf)):(out>0?[20,-20,50,-50,80,-80,110,140]:[160,200,130,230,100,260,70,40]);
       let best=null;
       for(const R of[300,380,470,570,690]){for(const g of angs){const r=g*Math.PI/180;n.x=p.x+Math.cos(r)*R;n.y=p.y+Math.sin(r)*R;
-        const bn=box(n);if(!fixed.concat(placed).some(m=>m!==p&&hit(bn,box(m)))&&!hit(bn,box(p))){best={x:n.x,y:n.y};break;}}if(best)break;}
-      if(!best){const r=(out===0?125:out>0?20:160)*Math.PI/180;best={x:p.x+Math.cos(r)*690,y:p.y+Math.sin(r)*690};}
+        const bn=box(n),onTrunk=bn.l<70&&bn.r>-70&&Math.abs(n.y-p.y)>p.size*.3;   // nie auf den Hauptstamm (senkrechte Linie bei x = 0)
+        if(!onTrunk&&!fixed.concat(placed).some(m=>m!==p&&hit(bn,box(m)))&&!hit(bn,box(p))){best={x:n.x,y:n.y};break;}}if(best)break;}
+      if(!best){const r=(out===0?(pref<0?160:20):out>0?20:160)*Math.PI/180;best={x:p.x+Math.cos(r)*690,y:p.y+Math.sin(r)*690};}
       n.x=best.x;n.y=best.y;placed.push(n);if(!p.fside)p.fside=n.x<p.x?-1:1;});
     nodes.forEach(n=>{if(n.form&&n.ln){n.ln.setAttribute('x2',n.x);n.ln.setAttribute('y2',n.y);}
       else if(n.ln){n.ln.setAttribute('x2',n.x);n.ln.setAttribute('y2',n.y);const len=Math.hypot(n.x-n.from.x,n.y-n.from.y);n.len=len;n.ln.style.strokeDasharray=len;n.ln.style.strokeDashoffset=len;}});
@@ -5436,6 +5437,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const all=sample(car),parts=ns.map((n,k)=>all.filter((p,j)=>j%ns.length===k));
     car.el.classList.add('split');
     await cloudFlyN(ns.map((n,k)=>({src:parts[k].length?parts[k]:all,dst:sample(n)})),1150);await fly;
+    camFly(ns.length>1?camAll(ns):camFor(ns[0]),700,0);   // nach dem Aufteilen ganz auf die Form (z. B. das Pikachu-Team) gehen
     for(const n of ns)landReveal(n,n.a,D);await HBW.sleep(D*.6+60);
     TR.extra=(TR.extra||[]).concat(ns);
     await HBW.sleep(Math.max(...ns.map(n=>holdMs(n.a))));
