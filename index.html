@@ -1217,7 +1217,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 482</div>
+  <div id="verTag">Version 484</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6776,6 +6776,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const SND={
     reveal:t=>{[0,4,7].forEach((s,k)=>tone(t+k*.06,659*Math.pow(2,s/12),.12,{type:'square',vol:.05}));},
     shiny:t=>{[0,7,12,16,19,24].forEach((s,k)=>tone(t+k*.055,1046*Math.pow(2,s/12),.35,{type:'triangle',vol:.08}));for(let k=0;k<10;k++)tone(t+.25+k*.04,2500+Math.random()*2500,.06,{vol:.03});},
+    liquid:t=>{for(let k=0;k<9;k++){const f=260+Math.random()*420;tone(t+k*0.11+Math.random()*0.04,f,0.09,{to:f*1.9,vol:.07});}},   // Blubbern
     custom:t=>{tone(t,220,.6,{to:880,type:'sawtooth',vol:.04});[0,4,7,12].forEach((s,k)=>tone(t+.5+k*.07,784*Math.pow(2,s/12),.6,{type:'triangle',vol:.08}));},
     pop:t=>{tone(t,300,.12,{to:700,vol:.2});},
     finale:t=>{[523,659,784,1046].forEach((f,k)=>tone(t+k*.06,f,1.2,{type:'triangle',vol:.08}));}};
@@ -6816,6 +6817,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <div class="bar"><button id="shiny-kGo">↻ Flächen neu erkennen</button></div>`);
   T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
     <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
+    <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
     <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
     <div class="bar" id="shiny-voteBar2"><label style="flex:1">Aufruf <input id="shiny-voteT" style="width:100%"></label></div>
     <div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton</label><label>Lautstärke <input type="range" id="shiny-vol" min="0" max="100"></label></div>`);
@@ -6903,6 +6905,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('prot').onchange=()=>{S.prot=$('prot').checked;save();if(!T.busy)T.reset();};
   $('kGo').onclick=async()=>{if(!P||T.busy)return;SEL=-1;await go(P.id,{recalc:true});};
   /* Short */
+  $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
   $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.mode=b.dataset.m;save();uiAll();T.reset();});
   $('title').oninput=()=>{S.title=$('title').value;save();setTitle();};
   $('voteT').oninput=()=>{S.vote=$('voteT').value;save();};
@@ -6913,7 +6916,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
-    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('voteT').value=S.vote||'';$('title').value=S.title||'';
+    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=S.mode!=='reveal';$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
@@ -6996,15 +6999,18 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     J.nodes.forEach(n=>{const r=ND*0.53*z,sx=X(0),sy=Y(n.y);if(n.ring>0){
         const g=wx.createRadialGradient(sx,sy,0,sx,sy,r);g.addColorStop(0,n.col+'40');g.addColorStop(0.7,n.col+'14');g.addColorStop(1,n.col+'00');
         wx.globalAlpha=n.ring;wx.fillStyle=g;wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.fill();wx.lineWidth=Math.max(2,6*z);wx.strokeStyle=n.col;wx.globalAlpha=n.ring*0.85;wx.stroke();wx.globalAlpha=1;}
-      if(n.vis>0){wx.globalAlpha=n.vis;wx.imageSmoothingEnabled=true;wx.drawImage(n.s.c,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.globalAlpha=1;}
+      if(n.vis>0){wx.save();if(n.fill){const f=n.fill;wx.beginPath();wx.moveTo(sx-ND*z,Y(n.y+ND));   // Füllstand mit Welle
+          for(let k=0;k<=24;k++){const xw=-ND*0.6+k/24*ND*1.2;wx.lineTo(X(xw),Y(f.y+Math.sin(xw*0.05+(f.t||0)*7)*f.w));}wx.lineTo(sx+ND*z,Y(n.y+ND));wx.closePath();wx.clip();}
+        wx.globalAlpha=n.vis;wx.imageSmoothingEnabled=true;wx.drawImage(n.s.c,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.restore();wx.globalAlpha=1;}
       if(J.labs>0){const fs=Math.max(14,58*z);wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;wx.textAlign='center';wx.textBaseline='top';wx.globalAlpha=J.labs;
         wx.lineJoin='round';wx.lineWidth=fs*0.16;wx.strokeStyle='#111';wx.strokeText(n.name,sx,sy+r+4*z);wx.fillStyle=n.col;wx.fillText(n.name,sx,sy+r+4*z);wx.globalAlpha=1;}});
+    if(J.liq)liqDraw(J.liq,X,Y,z,W,H);
     // Pixelwolke
     const P2=J.parts;if(P2){const s=Math.max(1,P2.cs*z*1.08);for(let i=0;i<P2.n;i++){const a=P2.a[i];if(a<=0.01)continue;wx.globalAlpha=a;
       wx.fillStyle=`rgb(${P2.r[i]|0},${P2.g[i]|0},${P2.b[i]|0})`;wx.fillRect(X(P2.x[i])-s/2,Y(P2.y[i])-s/2,s,s);}wx.globalAlpha=1;}}
   // Bild einer Station in Pixel-Zellen zerlegen (so, wie es gerade sichtbar ist – inklusive Custom-Farben)
   const SMP=document.createElement('canvas'),SMX=SMP.getContext('2d',{willReadFrequently:true});
-  function jSample(n){draw(n.s);const r=n.s.r,b=n.s.box;if(!r||!b)return{cells:[],cs:1};const w=r.bw*b.sc,h=r.bh*b.sc,cell=Math.max(w,h)/46,cols=Math.max(1,Math.ceil(w/cell)),rows=Math.max(1,Math.ceil(h/cell));
+  function jSample(n,G=46){draw(n.s);const r=n.s.r,b=n.s.box;if(!r||!b)return{cells:[],cs:1};const w=r.bw*b.sc,h=r.bh*b.sc,cell=Math.max(w,h)/G,cols=Math.max(1,Math.ceil(w/cell)),rows=Math.max(1,Math.ceil(h/cell));
     SMP.width=cols;SMP.height=rows;SMX.clearRect(0,0,cols,rows);SMX.imageSmoothingEnabled=true;SMX.imageSmoothingQuality='high';SMX.drawImage(n.s.c,b.dx,b.dy,cols*cell,rows*cell,0,0,cols,rows);
     const dd=SMX.getImageData(0,0,cols,rows).data,k=ND/NS,cells=[];
     for(let v=0;v<rows;v++)for(let u=0;u<cols;u++){const p=(v*cols+u)*4;if(dd[p+3]<110)continue;const a=dd[p+3]/255;
@@ -7029,6 +7035,69 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     // 3) Landen: Wolke wird zum Bild
     b.s.block=NS/46*0.5;b.vis=1;b.s.dirty=true;
     await tween(480,k=>{b.ring=ease(k);b.s.block=1+(NS/46*0.5-1)*(1-ease(k));b.s.dirty=true;for(let j=0;j<nt;j++)Pp.a[j]=1-ease(k);});b.s.block=1;b.s.dirty=true;J.parts=null;}
+  /* ---------- Liquid-Übergang: Bild schmilzt zur Farbpfütze, fließt als marmorierte Farbstränge (einer je Farbton) nach oben,
+     wechselt unterwegs die Farbe und füllt die nächste Station von unten wie ein Füllstand. ---------- */
+  const LQ=document.createElement('canvas'),LQX=LQ.getContext('2d',{willReadFrequently:true}),LC=document.createElement('canvas'),LCX=LC.getContext('2d',{willReadFrequently:true}),LS=document.createElement('canvas'),LSX=LS.getContext('2d');
+  const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.45,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return c;})();
+  function liqDraw(L,X,Y,z,W,H){const q=0.4,w=Math.max(8,Math.round(W*q)),h=Math.max(8,Math.round(H*q));
+    const sw=Math.max(4,Math.round(w/2)),sh=Math.max(4,Math.round(h/2));
+    if(LQ.width!==w||LQ.height!==h){LQ.width=LC.width=w;LQ.height=LC.height=h;}if(LS.width!==sw||LS.height!==sh){LS.width=sw;LS.height=sh;}
+    LQX.clearRect(0,0,w,h);LSX.clearRect(0,0,sw,sh);const rr=L.rad*z*q;
+    for(let i=0;i<L.n;i++){if(L.a[i]<=0.02)continue;const sx=X(L.x[i])*q,sy=Y(L.y[i])*q;if(sx<-rr*4||sy<-rr*4||sx>w+rr*4||sy>h+rr*4)continue;
+      LQX.globalAlpha=L.a[i];LQX.drawImage(BLOB,sx-rr*3.2,sy-rr*3.2,rr*6.4,rr*6.4);
+      LSX.fillStyle=`rgb(${L.r[i]|0},${L.g[i]|0},${L.b[i]|0})`;LSX.beginPath();LSX.arc(sx/2,sy/2,Math.max(1,rr*1.6/2),0,Math.PI*2);LSX.fill();}
+    // Farben weich ineinander laufen lassen (kleine Farbebene, weich hochskaliert = marmoriert statt Konfetti)
+    LCX.clearRect(0,0,w,h);LCX.imageSmoothingEnabled=true;LCX.imageSmoothingQuality='high';LCX.drawImage(LS,0,0,sw,sh,0,0,w,h);
+    const A=LQX.getImageData(0,0,w,h),C=LCX.getImageData(0,0,w,h),a=A.data,c=C.data,T=0.5*255;
+    let lr=0,lg=0,lb=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=(y*w+x)*4,v=a[p+3];
+      if(v<T){a[p+3]=0;continue;}
+      if(c[p+3]>20){const ca=c[p+3]/255;lr=c[p]/ca;lg=c[p+1]/ca;lb=c[p+2]/ca;}
+      // Glanz: Helligkeitsgefälle des Feldes von oben links → Lichtkante; Rand leicht abgedunkelt
+      const up=y>1&&x>1?a[p-(w+1)*8+3]:0,dn=y<h-2&&x<w-2?a[p+(w+1)*8+3]:0,sh=Math.max(0,(dn-up)/255)*0.9,edge=Math.min(1,(v-T)/(255*0.25)),dk=0.78+0.22*edge;
+      a[p]=Math.min(255,lr*dk+255*sh*0.55);a[p+1]=Math.min(255,lg*dk+255*sh*0.55);a[p+2]=Math.min(255,lb*dk+255*sh*0.55);a[p+3]=255*Math.min(1,edge*1.6);}
+    LQX.putImageData(A,0,0);wx.imageSmoothingEnabled=true;wx.drawImage(LQ,0,0,w,h,0,0,W,H);}
+  async function jLiquid(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
+    const S0=jSample(a,38);b.s.dirty=true;draw(b.s);const S1=jSample(b,38);
+    const src=S0.cells.slice().sort((p,q)=>p.v-q.v||p.u-q.u),tgt=S1.cells,nt=tgt.length,ns=Math.max(1,src.length);
+    // Farbstränge: nach Farbton der Zielfarbe in bis zu 4 Stränge sortiert
+    const hue=c=>{const l=lab(c[0]|0,c[1]|0,c[2]|0);return Math.hypot(l[1],l[2])<0.03?-1:Math.atan2(l[2],l[1]);};
+    const ord=tgt.map((t,j)=>({j,h:hue(t.c)})).sort((p,q)=>p.h-q.h),K=Math.min(4,Math.max(1,Math.round(nt/90))),strand=new Int8Array(nt);ord.forEach((o,k)=>strand[o.j]=Math.floor(k*K/nt));
+    const tSorted=tgt.map((t,j)=>j).sort((p,q)=>tgt[q].y-tgt[p].y);   // unten zuerst
+    const Lq={n:nt,rad:S1.cs*0.6,x:new Float32Array(nt),y:new Float32Array(nt),r:new Float32Array(nt),g:new Float32Array(nt),b:new Float32Array(nt),a:new Float32Array(nt)};
+    const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c,v:.5};
+      return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,v0:s.v||0,dm:Math.random()*0.25+(1-(s.v||0))*0.15,s:strand[j],ph:Math.random()*6.28,jx:(Math.random()-.5)*ND*0.05};});
+    tSorted.forEach((j,k)=>st[j].df=k/nt*0.5);st.forEach((q,j)=>q.ord=Math.random());
+    const put=(j,x,y,c,al)=>{Lq.x[j]=x;Lq.y[j]=y;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
+    const pA=a.y+ND*0.36,pB=b.y+ND*0.36,eIn=k=>k*k*k;
+    st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;snd('liquid');
+    // 1) Schmelzen: Bild wird zu Farbe und tropft in eine Pfütze
+    await tween(750,k=>{a.vis=Math.max(0,1-k*3.2);st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dm)/0.6)),e=eIn(t);
+        put(j,q.x0*(1-e*0.45)+q.jx*e,q.y0+(pA-q.y0)*e,q.c0,Math.min(1,k*4));});});a.vis=0;
+    // 2) Hochkriechen: die ganze Farbe als EIN Fleck, ruckartig (Schub – Pause – Schub), beim Schub lang gezogen, in der Pause gestaucht;
+    //    vorne streckt er sich vor, hinten bleiben ein paar Tropfen kleben, die langsam verblassen. Farben marmorieren im Fleck und wechseln unterwegs.
+    const line={a:ai,b:bi,p:0};J.lines.push(line);const y0=J.camY,Rm=ND*0.15,steps=3;
+    const stair=k=>{const e=ease(k);return Math.min(1,Math.max(0,e-Math.sin(2*Math.PI*steps*e)/(2*Math.PI*steps)));};
+    st.forEach(q=>{const r=Math.sqrt(Math.random()),an=(q.s+Math.random()*0.85)/K*Math.PI*2+r*2.6;   // Farbstränge als Wirbel im Fleck (marmoriert)
+      q.ox=Math.cos(an)*r;q.oy=Math.sin(an)*r;q.drop=Math.random()<0.07?0.15+Math.random()*0.7:-1;});
+    let prev=0,vel=0;const ex=new Float32Array(nt),ey=new Float32Array(nt);
+    await tween(1700,k=>{const p=stair(k),tt=performance.now()/1000;vel=vel*0.8+(p-prev)*60*0.2;prev=p;const v=Math.min(1.2,Math.abs(vel));
+      const cy=pA+(pB-pA)*p,sY=1+v*1.4,sX=1/Math.sqrt(sY),gat=Math.min(1,k/0.15);
+      J.camY=y0+(b.y-y0)*ease(Math.min(1,p*1.05));line.p=p;
+      st.forEach((q,j)=>{let x,y;const px0=q.x0*(1-0.45)+q.jx,cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*p);
+        if(q.drop>0&&p>q.drop){   // abgerissener Tropfen bleibt an der Linie hängen und verblasst
+          if(q.dy===undefined){q.dy=Lq.y[j];q.dx=Lq.x[j]*0.4;}put(j,q.dx,q.dy+(p-q.drop)*ND*0.15,cc,Math.max(0,1-(p-q.drop)*3));ex[j]=q.dx;ey[j]=q.dy;return;}
+        const lead=q.oy<0?-q.oy*v*Rm*0.9:0,wob=Math.sin(tt*5+q.ph)*Rm*0.12*(1+v);
+        const mx=q.ox*Rm*sX+wob,my=cy+q.oy*Rm*sY-lead+Math.sin(tt*3.3+q.ox*4)*Rm*0.06;
+        x=px0+(mx-px0)*gat;y=pA+(my-pA)*gat;put(j,x,y,cc,1);ex[j]=x;ey[j]=y;});});
+    // 3) Aufbauen: Füllstand steigt, darüber ist das neue Bild schon zu sehen
+    b.vis=1;b.fill={y:pB+ND*0.1,w:0};b.s.dirty=true;
+    const top=b.y-ND*0.5,bot=pB+ND*0.12;
+    await tween(900,k=>{const lv=bot+(top-bot)*ease(k),tt=performance.now()/1000;b.fill={y:lv,w:ND*0.025*(1-k*0.6),t:tt};b.ring=ease(k);
+      st.forEach((q,j)=>{if(q.drop>0&&q.dy!==undefined){Lq.a[j]=0;return;}const e=ease(Math.min(1,k*1.6)),x=ex[j]*(1-e)+q.x1*e,y=Math.max(Math.min(ey[j]+(lv-ey[j])*e,ey[j])+Math.sin(x*0.05+tt*7)*ND*0.02*e,q.y1),
+        al=q.y1>lv+ND*0.03?Math.max(0,1-(q.y1-lv)/(ND*0.08)):1;put(j,x,y,q.c1,al*(1-Math.max(0,k-0.85)/0.15));});});
+    b.fill=null;J.liq=null;}
   async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
     const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
     if(instant){go(1);return;}snd('finale');await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});}
@@ -7053,7 +7122,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;});J.camY=0;J.fit=0;J.labs=0;J.lines=[];
       snd('reveal');setLab('Original','o');await jShow(J.nodes[0],700);return;}
-    if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await jLeg(s.to-1,s.to);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
+    if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);return;}
     if(s.a==='jfin'){await jFinale(false);return;}
     if(s.a==='orig'){const r=await render(P.id,src,'orig');snd('reveal');setLab('Original','o');await pixIn(MAIN,r,700);}
@@ -7084,7 +7153,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(S.mode==='vote'){vote.textContent=S.vote||'';vote.style.visibility=S.vote?'visible':'hidden';if(!instant&&S.vote)pop(vote);}
     if(!instant)snd('finale');}
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return 720;if(s.a==='jl')return 2200;if(s.a==='jfin')return 1150;return s.a==='orig'?750:s.a==='shiny'?650:s.a==='custom'?1600:s.a==='var'?650:260+(S.mode==='vote'?P.vars.length:3)*230+300;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return 720;if(s.a==='jl')return S.trans==='cloud'?2200:3100;if(s.a==='jfin')return 1150;return s.a==='orig'?750:s.a==='shiny'?650:s.a==='custom'?1600:s.a==='var'?650:260+(S.mode==='vote'?P.vars.length:3)*230+300;},
     reset:async()=>{clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
