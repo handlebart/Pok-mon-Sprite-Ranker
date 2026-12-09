@@ -1127,6 +1127,8 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 /* größeres Farbrad */
 #shinyView #shiny-wheel{width:min(100%,400px)}
 #shinyView #shiny-cut.on{background:#f59e0b;color:#111}
+#shinyView .cs-main.cutting{touch-action:none;cursor:crosshair}
+#shinyView .cs-loupe{position:absolute;z-index:9;width:120px;height:120px;border-radius:50%;border:3px solid #f59e0b;box-shadow:0 6px 20px rgba(0,0,0,.6);display:none;pointer-events:none;image-rendering:pixelated}
 
 .prevTime .ta{animation:taflow 1.6s linear infinite}
 @keyframes taflow{to{stroke-dashoffset:-38}}
@@ -1278,7 +1280,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 494</div>
+  <div id="verTag">Version 495</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6577,10 +6579,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W,y=(i/W)|0;sx+=x;sy+=y;
           for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx,gj=G[j];
             if(gj===p0){if(!seen[j]&&Math.abs(dx)<=1&&Math.abs(dy)<=1){seen[j]=1;mem.push(j);}}else if(gj>=0&&!line[j])nb.set(gj,(nb.get(gj)||0)+1);}}
-        let top=-1,tc=0;nb.forEach((c,g)=>{if(c>tc){tc=c;top=g;}});
+        let tot=0;nb.forEach(c=>tot+=c);
         const cx=(sx/mem.length-x0)/bw,cy=(sy/mem.length-y0)/bh;let best=-1,bs=-1;
         for(const ri of par.get(p0)){const rg=Gs[ri].reg,near=Math.hypot(rg.c[0]-cx,rg.c[1]-cy)<(rg.r||0.12);
-          const sc=(rg.a!=null&&rg.a.includes(top)?2:0)+(near?1:0);if(sc>=2&&sc>bs){bs=sc;best=ri;}else if(rg.a==null&&near&&sc>bs){bs=sc;best=ri;}}
+          let ac=0;if(rg.a)rg.a.forEach(g=>ac+=nb.get(g)||0);const sc=(rg.a!=null&&tot>0&&ac>=tot*0.4?2:0)+(near?1:0);if(sc>=2&&sc>bs){bs=sc;best=ri;}else if(rg.a==null&&near&&sc>bs){bs=sc;best=ri;}}
         if(best>=0)for(const i of mem){G[i]=best;rfix.set(i,best);}}}
     // Pixel-Sprites: einzelne Ausreißer-Pixel (1–4 Stück), die ringsum von EINER anderen Fläche umgeben sind, gehören zu dieser
     // (z. B. gelbe Punkte auf blauem Körper, gesprenkelte Schattierung). Umrisse und echte Details sind ausgenommen.
@@ -6906,7 +6908,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function tmp(w,h){if(!T1.c){T1.c=document.createElement('canvas');T1.x=T1.c.getContext('2d');}if(T1.c.width!==w||T1.c.height!==h){T1.c.width=w;T1.c.height=h;}return T1;}
   function tmp2(w,h){if(!T2.c){T2.c=document.createElement('canvas');T2.x=T2.c.getContext('2d');}if(T2.c.width<w||T2.c.height<h){T2.c.width=Math.max(w,T2.c.width);T2.c.height=Math.max(h,T2.c.height);}return T2;}
   let raf=0;(function loop(t){raf=requestAnimationFrame(loop);if(!T.active)return;liveTick(t);
-    slots.forEach(s=>{const r=s.r;if(!r)return;if(r.frames.length>1){if(!s.t)s.t=t;while(t-s.t>=r.delays[s.fi%r.delays.length]){s.t+=r.delays[s.fi%r.delays.length];s.fi++;s.dirty=true;}}
+    slots.forEach(s=>{const r=s.r;if(!r)return;if(s.freeze){s.t=t;}else if(r.frames.length>1){if(!s.t)s.t=t;while(t-s.t>=r.delays[s.fi%r.delays.length]){s.t+=r.delays[s.fi%r.delays.length];s.fi++;s.dirty=true;}}
       if(s.dirty){draw(s);s.dirty=false;}});if(typeof jDraw==='function')jDraw();})(0);
   function show(s,r){s.r=r;s.fi=0;s.t=0;s.dirty=true;}
 
@@ -6966,7 +6968,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       <div class="cs-edHead"><span class="a"></span>→<span class="b"></span><b id="shiny-edN"></b><button id="shiny-lock">🔓</button><button id="shiny-one">↺</button></div>
       <div class="bar"><button id="shiny-split">✂ Stufen einzeln</button><button id="shiny-join">⛓ Mit anderer Fläche verbinden</button></div>
       <div class="bar"><button id="shiny-cut">🪄 Stelle abtrennen</button></div>
-      <p class="hint" id="shiny-cutHint" hidden>Jetzt im Bild genau auf die Stelle tippen, die eine eigene Fläche werden soll (z. B. die Flamme). Gleich gefärbte Stellen woanders bleiben, wo sie sind.</p>
+      <p class="hint" id="shiny-cutHint" hidden>Das Bild ist angehalten. Finger auf das Bild legen – die Lupe zeigt, wo du bist – und genau auf der Stelle loslassen, die eine eigene Fläche werden soll (z. B. die Flamme). Gleich gefärbte Stellen woanders bleiben, wo sie sind.</p>
       <p class="hint" id="shiny-joinHint" hidden>Jetzt die Fläche antippen (im Bild oder unten), die dazugehören soll.</p>
       <div class="cs-wheelW"><canvas id="shiny-wheel" width="520" height="520"></canvas></div>
       <p class="hint" style="margin:0;text-align:center">Innen: Farbe (Mitte blass → außen kräftig) · Außenring: Helligkeit (dunkel → hell)</p>
@@ -7058,8 +7060,16 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     rendered.clear();perTouch();}
   $('split').onclick=()=>{if(SEL<0)return;const f=P.F[SEL],keep=P.F.filter(x=>x!==f).map(x=>x.gi);const oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));
     remap([...keep,...f.gi.map(g=>[g])],nf=>oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(x=>x.gi[0]===f.gi[0]);swUI();if(SEL>=0)hlOn(SEL);};
-  let CUT=false;$('cut').onclick=()=>{CUT=!CUT;$('cutHint').hidden=!CUT;$('cut').classList.toggle('on',CUT);};
-  function doCut(res,m,j){CUT=false;$('cutHint').hidden=true;$('cut').classList.remove('on');const G0=CG(),gi=res.G[j];if(gi<0||!G0[gi])return;
+  let CUT=false;function setCut(on){CUT=on;$('cutHint').hidden=!on;$('cut').classList.toggle('on',on);MAIN.freeze=on;main.classList.toggle('cutting',on);if(!on)loupe.style.display='none';}
+  $('cut').onclick=()=>setCut(!CUT);
+  // Lupe: zeigt beim Halten vergrößert, wo der Finger gerade ist – loslassen an der richtigen Stelle
+  const loupe=document.createElement('canvas');loupe.className='cs-loupe';loupe.width=loupe.height=240;T.layer.appendChild(loupe);
+  function loupeAt(e){const rc=cv.getBoundingClientRect(),k=cv.width/rc.width,px=(e.clientX-rc.left)*k,py=(e.clientY-rc.top)*k,lr=T.layer.getBoundingClientRect();
+    const x=loupe.getContext("2d"),Z=3,sz=240/Z;x.clearRect(0,0,240,240);x.fillStyle='#15171c';x.fillRect(0,0,240,240);x.imageSmoothingEnabled=false;
+    x.drawImage(cv,px-sz/2,py-sz/2,sz,sz,0,0,240,240);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(120-Z*1.5,120-Z*1.5,Z*3,Z*3);x.strokeStyle='#111';x.lineWidth=1;x.strokeRect(120-Z*1.5-2,120-Z*1.5-2,Z*3+4,Z*3+4);
+    loupe.style.display='block';loupe.style.left=(e.clientX-lr.left-60)+'px';loupe.style.top=(e.clientY-lr.top-150)+'px';}
+  main.addEventListener('pointermove',e=>{if(CUT&&loupe.style.display==='block')loupeAt(e);});
+  function doCut(res,m,j){setCut(false);const G0=CG(),gi=res.G[j];if(gi<0||!G0[gi])return;
     const W=m.W,H=m.H,mem=[j],seen=new Uint8Array(W*H);seen[j]=1;let sx=0,sy=0,x0=W,y0=H,x1=0,y1=0;
     for(let i=0;i<res.G.length;i++)if(res.G[i]>=0){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
     for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W,y=(i/W)|0;sx+=x;sy+=y;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;if(!seen[k]&&res.G[k]===gi){seen[k]=1;mem.push(k);}}}
@@ -7141,7 +7151,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
   function hlOff(){hl.classList.remove('go');}
   let pressT=0,pressed=false;
-  main.addEventListener('pointerdown',e=>{if(!P||T.busy||T.stepIdx>=0)return;pressed=false;clearTimeout(pressT);
+  main.addEventListener('pointerdown',e=>{if(!P||T.busy||T.stepIdx>=0)return;pressed=false;clearTimeout(pressT);if(CUT){try{main.setPointerCapture(e.pointerId);}catch(x){}loupeAt(e);return;}
     pressT=setTimeout(async()=>{pressed=true;const r=await render(P.id,srcOf(P.id),'orig');MAIN.r=r;MAIN.dirty=true;setLab('Original','o');},280);});
   const up=async e=>{if(!P||T.busy||T.stepIdx>=0)return;clearTimeout(pressT);
     if(pressed){pressed=false;preview();return;}
@@ -7152,7 +7162,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       const e=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,nl=lab(d[0],d[1],d[2]),sl=e&&e[3]>25?lab(e[0],e[1],e[2]):null;
       let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(f=>f.gi.includes(gi));
       if(S.prot!==false&&liveProt(pr,PS(V(),srcOf(P.id))).has(fi)){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlLive(r,liveParams(pr,null,fi));return;}
-      if(CUT){CUT=false;$('cutHint').hidden=true;$('cut').classList.remove('on');T.status('Beim 3D-Modell geht „Stelle abtrennen“ nicht (es bewegt sich zu stark) – dort trennt die Erkennung schon sauber.');return;}
+      if(CUT){setCut(false);T.status('Beim 3D-Modell geht „Stelle abtrennen“ nicht (es bewegt sich zu stark) – dort trennt die Erkennung schon sauber.');return;}
       if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);return;}
     const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
     const j=py*m.W+px;if(res.G[j]<0){SEL=-1;swUI();return;}
@@ -7160,7 +7170,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(CUT){doCut(res,m,j);return;}
     const fi=P.F.findIndex(f=>f.gi.includes(res.G[j]));if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);
     const ctrl=$('ed');if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
-  main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{clearTimeout(pressT);if(pressed){pressed=false;preview();}});
+  main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{loupe.style.display='none';clearTimeout(pressT);if(pressed){pressed=false;preview();}});
 
   /* ---------- Vorschaubilder der Karten (zeigen die Custom-Fassung jeder Quelle) ---------- */
   const thumbBusy={};
