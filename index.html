@@ -1217,7 +1217,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 489</div>
+  <div id="verTag">Version 490</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6469,6 +6469,19 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
           mx=c=>{const t=w1*A[c]+w2*Z[c];return ln?(c?nl[c]+(t-nl[c])*0.45:nl[c]):t;},o3=rgb(mx(0),mx(1),mx(2));c.out=(o3[0]<<16)|(o3[1]<<8)|o3[2];}
         cache.set(key,c);}
       ent[i]=c;line[i]=c.ln;if(d[p+3]>=40){G[i]=c.g;opaque++;}}
+    // Pixel-Sprites: einzelne Ausreißer-Pixel (1–4 Stück), die ringsum von EINER anderen Fläche umgeben sind, gehören zu dieser
+    // (z. B. gelbe Punkte auf blauem Körper, gesprenkelte Schattierung). Umrisse und echte Details sind ausgenommen.
+    const fix=new Map();
+    if(o.px&&opaque){const sf=new Int16Array(Gs.length);P.F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const SF=i=>G[i]<0?-1:sf[G[i]];
+      const seen=new Uint8Array(n),st=[];
+      for(let s0=0;s0<n;s0++){if(G[s0]<0||seen[s0]||line[s0])continue;const f0=SF(s0),mem=[s0];seen[s0]=1;let big=false;
+        for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=n||seen[j]||line[j]||G[j]<0||SF(j)!==f0)continue;seen[j]=1;mem.push(j);if(mem.length>4){big=true;break;}}if(big)break;}
+        if(big)continue;
+        const cnt=new Map();let tot=0;const ms=new Set(mem);
+        for(const i of mem){const x=i%W,y=(i/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;
+          if(ms.has(j)||G[j]<0||line[j])continue;tot++;cnt.set(G[j],(cnt.get(G[j])||0)+1);}}
+        let bg=-1,bc=0;cnt.forEach((c,g)=>{if(c>bc){bc=c;bg=g;}});
+        if(bg>=0&&sf[bg]!==f0&&bc>=tot*0.75&&tot>=4)for(const i of mem){G[i]=bg;fix.set(i,bg);}}}
     const det=new Uint8Array(n);
     if(o.protect&&opaque){const sf=new Int16Array(Gs.length);P.F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const SG=new Int16Array(n);for(let i=0;i<n;i++)SG[i]=G[i]>=0?sf[G[i]]:-1;const comp=new Int32Array(n).fill(-1),stack=new Int32Array(n),minC=Math.max(4,opaque*0.0004),maxC=opaque*0.015,R=Math.max(2,Math.round(Math.max(W,H)/60));let cid=0;
       for(let s0=0;s0<n;s0++){if(SG[s0]<0||comp[s0]>=0||line[s0])continue;const gg=SG[s0];let sp=0;stack[sp++]=s0;comp[s0]=cid;const mem=[];
@@ -6491,6 +6504,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(v){out=new ImageData(W,H);const od=out.data;
       for(let i=0,p=0;i<n;i++,p+=4){const a=d[p+3];if(!a)continue;od[p+3]=a;
         if(det[i]){od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];continue;}
+        if(fix.has(i)){const o3=rgb(...applyX(D[fix.get(i)],lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];continue;}
         const c=ent[i].out;od[p]=c>>16;od[p+1]=(c>>8)&255;od[p+2]=c&255;}}
     return{G,det,out};}
 
