@@ -1280,7 +1280,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 495</div>
+  <div id="verTag">Version 497</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6537,8 +6537,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function surfacesF(G){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
     // gleich, wenn: Farbton normal UND shiny ähnlich (Pixel-Künstler verschieben Schatten oft um 20–30° im Farbton), gleiches Shiny-Verhalten, bei Grau ähnliche Helligkeit
     const H=(x,y)=>Math.atan2(y,x)*180/Math.PI,same=(a,b)=>{const A=a.f,B=b.f,cA=Math.hypot(A[0],A[1]),cB=Math.hypot(B[0],B[1]),sA=Math.hypot(A[2],A[3]),sB=Math.hypot(B[2],B[3]);
-      if((cA>0.6)!==(cB>0.6))return false;if(cA>0.6&&hdiff(H(A[0],A[1]),H(B[0],B[1]))>38)return false;if(cA<=0.6&&Math.abs(A[6]-B[6])>0.12)return false;
-      if((sA>0.45)!==(sB>0.45))return false;if(sA>0.45&&hdiff(H(A[2],A[3]),H(B[2],B[3]))>38)return false;
+      if((cA>0.6)!==(cB>0.6)&&Math.abs(cA-cB)>0.3)return false;const chr=cA>0.6||cB>0.6;if(chr&&hdiff(H(A[0],A[1]),H(B[0],B[1]))>38)return false;if(!chr&&Math.abs(A[6]-B[6])>0.3)return false;   // Weiß im Licht ↔ Weiß im Schatten (grau) gehören zusammen; nur Schwarz ↔ Weiß bleibt getrennt
+      if((sA>0.45)!==(sB>0.45)&&Math.abs(sA-sB)>0.3)return false;if(sA>0.3&&sB>0.3&&hdiff(H(A[2],A[3]),H(B[2],B[3]))>38)return false;
       return Math.abs(A[4]-B[4])<0.25&&Math.abs(A[5]-B[5])<0.25;};
     for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(same(G[i],G[j]))par[f(j)]=f(i);
     const map=new Map();G.forEach((g,i)=>{const r=f(i);if(!map.has(r))map.set(r,[]);map.get(r).push(i);});return[...map.values()];}
@@ -6742,7 +6742,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     let g,Fr;
     let FA=null;
     if(old&&!recalc&&old.g&&old.g.length&&old.F){g=old.g;Fr=old.F;FA=old.FA||null;}
-    else{g=clusters(art.n.frames[0].img,art.pair?art.s.frames[0].img:null,KFINE,id*7919+KFINE);const sp=splitSpatial(art.n.frames[0].img,art.pair?art.s.frames[0].img:null,g);g=sp.g;Fr=sp.F;FA=Fr.map(x=>x.slice());}
+    else{const dA=detectArt(art,id);g=dA.g;Fr=dA.F;FA=Fr.map(x=>x.slice());}   // Artwork: gleiche licht-unabhängige Erkennung wie Pixel und 3D
     g.forEach((x,i)=>{if(i>=KFINE)x.sp=1;});   // alles nach der Vor-Einteilung sind räumlich abgetrennte Teile
     P={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&!recalc&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA}])):{},vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old&&!recalc?old.cur||0:0};
     // P.F = Flächen der Quelle, die gerade bearbeitet wird (bei „getrennt einfärben“ hat jede Quelle ihre eigenen)
@@ -6858,6 +6858,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function FF(v,src){if(!own(v,src))return P.Fa;return P.S&&P.S[src]?P.S[src].F:[];}
   function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
   const PS=(v,src)=>({g:GG(v,src),F:FF(v,src)}),CG=()=>GG(V(),srcOf(P.id));
+  function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],10,id*7919+1);return{g,F:surfacesF(g)};}
   async function ensureSrc(src,force){P.S=P.S||{};if(P.S[src]&&!force)return P.S[src];const pr=await getPair(P.id,src),fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
     const g=clustersF(pairs,10,P.id*7919+(src==='px'?3:5)),F=surfacesF(g);
@@ -7094,8 +7095,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('kGo').onclick=async()=>{if(!P||T.busy)return;SEL=-1;const src=srcOf(P.id);
     if(own(V(),src)){T.status('Erkenne Flächen am '+({px:'Pixel-Sprite','3d':'3D-Modell'}[src])+' …');await ensureSrc(src,true);   // nur diese Quelle: neue Gruppen am eigenen Bild, Farben dieser Quelle zurück auf Original
       P.vars.forEach(v=>{if(own(v,src)){v.ts=v.ts||{};v.locks=v.locks||{};v.ts[src]=[];v.locks[src]=[];}});rendered.clear();perTouch();uiAll();T.reset();return;}
-    const oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));
-    remap(P.FA.map(x=>x.slice()),nf=>{const o=oldIdx.get(nf.gi[0]);return o==null?-1:o;});uiAll();T.reset();};
+    // Artwork (bzw. alles, wenn verknüpft): neu am Artwork erkennen, Artwork-Farben zurück auf Original
+    T.status('Erkenne Flächen am Artwork …');const art=await getPair(P.id,'art'),dA=detectArt(art,P.id);P.g=dA.g;P.Fa=surfInfo(dA.g,dA.F);P.FA=dA.F.map(x=>x.slice());
+    P.vars.forEach(v=>{v.t=[];v.lock=[];if(!v.sep){delete v.ts;delete v.locks;}});rendered.clear();perTouch();uiAll();T.reset();};
   /* Short */
   $('stnBar').querySelectorAll('input').forEach(c=>c.onchange=()=>{S.stn=S.stn||{};S.stn[c.dataset.st]=c.checked;
     if(!STN.some(([k])=>stOn(k))){S.stn[c.dataset.st]=true;c.checked=true;}save();if(!T.busy)T.reset();});
