@@ -1212,7 +1212,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 473</div>
+  <div id="verTag">Version 474</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6357,35 +6357,72 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const dist=(p,q)=>{const dL=p[0]-q[0],da=p[1]-q[1],db=p[2]-q[2];return 0.55*dL*dL+da*da+db*db;};   // Farbton/Sättigung zählen mehr als Helligkeit (Schatten bleiben in ihrer Gruppe)
   const rnd=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 
-  /* ---------- Farbgruppen (k-means in OKLab, k-means++-Start, ähnliche Gruppen zusammengefasst) ---------- */
-  function clusters(data,k,seed){
-    const R=rnd(seed),P=[];const n=data.length/4,step=Math.max(1,Math.floor(n/7000));
-    for(let i=0;i<n;i+=step){const o=i*4;if(data[o+3]<200)continue;P.push(lab(data[o],data[o+1],data[o+2]));}
-    if(P.length<k)return P.length?[{m:P[0],n:P.length}]:[];
-    const C=[P[Math.floor(R()*P.length)].slice()];
-    while(C.length<k){const d=P.map(p=>Math.min(...C.map(c=>dist(p,c))));const sum=d.reduce((a,b)=>a+b,0);let t=R()*sum,i=0;while(i<d.length-1&&(t-=d[i])>0)i++;C.push(P[i].slice());}
+  /* ---------- Farbgruppen: Normalfarbe UND Shiny-Farbe zusammen (k-means in OKLab) ----------
+     Jeder Pixel zählt als Paar „normal → shiny“. So trennt das Tool genau die Flächen, die auch beim offiziellen Shiny
+     getrennt wurden – z. B. Augen, die beim Shiny gleich bleiben, während der Körper die Farbe wechselt. */
+  // Abstand = Normalfarbe + „Shiny-Veränderung“ (Shiny minus Normal). Die Veränderung ist zwischen Artwork, 3D und Pixel
+  // viel ähnlicher als die absoluten Farben (3D ist anders beleuchtet). wL: Gewicht der Helligkeit (bei 3D/Pixel klein).
+  function jd(n,s,g,wL=0.55){const gs=g.s||g.m,a=n[0]-g.m[0],b=n[1]-g.m[1],c=n[2]-g.m[2],x=(s[0]-n[0])-(gs[0]-g.m[0]),y=(s[1]-n[1])-(gs[1]-g.m[1]),z=(s[2]-n[2])-(gs[2]-g.m[2]);
+    return wL*a*a+b*b+c*c+wL*x*x+y*y+z*z;}
+  function clusters(N,Sh,k,seed){
+    const R=rnd(seed),P=[],d=N.data,e=Sh?Sh.data:null,n=d.length/4,step=Math.max(1,Math.floor(n/7000));
+    for(let i=0;i<n;i+=step){const o=i*4;if(d[o+3]<200)continue;const a=lab(d[o],d[o+1],d[o+2]);P.push({m:a,s:e&&e[o+3]>=200?lab(e[o],e[o+1],e[o+2]):a});}
+    if(!P.length)return[];
+    const C=[{...P[Math.floor(R()*P.length)]}];
+    while(C.length<Math.min(k,P.length)){const dd=P.map(p=>Math.min(...C.map(c=>jd(p.m,p.s,c))));const sum=dd.reduce((a,b)=>a+b,0);let t=R()*sum,i=0;while(i<dd.length-1&&(t-=dd[i])>0)i++;C.push({...P[i]});}
     const A=new Int32Array(P.length);
-    for(let it=0;it<14;it++){const acc=C.map(()=>[0,0,0,0]);
-      P.forEach((p,j)=>{let b=0,bd=1e9;C.forEach((c,i)=>{const d=dist(p,c);if(d<bd){bd=d;b=i;}});A[j]=b;const s=acc[b];s[0]+=p[0];s[1]+=p[1];s[2]+=p[2];s[3]++;});
-      acc.forEach((s,i)=>{if(s[3])C[i]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]];});}
-    let G=C.map((m,i)=>({m,n:0}));A.forEach(i=>G[i].n++);G=G.filter(g=>g.n>P.length*0.004);
-    // sehr ähnliche Gruppen zusammenfassen
-    for(let changed=true;changed;){changed=false;
-      for(let i=0;i<G.length&&!changed;i++)for(let j=i+1;j<G.length;j++)if(dist(G[i].m,G[j].m)<0.0012){const a=G[i],b=G[j],t=a.n+b.n;
-        a.m=a.m.map((v,q)=>(v*a.n+b.m[q]*b.n)/t);a.n=t;G.splice(j,1);changed=true;break;}}
+    for(let it=0;it<16;it++){const acc=C.map(()=>[0,0,0,0,0,0,0]);
+      P.forEach((p,j)=>{let b=0,bd=1e9;C.forEach((c,i)=>{const x=jd(p.m,p.s,c);if(x<bd){bd=x;b=i;}});A[j]=b;const s=acc[b];for(let q=0;q<3;q++){s[q]+=p.m[q];s[q+3]+=p.s[q];}s[6]++;});
+      acc.forEach((s,i)=>{if(s[6])C[i]={m:[s[0]/s[6],s[1]/s[6],s[2]/s[6]],s:[s[3]/s[6],s[4]/s[6],s[5]/s[6]]};});}
+    let G=C.map(c=>({m:c.m,s:c.s,n:0}));A.forEach(i=>G[i].n++);G=G.filter(g=>g.n>P.length*0.004);
+    for(let ch=true;ch;){ch=false;
+      for(let i=0;i<G.length&&!ch;i++)for(let j=i+1;j<G.length;j++)if(jd(G[j].m,G[j].s,G[i])<0.0015){const a=G[i],b=G[j],t=a.n+b.n,mix=(x,y)=>x.map((v,q)=>(v*a.n+y[q]*b.n)/t);
+        a.m=mix(a.m,b.m);a.s=mix(a.s,b.s);a.n=t;G.splice(j,1);ch=true;break;}}
     return G.sort((a,b)=>b.n-a.n);}
 
-  /* ---------- Rezept anwenden ---------- */
-  function recolorer(P,v,soft){   // P: Pokémon-Daten (Gruppen), v: Variante
-    const M=P.g.map(g=>g.m),D=M.map((m,i)=>{const t=v.t[i];return t?[t[0]-m[0],t[1]-m[1],t[2]-m[2]]:[0,0,0];}),cache=new Map();
-    return function(r,g,b){const key=(r<<16)|(g<<8)|b;let o=cache.get(key);if(o!==undefined)return o;
-      const p=lab(r,g,b);let i1=0,i2=0,d1=1e9,d2=1e9;
-      for(let i=0;i<M.length;i++){const d=dist(p,M[i]);if(d<d1){d2=d1;i2=i1;d1=d;i1=i;}else if(d<d2){d2=d;i2=i;}}
-      let w2=0;if(soft&&M.length>1){const q=d1/(d2||1e-9);if(q>0.55)w2=(q-0.55)/0.45*0.5;}   // weiche Übergänge zwischen zwei Gruppen
-      const w1=1-w2,a=D[i1],c=D[i2],[R,G,B]=rgb(p[0]+w1*a[0]+w2*c[0],p[1]+w1*a[1]+w2*c[1],p[2]+w1*a[2]+w2*c[2]);
-      o=(R<<16)|(G<<8)|B;cache.set(key,o);return o;};}
-  function applyTo(src,dst,f){const s=src.data,d=dst.data;for(let i=0;i<s.length;i+=4){const a=s[i+3];d[i+3]=a;if(!a)continue;
-    const o=f(s[i],s[i+1],s[i+2]);d[i]=o>>16;d[i+1]=(o>>8)&255;d[i+2]=o&255;}return dst;}
+  /* ---------- Rezept anwenden ----------
+     1) Jeder Pixel bekommt seine Gruppe (über Normal- UND Shiny-Farbe, wo es das Shiny gibt).
+     2) Kleine, abgeschlossene Flächen, die ringsum an ANDERE Gruppen grenzen (Augen, Pupillen, Glanzpunkte), sind „Details“
+        und bleiben auf Wunsch original. Finger/Zehen, die nur durch Linien vom Körper getrennt sind, grenzen an die eigene Gruppe → werden normal umgefärbt.
+     3) Umfärben: Pixel + Verschiebung seiner Gruppe (weich zwischen zwei Gruppen, außer bei Pixel-Sprites). */
+  const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+  function process(N,Sh,P,v,o){
+    const W=N.width,H=N.height,n=W*H,d=N.data,e=Sh&&Sh.width===W&&Sh.height===H?Sh.data:null,q=o.quant;
+    const Gs=P.g,G=new Int16Array(n).fill(-1),line=new Uint8Array(n),ent=new Array(n),cache=new Map();
+    const D=v?Gs.map((g,i)=>{const t=v.t[i];return t?[t[0]-g.m[0],t[1]-g.m[1],t[2]-g.m[2]]:[0,0,0];}):null;
+    let opaque=0;
+    for(let i=0,p=0;i<n;i++,p+=4){if(!d[p+3])continue;
+      let r=d[p],g=d[p+1],b=d[p+2];const nk=q?((r>>2)<<12|(g>>2)<<6|(b>>2)):(r<<16|g<<8|b),sk=e&&e[p+3]?((e[p]>>3)<<10|(e[p+1]>>3)<<5|(e[p+2]>>3)):32767,key=nk*32768+sk;
+      let c=cache.get(key);
+      if(!c){if(q){r=(r&252)|2;g=(g&252)|2;b=(b&252)|2;}
+        const nl=lab(r,g,b);let sl=sk===32767?null:lab(((sk>>10)<<3)|4,(((sk>>5)&31)<<3)|4,((sk&31)<<3)|4),nc=nl;
+        let i1=0,i2=0,d1=1e9,d2=1e9;for(let j=0;j<Gs.length;j++){const x=sl?jd(nc,sl,Gs[j],o.wL):2*dist(nc,Gs[j].m);if(x<d1){d2=d1;i2=i1;d1=x;i1=j;}else if(x<d2){d2=x;i2=j;}}
+        let w2=0;if(o.soft&&Gs.length>1){const rr=d1/(d2||1e-9);if(rr>0.55)w2=(rr-0.55)/0.45*0.5;}
+        c={g:i1,ln:nc[0]<0.3?1:0,out:0,l:nl};
+        if(D){const a=D[i1],z=D[i2],w1=1-w2,lk=o.px&&nl[0]<0.32?0:1,ck=o.px&&nl[0]<0.32?0.45:1,   // Pixel-Umrisse bleiben dunkel
+          o3=rgb(nl[0]+lk*(w1*a[0]+w2*z[0]),nl[1]+ck*(w1*a[1]+w2*z[1]),nl[2]+ck*(w1*a[2]+w2*z[2]));c.out=(o3[0]<<16)|(o3[1]<<8)|o3[2];}
+        cache.set(key,c);}
+      ent[i]=c;line[i]=c.ln;if(d[p+3]>=40){G[i]=c.g;opaque++;}}
+    const det=new Uint8Array(n);
+    if(o.protect&&opaque){const comp=new Int32Array(n).fill(-1),stack=new Int32Array(n),minC=Math.max(4,opaque*0.0004),maxC=opaque*0.015,R=Math.max(2,Math.round(Math.max(W,H)/60));let cid=0;
+      for(let s0=0;s0<n;s0++){if(G[s0]<0||comp[s0]>=0||line[s0])continue;const gg=G[s0];let sp=0;stack[sp++]=s0;comp[s0]=cid;const mem=[];
+        while(sp){const i=stack[--sp];mem.push(i);const x=i%W;
+          if(x>0){const j=i-1;if(comp[j]<0&&G[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(x<W-1){const j=i+1;if(comp[j]<0&&G[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(i>=W){const j=i-W;if(comp[j]<0&&G[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(i<n-W){const j=i+W;if(comp[j]<0&&G[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}}
+        if(mem.length>=minC&&mem.length<=maxC){let same=0,other=0,edge=0;const nb=[0,0,0],cm=[0,0,0];for(const i of mem){const l=ent[i].l;cm[0]+=l[0];cm[1]+=l[1];cm[2]+=l[2];}
+          for(const i of mem){const x0=i%W,y0=(i/W)|0;
+            for(const[dx,dy]of DIRS){let xx=x0+dx,yy=y0+dy;if(xx<0||yy<0||xx>=W||yy>=H){edge++;continue;}let j=yy*W+xx;if(comp[j]===cid)continue;
+              for(let k=0;k<R;k++){if(G[j]<0){edge++;break;}if(!line[j]){if(G[j]===gg)same++;else{other++;const l=ent[j].l;nb[0]+=l[0];nb[1]+=l[1];nb[2]+=l[2];}break;}xx+=dx;yy+=dy;if(xx<0||yy<0||xx>=W||yy>=H)break;j=yy*W+xx;}}}
+          if(other>=3&&other>same*3&&edge<=(same+other)*0.1&&dist(cm.map(x=>x/mem.length),nb.map(x=>x/other))>0.02)for(const i of mem)det[i]=1;}
+        cid++;}}
+    let out=null;
+    if(v){out=new ImageData(W,H);const od=out.data;
+      for(let i=0,p=0;i<n;i++,p+=4){const a=d[p+3];if(!a)continue;od[p+3]=a;
+        if(det[i]){od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];continue;}
+        const c=ent[i].out;od[p]=c>>16;od[p+1]=(c>>8)&255;od[p+2]=c&255;}}
+    return{G,det,out};}
 
   /* ---------- GIF-Dekoder (eigener, damit jedes Einzelbild umgefärbt werden kann – iPhone-Safari kann das sonst nicht) ---------- */
   function lzw(data,minCode,npix){const out=new Uint8Array(npix),clear=1<<minCode,eoi=clear+1,pre=new Int16Array(4096),suf=new Uint8Array(4096),stack=new Uint8Array(4097);
@@ -6422,31 +6459,86 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       g={disp:0,trans:-1,delay:10};}
     return{W,H,frames};}
 
-  /* ---------- Bildquellen ---------- */
-  const SRC={art:{n:'Artwork',url:(id,sh)=>HBW.art(id,sh),anim:false,px:false},
-    '3d':{n:'3D animiert',url:(id,sh)=>HBW.SPR+'other/showdown/'+(sh?'shiny/':'')+id+'.gif',anim:true,px:false},
-    px:{n:'Pixel (Gen 5)',url:(id,sh)=>HBW.SPR+'versions/generation-v/black-white/animated/'+(sh?'shiny/':'')+id+'.gif',anim:true,px:true,max:649}};
-  const media=new Map();   // url → {W,H,frames:[{img,delay}], bx,by,bw,bh}
+  /* ---------- Bildquellen ----------
+     3D: immer das NEUESTE animierte Modell, das es für das Pokémon gibt (gleiche Daten wie die Zeitreise) – sonst Showdown. */
+  const M3=[['generation-ix','champions','webp','Pokémon Champions'],['generation-ix','legends-za','webp','Legenden: Z-A'],['generation-ix','scarlet-violet','webp','Karmesin & Purpur'],
+    ['generation-viii','legends-arceus','webp','Legenden: Arceus'],['generation-viii','brilliant-diamond-shining-pearl','webp','Strahlender Diamant & Leuchtende Perle'],['generation-viii','sword-shield','webp','Schwert & Schild'],
+    ['generation-vii','lets-go-pikachu-lets-go-eevee','gif',"Let's Go Pikachu & Evoli"],['generation-vii','ultra-sun-ultra-moon','gif','Ultrasonne & Ultramond']];
+  const m3Url=(m,id,sh)=>HBW.SPR+'versions/'+m[0]+'/'+m[1]+'/'+(sh?'shiny/':'')+id+'.'+m[2];
+  const m3Cache=new Map();
+  function newest3d(id){if(!m3Cache.has(id))m3Cache.set(id,(async()=>{
+      for(const m of M3){try{const r=await fetch(m3Url(m,id,false),{method:'HEAD'});if(r.ok)return{url:sh=>m3Url(m,id,sh),game:m[3]};}catch(e){}}
+      return{url:sh=>HBW.SPR+'other/showdown/'+(sh?'shiny/':'')+id+'.gif',game:'Showdown-Modell'};})());return m3Cache.get(id);}
+  const SRC={art:{n:'Artwork',px:false},'3d':{n:'3D animiert',px:false},px:{n:'Pixel (Gen 5)',px:true,max:649}};
+  async function srcInfo(id,src){if(src==='art')return{url:sh=>HBW.art(id,sh),game:'offizielles Artwork'};
+    if(src==='px')return{url:sh=>HBW.SPR+'versions/generation-v/black-white/animated/'+(sh?'shiny/':'')+id+'.gif',game:'Schwarz & Weiß'};
+    return newest3d(id);}
+  /* Animierte WebP (Schwert & Schild bis Champions): jedes Einzelbild wird als eigenes WebP verpackt und vom Browser entschlüsselt.
+     Verkleinert auf höchstens MAXD px und MAXF Bilder – sonst reicht der Speicher am iPhone nicht. */
+  const MAXD=220,MAXF=100;
+  async function fetchBuf(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}
+  function webpInfo(buf){const b=new Uint8Array(buf),str=p=>String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]),u24=q=>b[q]|b[q+1]<<8|b[q+2]<<16;
+    if(str(0)!=='RIFF'||str(8)!=='WEBP')throw new Error('kein WebP');let p=12,W=0,H=0;const fr=[];
+    while(p+8<=b.length){const t=str(p),n=(b[p+4]|b[p+5]<<8|b[p+6]<<16|b[p+7]<<24)>>>0;
+      if(t==='VP8X'){W=u24(p+12)+1;H=u24(p+15)+1;}
+      if(t==='ANMF'){const q=p+8;fr.push({x:u24(q)*2,y:u24(q+3)*2,w:u24(q+6)+1,h:u24(q+9)+1,dur:u24(q+12),fl:b[q+15],data:b.subarray(q+16,q+n)});}
+      p+=8+n+(n&1);}
+    return{b,W,H,fr};}
+  function stillWebp(f){const d=f.data,lossless=String.fromCharCode(d[0],d[1],d[2],d[3])==='VP8L',parts=[];
+    if(!lossless){const x=new Uint8Array(18);x.set([86,80,56,88,10,0,0,0,0x10]);const w=f.w-1,h=f.h-1;x[12]=w&255;x[13]=w>>8&255;x[14]=w>>16&255;x[15]=h&255;x[16]=h>>8&255;x[17]=h>>16&255;parts.push(x);}
+    parts.push(d);let len=4;parts.forEach(a=>len+=a.length);
+    const head=new Uint8Array([82,73,70,70,len&255,len>>8&255,len>>16&255,len>>>24&255,87,69,66,80]);
+    return new Blob([head,...parts],{type:'image/webp'});}
+  async function decodeBlob(bl){if(window.createImageBitmap){try{return await createImageBitmap(bl);}catch(e){}}
+    const u=URL.createObjectURL(bl);try{const im=new Image();im.src=u;await im.decode();return im;}finally{setTimeout(()=>URL.revokeObjectURL(u),1000);}}
+  async function webpFrames(I,rc,sc,step,onp){const full=document.createElement('canvas');full.width=I.W;full.height=I.H;const fx=full.getContext('2d');
+    const ow=Math.max(1,Math.round(rc.w*sc)),oh=Math.max(1,Math.round(rc.h*sc)),oc=document.createElement('canvas');oc.width=ow;oc.height=oh;const ox=oc.getContext('2d',{willReadFrequently:true});
+    const out=[];let prev=null,acc=0;
+    for(let k=0;k<I.fr.length;k++){const f=I.fr[k];
+      if(prev&&(prev.fl&1))fx.clearRect(prev.x,prev.y,prev.w,prev.h);
+      if(f.fl&2)fx.clearRect(f.x,f.y,f.w,f.h);
+      const bm=await decodeBlob(stillWebp(f));fx.drawImage(bm,f.x,f.y);if(bm.close)bm.close();prev=f;acc+=Math.max(20,f.dur||33);
+      if(k%step===step-1||k===I.fr.length-1){ox.clearRect(0,0,ow,oh);ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';ox.drawImage(full,rc.x,rc.y,rc.w,rc.h,0,0,ow,oh);
+        out.push({img:ox.getImageData(0,0,ow,oh),delay:acc});acc=0;}
+      if(onp&&k%12===0)onp(k/I.fr.length);}
+    full.width=full.height=oc.width=oc.height=1;   // Speicher sofort freigeben (iPhone)
+    return{W:ow,H:oh,frames:out};}
+  async function imgData(url){const im=await HBW.loadImg(url);const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+    const r={W:c.width,H:c.height,frames:[{img:x.getImageData(0,0,c.width,c.height),delay:1e9}]};c.width=c.height=1;return r;}
   function bbox(m){let x0=m.W,y0=m.H,x1=-1,y1=-1;for(const f of m.frames){const d=f.img.data;for(let y=0;y<m.H;y++)for(let x=0;x<m.W;x++)if(d[(y*m.W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
     if(x1<0){x0=y0=0;x1=m.W-1;y1=m.H-1;}m.bx=x0;m.by=y0;m.bw=x1-x0+1;m.bh=y1-y0+1;return m;}
-  function getMedia(url,anim){if(!media.has(url)){media.set(url,(async()=>{
-      if(anim){const r=await fetch(url);if(!r.ok)throw new Error(r.status);const g=parseGIF(await r.arrayBuffer());return bbox(g);}
-      const im=await HBW.loadImg(url);const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
-      return bbox({W:c.width,H:c.height,frames:[{img:x.getImageData(0,0,c.width,c.height),delay:1e9}]});})());
-    media.get(url).catch(()=>media.delete(url));}
-    return media.get(url);}
+  const media=new Map();   // „id|quelle“ → {n,s,pair,game,px}
+  function getPair(id,src){const key=id+'|'+src;if(!media.has(key)){const pr=(async()=>{
+      const inf=await srcInfo(id,src),u0=inf.url(false),u1=inf.url(true),isW=/\.webp$/.test(u0);
+      T.status('Lade '+(src==='art'?'Artwork':src==='px'?'Pixel-Sprite':'3D-Modell ('+inf.game+')')+' …');
+      let n,s=null;
+      if(src==='art'){n=await imgData(u0);s=await imgData(u1).catch(()=>null);}
+      else if(!isW){const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);n=parseGIF(a);try{s=b?parseGIF(b):null;}catch(e){s=null;}}
+      else{const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);const A=webpInfo(a),B=b?webpInfo(b):null;
+        let x0=1e9,y0=1e9,x1=0,y1=0;[A,B].forEach(I=>I&&I.fr.forEach(f=>{x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);}));
+        const rc={x:x0,y:y0,w:x1-x0,h:y1-y0},sc=Math.min(1,MAXD/Math.max(rc.w,rc.h)),step=Math.max(1,Math.ceil(A.fr.length/MAXF)),tot=B?2:1;
+        n=await webpFrames(A,rc,sc,step,k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(k*100/tot)} %`));
+        if(B)s=await webpFrames(B,rc,Math.min(1,MAXD/Math.max(rc.w,rc.h)),Math.max(1,Math.ceil(B.fr.length/MAXF)),k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(50+k*50)} %`));}
+      const pair=!!s&&s.W===n.W&&s.H===n.H&&s.frames.length===n.frames.length;
+      bbox(n);if(s){bbox(s);if(pair){const X0=Math.min(n.bx,s.bx),Y0=Math.min(n.by,s.by),X1=Math.max(n.bx+n.bw,s.bx+s.bw),Y1=Math.max(n.by+n.bh,s.by+s.bh);
+        [n,s].forEach(m=>Object.assign(m,{bx:X0,by:Y0,bw:X1-X0,bh:Y1-Y0}));}}
+      const out={n,s,pair,game:inf.game,px:SRC[src].px};
+      return out;})();
+    media.set(key,pr);pr.catch(()=>media.delete(key));}
+    return media.get(key);}
   const srcOf=id=>{const s=SRC[S.src];return s.max&&id>s.max?'3d':S.src;};
 
   /* ---------- Pokémon-Daten (Gruppen + Varianten) ---------- */
   let P=null;   // {id,g:[{m,n}],vars:[{n,t:[],lock:[]}],cur}
   const LET='ABCD';
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),n:g.n})),vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n})),vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+HBW.nameOf(id)+' …');
-    const art=await getMedia(SRC.art.url(id,false),false);
-    const old=perGet(id);
-    let g=old&&!recalc&&old.g&&old.g.length?old.g:clusters(art.frames[0].img.data,S.k,id*7919+S.k);
+    [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
+    const art=await getPair(id,'art');
+    const old=perGet(id);if(old&&old.g&&old.g.length&&!old.g[0].s)recalc=true;   // alte Einteilung ohne Shiny-Abgleich → neu
+    let g=old&&!recalc&&old.g&&old.g.length?old.g:clusters(art.n.frames[0].img,art.pair?art.s.frames[0].img:null,S.k,id*7919+S.k);
     P={id,k:old&&!recalc?old.k||S.k:S.k,g,vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[]}],cur:old&&!recalc?old.cur||0:0};
     if(recalc&&old&&old.vars){P.vars=old.vars.map(v=>({n:v.n,t:[],lock:[]}));}   // neue Gruppen → Farben neu würfeln
     P.vars.forEach(v=>{if(!v.t.length&&!old?.vars)dice(v,'harm');});
@@ -6468,15 +6560,16 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       v.t[i]=fromLch(nl,nc,nh);});}
 
   /* ---------- Bilder je Rolle (Original / Shiny / Variante) ---------- */
-  const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[canvas],delays,px}
-  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(v.t):'');
+  const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[ImageData],delays,px}
+  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(v.t)+(S.prot!==false):'');
+  const popts=(src,pr)=>({soft:!pr.px,protect:S.prot!==false,quant:src!=='art',wL:src==='art'?0.55:0.3,px:pr.px});
   async function render(id,src,role,v){const k=rkey(id,src,role,v);if(rendered.has(k))return rendered.get(k);
-    const sc=SRC[src],m=await getMedia(sc.url(id,role==='shiny'),sc.anim);
-    const f=role==='custom'?recolorer(P,v,!sc.px):null;
-    const out={W:m.W,H:m.H,bx:m.bx,by:m.by,bw:m.bw,bh:m.bh,px:sc.px,delays:m.frames.map(x=>x.delay),frames:[]};
-    for(const fr of m.frames){const c=document.createElement('canvas');c.width=m.W;c.height=m.H;const x=c.getContext('2d');
-      x.putImageData(f?applyTo(fr.img,new ImageData(m.W,m.H),f):fr.img,0,0);out.frames.push(c);}
-    if(rendered.size>60)rendered.delete(rendered.keys().next().value);
+    const pr=await getPair(id,src),m=role==='shiny'?pr.s:pr.n;if(!m)throw new Error('fehlt');
+    const out={W:m.W,H:m.H,bx:m.bx,by:m.by,bw:m.bw,bh:m.bh,px:pr.px,delays:m.frames.map(x=>x.delay),frames:[]};
+    if(role!=='custom')out.frames=m.frames.map(f=>f.img);
+    else{const o=popts(src,pr);
+      for(let i=0;i<m.frames.length;i++){out.frames.push(process(m.frames[i].img,pr.pair?pr.s.frames[i].img:null,P,v,o).out);if(i%6===5)await HBW.sleep(0);}
+      const cs=[...rendered.keys()].filter(x=>x.includes('|custom|'));while(cs.length>=6)rendered.delete(cs.shift());}   // Speicher am iPhone schonen
     rendered.set(k,out);return out;}
 
   /* ---------- Bühne ---------- */
@@ -6492,13 +6585,15 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function draw(s){const c=s.c,x=s.x,r=s.r;x.clearRect(0,0,c.width,c.height);if(!r)return;
     const sc=Math.min(c.width*0.9/r.bw,c.height*0.9/r.bh),w=r.bw*sc,h=r.bh*sc,dx=(c.width-w)/2,dy=(c.height-h)/2;
     let src=r.frames[s.fi%r.frames.length];
+    if(src instanceof ImageData){const t=tmp3(src.width,src.height);t.x.putImageData(src,0,0);src=t.c;}
     if(s.black){const t=tmp(r.W,r.H);t.x.clearRect(0,0,r.W,r.H);t.x.drawImage(src,0,0);t.x.globalCompositeOperation='source-in';t.x.fillStyle='#0b0b0d';t.x.fillRect(0,0,r.W,r.H);t.x.globalCompositeOperation='source-over';src=t.c;}
     x.save();x.globalAlpha=s.alpha;
     if(s.block>1.01){const bw=Math.max(1,Math.round(r.bw/s.block*(sc>2?1:sc/2))),bh=Math.max(1,Math.round(bw*r.bh/r.bw)),t=tmp2(bw,bh);
       t.x.clearRect(0,0,bw,bh);t.x.imageSmoothingEnabled=true;t.x.drawImage(src,r.bx,r.by,r.bw,r.bh,0,0,bw,bh);x.imageSmoothingEnabled=false;x.drawImage(t.c,0,0,bw,bh,dx,dy,w,h);}
     else{x.imageSmoothingEnabled=!r.px&&sc<3;x.drawImage(src,r.bx,r.by,r.bw,r.bh,dx,dy,w,h);}
     x.restore();s.box={dx,dy,sc};}
-  const T1={},T2={};function tmp(w,h){if(!T1.c){T1.c=document.createElement('canvas');T1.x=T1.c.getContext('2d');}if(T1.c.width!==w||T1.c.height!==h){T1.c.width=w;T1.c.height=h;}return T1;}
+  const T1={},T2={},T3={};function tmp3(w,h){if(!T3.c){T3.c=document.createElement('canvas');T3.x=T3.c.getContext('2d');}if(T3.c.width!==w||T3.c.height!==h){T3.c.width=w;T3.c.height=h;}return T3;}
+  function tmp(w,h){if(!T1.c){T1.c=document.createElement('canvas');T1.x=T1.c.getContext('2d');}if(T1.c.width!==w||T1.c.height!==h){T1.c.width=w;T1.c.height=h;}return T1;}
   function tmp2(w,h){if(!T2.c){T2.c=document.createElement('canvas');T2.x=T2.c.getContext('2d');}if(T2.c.width<w||T2.c.height<h){T2.c.width=Math.max(w,T2.c.width);T2.c.height=Math.max(h,T2.c.height);}return T2;}
   let raf=0;(function loop(t){raf=requestAnimationFrame(loop);if(!T.active)return;
     slots.forEach(s=>{const r=s.r;if(!r)return;if(r.frames.length>1){if(!s.t)s.t=t;while(t-s.t>=r.delays[s.fi%r.delays.length]){s.t+=r.delays[s.fi%r.delays.length];s.fi++;s.dirty=true;}}
@@ -6557,6 +6652,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       <label>Sättigung<input type="range" id="shiny-c" min="0" max="0.32" step="0.002"></label>
       <label>Helligkeit<input type="range" id="shiny-l" min="0.08" max="0.98" step="0.005"></label>
       <div class="cs-quick" id="shiny-quick"></div></div>
+    <div class="bar"><label><input type="checkbox" id="shiny-prot"> Kleine Details schützen (Augen, Pupillen, Glanzpunkte bleiben original)</label></div>
+    <p class="hint">Die Farbgruppen entstehen aus dem Vergleich mit dem offiziellen Shiny: Flächen, die dort getrennt umgefärbt wurden, sind auch hier getrennt.</p>
     <div class="bar"><label>Farbgruppen <input type="range" id="shiny-k" min="3" max="14" step="1"> <b id="shiny-kL"></b></label><button id="shiny-kGo">Neu einteilen</button></div>`);
   T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
     <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
@@ -6605,6 +6702,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('dH').onclick=()=>{if(!P)return;dice(V(),'harm');changed();};
   $('dW').onclick=()=>{if(!P)return;dice(V(),'wild');changed();};
   $('dR').onclick=()=>{if(!P)return;const v=V();P.g.forEach((g,i)=>{if(!v.lock[i])v.t[i]=null;});changed();};
+  $('prot').onchange=()=>{S.prot=$('prot').checked;save();if(!T.busy)T.reset();};
   $('k').oninput=()=>{$('kL').textContent=$('k').value;};
   $('kGo').onclick=async()=>{if(!P||T.busy)return;S.k=+$('k').value;save();SEL=-1;await go(P.id,{recalc:true});};
   /* Short */
@@ -6616,9 +6714,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('vol').oninput=()=>{S.vol=+$('vol').value;save();if(MG)MG.gain.value=S.vol/100;};
   function uiAll(){$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
+    if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
     $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('voteT').value=S.vote||'';$('title').value=S.title||'';
-    $('sOn').checked=!!S.sOn;$('vol').value=S.vol??70;$('k').value=P?P.k:S.k;$('kL').textContent=$('k').value;
+    $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;$('k').value=P?P.k:S.k;$('kL').textContent=$('k').value;
     varsUI();swUI();preUI();}
   /* Presets */
   function preUI(){const L=$('preList');const ids=Object.keys(S.per).map(Number).sort((a,b)=>(S.per[a].t0||0)-(S.per[b].t0||0));
@@ -6636,11 +6735,17 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
 
   /* ---------- Antippen / Vergleichen auf der Bühne ---------- */
   let hlTimer=0;
-  async function hlOn(i){if(!P||T.stepIdx>=0)return;const src=srcOf(P.id),r=MAIN.r;if(!r||!MAIN.box)return;
-    const m=await getMedia(SRC[src].url(P.id,false),SRC[src].anim),fr=m.frames[0].img,c=hl,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
-    const M=P.g.map(g=>g.m),mk=new ImageData(m.W,m.H),d=fr.data,o=mk.data;
-    for(let p=0;p<d.length;p+=4){if(d[p+3]<60)continue;const L=lab(d[p],d[p+1],d[p+2]);let b=0,bd=1e9;M.forEach((mm,j)=>{const dd=dist(L,mm);if(dd<bd){bd=dd;b=j;}});
-      if(b===i){o[p]=255;o[p+1]=255;o[p+2]=255;o[p+3]=230;}}
+  // Gruppen/Details für das gerade sichtbare Einzelbild (für Aufleuchten und Antippen)
+  async function classify(){const src=srcOf(P.id),pr=await getPair(P.id,src),fi=MAIN.fi%pr.n.frames.length;
+    return{pr,m:pr.n,res:process(pr.n.frames[fi].img,pr.pair?pr.s.frames[fi].img:null,P,null,popts(src,pr))};}
+  async function hlOn(i){if(!P||T.stepIdx>=0)return;if(!MAIN.r||!MAIN.box)return;
+    const{m,res}=await classify(),c=hl,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+    const mk=new ImageData(m.W,m.H),o=mk.data;let hit=0;
+    for(let j=0;j<res.G.length;j++){if(res.G[j]!==i)continue;const p=j*4;if(res.det[j]){o[p]=255;o[p+1]=80;o[p+2]=80;o[p+3]=150;}else{o[p]=o[p+1]=o[p+2]=255;o[p+3]=230;hit++;}}
+    const t=tmp(m.W,m.H);t.x.clearRect(0,0,m.W,m.H);t.x.putImageData(mk,0,0);const{dx,dy,sc}=MAIN.box;x.imageSmoothingEnabled=false;x.drawImage(t.c,m.bx,m.by,m.bw,m.bh,dx,dy,m.bw*sc,m.bh*sc);
+    hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
+  function hlDet(res,m,j0){const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);const mk=new ImageData(m.W,m.H),o=mk.data;
+    for(let j=0;j<res.det.length;j++)if(res.det[j]){const p=j*4;o[p]=255;o[p+1]=80;o[p+2]=80;o[p+3]=220;}
     const t=tmp(m.W,m.H);t.x.clearRect(0,0,m.W,m.H);t.x.putImageData(mk,0,0);const{dx,dy,sc}=MAIN.box;x.imageSmoothingEnabled=false;x.drawImage(t.c,m.bx,m.by,m.bw,m.bh,dx,dy,m.bw*sc,m.bh*sc);
     hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
   function hlOff(){hl.classList.remove('go');}
@@ -6652,10 +6757,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     // kurzer Tipp: Farbgruppe an dieser Stelle
     const r=MAIN.r,b=MAIN.box;if(!r||!b)return;const rc=cv.getBoundingClientRect(),k=cv.width/rc.width;
     const px=Math.floor(((e.clientX-rc.left)*k-b.dx)/b.sc+r.bx),py=Math.floor(((e.clientY-rc.top)*k-b.dy)/b.sc+r.by);
-    const src=srcOf(P.id),m=await getMedia(SRC[src].url(P.id,false),SRC[src].anim);if(px<0||py<0||px>=m.W||py>=m.H)return;
-    const d=m.frames[MAIN.fi%m.frames.length].img.data,o=(py*m.W+px)*4;if(d[o+3]<60){SEL=-1;swUI();return;}
-    const L=lab(d[o],d[o+1],d[o+2]);let best=0,bd=1e9;P.g.forEach((g,j)=>{const dd=dist(L,g.m);if(dd<bd){bd=dd;best=j;}});
-    SEL=best;swUI();hlOn(best);
+    const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
+    const j=py*m.W+px;if(res.G[j]<0){SEL=-1;swUI();return;}
+    if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlDet(res,m,j);return;}
+    SEL=res.G[j];swUI();hlOn(SEL);
     const ctrl=$('ed');if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
   main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{clearTimeout(pressT);if(pressed){pressed=false;preview();}});
 
@@ -6707,7 +6812,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     reset:async()=>{clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       STEPS=steps();T.status('Bereite Bilder vor …');
-      try{await preload();T.status(`${HBW.nameOf(P.id)} – ${P.g.length} Farbgruppen · ${P.vars.length} Variante(n) · Quelle: ${SRC[srcOf(P.id)].n}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
+      try{await preload();T.status(`${HBW.nameOf(P.id)} – ${P.g.length} Farbgruppen · ${P.vars.length} Variante(n) · Quelle: ${SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
       await preview();},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
   let started=false;
