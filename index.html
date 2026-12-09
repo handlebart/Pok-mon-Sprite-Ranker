@@ -1133,7 +1133,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 467</div>
+  <div id="verTag">Version 468</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4468,6 +4468,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <div class="bar"><label><input type="checkbox" id="zeitreise-spark"> Funken beim Aufprall</label><label><input type="checkbox" id="zeitreise-punch"> Kamera-Punch beim Aufprall</label></div>`);
   T.group('Formen',`<p class="hint">Mega-Entwicklungen, Gigadynamax und Regionalformen erscheinen bei ihrem ersten Auftritt – im Stil genau dieses Spiels, mit gestrichelter Linie am Sprite der Station.</p>
     <div class="bar"><label><input type="checkbox" id="zeitreise-gforms"> Spielformen aus Gen 3–5 – z. B. Deoxys (Feuerrot/Blattgrün, Smaragd), Rotom, Giratina, Shaymin, Kyurem, Tiergeistformen</label></div>
+    <div class="bar"><label><input type="checkbox" id="zeitreise-teams"> Pikachu-Teams: Kappen- bzw. Cosplay-Pikachu gemeinsam in einem Oval (wie ein Mannschaftsfoto, nur die angehakten)</label></div>
     <div class="bar"><label><input type="checkbox" id="zeitreise-fgroup"> Mehrere Formen einer Station gemeinsam aufdecken (zweigen gleichzeitig ab – spart Zeit, z. B. Deoxys oder Mega X + Y)</label></div>
     <div id="zeitreise-forms"></div>`);
   T.group('Übergang',`<div class="bar"><label>Art <select id="zeitreise-trans"><option value="pixel">Pixel zerfallen / zusammensetzen</option><option value="fade">Überblenden</option><option value="flash">Weißer Blitz</option></select></label>
@@ -4515,6 +4516,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('shiny').onchange=()=>{S.shiny=$('shiny').checked;perTouch();if(S.id)build();};
   if(S.gforms===undefined)S.gforms=true;if(S.fgroup===undefined)S.fgroup=true;
   $('gforms').checked=S.gforms;$('gforms').onchange=()=>{S.gforms=$('gforms').checked;save();formsUI();T.reset();};
+  if(S.teams===undefined)S.teams=true;$('teams').checked=S.teams;$('teams').onchange=()=>{S.teams=$('teams').checked;save();T.reset();};
   $('fgroup').checked=S.fgroup;$('fgroup').onchange=()=>{S.fgroup=$('fgroup').checked;save();T.reset();};
   $('female').checked=!!S.female;$('female').onchange=()=>{S.female=$('female').checked;perTouch();if(S.id)build();};
   /* ----- Presets: jedes Pokémon hat seine eigenen Stations-Einstellungen ----- */
@@ -4587,7 +4589,11 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     'meloetta-pirouette':['generation-v/black-white','Tanzform'],'tornadus-therian':['generation-v/black-white-2','Tiergeistform'],'thundurus-therian':['generation-v/black-white-2','Tiergeistform'],
     'landorus-therian':['generation-v/black-white-2','Tiergeistform'],'kyurem-black':['generation-v/black-white-2','Schwarzes Kyurem'],'kyurem-white':['generation-v/black-white-2','Weißes Kyurem'],
     'keldeo-resolute':['generation-v/black-white-2','Resolutform']};
-  const formLabel=n=>{if(GF[n])return GF[n][1];for(const[r,l]of FORM_LABEL)if(r.test(n))return l;const x=n.split('-').slice(1).join(' ');return x.charAt(0).toUpperCase()+x.slice(1);};
+  const PIKA={'pikachu-rock-star':'Rocker-Pikachu','pikachu-belle':'Damen-Pikachu','pikachu-pop-star':'Star-Pikachu','pikachu-phd':'Professor-Pikachu',
+    'pikachu-libre':'Wrestler-Pikachu','pikachu-cosplay':'Cosplay-Pikachu','pikachu-original-cap':'Original-Kappe','pikachu-hoenn-cap':'Hoenn-Kappe',
+    'pikachu-sinnoh-cap':'Sinnoh-Kappe','pikachu-unova-cap':'Einall-Kappe','pikachu-kalos-cap':'Kalos-Kappe','pikachu-alola-cap':'Alola-Kappe',
+    'pikachu-partner-cap':'Partner-Kappe','pikachu-world-cap':'Weltkappe'};
+  const formLabel=n=>{if(PIKA[n])return PIKA[n];if(GF[n])return GF[n][1];for(const[r,l]of FORM_LABEL)if(r.test(n))return l;const x=n.split('-').slice(1).join(' ');return x.charAt(0).toUpperCase()+x.slice(1);};
   const formDefault=n=>GF[n]?S.gforms!==false:FORM_LABEL.some(([r])=>r.test(n));
   async function findForms(id){
     let sp;try{sp=await HBW.species(id);}catch(e){return[];}
@@ -4634,7 +4640,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   /* Reihenfolge im Video: chronologisch. Gekoppelte kommen als Münzen; zeigt sich zwischendurch eine Form (Mega …), erscheint sie
      direkt nach ihrer Debüt-Station und die späteren Münzen kommen erst danach (eigener Schritt). */
   function seq(){
-    const L=selected(),F=FORMS.filter(f=>S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname)),out=[],cp=couples();
+    const L=selected(),F=teamize(FORMS.filter(f=>S.forms[f.fname]!==undefined?S.forms[f.fname]:formDefault(f.fname))),out=[],cp=couples();
     L.forEach((a,i)=>{a.tl=i;a._same=false;a.grp=null;a.grpShow=null;a.leadK=cp[a.k]||null;});
     L.forEach(a=>{if(a.leadK){const ld=L.find(x=>x.k===a.leadK);(ld.grp=ld.grp||[ld]).push(a);}});
     const used=new Set();
@@ -4657,6 +4663,40 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       let ins=at+1;while(ins<out.length&&out[ins].isForm)ins++;f.tl=at>=0?out[at].tl:0;f.orphanOf=at>=0?out[at].k:null;f._same=false;f.fgrp=null;out.splice(ins,0,f);});
     return out;
   }
+  /* ----- Pikachu-Teams: mehrere Formen derselben Station als EIN ovaler Kreis, aufgestellt wie ein Mannschaftsfoto ----- */
+  const TEAMS={cosplay:{set:['pikachu-rock-star','pikachu-belle','pikachu-pop-star','pikachu-phd','pikachu-libre','pikachu-cosplay'],label:'Cosplay-Pikachu'},
+    caps:{set:['pikachu-original-cap','pikachu-hoenn-cap','pikachu-sinnoh-cap','pikachu-unova-cap','pikachu-kalos-cap','pikachu-alola-cap','pikachu-partner-cap'],label:'Kappen-Pikachu'}};
+  const teamCache=new Map();
+  function teamize(F){if(S.teams===false)return F;let out=F.slice();
+    Object.entries(TEAMS).forEach(([key,T0])=>{const ms=out.filter(f=>T0.set.includes(f.fname));if(ms.length<2)return;
+      ms.sort((a,b)=>T0.set.indexOf(a.fname)-T0.set.indexOf(b.fname));
+      const id=key+':'+ms.map(m=>m.fname).join(',');let t=teamCache.get(id);
+      if(!t){const first=ms.slice().sort((a,b)=>ST.findIndex(x=>x.v===a.v)-ST.findIndex(x=>x.v===b.v))[0];
+        t=Object.assign({},first,{k:'team/'+key,fname:'team-'+key,formLabel:T0.label,team:true,members:ms,trim:null,el:null,img:null,decoded:false,once:false,animated:true,url:null,fgrp:null});
+        teamCache.set(id,t);}
+      out=out.filter(f=>!ms.includes(f)).concat([t]);});
+    return out;}
+  async function prepTeam(t,noEl){
+    if(!t.trim){await Promise.all(t.members.map(m=>prep(m,noEl)));
+      // Aufstellung: alle gleich groß – hintere Reihe nur etwas höher und versetzt dahinter (wie ein Mannschaftsfoto)
+      const ms=t.members,n=ms.length,nb=n<=3?0:Math.floor(n/2),back=ms.slice(0,nb),front=ms.slice(nb);
+      const mw=Math.max(...ms.map(m=>m.trim.w)),mh=Math.max(...ms.map(m=>m.trim.h)),step=mw*.8,bs=1;
+      const slots=[];
+      front.forEach((m,i)=>slots.push({m,sc:1,cx:(i-(front.length-1)/2)*step,base:0,z:2}));
+      back.forEach((m,i)=>slots.push({m,sc:bs,cx:(i-(back.length-1)/2)*step*bs+(front.length>back.length?0:step*.25),base:-mh*.3,z:1}));
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      slots.forEach(o=>{const w=o.m.trim.w*o.sc,h=o.m.trim.h*o.sc;o.x=o.cx-w/2;o.y=o.base-h;o.w=w;o.h=h;x0=Math.min(x0,o.x);x1=Math.max(x1,o.x+w);y0=Math.min(y0,o.y);y1=Math.max(y1,o.y+h);});
+      const CW=Math.ceil(x1-x0),CH=Math.ceil(y1-y0),c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+      slots.sort((a,b)=>a.z-b.z).forEach(o=>{o.x-=x0;o.y-=y0;x.drawImage(o.m.trim.cv,o.x,o.y,o.w,o.h);});
+      t.trim={cv:c,w:CW,h:CH,bx:0,by:0,bw:CW,bh:CH,cx:CW/2,team:true};t.img={naturalWidth:CW,naturalHeight:CH};t.slots=slots;t.px=false;}
+    if(!noEl&&!t.el){await Promise.all(t.members.map(m=>prep(m,false)));const box=document.createElement('div');box.className='zr-ani zr-team';
+      t.slots.forEach(o=>{const m=o.m,el=m.el;if(!el)return;const tr=m.trim,sc=o.w/tr.w;
+        Object.assign(el.style,{position:'absolute',left:((o.x-tr.bx*sc)/t.trim.w*100)+'%',top:((o.y-tr.by*sc)/t.trim.h*100)+'%',
+          width:(m.img.naturalWidth*sc/t.trim.w*100)+'%',height:(m.img.naturalHeight*sc/t.trim.h*100)+'%',zIndex:o.z,imageRendering:'auto'});
+        el.classList.add('on');box.appendChild(el);});
+      t.el=box;}
+    if(t.el&&!noEl&&t.el.parentNode!==T.layer&&!t.el.closest('.zr-node'))T.layer.appendChild(t.el);
+    t.decoded=true;return t;}
   const expand=L=>L.flatMap(a=>a.fgrp||[a]);   // gemeinsam aufgedeckte Formen wieder einzeln (für Aufbau & Laden)
   const probeCache=new Map();
   function exists(url){if(!probeCache.has(url))probeCache.set(url,fetch(url,{method:'HEAD'}).then(r=>r.ok).catch(()=>false));return probeCache.get(url);}
@@ -4764,7 +4804,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   }
   function adjApply(){if(!adjCur)return;const a=adjCur.a,n=adjCur.n;
     if(isTree()){if(!n)return;const e=n.a;
-      if(e.animated&&e.el){if(e.el.parentNode!==n.el)n.el.appendChild(e.el);aniBox(e,e.el,n.size,n.size,0,0);e.el.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);}
+      if(e.animated&&e.el){if(e.el.parentNode!==n.el)n.el.appendChild(e.el);aniBox(e,e.el,n.w||n.size,n.size,0,0);e.el.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);}
       else nodeDraw(n,1,false);}
     else{if(a.animated&&a.el)aniPos(a);else{view={e:a,block:1,alpha:1,black:false};redraw();}}}
   function adjClose(keepBusy){if(!adjCur)return;adjCur.p.hidden=true;const cd=adjCur.p.closest('.zr-card');adjCur=null;if(cd)cardSync(cd);T.busy=false;T.updFlow();if(!keepBusy)T.reset();}
@@ -4882,6 +4922,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   // Breite Motive (z. B. Golbat mit ausgebreiteten Flügeln) werden über die Breite eingepasst und dann mittig gesetzt statt auf die Bodenlinie.
   // adj = Feinjustierung pro Station: s = Größe (Faktor), x/y = Versatz als Anteil der Fläche
   function fitBox(t,bw,bh,animated,adj){
+    if(t.team){let s=Math.min(bh*.58/t.h,bw*.78/t.w);if(adj&&adj.s)s*=adj.s;const w=t.w*s,h=t.h*s;let x=bw/2-w/2,y=bh*.54-h/2;   // Team: ganz ins Oval
+      if(adj){x+=(adj.x||0)*bw;y+=(adj.y||0)*bh;}return{s,x,y,w,h};}
     if(t.mot){let s=bh*0.66/t.mh;if(t.mw*s>bw*0.95)s=bw*0.95/t.mw;s=Math.min(s,bw*1.0/t.w,bh*1.0/t.h);if(adj&&adj.s)s*=adj.s;
       const w=t.w*s,h=t.h*s;let x=bw/2-w/2,y=bh*0.52-h/2;if(adj){x+=(adj.x||0)*bw;y+=(adj.y||0)*bh;}return{s,x,y,w,h};}
     let s=bh*(animated?0.66:0.74)/t.h,wide=false;if(t.w*s>bw*1.02){s=bw*1.02/t.w;wide=true;}
@@ -4948,7 +4990,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     return ms||1000;}
   // Animation frisch ab dem ersten Bild starten: neue Blob-Adresse = neues Bild, Zeitachse beginnt bei 0.
   // Erst wenn es fertig dekodiert ist, wird im selben Bild das Canvas (erstes Bild) gegen die Animation getauscht – kein Doppelbild, kein Sprung.
-  async function aniFresh(a){if(!a.el)return;const t0=performance.now();TM.set('Anim vorbereiten',1);try{await aniFresh0(a);}finally{TM.set('Anim vorbereiten',0);TM.dec.push({n:a.name+(a.isForm?' '+a.formLabel:''),ms:Math.round(performance.now()-t0),how:a.noBlob?'Kopie':'Blob'});TM.ev('Anim bereit: '+a.name);}}
+  async function aniFresh(a){if(a&&a.team){await Promise.all(a.members.map(m=>m.el?aniFresh(m):null));a.members.forEach(m=>m.el&&m.el.classList.add('on'));return;}if(!a.el)return;const t0=performance.now();TM.set('Anim vorbereiten',1);try{await aniFresh0(a);}finally{TM.set('Anim vorbereiten',0);TM.dec.push({n:a.name+(a.isForm?' '+a.formLabel:''),ms:Math.round(performance.now()-t0),how:a.noBlob?'Kopie':'Blob'});TM.ev('Anim bereit: '+a.name);}}
   async function aniFresh0(a){if(!a.blob&&!a.noBlob){try{const r=await fetch(a.url,a.wiki?{referrerPolicy:'no-referrer'}:undefined);if(!r.ok)throw 0;a.blob=await r.blob();}catch(e){a.noBlob=true;}}
     if(a.noBlob){   // ohne Freigabe: vorab geladene frische Kopie einsetzen (startet bei Bild 1), dann die nächste Kopie im Hintergrund laden
       if(a.spare&&a.spareReady){const old=a.el,sp=a.spare;sp.className=old.className;sp.style.cssText=old.style.cssText;if(old.parentNode)old.parentNode.replaceChild(sp,old);a.el=sp;}
@@ -4970,6 +5012,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       i+=12+len;}
     return b;}
   async function prep(a,noEl){
+    if(a.team)return prepTeam(a,noEl);
     if(!a.trim){const img=await HBW.loadImg(a.url,a.wiki?{noRef:true}:undefined);a.img=img;a.trim=HBW.trim(img);
       if(a.animated&&!a.once){const m=await motionBox(a);if(m)a.trim=motionTrim(a.trim,m);}
       if(a.once){try{const buf=await (await fetch(a.url)).arrayBuffer();a.onceMs=aniDuration(buf);a.blob=new Blob([playOnce(buf)],{type:/\.gif$/.test(a.url)?'image/gif':'image/png'});}catch(e){a.once=false;a.animated=false;}
@@ -5116,7 +5159,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       const key=byK[f.parentK]?f.parentK:'gen'+f.gen,k=fcount[key]=(fcount[key]||0)+1,i=k-1;let x,y;
       if(par.x===0){const side=i%2?1:-1,step=Math.floor(i/2);x=side*(300+step*250);y=par.y+250+step*40;}
       else{const sg=Math.sign(par.x);x=par.x+sg*(260+i*240);y=par.y+190;}
-      const n={a:f,x,y,size:NF,main:false,form:true,gen:f.gen,par,from:{x:par.x,y:par.y}};nodes.push(n);byK[f.k]=n;});
+      const n={a:f,x,y,size:f.team?Math.round(NF*1.3):NF,main:false,form:true,gen:f.gen,par,from:{x:par.x,y:par.y}};if(f.team)n.w=Math.round(n.size*(f.members.length>=6?1.85:1.65));nodes.push(n);byK[f.k]=n;});
     // Verbindungen: Stamm (Generation zu Generation) und Zweig (Stamm → 1. Nebenversion → 2. …)
     const prevTrunk=g=>{const i=gens.indexOf(g);return i>0?junc[gens[i-1]]:null;};
     nodes.forEach(n=>{
@@ -5135,7 +5178,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       [['x1',p.x],['y1',p.y],['x2',0],['y2',junc[g].y]].forEach(([k,v])=>ln.setAttribute(k,v));ln.setAttribute('class','ln tr');const len=Math.abs(junc[g].y-p.y);
       ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;svg.appendChild(ln);junc[g].ln=ln;junc[g].len=len;}}});
     // Kollisionen auflösen: jeder Knoten belegt Kreis + Beschriftung darunter; bewegliche Knoten (Formen, Zweige) rücken nach außen
-    const box=n=>({l:n.x-Math.max(n.size/2,n.main?190:150),r:n.x+Math.max(n.size/2,n.main?190:150),t:n.y-n.size/2,b:n.y+n.size/2+(n.main?120:100)});
+    const box=n=>({l:n.x-Math.max((n.w||n.size)/2,n.main?190:150),r:n.x+Math.max((n.w||n.size)/2,n.main?190:150),t:n.y-n.size/2,b:n.y+n.size/2+(n.main?120:100)});
     const hit=(a,b)=>a.l<b.r+24&&a.r>b.l-24&&a.t<b.b+24&&a.b>b.t-24;
     // Editionen bleiben, wo sie sind. Nur Formen suchen sich rund um ihre Station den nächsten freien Platz (kleinster Abstand zuerst).
     const fixed=nodes.filter(n=>!n.form),placed=[];
@@ -5160,17 +5203,17 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       l.style.strokeDasharray='';l.style.strokeDashoffset='';}});
     const labLayer=document.createElement('div');labLayer.className='zr-labs';
     nodes.forEach(n=>{const a=n.a,d=document.createElement('div');d.className='zr-node'+(n.main?' main':'');
-      Object.assign(d.style,{left:(n.x-n.size/2)+'px',top:(n.y-n.size/2)+'px',width:n.size+'px',height:n.size+'px'});
+      const nw=n.w||n.size;Object.assign(d.style,{left:(n.x-nw/2)+'px',top:(n.y-n.size/2)+'px',width:nw+'px',height:n.size+'px'});if(n.w)d.classList.add('oval');
       d.style.setProperty('--c',a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4]);
       if(n.coin){d.className='zr-node coin';d.style.setProperty('--dx',(n.twinOf.x-n.x)+'px');d.style.setProperty('--dy',(n.twinOf.y-n.y)+'px');
         d.classList.add(n.sd>0?'r':'l');d.innerHTML=`<div class="disc"></div><canvas width="300" height="300"></canvas><div class="cn hbw-t"><span class="y">${HBW.esc(a.year||'')}</span><span class="g">${HBW.esc(a.name)}</span></div>`;
         d.querySelector('.cn').style.fontSize=Math.round(n.size*0.2)+'px';world.appendChild(d);n.el=d;n.cv=d.querySelector('canvas');n.lab=document.createElement('div');return;}
-      d.innerHTML=`<div class="disc"></div><canvas class="emb" width="420" height="420"></canvas><canvas width="420" height="420"></canvas><div class="lab hbw-t"><span class="y">${HBW.esc(a.isForm?a.formLabel:(a.year||''))}</span><span class="g">${HBW.esc(a.isForm?a.year+' · '+a.name:a.name)}</span></div>`;
+      d.innerHTML=`<div class="disc"></div><canvas class="emb" width="${n.w?Math.round(420*n.w/n.size):420}" height="420"></canvas><canvas width="${n.w?Math.round(420*n.w/n.size):420}" height="420"></canvas><div class="lab hbw-t"><span class="y">${HBW.esc(a.isForm?a.formLabel:(a.year||''))}</span><span class="g">${HBW.esc(a.isForm?a.year+' · '+a.name:a.name)}</span></div>`;
       if(n.form)d.classList.add('form');
       d.querySelector('.lab').style.fontSize=(n.main?40:n.form?28:30)+'px';
       world.appendChild(d);n.el=d;n.cv=d.querySelector('canvas:not(.emb)');n.emb=d.querySelector('canvas.emb');
       const lb=d.querySelector('.lab');lb.style.left=n.x+'px';lb.style.top=(n.y+n.size/2)+'px';labLayer.appendChild(lb);n.lab=lb;
-      if(a.animated&&a.el){d.appendChild(a.el);a.el.classList.remove('on');aniBox(a,a.el,n.size,n.size,0,0);}
+      if(a.animated&&a.el){d.appendChild(a.el);a.el.classList.remove('on');aniBox(a,a.el,n.w||n.size,n.size,0,0);}
     });
     nodes.filter(n=>!n.member&&nodes.some(m=>m.twinOf===n)).forEach(n=>{const mem=nodes.filter(m=>m.twinOf===n),all=[n].concat(mem);
       n.members=mem;n.span={x0:Math.min(...all.map(m=>m.x-m.size/2)),x1:Math.max(...all.map(m=>m.x+m.size/2))};});
@@ -5207,9 +5250,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const camAnchor=()=>({cx:T.stage.clientWidth*(T.fmt==='shorts'?0.5:0.27),cy:T.stage.clientHeight*(T.fmt==='shorts'?0.5:0.5)});
   function camApply(){const c=TR.cam,an=camAnchor();world.style.transform=`translate(${an.cx-c.x*c.s}px,${an.cy-c.y*c.s}px) scale(${c.s})`;}
   function camFor(n){const W=T.stage.clientWidth,H=T.stage.clientHeight,frac=T.fmt==='shorts'?(n.main?0.5:n.form?0.4:0.44):(n.main?0.32:n.form?0.25:0.27);
-    return{x:n.x,y:n.y+n.size*0.06,s:Math.min(W,H*1.2)*frac/n.size};}
+    const sz=n.w?Math.max(n.size,n.w*.7):n.size;return{x:n.x,y:n.y+n.size*0.06,s:Math.min(W,H*1.2)*frac/sz};}
   function camAll(list){const W=T.stage.clientWidth,H=T.stage.clientHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-    list.forEach(n=>{x0=Math.min(x0,n.x-n.size*.6);x1=Math.max(x1,n.x+n.size*.6);y0=Math.min(y0,n.y-n.size*.6);y1=Math.max(y1,n.y+n.size*.85);});
+    list.forEach(n=>{const hw=(n.w||n.size)*.6;x0=Math.min(x0,n.x-hw);x1=Math.max(x1,n.x+hw);y0=Math.min(y0,n.y-n.size*.6);y1=Math.max(y1,n.y+n.size*.85);});
     const sh=T.fmt==='shorts',aw=W*(sh?.84:.46),ah=H*(sh?.52:.86),s=Math.min(aw/(x1-x0),ah/(y1-y0));
     const an=camAnchor(),midY=sh?H*0.555:H*0.5;return{x:(x0+x1)/2,y:(y0+y1)/2-(midY-an.cy)/s,s};}
   function camFly(to,ms,dip){TM.set('Kamera',1);TM.target=to;const a=Object.assign({},TR.cam);return tween(ms,k=>{const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
@@ -5290,16 +5333,16 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     try{const t=e.sampTrim;if(t){SC.width=SC.height=24;const x=SC.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,24,24);x.drawImage(t.cv,0,0,24,24);
       const d=x.getImageData(0,0,24,24).data;for(let i=0;i<d.length;i+=4)if(d[i+3]>150)pal.push([d[i],d[i+1],d[i+2]]);}}catch(err){}
     if(!pal.length)pal.push((genCol(e).match(/\w\w/g)||['88','88','88']).map(h=>parseInt(h,16)));return e._pal=pal;}
-  function sample(n){const e=n.a,out=[],cs=n.size/PG;let f={x:PG*.2,y:PG*.15,w:PG*.6,h:PG*.7};
-    try{if(!e.trim)throw 0;SC.width=SC.height=PG;const x=SC.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,PG,PG);
-      f=fitBox(e.trim,PG,PG,e.animated,ADJ(e));const img=(e.atRest&&e.restTrim||e.trim).cv;x.imageSmoothingEnabled=true;x.drawImage(img,f.x,f.y,f.w,f.h);
-      const d=x.getImageData(0,0,PG,PG).data;   // wirft bei Bildern ohne Freigabe (PokéWiki)
-      for(let j=0;j<PG;j++)for(let i=0;i<PG;i++){const p=(j*PG+i)*4;if(d[p+3]<110)continue;out.push({x:n.x-n.size/2+(i+.5)*cs,y:n.y-n.size/2+(j+.5)*cs,c:[d[p],d[p+1],d[p+2]],s:cs});}}
+  function sample(n){const e=n.a,out=[],cs=n.size/PG,GW=Math.round(PG*(n.w||n.size)/n.size),nw=n.w||n.size;let f={x:GW*.2,y:PG*.15,w:GW*.6,h:PG*.7};
+    try{if(!e.trim)throw 0;SC.width=GW;SC.height=PG;const x=SC.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,GW,PG);
+      f=fitBox(e.trim,GW,PG,e.animated,ADJ(e));const img=(e.atRest&&e.restTrim||e.trim).cv;x.imageSmoothingEnabled=true;x.drawImage(img,f.x,f.y,f.w,f.h);
+      const d=x.getImageData(0,0,GW,PG).data;   // wirft bei Bildern ohne Freigabe (PokéWiki)
+      for(let j=0;j<PG;j++)for(let i=0;i<GW;i++){const p=(j*GW+i)*4;if(d[p+3]<110)continue;out.push({x:n.x-nw/2+(i+.5)*cs,y:n.y-n.size/2+(j+.5)*cs,c:[d[p],d[p+1],d[p+2]],s:cs});}}
     catch(err){}
     if(out.length<12){   // Form unbekannt → weiche Wolke im Bildbereich, Farben vom Archiv-Sprite (keine falsche Pose!)
       const pal=palette(e),cx=f.x+f.w/2,cy=f.y+f.h/2,rx=f.w*.42,ry=f.h*.42;
-      for(let j=0;j<PG;j++)for(let i=0;i<PG;i++){const dx=(i+.5-cx)/rx,dy=(j+.5-cy)/ry,r=dx*dx+dy*dy;if(r>1||Math.random()<r*.55)continue;
-        out.push({x:n.x-n.size/2+(i+.5)*cs,y:n.y-n.size/2+(j+.5)*cs,c:pal[Math.random()*pal.length|0],s:cs,soft:1});}}
+      for(let j=0;j<PG;j++)for(let i=0;i<GW;i++){const dx=(i+.5-cx)/rx,dy=(j+.5-cy)/ry,r=dx*dx+dy*dy;if(r>1||Math.random()<r*.55)continue;
+        out.push({x:n.x-nw/2+(i+.5)*cs,y:n.y-n.size/2+(j+.5)*cs,c:pal[Math.random()*pal.length|0],s:cs,soft:1});}}
     return out;}
   function scatter(dst,n){return dst.map(t=>({x:t.x+(Math.random()-.5)*n.size*1.8,y:t.y+(Math.random()-.2)*n.size*1.5,c:t.c,s:t.s*.5}));}
   // Flug: jede Ziel-Zelle bekommt ein Teilchen aus der Quelle; übrige Quell-Teilchen verglühen unterwegs.
@@ -5339,8 +5382,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     lx.putImageData(out,0,0);return LC;}
   function embDraw(n){const c=n.emb;if(!c)return;const x=c.getContext('2d'),e=n.a,W=c.width,H=c.height;x.clearRect(0,0,W,H);if(!e.trim)return;
     const f=fitBox(e.trim,W,H,e.animated,ADJ(e)),img=(e.atRest&&e.restTrim||e.trim).cv;
-    x.save();x.beginPath();x.arc(W/2,H/2,W*.47,0,Math.PI*2);x.clip();x.imageSmoothingEnabled=!e.px;
-    const o=Math.max(2,W*.007);
+    x.save();x.beginPath();x.ellipse(W/2,H/2,W*.47,H*.47,0,0,Math.PI*2);x.clip();x.imageSmoothingEnabled=!e.px;
+    const o=Math.max(2,H*.007);
     x.globalAlpha=.42;x.drawImage(tint('#000'),f.x-o,f.y-o,f.w,f.h);       // Rand: Schatten oben links (eingedrückt)
     x.globalAlpha=.2;x.drawImage(tint('#fff'),f.x+o,f.y+o,f.w,f.h);        // Rand: Lichtkante unten rechts
     x.globalAlpha=.3;x.drawImage(tint('#15161b'),f.x,f.y,f.w,f.h);         // Vertiefung
@@ -5449,6 +5492,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     cloudReset();treeBuild(treeList());treeIdle();world.style.opacity=1;await HBW.sleep(450);}
   function cloudReset(){pClear();if(TR)TR.extra=[];if(world.parentNode)world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>x.remove());if(TR)TR.carrier=null;}
 
+  // lange Namen (z. B. „Cosplay-Pikachu“, „Verteidigungsform“) passend verkleinern statt über den Rand laufen
+  function yFit(){['.y','.g'].forEach(c=>{const e=yEl.querySelector(c);if(!e)return;e.style.fontSize='';e.style.whiteSpace='nowrap';
+    const W=yEl.clientWidth;if(W&&e.scrollWidth>W){const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=(f*W/e.scrollWidth*.97)+'px';}});}
   function treeFreeze(){if(TR)TR.act=null;}   // animierte Sprites laufen im Baum weiter (nicht mehr einfrieren)
   async function treeOverview(){TM.ev('Übersicht');TM.set('Übersicht',1);try{await treeOverview0();}finally{TM.set('Übersicht',0);}}
   async function treeOverview0(){   // Kamerafahrt vom neuesten Spiel zurück bis 1996 – so groß, dass man die Sprites noch erkennt
@@ -5678,12 +5724,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(S.view==='cloud')return cloudRun(i);
       if(tree)return treeRun(i);
       if(L[i].coinStep){if(aniCur!==L[i].lead&&view.e!==L[i].lead)await show(L[i].lead);const g=L[i].coins,y0=g[0].year,y1=g[g.length-1].year;   // gleiches Bild, weitere Editionen: Jahr & Namen wechseln
-        yEl.querySelector('.y').textContent=y0===y1?y0:y0+'–'+y1;yEl.classList.toggle('grp',g.length>1);yEl.querySelector('.g').textContent=g.map(x=>x.name).join(' · ');pop(yEl);
+        yEl.querySelector('.y').textContent=y0===y1?y0:y0+'–'+y1;yEl.classList.toggle('grp',g.length>1);yEl.querySelector('.g').textContent=g.map(x=>x.name).join(' · ');yFit();pop(yEl);
         comEl.style.visibility='hidden';setTl(L[i].tl);zs('coin',0);zs('coinHit',0,.3);await HBW.sleep(350);return;}
       const a=L[i];if(!a.trim)await prep(a);
       const c=a.gen>9?'#43a047':HBW.RC[(a.gen-1)%4];spot.style.setProperty('--c',c);spot.classList.add('on');
       const gS=a.grpShow;if(gS){const y0=gS[0].year,y1=gS[gS.length-1].year;yEl.querySelector('.y').textContent=y0===y1?y0:y0+'–'+y1;}else yEl.querySelector('.y').textContent=a.isForm?a.formLabel:(a.year||'Heute');
-      yEl.classList.toggle('grp',!!gS);yEl.querySelector('.g').textContent=gS?gS.map(g=>g.name).join(' · '):a.isForm?`erstmals ${a.year} · ${a.name}`:a.name;yEl.style.visibility='visible';pop(yEl);
+      yEl.classList.toggle('grp',!!gS);yEl.querySelector('.g').textContent=gS?gS.map(g=>g.name).join(' · '):a.isForm?`erstmals ${a.year} · ${a.name}`:a.name;yEl.style.visibility='visible';yFit();pop(yEl);
       const com=(S.com[a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
       setTl(gS?gS[gS.length-1].tl:a.tl);
       if(a._same){await HBW.sleep(350);return;}   // Bild bleibt, nur Jahr & Zeitleiste weiter
