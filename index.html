@@ -1129,6 +1129,19 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #shinyView #shiny-cut.on{background:#f59e0b;color:#111}
 #shinyView .cs-main.cutting{touch-action:none;cursor:crosshair}
 #shinyView .cs-loupe{position:absolute;z-index:9;width:120px;height:120px;border-radius:50%;border:3px solid #f59e0b;box-shadow:0 6px 20px rgba(0,0,0,.6);display:none;pointer-events:none;image-rendering:pixelated}
+#shinyView .cs-alt{margin-top:3px;padding:3px 8px;border-radius:999px;background:#2b2f3a;border:1px solid #444a58;font:800 10.5px/1.2 system-ui,-apple-system,sans-serif;color:#e6d4ff}
+#shinyView .cs-alt[hidden]{display:none}
+#shinyView .cs-pxv{margin:14px 0 4px;padding:10px;border-radius:14px;background:#191c22;border:1px solid #3a3f4c}
+#shinyView .cs-pxvH{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#shinyView .cs-pxvH b{font:900 14px system-ui,-apple-system,sans-serif}
+#shinyView .cs-pxvH button{padding:4px 10px}
+#shinyView .cs-pxvG{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+#shinyView .cs-pxvO{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:12px;background:#1d2027;border:2px solid #2c303a;color:#fff}
+#shinyView .cs-pxvO.on{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.25)}
+#shinyView .cs-pxvO span{display:flex;gap:2px}
+#shinyView .cs-pxvO img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated}
+#shinyView .cs-pxvO b{font:800 12px/1.2 system-ui,-apple-system,sans-serif;text-align:center}
+#shinyView .cs-pxvO small{font-size:10px;color:#a9adb8}
 
 .prevTime .ta{animation:taflow 1.6s linear infinite}
 @keyframes taflow{to{stroke-dashoffset:-38}}
@@ -1280,7 +1293,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 498</div>
+  <div id="verTag">Version 499</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6674,9 +6687,15 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function newest3d(id){if(!m3Cache.has(id))m3Cache.set(id,(async()=>{
       for(const m of M3){try{const r=await fetch(m3Url(m,id,false),{method:'HEAD'});if(r.ok)return{url:sh=>m3Url(m,id,sh),game:m[3]};}catch(e){}}
       return{url:sh=>HBW.SPR+'other/showdown/'+(sh?'shiny/':'')+id+'.gif',game:'Showdown-Modell'};})());return m3Cache.get(id);}
+  /* Pixel-Sprite: Standard ist das animierte Gen-5-Sprite; bei schwierigen Fällen kann man pro Pokémon auf ein Standbild ausweichen */
+  const PXV=[['a','Gen 5 animiert','Schwarz & Weiß',649,'generation-v/black-white/animated/','gif'],['bw','Gen 5 Standbild','Schwarz & Weiß (Standbild)',649,'generation-v/black-white/','png'],
+    ['pt','Platin','Platin',493,'generation-iv/platinum/','png'],['hgss','HeartGold & SoulSilver','HeartGold & SoulSilver',493,'generation-iv/heartgold-soulsilver/','png'],
+    ['dp','Diamant & Perl','Diamant & Perl',493,'generation-iv/diamond-pearl/','png'],['em','Smaragd','Smaragd',386,'generation-iii/emerald/','png'],
+    ['frlg','Feuerrot & Blattgrün','Feuerrot & Blattgrün',386,'generation-iii/firered-leafgreen/','png'],['cr','Kristall','Kristall',251,'generation-ii/crystal/transparent/','png']];
+  const pxOpt=id=>{const k=((S.per||{})[id]||{}).pv??(S.pxv||{})[id];return PXV.find(o=>o[0]===k&&id<=o[3])||PXV[0];};
   const SRC={art:{n:'Artwork',px:false},'3d':{n:'3D animiert',px:false},px:{n:'Pixel (Gen 5)',px:true,max:649}};
   async function srcInfo(id,src){if(src==='art')return{url:sh=>HBW.art(id,sh),game:'offizielles Artwork'};
-    if(src==='px')return{url:sh=>HBW.SPR+'versions/generation-v/black-white/animated/'+(sh?'shiny/':'')+id+'.gif',game:'Schwarz & Weiß'};
+    if(src==='px'){const o=pxOpt(id);return{url:sh=>HBW.SPR+'versions/'+o[4]+(sh?'shiny/':'')+id+'.'+o[5],game:o[2]};}
     return newest3d(id);}
   /* Animierte WebP (Schwert & Schild bis Champions): jedes Einzelbild wird als eigenes WebP verpackt und vom Browser entschlüsselt.
      Verkleinert auf höchstens MAXD px und MAXF Bilder – sonst reicht der Speicher am iPhone nicht. */
@@ -6713,11 +6732,11 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function bbox(m){let x0=m.W,y0=m.H,x1=-1,y1=-1;for(const f of m.frames){const d=f.img.data;for(let y=0;y<m.H;y++)for(let x=0;x<m.W;x++)if(d[(y*m.W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
     if(x1<0){x0=y0=0;x1=m.W-1;y1=m.H-1;}m.bx=x0;m.by=y0;m.bw=x1-x0+1;m.bh=y1-y0+1;return m;}
   const media=new Map();   // „id|quelle“ → {n,s,pair,game,px}
-  function getPair(id,src){const key=id+'|'+src;if(!media.has(key)){const pr=(async()=>{
+  function getPair(id,src){const key=id+'|'+src+(src==='px'?':'+pxOpt(id)[0]:'');if(!media.has(key)){const pr=(async()=>{
       const inf=await srcInfo(id,src),u0=inf.url(false),u1=inf.url(true),isW=/\.webp$/.test(u0);
       T.status('Lade '+(src==='art'?'Artwork':src==='px'?'Pixel-Sprite':'3D-Modell ('+inf.game+')')+' …');
       let n,s=null,live=null,lsc=1;
-      if(src==='art'){n=await imgData(u0);s=await imgData(u1).catch(()=>null);}
+      if(src==='art'||/\.png$/.test(u0)){n=await imgData(u0);s=await imgData(u1).catch(()=>null);}
       else if(!isW){const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);n=parseGIF(a);try{s=b?parseGIF(b):null;}catch(e){s=null;}}
       else{const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);const A=webpInfo(a),B=b?webpInfo(b):null;
         let x0=1e9,y0=1e9,x1=0,y1=0;[A,B].forEach(I=>I&&I.fr.forEach(f=>{x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);}));
@@ -6738,7 +6757,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   let P=null;   // {id,g:[{m,n}],vars:[{n,t:[],lock:[]}],cur}
   const LET='ABCD';
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA}])):undefined,sv:2,vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA}])):undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+HBW.nameOf(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
@@ -6966,7 +6985,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <div class="bar"><label><input type="checkbox" id="shiny-sep"> Artwork, Pixel &amp; 3D getrennt einfärben</label></div>
     <p class="hint" id="shiny-sepHint"></p>`);
   T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Karte antippen = auf der Bühne bearbeiten.</p>
-    <div class="cs-cards" id="shiny-cards">${[['art','Custom · Artwork'],['px','Custom · Pixel'],['3d','Custom · 3D']].map(([k,n])=>`<button class="cs-card" data-s="${k}"><canvas width="240" height="240"></canvas><b>${n}</b><small></small></button>`).join('')}</div>
+    <div class="cs-cards" id="shiny-cards">${[['art','Custom · Artwork'],['px','Custom · Pixel'],['3d','Custom · 3D']].map(([k,n])=>`<button class="cs-card" data-s="${k}"><canvas width="240" height="240"></canvas><b>${n}</b><small></small>${k==='px'?'<span class="cs-alt" id="shiny-alt">⇄ Ausweichen</span>':''}</button>`).join('')}</div>
+    <div class="cs-pxv" id="shiny-pxv" hidden><div class="cs-pxvH"><b>Pixel-Sprite wählen</b><button id="shiny-pxvX">✕</button></div>
+      <p class="hint" style="margin:0 0 6px">Bei schwierigen Animationen auf ein Standbild ausweichen. Danach werden die Flächen neu an diesem Sprite erkannt und mit seinem Shiny abgeglichen – Pixel-Farben starten wieder beim Original.</p><div class="cs-pxvG" id="shiny-pxvG"></div></div>
     <div class="cs-edit"><div class="bar"><button class="pri" id="shiny-dH">🎲 Harmonisch</button><button id="shiny-dW">🎲 Bunt</button><button id="shiny-dR">↺ Original</button></div>
     <p class="hint">Im Bild auf eine Stelle tippen = diese Fläche wählen · Bild gedrückt halten = Original vergleichen · 🔒 = bleibt beim Würfeln.</p>
     <div id="shiny-sw" class="cs-sw"></div>
@@ -7000,6 +7021,19 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('cards').querySelectorAll('.cs-card').forEach(b=>b.onclick=()=>{if(T.busy||b.disabled)return;if(S.src!==b.dataset.s){S.src=b.dataset.s;SEL=-1;save();uiAll();T.reset();}
     const st=T.stage;if(st&&st.scrollIntoView)st.scrollIntoView({block:'start',behavior:'smooth'});});
   $('src').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.src=b.dataset.s;save();uiAll();T.reset();});
+  function pxvUI(){const G=$('pxvG');if(!P){G.innerHTML='';return;}const id=P.id,cur=pxOpt(id)[0];
+    G.innerHTML=PXV.filter(o=>id<=o[3]).map(o=>{const u=sh=>HBW.SPR+'versions/'+o[4]+(sh?'shiny/':'')+id+'.'+o[5];
+      return`<button class="cs-pxvO${o[0]===cur?' on':''}" data-k="${o[0]}"><span><img src="${u(false)}" alt="" onerror="this.style.visibility='hidden'"><img src="${u(true)}" alt="" onerror="this.style.visibility='hidden'"></span><b>${o[1]}</b>${o[0]==='a'?'<small>Standard</small>':''}</button>`;}).join('');
+    G.querySelectorAll('.cs-pxvO').forEach(b=>b.onclick=()=>setPxv(b.dataset.k));}
+  async function setPxv(k){if(!P||T.busy)return;const id=P.id;if(pxOpt(id)[0]===k){$('pxv').hidden=true;return;}
+    S.pxv=S.pxv||{};S.pxv[id]=k;if(S.per[id])S.per[id].pv=k;save();
+    [...rendered.keys()].forEach(x=>{if(x.startsWith(id+'|px|'))rendered.delete(x);});
+    if(P.S)delete P.S.px;P.vars.forEach(v=>{if(v.ts)delete v.ts.px;if(v.locks)delete v.locks.px;});   // neues Bild → eigene Flächen, Pixel-Farben zurück aufs Original
+    $('pxv').hidden=true;S.src='px';SEL=-1;save();
+    try{T.status('Lade Pixel-Sprite ('+pxOpt(id)[2]+') …');await getPair(id,'px');if(own(V(),'px'))await ensureSrc('px',true);}catch(e){T.status('Dieses Sprite konnte nicht geladen werden.');}
+    perTouch();uiAll();thumbs('px');T.reset();}
+  $('alt').onclick=e=>{e.stopPropagation();if(T.busy||!P||P.id>649)return;const o=$('pxv');o.hidden=!o.hidden;if(!o.hidden){pxvUI();o.scrollIntoView({block:'nearest',behavior:'smooth'});}};
+  $('pxvX').onclick=()=>{$('pxv').hidden=true;};
   /* Varianten */
   function varsUI(){const c=$('vars');c.innerHTML='';if(!P)return;
     P.vars.forEach((v,i)=>{const b=document.createElement('button');b.className='cs-var'+(i===P.cur?' on':'');b.textContent=v.n;b.onclick=()=>{P.cur=i;perTouch();uiAll();T.reset();};c.appendChild(b);});
@@ -7115,8 +7149,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('vol').oninput=()=>{S.vol=+$('vol').value;save();if(MG)MG.gain.value=S.vol/100;};
   function uiAll(){$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
     $('cards').querySelectorAll('.cs-card').forEach(b=>{const k=b.dataset.s,na=k==='px'&&P&&P.id>649;b.disabled=na;b.classList.toggle('on',k===S.src&&!na||(na&&false));
-      b.querySelector('small').textContent=na?'gibt es nur bis Gen 5':k==='art'?'offizielles Artwork':k==='px'?'Schwarz & Weiß':'';
+      b.querySelector('small').textContent=na?'gibt es nur bis Gen 5':k==='art'?'offizielles Artwork':k==='px'?(P?pxOpt(P.id)[2]:'Schwarz & Weiß'):'';
       if(k==='3d'&&P)srcInfo(P.id,'3d').then(i=>{b.querySelector('small').textContent=i.game;});});
+    {const a=$('alt');if(a)a.hidden=!P||P.id>649;if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
     if(P&&P.id>649&&S.src==='px')$('cards').querySelector('[data-s="3d"]').classList.add('on');
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
@@ -7361,7 +7396,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     reset:async()=>{clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
-      try{await preload();STEPS=steps();swUI();thumbs();T.status(`${HBW.nameOf(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
+      try{await preload();STEPS=steps();swUI();thumbs();T.status(`${HBW.nameOf(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
       await preview();},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
   let started=false;
