@@ -1217,7 +1217,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 486</div>
+  <div id="verTag">Version 489</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6441,9 +6441,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   // Sättigung relativ zur Fläche, aber gestaucht – so werden matte Schattenpixel (z. B. olivgrün im 3D-Modell) nicht knallig verstärkt.
   function xform(f,t){if(!t)return null;const[SL,SC,Sh]=lch(f.m),[TL,TC,Th]=lch(t);
     if(SC>0.035)return{k:'c',dL:TL-SL,TC,Th:Th*Math.PI/180,Sh:Sh*Math.PI/180,SC,hk:Math.max(0.2,Math.min(1,SC/0.12))};return{k:'a',d:[t[0]-f.m[0],t[1]-f.m[1],t[2]-f.m[2]]};}
+  // eigene Farbabweichung eines Pixels nur schwach übernehmen (max. ±15°) – sonst kippen olivfarbene Schatten in Lila/Grün
   function applyX(x,l){if(!x)return l;if(x.k==='a')return[l[0]+x.d[0],l[1]+x.d[1],l[2]+x.d[2]];
     const C=Math.hypot(l[1],l[2]),rel=Math.min(2.5,C/x.SC),C2=x.TC*Math.pow(rel,0.7);let dv=Math.atan2(l[2],l[1])-x.Sh;dv=Math.atan2(Math.sin(dv),Math.cos(dv));
-    dv=Math.max(-0.7,Math.min(0.7,dv*x.hk));const h=x.Th+dv;return[l[0]+x.dL,C2*Math.cos(h),C2*Math.sin(h)];}
+    dv=Math.max(-0.26,Math.min(0.26,dv*x.hk*0.5*Math.min(1,rel)));const h=x.Th+dv;return[l[0]+x.dL,C2*Math.cos(h),C2*Math.sin(h)];}
 
   /* ---------- Rezept anwenden ----------
      1) Jeder Pixel bekommt seine Gruppe (über Normal- UND Shiny-Farbe, wo es das Shiny gibt).
@@ -6621,6 +6622,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     S.id=id;save();if(old||recalc)perTouch();
     T.status(`${HBW.nameOf(id)} – ${P.F.length} Farbflächen.`);}
   const V=()=>P.vars[P.cur];
+  const STN=[['orig','Original'],['shiny','Shiny'],['art','Custom · Artwork'],['px','Custom · Pixel'],['3d','Custom · 3D']];
+  const stOn=k=>!S.stn||S.stn[k]!==false;
   const KFINE=12;   // feine Vor-Einteilung; was zusammengehört, fassen die Flächen automatisch zusammen
 
   /* ---------- Würfeln ---------- */
@@ -6666,7 +6669,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         return clamp(vec3(gam(4.0767416621*l-3.3077115913*m+0.2309699292*s),gam(-1.2684380046*l+2.6097574011*m-0.3413193965*s),gam(-0.0041960863*l-0.7034186147*m+1.7076147010*s)),0.,1.);}
       vec4 par(float i){vec4 r=vec4(0.);for(int k=0;k<16;k++){if(float(k)==i)r=uP[k];}return r;}
       vec3 parQ(float i){vec3 r=vec3(0.);for(int k=0;k<16;k++){if(float(k)==i)r=uQ[k];}return r;}
-      vec3 app(float i,vec3 L){vec4 p=par(i);if(p.x<0.5||p.x>2.5)return L;vec3 q=parQ(i);if(p.x<1.5){float C=length(L.yz),rel=min(2.5,C/q.y),C2=p.z*pow(rel,0.7),dv=atan(L.z,L.y)-q.x;dv=atan(sin(dv),cos(dv));dv=clamp(dv*q.z,-0.7,0.7);float h=p.w+dv;return vec3(L.x+p.y,C2*cos(h),C2*sin(h));}return L+q;}
+      vec3 app(float i,vec3 L){vec4 p=par(i);if(p.x<0.5||p.x>2.5)return L;vec3 q=parQ(i);if(p.x<1.5){float C=length(L.yz),rel=min(2.5,C/q.y),C2=p.z*pow(rel,0.7),dv=atan(L.z,L.y)-q.x;dv=atan(sin(dv),cos(dv));dv=clamp(dv*q.z*0.5*min(1.,rel),-0.26,0.26);float h=p.w+dv;return vec3(L.x+p.y,C2*cos(h),C2*sin(h));}return L+q;}
       void main(){vec4 c=texture2D(uImg,uv);if(c.a<0.004){gl_FragColor=vec4(0.);return;}
         // Gruppe wie am Artwork: Normalfarbe + Veränderung zum Shiny (gleiches Einzelbild des Shiny-Modells)
         vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,uv);bool hs=uHasSh>.5&&sh.a>.1;vec3 s=hs?toLab(sh.rgb):n;
@@ -6725,6 +6728,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     else{const o=popts(src,pr);
       for(let i=0;i<m.frames.length;i++){out.frames.push(process(m.frames[i].img,pr.pair?pr.s.frames[i].img:null,P,{t:TT(v,src)},o).out);if(i%6===5)await HBW.sleep(0);}
       const cs=[...rendered.keys()].filter(x=>x.includes('|custom|'));while(cs.length>=6)rendered.delete(cs.shift());}   // Speicher am iPhone schonen
+    // Kleine Bilder (Artwork, Pixel) als eigene Zeichenflächen ablegen: Safari zeigt beim Umweg über eine gemeinsame
+    // Hilfsfläche (putImageData → drawImage) manchmal ein altes Bild an – daher kam das falsche „Original“ in der Übersicht.
+    if(out.W*out.H*out.frames.length<12e6)out.frames=out.frames.map(im=>{if(!(im instanceof ImageData))return im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').putImageData(im,0,0);return c;});
     rendered.set(k,out);return out;}
 
   /* ---------- Bühne ---------- */
@@ -6821,6 +6827,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
     <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
+    <div class="bar" id="shiny-stnBar"><span>Stationen</span>${STN.map(([k,n])=>`<label><input type="checkbox" data-st="${k}"> ${n}</label>`).join('')}</div>
     <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
     <div class="bar" id="shiny-voteBar2"><label style="flex:1">Aufruf <input id="shiny-voteT" style="width:100%"></label></div>
     <div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton</label><label>Lautstärke <input type="range" id="shiny-vol" min="0" max="100"></label></div>`);
@@ -6908,6 +6915,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('prot').onchange=()=>{S.prot=$('prot').checked;save();if(!T.busy)T.reset();};
   $('kGo').onclick=async()=>{if(!P||T.busy)return;SEL=-1;await go(P.id,{recalc:true});};
   /* Short */
+  $('stnBar').querySelectorAll('input').forEach(c=>c.onchange=()=>{S.stn=S.stn||{};S.stn[c.dataset.st]=c.checked;
+    if(!STN.some(([k])=>stOn(k))){S.stn[c.dataset.st]=true;c.checked=true;}save();if(!T.busy)T.reset();});
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
   $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.mode=b.dataset.m;save();uiAll();T.reset();});
   $('title').oninput=()=>{S.title=$('title').value;save();setTitle();};
@@ -6919,7 +6928,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
-    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=S.mode!=='reveal';$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
+    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=$('stnBar').hidden=S.mode!=='reveal';$('stnBar').querySelectorAll('input').forEach(c=>c.checked=stOn(c.dataset.st));$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
@@ -7057,10 +7066,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     let lr=0,lg=0,lb=0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=(y*w+x)*4,v=a[p+3];
       if(v<T){a[p+3]=0;continue;}
-      if(c[p+3]>20){const ca=c[p+3]/255;lr=c[p]/ca;lg=c[p+1]/ca;lb=c[p+2]/ca;}
+      if(c[p+3]>60){lr=c[p];lg=c[p+1];lb=c[p+2];}   // getImageData liefert schon nicht-vormultiplizierte Farben (vorher fälschlich nochmal geteilt → weiße Flecken)
       // Glanz: Helligkeitsgefälle des Feldes von oben links → Lichtkante; Rand leicht abgedunkelt
-      const up=y>1&&x>1?a[p-(w+1)*8+3]:0,dn=y<h-2&&x<w-2?a[p+(w+1)*8+3]:0,sh=Math.max(0,(dn-up)/255)*0.9,edge=Math.min(1,(v-T)/(255*0.25)),dk=0.78+0.22*edge;
-      a[p]=Math.min(255,lr*dk+255*sh*0.55);a[p+1]=Math.min(255,lg*dk+255*sh*0.55);a[p+2]=Math.min(255,lb*dk+255*sh*0.55);a[p+3]=255*Math.min(1,edge*1.6);}
+      const up=y>2&&x>2?a[p-(w+1)*12+3]:0,dn=y<h-3&&x<w-3?a[p+(w+1)*12+3]:0,edge=Math.min(1,(v-T)/(255*0.25)),sh=Math.max(0,(dn-up)/255-0.15)*0.5*edge,dk=0.8+0.2*edge;
+      a[p]=Math.min(255,lr*dk+255*sh);a[p+1]=Math.min(255,lg*dk+255*sh);a[p+2]=Math.min(255,lb*dk+255*sh);a[p+3]=255*Math.min(1,edge*1.6);}
     LQX.putImageData(A,0,0);wx.imageSmoothingEnabled=true;wx.drawImage(LQ,0,0,w,h,0,0,W,H);}
   async function jLiquid(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
     const S0=jSample(a,38);b.s.dirty=true;draw(b.s);const S1=jSample(b,38);
@@ -7092,16 +7101,17 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(instant){go(1);return;}snd('finale');await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});}
   function jClear(){J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
   async function jNodes(){const id=P.id,v=V(),L=[];
-    L.push({name:'Original',col:'#ffffff',cls:'o',r:await render(id,'art','orig')});
-    const sh=await render(id,'art','shiny').catch(()=>null);if(sh)L.push({name:'Shiny',col:'#fdd835',cls:'s',r:sh,snd:'shiny'});
-    if(id<=649){const px=await render(id,'px','custom',v).catch(()=>null);if(px)L.push({name:'Custom · Pixel',col:'#d9b8ff',cls:'c',r:px,snd:'pop'});}
-    const d3=await render(id,'3d','custom',v).catch(()=>null);if(d3)L.push({name:'Custom · 3D',col:'#d9b8ff',cls:'c',r:d3,snd:'custom'});
+    if(stOn('orig'))L.push({name:'Original',col:'#ffffff',cls:'o',r:await render(id,'art','orig')});
+    const sh=stOn('shiny')?await render(id,'art','shiny').catch(()=>null):null;if(sh)L.push({name:'Shiny',col:'#fdd835',cls:'s',r:sh,snd:'shiny'});
+    if(stOn('art')){const ca=await render(id,'art','custom',v).catch(()=>null);if(ca)L.push({name:'Custom · Artwork',col:'#d9b8ff',cls:'c',r:ca,snd:'custom'});}
+    if(id<=649&&stOn('px')){const px=await render(id,'px','custom',v).catch(()=>null);if(px)L.push({name:'Custom · Pixel',col:'#d9b8ff',cls:'c',r:px,snd:'pop'});}
+    const d3=stOn('3d')?await render(id,'3d','custom',v).catch(()=>null):null;if(d3)L.push({name:'Custom · 3D',col:'#d9b8ff',cls:'c',r:d3,snd:'custom'});
     return L;}
 
   /* ---------- Ablauf ---------- */
   let STEPS=[],FIN=[];
   function steps(){if(!P)return[];const st=[];
-    if(S.mode==='reveal'){st.push({a:'j0',l:'Original'});for(let i=1;i<J.nodes.length;i++)st.push({a:'jl',to:i,l:'→ '+J.nodes[i].name});st.push({a:'jfin',l:'Überblick'});}
+    if(S.mode==='reveal'){if(!J.nodes.length)return st;st.push({a:'j0',l:J.nodes[0].name});for(let i=1;i<J.nodes.length;i++)st.push({a:'jl',to:i,l:'→ '+J.nodes[i].name});if(J.nodes.length>1)st.push({a:'jfin',l:'Überblick'});}
     else{if(S.showOrig)st.push({a:'orig',l:'Original'});P.vars.forEach((v,i)=>st.push({a:'var',v:i,l:'Variante '+v.n}));st.push({a:'fin',l:'Abstimmung'});}
     return st;}
   async function preload(){const src=srcOf(P.id);const jobs=[render(P.id,src,'orig'),render(P.id,src,'shiny').catch(()=>null)];P.vars.forEach(v=>jobs.push(render(P.id,src,'custom',v)));await Promise.all(jobs);
@@ -7110,7 +7120,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;});J.camY=0;J.fit=0;J.labs=0;J.lines=[];
-      snd('reveal');setLab('Original','o');await jShow(J.nodes[0],700);return;}
+      const n0=J.nodes[0];snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);return;}
     if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);return;}
     if(s.a==='jfin'){await jFinale(false);return;}
