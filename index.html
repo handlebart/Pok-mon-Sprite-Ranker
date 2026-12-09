@@ -1217,7 +1217,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 484</div>
+  <div id="verTag">Version 485</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6981,13 +6981,14 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   /* ---------- Reise: Original-Artwork → (Pixelwolke) → Shiny-Artwork → Custom-Pixel → Custom-3D, von unten nach oben wie in der Zeitreise ---------- */
   T.layer.insertAdjacentHTML('beforeend','<canvas class="cs-world"></canvas>');
   const wcv=T.layer.querySelector('.cs-world'),wx=wcv.getContext('2d');
-  const NS=700,SP=370,ND=300;   // Bildauflösung je Station / Abstand / Durchmesser (Welt-Einheiten)
+  const NS=700,SP=470,ND=300;   // Bildauflösung je Station / Abstand / Durchmesser (Welt-Einheiten)
   const J={on:false,nodes:[],camY:0,fit:0,lines:[],parts:null,labs:0};
   function jView(){const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',sz=sh?Math.min(W*0.86,H*0.48):Math.min(H*0.66,W*0.42);
     const n=J.nodes.length,totalH=(n-1)*SP+ND+170,zF=sz*0.86/ND,zA=Math.min(H*(sh?0.76:0.8)/totalH,W*(sh?0.8:0.9)/(ND*1.3));
     const cxs=sh?W*0.46:W/2,cyF=sh?H*0.47:H*0.48,cyA=sh?H*0.56:H*0.56,midY=-(n-1)*SP/2+50;
     const f=J.fit,z=zF+(zA-zF)*f,cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f;return{W,H,z,cx:cxs,cy,camY};}
-  function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=document.createElement('canvas');c.width=c.height=NS;const s=slot(c);slots.add(s);
+  const NPOOL=[];function nodeCanvas(i){if(!NPOOL[i]){NPOOL[i]=document.createElement('canvas');NPOOL[i].width=NPOOL[i].height=NS;}const c=NPOOL[i];c.getContext('2d').clearRect(0,0,NS,NS);return c;}
+  function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=nodeCanvas(i);const s=slot(c);slots.add(s);
       return Object.assign({i,s,y:-i*SP,vis:0,ring:0},o);});J.lines=[];J.parts=null;J.labs=0;J.camY=0;J.fit=0;}
   function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY}=jView(),d=Math.min(devicePixelRatio||1,2);
     if(wcv.width!==Math.round(W*d)||wcv.height!==Math.round(H*d)){wcv.width=Math.round(W*d);wcv.height=Math.round(H*d);}
@@ -7045,7 +7046,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(LQ.width!==w||LQ.height!==h){LQ.width=LC.width=w;LQ.height=LC.height=h;}if(LS.width!==sw||LS.height!==sh){LS.width=sw;LS.height=sh;}
     LQX.clearRect(0,0,w,h);LSX.clearRect(0,0,sw,sh);const rr=L.rad*z*q;
     for(let i=0;i<L.n;i++){if(L.a[i]<=0.02)continue;const sx=X(L.x[i])*q,sy=Y(L.y[i])*q;if(sx<-rr*4||sy<-rr*4||sx>w+rr*4||sy>h+rr*4)continue;
-      LQX.globalAlpha=L.a[i];LQX.drawImage(BLOB,sx-rr*3.2,sy-rr*3.2,rr*6.4,rr*6.4);
+      const r2=rr*(L.sc?L.sc[i]:1);LQX.globalAlpha=L.a[i];LQX.drawImage(BLOB,sx-r2*3.2,sy-r2*3.2,r2*6.4,r2*6.4);
       LSX.fillStyle=`rgb(${L.r[i]|0},${L.g[i]|0},${L.b[i]|0})`;LSX.beginPath();LSX.arc(sx/2,sy/2,Math.max(1,rr*1.6/2),0,Math.PI*2);LSX.fill();}
     // Farben weich ineinander laufen lassen (kleine Farbebene, weich hochskaliert = marmoriert statt Konfetti)
     LCX.clearRect(0,0,w,h);LCX.imageSmoothingEnabled=true;LCX.imageSmoothingQuality='high';LCX.drawImage(LS,0,0,sw,sh,0,0,w,h);
@@ -7060,44 +7061,29 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     LQX.putImageData(A,0,0);wx.imageSmoothingEnabled=true;wx.drawImage(LQ,0,0,w,h,0,0,W,H);}
   async function jLiquid(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
     const S0=jSample(a,38);b.s.dirty=true;draw(b.s);const S1=jSample(b,38);
-    const src=S0.cells.slice().sort((p,q)=>p.v-q.v||p.u-q.u),tgt=S1.cells,nt=tgt.length,ns=Math.max(1,src.length);
-    // Farbstränge: nach Farbton der Zielfarbe in bis zu 4 Stränge sortiert
-    const hue=c=>{const l=lab(c[0]|0,c[1]|0,c[2]|0);return Math.hypot(l[1],l[2])<0.03?-1:Math.atan2(l[2],l[1]);};
-    const ord=tgt.map((t,j)=>({j,h:hue(t.c)})).sort((p,q)=>p.h-q.h),K=Math.min(4,Math.max(1,Math.round(nt/90))),strand=new Int8Array(nt);ord.forEach((o,k)=>strand[o.j]=Math.floor(k*K/nt));
-    const tSorted=tgt.map((t,j)=>j).sort((p,q)=>tgt[q].y-tgt[p].y);   // unten zuerst
-    const Lq={n:nt,rad:S1.cs*0.6,x:new Float32Array(nt),y:new Float32Array(nt),r:new Float32Array(nt),g:new Float32Array(nt),b:new Float32Array(nt),a:new Float32Array(nt)};
-    const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c,v:.5};
-      return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,v0:s.v||0,dm:Math.random()*0.25+(1-(s.v||0))*0.15,s:strand[j],ph:Math.random()*6.28,jx:(Math.random()-.5)*ND*0.05};});
-    tSorted.forEach((j,k)=>st[j].df=k/nt*0.5);st.forEach((q,j)=>q.ord=Math.random());
+    // oben im alten Bild fließt zuerst los und landet zuerst unten im neuen → das neue Bild füllt sich von unten
+    const src=S0.cells.slice().sort((p,q)=>p.y-q.y),tgt=S1.cells.slice().sort((p,q)=>q.y-p.y),nt=tgt.length,ns=Math.max(1,src.length);
+    const Lq={n:nt,rad:S1.cs*0.6,sc:new Float32Array(nt).fill(1),x:new Float32Array(nt),y:new Float32Array(nt),r:new Float32Array(nt),g:new Float32Array(nt),b:new Float32Array(nt),a:new Float32Array(nt)};
+    const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c};
+      return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,ph:Math.random()*6.28,dl:j/nt*0.42+Math.random()*0.02,sw:(Math.random()-.5)};});
     const put=(j,x,y,c,al)=>{Lq.x[j]=x;Lq.y[j]=y;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
-    const pA=a.y+ND*0.36,pB=b.y+ND*0.36,eIn=k=>k*k*k;
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;snd('liquid');
-    // 1) Schmelzen: Bild wird zu Farbe und tropft in eine Pfütze
-    await tween(750,k=>{a.vis=Math.max(0,1-k*3.2);st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dm)/0.6)),e=eIn(t);
-        put(j,q.x0*(1-e*0.45)+q.jx*e,q.y0+(pA-q.y0)*e,q.c0,Math.min(1,k*4));});});a.vis=0;
-    // 2) Hochkriechen: die ganze Farbe als EIN Fleck, ruckartig (Schub – Pause – Schub), beim Schub lang gezogen, in der Pause gestaucht;
-    //    vorne streckt er sich vor, hinten bleiben ein paar Tropfen kleben, die langsam verblassen. Farben marmorieren im Fleck und wechseln unterwegs.
-    const line={a:ai,b:bi,p:0};J.lines.push(line);const y0=J.camY,Rm=ND*0.15,steps=3;
-    const stair=k=>{const e=ease(k);return Math.min(1,Math.max(0,e-Math.sin(2*Math.PI*steps*e)/(2*Math.PI*steps)));};
-    st.forEach(q=>{const r=Math.sqrt(Math.random()),an=(q.s+Math.random()*0.85)/K*Math.PI*2+r*2.6;   // Farbstränge als Wirbel im Fleck (marmoriert)
-      q.ox=Math.cos(an)*r;q.oy=Math.sin(an)*r;q.drop=Math.random()<0.07?0.15+Math.random()*0.7:-1;});
-    let prev=0,vel=0;const ex=new Float32Array(nt),ey=new Float32Array(nt);
-    await tween(1700,k=>{const p=stair(k),tt=performance.now()/1000;vel=vel*0.8+(p-prev)*60*0.2;prev=p;const v=Math.min(1.2,Math.abs(vel));
-      const cy=pA+(pB-pA)*p,sY=1+v*1.4,sX=1/Math.sqrt(sY),gat=Math.min(1,k/0.15);
-      J.camY=y0+(b.y-y0)*ease(Math.min(1,p*1.05));line.p=p;
-      st.forEach((q,j)=>{let x,y;const px0=q.x0*(1-0.45)+q.jx,cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*p);
-        if(q.drop>0&&p>q.drop){   // abgerissener Tropfen bleibt an der Linie hängen und verblasst
-          if(q.dy===undefined){q.dy=Lq.y[j];q.dx=Lq.x[j]*0.4;}put(j,q.dx,q.dy+(p-q.drop)*ND*0.15,cc,Math.max(0,1-(p-q.drop)*3));ex[j]=q.dx;ey[j]=q.dy;return;}
-        const lead=q.oy<0?-q.oy*v*Rm*0.9:0,wob=Math.sin(tt*5+q.ph)*Rm*0.12*(1+v);
-        const mx=q.ox*Rm*sX+wob,my=cy+q.oy*Rm*sY-lead+Math.sin(tt*3.3+q.ox*4)*Rm*0.06;
-        x=px0+(mx-px0)*gat;y=pA+(my-pA)*gat;put(j,x,y,cc,1);ex[j]=x;ey[j]=y;});});
-    // 3) Aufbauen: Füllstand steigt, darüber ist das neue Bild schon zu sehen
-    b.vis=1;b.fill={y:pB+ND*0.1,w:0};b.s.dirty=true;
-    const top=b.y-ND*0.5,bot=pB+ND*0.12;
-    await tween(900,k=>{const lv=bot+(top-bot)*ease(k),tt=performance.now()/1000;b.fill={y:lv,w:ND*0.025*(1-k*0.6),t:tt};b.ring=ease(k);
-      st.forEach((q,j)=>{if(q.drop>0&&q.dy!==undefined){Lq.a[j]=0;return;}const e=ease(Math.min(1,k*1.6)),x=ex[j]*(1-e)+q.x1*e,y=Math.max(Math.min(ey[j]+(lv-ey[j])*e,ey[j])+Math.sin(x*0.05+tt*7)*ND*0.02*e,q.y1),
-        al=q.y1>lv+ND*0.03?Math.max(0,1-(q.y1-lv)/(ND*0.08)):1;put(j,x,y,q.c1,al*(1-Math.max(0,k-0.85)/0.15));});});
-    b.fill=null;J.liq=null;}
+    // 1) Verflüssigen: das Bild wird an Ort und Stelle zu glänzender Farbe, wabbelt und sackt leicht
+    await tween(550,k=>{a.vis=Math.max(0,1-k*2.5);const tt=performance.now()/1000;
+      st.forEach((q,j)=>put(j,q.x0+Math.sin(tt*7+q.ph)*ND*0.012*k,q.y0+ND*0.03*k*k+Math.cos(tt*6+q.ph)*ND*0.01*k,q.c0,Math.min(1,k*3)));});a.vis=0;
+    // 2) Fließen: jede Farbe fließt direkt in den nächsten Kreis, als zusammenhängender Strom; Farbe wechselt unterwegs
+    const line={a:ai,b:bi,p:0};J.lines.push(line);const y0=J.camY,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=1900,FL=0.5;
+    b.vis=1;b.fill={y:bot+ND*0.05,w:0};b.s.dirty=true;
+    await tween(DUR,k=>{const tt=performance.now()/1000;J.camY=y0+(b.y-y0)*ease(Math.min(1,k*1.15));line.p=ease(Math.min(1,k*1.4));
+      const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);
+      st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/FL)),e=ease(t);
+        if(t>=1){Lq.sc[j]=1;const al=q.y1>lv+ND*0.02?Math.max(0,1-(q.y1-lv)/(ND*0.1)):1;put(j,q.x1+Math.sin(tt*6+q.ph)*ND*0.006,Math.max(q.y1,lv),q.c1,al);return;}
+        const sx=q.x0+Math.sin(tt*7+q.ph)*ND*0.012,sy=q.y0+ND*0.03;   // Startpunkt (noch wabbelnd)
+        const wv=Math.sin(tt*2.2+(sy+q.y1)*0.004)*ND*0.08,mx=wv+q.sw*ND*0.07,my=(sy+q.y1)/2;Lq.sc[j]=1+0.9*Math.sin(e*Math.PI);   // gemeinsamer Schwung, kaum Streuung
+        const x=(1-e)*(1-e)*sx+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*sy+2*(1-e)*e*my+e*e*Math.max(q.y1,lv),cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
+    // 3) Rest der Farbe zieht ins Bild ein
+    await tween(260,k=>{for(let j=0;j<nt;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});
+    b.fill=null;b.ring=1;J.liq=null;}
   async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
     const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
     if(instant){go(1);return;}snd('finale');await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});}
@@ -7117,7 +7103,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     return st;}
   async function preload(){const src=srcOf(P.id);const jobs=[render(P.id,src,'orig'),render(P.id,src,'shiny').catch(()=>null)];P.vars.forEach(v=>jobs.push(render(P.id,src,'custom',v)));await Promise.all(jobs);
     jClear();if(S.mode==='reveal'){jBuild(await jNodes());}}
-  function clearStage(){grid.innerHTML='';grid.className='cs-grid';FIN.forEach(s=>slots.delete(s));FIN=[];vote.style.visibility='hidden';main.classList.remove('gone');
+  function clearStage(){grid.innerHTML='';grid.className='cs-grid';FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];vote.style.visibility='hidden';main.classList.remove('gone');
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;});J.camY=0;J.fit=0;J.labs=0;J.lines=[];
@@ -7136,7 +7122,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function finale(instant){const src=srcOf(P.id),items=[];
     if(S.mode==='reveal')items.push(['orig',null,'Original','o'],['shiny',null,'Shiny','s'],['custom',P.vars[P.cur],'Custom','c']);
     else{P.vars.forEach(v=>items.push(['custom',v,v.n,'v']));}
-    FIN.forEach(s=>slots.delete(s));FIN=[];grid.innerHTML='';
+    FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];grid.innerHTML='';
     const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',n=items.length,d=Math.min(devicePixelRatio||1,2);
     let cols,rows;if(S.mode==='reveal'){cols=sh?1:3;rows=sh?3:1;}else{cols=n<=2?(sh?1:2):2;rows=Math.ceil(n/cols);if(!sh&&n>2){cols=n;rows=1;}}
     const top=sh?H*0.17:H*0.2,bot=sh?(S.mode==='vote'?H*0.8:H*0.9):(S.mode==='vote'?H*0.82:H*0.92),cellH=(bot-top)/rows,cellW=W*(sh?0.9:0.94)/cols,sz=Math.min(cellW*0.86,cellH*0.78);
@@ -7153,7 +7139,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(S.mode==='vote'){vote.textContent=S.vote||'';vote.style.visibility=S.vote?'visible':'hidden';if(!instant&&S.vote)pop(vote);}
     if(!instant)snd('finale');}
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return 720;if(s.a==='jl')return S.trans==='cloud'?2200:3100;if(s.a==='jfin')return 1150;return s.a==='orig'?750:s.a==='shiny'?650:s.a==='custom'?1600:s.a==='var'?650:260+(S.mode==='vote'?P.vars.length:3)*230+300;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return 720;if(s.a==='jl')return S.trans==='cloud'?2200:2750;if(s.a==='jfin')return 1150;return s.a==='orig'?750:s.a==='shiny'?650:s.a==='custom'?1600:s.a==='var'?650:260+(S.mode==='vote'?P.vars.length:3)*230+300;},
     reset:async()=>{clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
