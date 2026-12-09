@@ -929,6 +929,8 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #zeitreiseView [hidden]{display:none!important}
 #zeitreiseView .zr-finLn{stroke:#fff;stroke-linecap:round}
 #zeitreiseView .zr-finLab{padding:.08em .4em .12em;border-radius:.4em;background:radial-gradient(ellipse at center,rgba(22,23,28,.92) 45%,rgba(22,23,28,0) 75%);margin-top:.35em}
+/* Rot & Grün (Japan): gepunktete Linie nach unten – Rückblick in die Vergangenheit */
+#zeitreiseView .zr-lines .ln.jp{stroke-dasharray:0 26;stroke-width:13;stroke-linecap:round}
 
 /* ===== Pokémon in Zahlen ===== */
 #zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
@@ -1131,7 +1133,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 465</div>
+  <div id="verTag">Version 467</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4338,6 +4340,7 @@ window.ZR_EMB={'6/scarlet-violet':'data:image/webp;base64,UklGRiQiCABXRUJQVlA4WA
   /* g = Ordner, ext = Endung, tr = transparente Variante vorhanden, ani = Datei selbst ist animiert, aniAlt = eigener animierter Ordner */
   const ST=[
     ['generation-i','red-blue','Rot & Blau',1996,1,1,'png',1],
+    ['generation-i','red-green-japan','Rot & Grün (Japan)',1996,1,1,'png',0],   // japanisches Original – im Baum als Rückblick nach unten
     ['generation-i','yellow','Gelb',1998,1,1,'png',1],
     ['generation-ii','gold','Gold & Silber',1999,2,1,'png',1],
     ['generation-ii','crystal','Kristall',2000,2,1,'png',1,0,'animated'],
@@ -4371,7 +4374,7 @@ window.ZR_EMB={'6/scarlet-violet':'data:image/webp;base64,UklGRiQiCABXRUJQVlA4WA
   // Weibchen-Variante: liegt im Archiv immer in einem Unterordner „female/“ direkt vor dem Dateinamen
   const femOf=u=>u.replace(/\/(\d+\.(png|gif|webp))$/,'/female/$1');
   const LINK_DEF='none';   // neue Pokémon: keine Kopplungen, bis man sie selbst setzt
-  const KIND={'generation-i/yellow':'ab','generation-ii/crystal':'ab','generation-iii/emerald':'ab','generation-iv/platinum':'ab',
+  const KIND={'generation-i/red-green-japan':'jp','generation-i/yellow':'ab','generation-ii/crystal':'ab','generation-iii/emerald':'ab','generation-iv/platinum':'ab',
     'generation-iii/firered-leafgreen':'vz','generation-iv/heartgold-soulsilver':'vz','generation-v/black-white-2':'vz','generation-vi/omega-ruby-alpha-sapphire':'vz',
     'generation-vii/ultra-sun-ultra-moon':'vz','generation-vii/lets-go-pikachu-lets-go-eevee':'vz','generation-viii/brilliant-diamond-shining-pearl':'vz',
     'generation-viii/legends-arceus':'vz','generation-ix/legends-za':'vz','generation-ix/champions':'vz'};
@@ -4440,7 +4443,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <div class="zr-pre"><div class="zr-preHead"><b>Vorbereitete Pokémon</b><span id="zeitreise-preN"></span><button type="button" id="zeitreise-preNext">Nächstes ›</button></div>
       <div id="zeitreise-preList"></div>
       <p class="hint">Jedes Pokémon merkt sich seine eigene Auswahl, Kopplungen, Kommentare, Formen, Positionen, Shiny und ♀ – automatisch, sobald du etwas änderst. Ein neues Pokémon startet mit der Standard-Auswahl, nicht mit den Einstellungen des vorigen.</p>
-      <div class="bar"><button type="button" id="zeitreise-preDef">Auswahl als Standard für neue Pokémon</button><button type="button" id="zeitreise-preReset">Dieses Pokémon zurücksetzen</button></div></div>
+      <div class="bar"><button type="button" id="zeitreise-preDef">Auswahl als Standard für neue Pokémon</button><button type="button" id="zeitreise-preReset">Dieses Pokémon zurücksetzen</button></div>
+      <div class="bar"><button type="button" id="zeitreise-preExp">⇪ Presets exportieren</button><button type="button" id="zeitreise-preImp">⇩ Presets übernehmen</button><input type="file" id="zeitreise-preFile" accept=".json,application/json" hidden></div>
+      <p class="hint" id="zeitreise-preMsg">Zum Austausch zwischen Geräten (z. B. iPhone → iPad per AirDrop): „Übernehmen“ führt zusammen – neue Pokémon kommen dazu, bei doppelten gewinnt die zuletzt geänderte Fassung, alles andere auf dem Gerät bleibt. Die große „Sicherung“ im Hauptmenü ersetzt dagegen alles.</p></div>
     <div class="bar"><label style="flex:1 1 100%">Überschrift <input type="text" id="zeitreise-h1" style="width:100%"></label>
       <label style="flex:1 1 100%">Unterzeile <input type="text" id="zeitreise-h2" style="width:100%"></label></div>
     <p class="hint">{name} wird durch den Namen ersetzt, {jahr} durch das erste Jahr der Zeitreise.</p>`);
@@ -4518,7 +4523,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   if(!S.linkV2){const fix=o=>{o.link=o.link||{};Object.keys(o.sel||{}).forEach(k=>{if(!o.link[k])o.link[k]='auto';});};
     Object.values(S.per||{}).forEach(fix);fix(S);S.linkV2=true;save();}
   if(!S.per){S.per={};S.defSel=Object.assign({},S.sel);if(S.id&&Object.keys(S.sel).length)S.per[S.id]={sel:{...S.sel},link:{...S.link},com:{...S.com},forms:{...S.forms},shiny:!!S.shiny,female:!!S.female,t0:Date.now()};save();}
-  function perTouch(){if(!S.id)return;const o=S.per[S.id]||{t0:Date.now()};PER_KEYS.forEach(k=>o[k]=JSON.parse(JSON.stringify(S[k]||{})));o.shiny=!!S.shiny;o.female=!!S.female;S.per[S.id]=o;save();presetUI();}
+  function perTouch(){if(!S.id)return;const o=S.per[S.id]||{t0:Date.now()};o.t=Date.now();PER_KEYS.forEach(k=>o[k]=JSON.parse(JSON.stringify(S[k]||{})));o.shiny=!!S.shiny;o.female=!!S.female;S.per[S.id]=o;save();presetUI();}
   function perApply(id){const o=S.per[id];
     if(o){PER_KEYS.forEach(k=>S[k]=JSON.parse(JSON.stringify(o[k]||{})));S.shiny=!!o.shiny;S.female=!!o.female;}
     else{S.sel=Object.assign({},S.defSel||{});S.link={};S.com={};S.forms={};}
@@ -4535,6 +4540,29 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       el.onclick=e=>{if(e.target.closest('.x')){if(confirmDel(el)){delete S.per[id];save();presetUI();}return;}if(id!==S.id&&!T.busy){$('q').value=HBW.nameOf(id);loadMon();}};});}
   // zweimal tippen statt Dialog (Browser-Dialoge stören die Aufnahme)
   function confirmDel(el){const b=el.querySelector('.x');if(b.classList.contains('sure'))return true;b.classList.add('sure');b.textContent='Löschen?';setTimeout(()=>{b.classList.remove('sure');b.textContent='✕';},2500);return false;}
+  /* Austausch zwischen Geräten: exportieren = alle Presets (+ Positionen & Modellwahl), übernehmen = zusammenführen */
+  $('preExp').onclick=()=>{const ids=Object.keys(S.per);if(!ids.length){$('preMsg').textContent='Noch keine Presets zum Exportieren.';return;}
+    const adj={},sv={};Object.keys(S.adj||{}).forEach(k=>{if(ids.includes(k.split('/')[0]))adj[k]=S.adj[k];});ids.forEach(id=>{if(S.svSrc&&S.svSrc[id])sv[id]=S.svSrc[id];});
+    const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const txt=JSON.stringify({app:'handlebart',kind:'zeitreise-presets',version:1,date:d.toISOString(),per:S.per,adj,svSrc:sv});
+    if(typeof hbSaveFile==='function')hbSaveFile('zeitreise-presets-'+ds+'.json',txt);
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='zeitreise-presets-'+ds+'.json';a.click();}
+    $('preMsg').textContent=ids.length+' Presets exportiert.';};
+  $('preImp').onclick=()=>$('preFile').click();
+  $('preFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    f.text().then(t=>{const j=JSON.parse(t);if(!j||j.kind!=='zeitreise-presets'||!j.per){$('preMsg').textContent='Das ist keine Zeitreise-Preset-Datei.';return;}
+      let neu=0,upd=0,keep=0;const when=o=>o.t||o.t0||0;
+      Object.keys(j.per).forEach(id=>{const inc=j.per[id],loc=S.per[id];
+        if(loc&&when(loc)>=when(inc)){keep++;return;}
+        loc?upd++:neu++;S.per[id]=inc;
+        Object.keys(S.adj||{}).forEach(k=>{if(k.split('/')[0]===id)delete S.adj[k];});
+        Object.keys(j.adj||{}).forEach(k=>{if(k.split('/')[0]===id)(S.adj=S.adj||{})[k]=j.adj[k];});
+        if(j.svSrc&&j.svSrc[id])(S.svSrc=S.svSrc||{})[id]=j.svSrc[id];});
+      save();presetUI();
+      $('preMsg').textContent=`Übernommen: ${neu} neu, ${upd} aktualisiert, ${keep} unverändert (auf diesem Gerät gleich oder neuer).`;
+      if(S.id&&S.per[S.id]&&!T.busy){perApply(S.id);save();build();}})
+    .catch(()=>{$('preMsg').textContent='Datei konnte nicht gelesen werden.';});};
+  if(S.id&&S.per[S.id])perApply(S.id);   // beim Start immer den Stand des Presets nehmen
   $('preNext').onclick=()=>{const ids=Object.keys(S.per).map(Number).sort((a,b)=>(S.per[a].t0||0)-(S.per[b].t0||0));if(!ids.length||T.busy)return;
     const i=ids.indexOf(S.id),nx=ids[(i+1)%ids.length];$('q').value=HBW.nameOf(nx);loadMon();};
   $('preDef').onclick=()=>{S.defSel=Object.assign({},S.sel);save();const b=$('preDef');b.textContent='Gemerkt ✓';setTimeout(()=>b.textContent='Auswahl als Standard für neue Pokémon',1500);};
@@ -4663,7 +4691,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       <div class="cbt"></div><div class="ced"></div>`;return cd;}
   const chip=(t,cls)=>`<em${cls?` class="${cls}"`:''}>${t}</em>`;
   function stationCard(a,wikiFail){const on=!!S.sel[a.k];
-    const chips=[chip(a.gen>9?'Spin-off':'Gen '+a.gen),chip(MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':'verzweigt')];
+    const chips=[chip(a.gen>9?'Spin-off':'Gen '+a.gen),chip(MAIN.has(a.k)?'Hauptedition':KIND[a.k]==='ab'?'Ableger':KIND[a.k]==='jp'?'Japan-Original':'verzweigt')];
     if(a.wiki||a.emb)chips.push(chip('stehend · '+a.wsrc,'ok'));else if(a.v==='scarlet-violet'&&wikiFail)chips.push(chip('PokéWiki nicht erreichbar','bad'));
     if(a.small)chips.push(chip('verkleinert','ok'));if(a.smallFail)chips.push(chip('Verkleinern fehlgeschlagen','bad'));
     if(a.fem)chips.push(chip('♀'));if(a.shinyMiss)chips.push(chip('kein Shiny','bad'));
@@ -5058,11 +5086,11 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       if(main){const n={a:main,x:0,y,size:main.pairShown?NT*1.15:NT,main:true,gen:g,ti};nodes.push(n);byK[main.k]=n;}
       // Ableger (dritte Edition) wachsen nach links, Remakes & Nachfolger nach rechts.
       // Gekoppelte (gleiches Sprite) sitzen direkt am Zwilling (8er-Form), die Kette läuft von dort aus weiter.
-      [['ab',-1],['vz',1]].forEach(([kind,dir])=>{
+      [['ab',-1],['vz',1],['jp',1]].forEach(([kind,dir])=>{
         let prev=main?byK[main.k]:{x:0,y,size:0,main:true,isJ:true};
         // Fächer: jede Nebenedition zweigt DIREKT von der Hauptedition ab (nicht als Kette hintereinander) – neuere weiter oben
         const sideL=inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind),fanN=sideL.filter(a=>!a.leadK).length;
-        const FAN=fanN<=1?[[Math.atan2(SY,SX),Math.hypot(SX,SY)]]:fanN===2?[[-2,685],[32,400]]:[[-30,760],[0,700],[32,400]];
+        const FAN=kind==='jp'?[[-35*Math.PI/180,Math.hypot(SX,SY)]]:fanN<=1?[[Math.atan2(SY,SX),Math.hypot(SX,SY)]]:fanN===2?[[-2,685],[32,400]]:[[-30,760],[0,700],[32,400]];
         if(fanN>1)FAN.forEach(f=>f[0]=f[0]*Math.PI/180);
         const base=prev;let fi=0;
         sideL.forEach((a,k)=>{
@@ -5098,7 +5126,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       else if(n.member){n.from=null;}
       else{const sib=n.prevNode;n.from=sib?{x:sib.x,y:sib.y}:{x:0,y:junc[n.gen].y};}
       if(n.from){const ln=document.createElementNS(NS,'line');['x1','y1','x2','y2'].forEach((k,i)=>ln.setAttribute(k,[n.from.x,n.from.y,n.x,n.y][i]));
-        ln.setAttribute('class','ln'+(n.main?' tr':''));const len=Math.hypot(n.x-n.from.x,n.y-n.from.y);ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;n.len=len;svg.appendChild(ln);n.ln=ln;}
+        const len=Math.hypot(n.x-n.from.x,n.y-n.from.y);n.len=len;svg.appendChild(ln);n.ln=ln;
+        if(KIND[n.a.k]==='jp'){ln.setAttribute('class','ln jp');ln.dataset.x2=n.x;ln.dataset.y2=n.y;ln.setAttribute('x2',n.from.x);ln.setAttribute('y2',n.from.y);}   // gepunktet: wächst über den Endpunkt
+        else{ln.setAttribute('class','ln'+(n.main?' tr':''));ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;}}
       // Stamm-Linie auch dann, wenn die Hauptedition fehlt (Seitenzweig hängt an einem Knotenpunkt)
     });
     gens.forEach((g,ti)=>{if(!nodes.some(n=>n.main&&n.gen===g)){const p=prevTrunk(g);if(p){const ln=document.createElementNS(NS,'line');
@@ -5125,6 +5155,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     nodes.forEach(n=>{if(!n.main&&!n.form&&n.ln){const sib=n.prevNode;
       const fx=sib?sib.x:0,fy=sib?sib.y:junc[n.gen].y;n.ln.setAttribute('x1',fx);n.ln.setAttribute('y1',fy);const len=Math.hypot(n.x-fx,n.y-fy);n.len=len;n.ln.style.strokeDasharray=len;n.ln.style.strokeDashoffset=len;}
       if(n.form&&n.ln){n.ln.setAttribute('x1',n.par.x);n.ln.setAttribute('y1',n.par.y);}});
+    // gepunktete Japan-Linie: Ende merken, Linie auf Länge 0 setzen (wächst dann über den Endpunkt, nicht über Striche)
+    nodes.forEach(n=>{if(n.ln&&n.ln.classList.contains('jp')){const l=n.ln;l.dataset.x2=n.x;l.dataset.y2=n.y;l.setAttribute('x2',l.getAttribute('x1'));l.setAttribute('y2',l.getAttribute('y1'));
+      l.style.strokeDasharray='';l.style.strokeDashoffset='';}});
     const labLayer=document.createElement('div');labLayer.className='zr-labs';
     nodes.forEach(n=>{const a=n.a,d=document.createElement('div');d.className='zr-node'+(n.main?' main':'');
       Object.assign(d.style,{left:(n.x-n.size/2)+'px',top:(n.y-n.size/2)+'px',width:n.size+'px',height:n.size+'px'});
@@ -5181,10 +5214,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const an=camAnchor(),midY=sh?H*0.555:H*0.5;return{x:(x0+x1)/2,y:(y0+y1)/2-(midY-an.cy)/s,s};}
   function camFly(to,ms,dip){TM.set('Kamera',1);TM.target=to;const a=Object.assign({},TR.cam);return tween(ms,k=>{const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     const ls=Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e;TR.cam={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e,s:Math.exp(ls)*(1-(dip||0)*Math.sin(Math.PI*k))};camApply();}).then(()=>{TM.set('Kamera',0);if(TM.target===to)TM.target=null;});}
-  function grow(ln,len,ms){if(!ln)return HBW.sleep(0);ln.style.opacity=1;ln.style.transition=`stroke-dashoffset ${ms}ms cubic-bezier(.4,0,.2,1)`;void ln.getBoundingClientRect();ln.style.strokeDashoffset=0;return HBW.sleep(ms);}
+  function grow(ln,len,ms){if(!ln)return HBW.sleep(0);
+    if(ln.classList.contains('jp')){ln.style.opacity=1;const x1=+ln.getAttribute('x1'),y1=+ln.getAttribute('y1'),x2=+ln.dataset.x2,y2=+ln.dataset.y2;
+      return tween(ms,k=>{const e=ease(k);ln.setAttribute('x2',x1+(x2-x1)*e);ln.setAttribute('y2',y1+(y2-y1)*e);});}ln.style.opacity=1;ln.style.transition=`stroke-dashoffset ${ms}ms cubic-bezier(.4,0,.2,1)`;void ln.getBoundingClientRect();ln.style.strokeDashoffset=0;return HBW.sleep(ms);}
   function treeIdle(){ttl.classList.remove('away');cloudReset();const L=treeList();if(!TR||!L.length)return;const n0=TR.byK[L[0].k];
     TR.nodes.forEach(n=>{n.el.classList.remove('on','sil','hbw-pop','out');n.lab.classList.remove('on');n.shown=false;if(n.a.el)n.a.el.classList.remove('on');});TR.act=null;
-    world.querySelectorAll('.ln').forEach(l=>{l.style.transition='none';l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
+    world.querySelectorAll('.ln').forEach(l=>{l.style.transition='none';if(l.classList.contains('jp')){l.setAttribute('x2',l.getAttribute('x1'));l.setAttribute('y2',l.getAttribute('y1'));}else l.style.strokeDashoffset=l.style.strokeDasharray;l.style.opacity=0;});
     TR.cam=camFor(n0);camApply();
     if(S.intro){T.layer.classList.add('intro');size();view={e:ART,block:1,alpha:1,black:true};redraw();}
     else{T.layer.classList.remove('intro');n0.el.classList.add('on','sil');coinsIn(n0);nodeDraw(n0,1,true);}}
