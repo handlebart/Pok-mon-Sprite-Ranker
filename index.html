@@ -1133,7 +1133,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 469</div>
+  <div id="verTag">Version 470</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -5251,7 +5251,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const camAnchor=()=>({cx:T.stage.clientWidth*(T.fmt==='shorts'?0.5:0.27),cy:T.stage.clientHeight*(T.fmt==='shorts'?0.5:0.5)});
   function camApply(){const c=TR.cam,an=camAnchor();world.style.transform=`translate(${an.cx-c.x*c.s}px,${an.cy-c.y*c.s}px) scale(${c.s})`;}
   function camFor(n){const W=T.stage.clientWidth,H=T.stage.clientHeight,frac=T.fmt==='shorts'?(n.main?0.5:n.form?0.4:0.44):(n.main?0.32:n.form?0.25:0.27);
-    const sz=n.w?Math.max(n.size,n.w*.7):n.size;return{x:n.x,y:n.y+n.size*0.06,s:Math.min(W,H*1.2)*frac/sz};}
+    return{x:n.x,y:n.y+n.size*0.06,s:Math.min(W,H*1.2)*frac/n.size};}
   function camAll(list){const W=T.stage.clientWidth,H=T.stage.clientHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     list.forEach(n=>{const hw=(n.w||n.size)*.6;x0=Math.min(x0,n.x-hw);x1=Math.max(x1,n.x+hw);y0=Math.min(y0,n.y-n.size*.6);y1=Math.max(y1,n.y+n.size*.85);});
     const sh=T.fmt==='shorts',aw=W*(sh?.84:.46),ah=H*(sh?.52:.86),s=Math.min(aw/(x1-x0),ah/(y1-y0));
@@ -5431,13 +5431,12 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   // Formen: das Pokémon der Station teilt sich in Wolken und bleibt als blasse Hülle zurück; die Formen bleiben stehen.
   // Bei den Münzen (oder gleich danach, wenn keine kommen) färbt sich die Hülle wieder ein. Beim nächsten Schritt zerfallen alle gemeinsam.
   async function cloudForm(ns,car,D,i){
-    const fly=camFly(camAll(ns.concat([car])),1150,.1);zs('cloud',1.15);zs('form');
+    const fly=camFly(ns.length>1?camAll(ns):camFor(ns[0]),1150,.22);zs('cloud',1.15);zs('form');
     ns.forEach(n=>{if(n.ln){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}
       n.el.classList.remove('sil','emb','stamped','pressed');n.el.classList.add('on','hbw-pop');n.shown=true;n.lab.classList.add('on');n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);});
     const all=sample(car),parts=ns.map((n,k)=>all.filter((p,j)=>j%ns.length===k));
     car.el.classList.add('split');
     await cloudFlyN(ns.map((n,k)=>({src:parts[k].length?parts[k]:all,dst:sample(n)})),1150);await fly;
-    camFly(ns.length>1?camAll(ns):camFor(ns[0]),700,0);   // nach dem Aufteilen ganz auf die Form (z. B. das Pikachu-Team) gehen
     for(const n of ns)landReveal(n,n.a,D);await HBW.sleep(D*.6+60);
     TR.extra=(TR.extra||[]).concat(ns);
     await HBW.sleep(Math.max(...ns.map(n=>holdMs(n.a))));
