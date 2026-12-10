@@ -1293,7 +1293,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 499</div>
+  <div id="verTag">Version 500</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -6554,7 +6554,14 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   // Flächen aus licht-unabhängigen Gruppen: nur wirklich gleich aufgebaute zusammenlegen
   function surfacesF(G){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
     // gleich, wenn: Farbton normal UND shiny ähnlich (Pixel-Künstler verschieben Schatten oft um 20–30° im Farbton), gleiches Shiny-Verhalten, bei Grau ähnliche Helligkeit
-    const H=(x,y)=>Math.atan2(y,x)*180/Math.PI,same=(a,b)=>{const A=a.f,B=b.f,cA=Math.hypot(A[0],A[1]),cB=Math.hypot(B[0],B[1]),sA=Math.hypot(A[2],A[3]),sB=Math.hypot(B[2],B[3]);
+    const H=(x,y)=>Math.atan2(y,x)*180/Math.PI,C=m=>Math.hypot(m[1],m[2]),same=(a,b)=>{
+      // fast farblos in Normal UND Shiny (z. B. Lugias Weiß mit leichtem Blaustich ↔ reines Weiß der Glanzlichter) → gleiche Fläche, wenn die Helligkeit passt
+      if(a.m&&b.m){const as=a.s||a.m,bs=b.s||b.m,hs=(x,y)=>{const p=C(x),q=C(y);if(p<0.02&&q<0.02)return true;if(p>=0.02&&q>=0.02)return hdiff(Math.atan2(x[2],x[1])*180/Math.PI,Math.atan2(y[2],y[1])*180/Math.PI)<45;return Math.abs(p-q)<0.015;},hh=(x,y)=>C(x)<0.02||C(y)<0.02||hdiff(Math.atan2(x[2],x[1])*180/Math.PI,Math.atan2(y[2],y[1])*180/Math.PI)<45;
+        const dl=Math.abs(a.m[0]-b.m[0])<0.25&&Math.abs(as[0]-bs[0])<0.25;
+        const lt=a.m[0]>0.72&&b.m[0]>0.72&&as[0]>0.72&&bs[0]>0.72,cc=Math.abs(C(a.m)-C(b.m))<0.065&&Math.abs(C(as)-C(bs))<0.065;   // nur helle Töne – sonst kettet sich alles über Grau bis Schwarz zusammen
+        if(dl&&lt&&C(a.m)<0.035&&C(b.m)<0.035&&C(as)<0.035&&C(bs)<0.035)return true;   // Weiß ↔ Weiß mit leichtem Stich
+        if(dl&&lt&&cc&&C(a.m)<0.1&&C(b.m)<0.1&&C(as)<0.1&&C(bs)<0.1&&C(a.m)>0.015&&C(b.m)>0.015&&hh(a.m,b.m)&&hs(as,bs))return true;}   // helle, gleich getönte Schattierungen von Weiß
+      const A=a.f,B=b.f,cA=Math.hypot(A[0],A[1]),cB=Math.hypot(B[0],B[1]),sA=Math.hypot(A[2],A[3]),sB=Math.hypot(B[2],B[3]);
       if((cA>0.6)!==(cB>0.6)&&Math.abs(cA-cB)>0.3)return false;const chr=cA>0.6||cB>0.6;if(chr&&hdiff(H(A[0],A[1]),H(B[0],B[1]))>38)return false;if(!chr&&Math.abs(A[6]-B[6])>0.3)return false;   // Weiß im Licht ↔ Weiß im Schatten (grau) gehören zusammen; nur Schwarz ↔ Weiß bleibt getrennt
       if((sA>0.45)!==(sB>0.45)&&Math.abs(sA-sB)>0.3)return false;if(sA>0.3&&sB>0.3&&hdiff(H(A[2],A[3]),H(B[2],B[3]))>38)return false;
       return Math.abs(A[4]-B[4])<0.25&&Math.abs(A[5]-B[5])<0.25;};
