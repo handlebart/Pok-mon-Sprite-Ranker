@@ -120,9 +120,11 @@
   }
 
   /* ---------- Zustand ---------- */
-  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{},look:'stack',dir:'h',fx:'pixel',alt:true,sess:null};
+  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{},look:'stack',dir:'h',fx:'pixel',alt:true,sess:null,runs:[],cur:null,shotAt:0};
   let S=T.load(DEF);S.en=Object.assign({},DEF.en,S.en);S.lay=Object.assign({shorts:{},video:{}},S.lay);S.layT=S.layT||{};
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  /* Jeder Dreh ist eine Karte (S.runs). Die geladene Karte (S.cur) wird bei jeder Änderung mitgespeichert. */
+  const save=()=>{if(S.cur){const r=S.runs.find(x=>x.id===S.cur);if(r)try{Object.assign(r,pack(),{id:r.id,at:r.at,name:r.name});}catch(_){}}
+    const c=T.load({});T.save(Object.assign(c,S));};
   let run=false,t0=0,act=null;          // Dreh: läuft? Startzeit, aktives Feld
   let vplay=false,vt=0,vlast=0;         // Fertigstellen ohne Video: eigene Uhr
   let big=false,started=false;
@@ -371,9 +373,10 @@
     </div>
     <p class="hint">„Anordnen“ hält das Video an und zeigt alle Einblendungen auf einmal. Mit dem Finger verschieben, antippen wählt aus, darunter die Größe. Gilt fürs aktuelle Format (Shorts/Video) und wird mit dem Ablauf gespeichert.</p>`);
   /* beide */
-  T.group('Ablauf speichern',`<div class="bar"><button id="kq-exp">⇪ Ablauf teilen</button><button id="kq-imp">Ablauf importieren</button><input type="file" id="kq-impF" accept=".json,application/json" hidden></div>
-    <p class="hint">Nach dem Dreh: „Ablauf teilen“ und per AirDrop aufs iPad schicken. Dort „Ablauf importieren“.</p>
-    <div class="bar"><input type="text" id="kq-sName" placeholder="Name, z. B. See-Dreh 1" style="width:200px"><button id="kq-sSave">Speichern</button><select id="kq-sSel"></select><button id="kq-sLoad">Laden</button><button id="kq-sDel">Löschen</button></div>`);
+  T.group('Gedrehte Abläufe',`<p class="hint">Jeder Dreh landet hier automatisch als Karte mit dem Team und der Startzeit – die passt zur Aufnahmezeit des Videos in deiner Fotos-App. Antippen = laden und weiterbearbeiten; Änderungen werden in der Karte gespeichert.</p>
+    <div id="kq-cards" class="kq-cards"></div>
+    <div class="bar"><button id="kq-exp">⇪ Geladenen Ablauf teilen</button><button id="kq-imp">Ablauf importieren</button><input type="file" id="kq-impF" accept=".json,application/json" hidden></div>
+    <p class="hint">Nach dem Dreh: „teilen“ und per AirDrop aufs iPad schicken, dort „importieren“ – die Karte erscheint dann auch auf dem iPad.</p>`);
   const fl=document.createElement('div');fl.className='kq-float';fl.innerHTML='<button id="kq-fPlay">▶</button><button id="kq-fHome">⏮</button><button id="kq-fExit">✕</button>';view.appendChild(fl);
 
   function modeUI(){
@@ -397,24 +400,27 @@
     const L=$('chList'),lock=run||S.ev.length>0;
     L.innerHTML=S.ch.length?S.ch.map((sp,i)=>{const c=cat(sp);return`<div class="kq-chRow"><b>${i+1}</b><span>${c.text}<i> · ${c.matches.length} passende</i></span><button data-r="${i}" ${lock?'disabled':''} title="Diese Kategorie neu würfeln">🎲</button></div>`;}).join('')
       :'<p class="hint">Noch keine Challenge – „Neue Challenge“ tippen.</p>';
-    L.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reroll(+b.dataset.r);chUI();opUI();force=true;});
+    L.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.cur=null;reroll(+b.dataset.r);chUI();opUI();force=true;});
     $('kinds').innerHTML=KINDS.map(x=>`<label class="kq-kind"><input type="checkbox" data-k="${x.k}" ${S.en[x.k]?'checked':''}> ${x.l}</label>`).join('');
     $('kinds').querySelectorAll('input').forEach(c=>c.onchange=()=>{S.en[c.dataset.k]=c.checked;save();});
   }
-  $('new').onclick=()=>{if(run)return;if(S.ev.length&&!confirm('Neue Challenge? Der bisherige Ablauf wird ersetzt (vorher „Speichern“, wenn du ihn behalten willst).'))return;
-    if(newChallenge()){T.status('');chUI();opUI();evUI();force=true;}};
+  $('new').onclick=()=>{if(run)return;if(S.ev.length&&!S.cur&&!confirm('Neue Challenge? Der bisherige Ablauf wird ersetzt.'))return;
+    S.cur=null;if(newChallenge()){save();cardsUI();T.status('');chUI();opUI();evUI();force=true;}};
   $('kAll').onclick=()=>{KINDS.forEach(x=>S.en[x.k]=true);save();chUI();};
   $('kNone').onclick=()=>{KINDS.forEach(x=>S.en[x.k]=false);save();chUI();};
 
   /* Dreh-Steuerung */
   function start(){
     if(!S.ch.length&&!newChallenge())return;
-    if(S.ev.length&&!confirm('Neuer Durchgang? Der bisherige Ablauf wird ersetzt.'))return;
+    if(S.ev.length&&!S.cur&&!confirm('Neuer Durchgang? Der bisherige Ablauf wird ersetzt.'))return;
+    S.cur=null;S.shotAt=Date.now();
     {const z=sess();S.ch.forEach(sp=>{z.used.push(...sigs(sp));z.kc[sp.k]=(z.kc[sp.k]||0)+1;});z.n++;z.t=Date.now();S.sess=z;sessUI();}
     ac();beep();S.ev=[];S.off=0;act=null;run=true;t0=performance.now();save();T.status('');runUI();opUI();chUI();loop();
     requestAnimationFrame(()=>gRun.scrollIntoView({behavior:'smooth',block:'start'}));
   }
-  function stop(){run=false;act=null;save();runUI();opUI();chUI();evUI();T.status(S.ev.length?'Dreh beendet. Jetzt „⇪ Ablauf teilen“ und aufs iPad schicken.':'');}
+  function stop(){run=false;act=null;
+    if(S.ev.length){const r={id:'r'+Date.now().toString(36),at:S.shotAt||Date.now(),name:''};S.runs.unshift(r);S.cur=r.id;}
+    save();cardsUI();runUI();opUI();chUI();evUI();T.status(S.ev.length?'Dreh beendet. Jetzt „⇪ Ablauf teilen“ und aufs iPad schicken.':'');}
   $('start').onclick=()=>run?stop():start();
   function sessUI(){const z=sess();$('sess').textContent=z.n?`Sitzung: ${z.n} ${z.n===1?'Short':'Shorts'} gedreht – schon gestellte Vorgaben kommen heute nicht nochmal.`:'Sitzung: noch nichts gedreht. Gedrehte Vorgaben werden bis zum Ende des Drehtags nicht wiederholt.';}
   $('sessNew').onclick=()=>{if(S.sess&&S.sess.n&&!confirm('Neue Sitzung starten? Dann dürfen alle Vorgaben wieder vorkommen.'))return;S.sess=null;save();sessUI();};
@@ -587,7 +593,8 @@
   layTUI();applyLay();
 
   /* Ablauf teilen / importieren / speichern */
-  const pack=()=>{const d={ch:S.ch,ev:S.ev,off:S.off,hook:S.hook};if(hasLay())d.lay=cleanLay(S.lay);return d;};
+  function pack(){const d={ch:S.ch,ev:S.ev,off:S.off,hook:S.hook};if(hasLay())d.lay=cleanLay(S.lay);return d;}
+  const runOf=id=>S.runs.find(x=>x.id===id);
   function unpack(d){
     if(!d||!Array.isArray(d.ch)||d.ch.length!==N||!Array.isArray(d.ev)||d.ch.some(c=>!c||!KBY[c.k]))throw new Error('kein Ablauf');
     S.ch=d.ch;S.ev=d.ev.filter(e=>e&&(e.a==='rev'||e.a==='ans')&&e.i>=0&&e.i<N).map(e=>({t:+e.t||0,a:e.a,i:e.i,...(e.a==='ans'?{id:+e.id||0,ok:!!e.ok}:{})}));
@@ -596,23 +603,40 @@
   }
   $('exp').onclick=()=>{if(!S.ch.length){T.status('Noch nichts zum Teilen.');return;}
     const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
-    hbSaveFile('kategorie-quiz-'+ds+'.json',JSON.stringify(Object.assign({app:'handlebart',tool:'kq',v:1},pack())));};
+    const r=S.cur&&runOf(S.cur);
+    hbSaveFile('kategorie-quiz-'+ds+'.json',JSON.stringify(Object.assign({app:'handlebart',tool:'kq',v:1},pack(),r?{id:r.id,at:r.at,name:r.name}:{})));};
   $('imp').onclick=()=>$('impF').click();
   $('impF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
     f.text().then(t=>{const j=JSON.parse(t);if(j.tool!=='kq')throw new Error();if(S.ev.length&&!confirm('Ablauf importieren? Der aktuelle wird ersetzt.'))return;
-      unpack(j);T.status('Ablauf importiert: '+j.ev.length+' Tipps.');}).catch(()=>T.status('Das ist keine Kategorie-Quiz-Datei.'));};
-  function savedUI(){const k=Object.keys(S.saved||{});$('sSel').innerHTML=k.length?k.map(n=>`<option>${esc(n)}</option>`).join(''):'<option value="">– nichts gespeichert –</option>';}
-  $('sSave').onclick=()=>{const n=$('sName').value.trim();if(!n){T.status('Bitte einen Namen eingeben.');return;}if(!S.ch.length)return;
-    S.saved=S.saved||{};S.saved[n]=pack();save();savedUI();$('sSel').value=n;T.status('Gespeichert: '+n);};
-  $('sLoad').onclick=()=>{const n=$('sSel').value;if(!n||!S.saved[n])return;if(run)return;unpack(S.saved[n]);T.status('Geladen: '+n);};
-  $('sDel').onclick=()=>{const n=$('sSel').value;if(!n||!confirm('„'+n+'“ löschen?'))return;delete S.saved[n];save();savedUI();};
+      S.cur=null;unpack(j);let r=j.id&&runOf(j.id);
+      if(!r){r={id:typeof j.id==='string'?j.id:'r'+Date.now().toString(36),at:+j.at||Date.now(),name:typeof j.name==='string'?j.name:''};S.runs.unshift(r);}
+      S.cur=r.id;save();cardsUI();T.status('Ablauf importiert: '+j.ev.length+' Tipps.');}).catch(()=>T.status('Das ist keine Kategorie-Quiz-Datei.'));};
+  /* Karten: Team als Bild (Kreise in Antwort-Reihenfolge), Datum + Uhrzeit des Drehs, Ergebnis */
+  const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const when=ms=>{const d=new Date(ms);return`${WD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} Uhr`;};
+  function cardsUI(){
+    const L=$('cards');if(!S.runs.length){L.innerHTML='<p class="hint">Noch kein Dreh gespeichert.</p>';return;}
+    L.innerHTML=S.runs.map(r=>{const ans=(r.ev||[]).filter(e=>e.a==='ans').sort((a,b)=>a.t-b.t),ok=ans.filter(e=>e.ok).length;
+      const team=Array.from({length:N},(_,j)=>{const a=ans[j];if(!a)return'<span class="kq-ct q">?</span>';
+        return`<span class="kq-ct${a.ok?'':' no'}">${a.id?`<img src="${ART(a.id)}" alt="" loading="lazy">`:''}${a.ok?'':'<i>✗</i>'}</span>`;}).join('');
+      return`<div class="kq-card${r.id===S.cur?' on':''}" data-id="${r.id}"><div class="kq-cteam">${team}</div>
+        <div class="kq-cmeta"><b>${esc(r.name||'Dreh')}</b><span>${when(r.at)} · ${ok}/${N}${r.id===S.cur?' · <em>geladen</em>':''}</span></div>
+        <div class="kq-cbtn"><button data-ren="${r.id}" title="Umbenennen">✎</button><button data-del="${r.id}" title="Löschen">🗑</button></div></div>`;}).join('');
+    L.querySelectorAll('.kq-card').forEach(c=>c.onclick=e=>{if(e.target.closest('button')||run)return;const r=runOf(c.dataset.id);if(!r)return;
+      try{S.cur=null;unpack(r);S.cur=r.id;save();cardsUI();T.status('Geladen: '+(r.name||'Dreh vom '+when(r.at)));}catch(_){T.status('Diese Karte lässt sich nicht laden.');}});
+    L.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const r=runOf(b.dataset.ren);const n=prompt('Name für diesen Dreh (z. B. „See 3“):',r.name||'');if(n===null)return;r.name=n.trim();save();cardsUI();});
+    L.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const r=runOf(b.dataset.del);if(!confirm(`Dreh „${r.name||when(r.at)}“ löschen?`))return;
+      S.runs=S.runs.filter(x=>x!==r);if(S.cur===r.id)S.cur=null;save();cardsUI();});
+  }
+  /* alte, benannte Speicherstände (bis v513) einmalig in Karten umwandeln */
+  if(S.saved&&Object.keys(S.saved).length){Object.entries(S.saved).forEach(([n,d],k)=>S.runs.push(Object.assign({id:'r'+(Date.now()-k).toString(36),at:Date.now()-k,name:n},d)));S.saved={};save();}
 
   function preload(){new Set(S.ev.filter(e=>e.a==='ans'&&e.id).map(e=>e.id)).forEach(id=>{const i=new Image();i.src=ART(id);});
     S.ch.forEach(sp=>{const c=cat(sp);(c.refs||[]).forEach(r=>{const i=new Image();i.src=ART(r[0]);});if(c.example){const i=new Image();i.src=ART(c.example.id);}});
     S.ev.forEach(e=>{if(e.a==='ans'&&e.ok&&e.id&&S.ch[e.i])alts(cat(S.ch[e.i]),e.id).forEach(p=>{const i=new Image();i.src=ART(p.id);});if(e.id)getImg(e.id);});}
 
   T.onActive(on=>{
-    if(on){if(!started){started=true;if(!S.ch.length)newChallenge();chUI();savedUI();offUI();evUI();preload();}
+    if(on){if(!started){started=true;if(!S.ch.length)newChallenge();chUI();cardsUI();offUI();evUI();preload();}
       modeUI();runUI();opUI();playUI();force=true;loop();}
     else{if(run)stop();vid.pause();vplay=false;if(big)setBig(false);if(arr)setArr(false);}
   });
