@@ -120,7 +120,7 @@
   }
 
   /* ---------- Zustand ---------- */
-  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{},look:'stack',dir:'h'};
+  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{},look:'stack',dir:'h',fx:'pixel',alt:true};
   let S=T.load(DEF);S.en=Object.assign({},DEF.en,S.en);S.lay=Object.assign({shorts:{},video:{}},S.lay);S.layT=S.layT||{};
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
   let run=false,t0=0,act=null;          // Dreh: läuft? Startzeit, aktives Feld
@@ -189,12 +189,34 @@
     return `<div class="kq-bcard${out?' out':''}${c.vis?' vis':''}"><div class="kq-kick">${kick}</div>`+
       (c.vis?`<div class="kq-vis">${c.vis}</div><div class="kq-btxt small hbw-t">${c.text}</div>`:`<div class="kq-btxt hbw-t">${c.text}</div>`)+'</div>';}
   const banHtml=(bi,out)=>{const c=cat(S.ch[bi]);return banCard(c,`Kategorie ${bi+1}/${N} · ${c.head}`,out);};
+  /* Artwork im Pop-in: Erscheinen (Pop / Pixel / Silhouette) + Effekt für richtig (Glitzer-Ring, Funken) oder falsch (Glitch, Riss, grau) */
+  const CRACK='<svg class="kq-crack" viewBox="0 0 100 100" preserveAspectRatio="none"><g><path pathLength="1" d="M46 4 L54 24 L42 40 L58 56 L45 74 L53 96"/><path pathLength="1" d="M42 40 L26 47 L16 44"/><path pathLength="1" d="M58 56 L73 61 L84 72"/></g></svg>';
+  function artHtml(id,ok){const src=ART(id);
+    const inner=S.fx==='pixel'?`<canvas class="kq-ai kq-pxc" width="475" height="475" data-id="${id}"></canvas>`
+      :S.fx==='sil'?`<img class="kq-ai kq-silb" src="${src}" alt=""><img class="kq-ai kq-silc" src="${src}" alt="">`:`<img class="kq-ai" src="${src}" alt="">`;
+    const fx=ok?`<div class="kq-ring"></div><div class="kq-sparks">${Array.from({length:10},(_,k)=>`<i style="--k:${k}"></i>`).join('')}</div>`:CRACK;
+    return `<div class="kq-part${ok?'':' kq-wrong'}">${inner}${fx}</div>`;}
+  const IMG=new Map();const getImg=id=>{let i=IMG.get(id);if(!i){i=new Image();i.src=ART(id);IMG.set(id,i);}return i;};
+  const PXL=[40,28,19,12,7,4,2,1];let pxTmp=null;
+  function pxDraw(cv,e){   // Pixel-Zusammensetzen: grobe Blöcke → scharf, rein über die Zeit seit dem Pop-in
+    const img=getImg(+cv.dataset.id);if(!img.complete||!img.naturalWidth){img.onload=()=>{force=true;};return;}
+    const lv=Math.max(0,Math.min(PXL.length-1,Math.floor(e/85)));if(cv._lv===lv)return;cv._lv=lv;
+    const W=cv.width,x=cv.getContext('2d'),b=PXL[lv];x.clearRect(0,0,W,W);
+    if(b===1){x.imageSmoothingEnabled=true;x.drawImage(img,0,0,W,W);return;}
+    const n=Math.max(2,Math.round(W/b));if(!pxTmp)pxTmp=document.createElement('canvas');pxTmp.width=pxTmp.height=n;
+    const tx=pxTmp.getContext('2d');tx.clearRect(0,0,n,n);tx.drawImage(img,0,0,n,n);x.imageSmoothingEnabled=false;x.drawImage(pxTmp,0,0,n,n,0,0,W,W);
+  }
   function popHtml(i,a){const c=cat(S.ch[i]),p=a.id?BY.get(a.id):null;let h;
-    if(a.ok)h=`<img class="kq-part" src="${ART(p.id)}" alt=""><div class="kq-pname hbw-t">${esc(p.name)}</div>${chips(c.proof(p))}`;
-    else h=`${p?`<img class="kq-part kq-wrong" src="${ART(p.id)}" alt="">`:''}<div class="kq-stamp hbw-t">✗</div>
+    if(a.ok)h=`${artHtml(p.id,true)}<div class="kq-pname hbw-t">${esc(p.name)}</div>${chips(c.proof(p))}`;
+    else h=`${p?artHtml(p.id,false):''}<div class="kq-stamp hbw-t">✗</div>
           <div class="kq-pname hbw-t">${p?esc(p.name)+' passt nicht':'Keine Antwort'}</div>${p?chips(c.proof(p)):''}`;
-    return `<div class="kq-pbox${a.ok?'':' no'}${p?'':' none'}">${h}</div>`;}
+    return `<div class="kq-pbox fx-${S.fx}${a.ok?'':' no'}${p?'':' none'}">${h}</div>`;}
   const exHtml=ex=>`<div class="kq-exc"><span class="kq-exl">z. B.</span>${mini(ex.id)}<b class="hbw-t">${esc(ex.name)}</b></div>`;
+  /* „Auch richtig“: 1–2 weitere passende Pokémon, fest pro Antwort (gleiche Auswahl beim Spulen) */
+  function alts(c,id){const L=c.matches.filter(p=>p.id!==id);if(!L.length)return[];const i1=(id*31)%L.length;
+    if(L.length<2)return[L[i1]];const i2=(i1+Math.floor(L.length/2))%L.length;return[L[i1],L[i2===i1?(i1+1)%L.length:i2]];}
+  const altHtml=al=>`<div class="kq-exc alt"><span class="kq-exl">Auch richtig</span><div class="kq-alts">${al.map(p=>`<div>${mini(p.id)}<b class="hbw-t">${esc(p.name)}</b></div>`).join('')}</div></div>`;
+  const EXOK=800,EXLEN=2100;
 
   /* Flugziel des Pop-ins: genau der Kreis im Stapel (bzw. das Feld im Raster), in dem das Pokémon landet */
   function aim(i,n){
@@ -250,9 +272,13 @@
     if(popI!==null){const a=B[popI].a,k='p'+popI+'_'+a.t,ch=EL.pop._k!==k||force;put(EL.pop,k,popHtml(popI,a),a.t,t);
       if(ch)aim(popI,B.filter(b=>b.a&&b.a.t<a.t).length);}
     else put(EL.pop,'',' ',0,t);
-    // „z. B.“ klein in der Ecke: ein Pokémon, das gepasst hätte
-    const exA=popI!==null?B[popI].a:null,ex=exA&&!exA.ok&&S.ex?cat(S.ch[popI]).example:null;
-    if(ex&&t>=exA.t+EXIN)put(EL.ex,'x'+popI+'_'+exA.t,exHtml(ex),exA.t+EXIN,t);
+    if(popI!==null&&S.fx==='pixel'){const cv=EL.pop.querySelector('.kq-pxc');if(cv)pxDraw(cv,t-B[popI].a.t);}
+    // Ecke: bei Falsch „z. B.“ (ein Pokémon, das gepasst hätte), bei Richtig „Auch richtig“ (1–2 weitere)
+    let exI=null;B.forEach((b,i)=>{if(b.a&&t>=b.a.t&&(exI===null||b.a.t>B[exI].a.t))exI=i;});   // nur zur jüngsten Antwort
+    if(exI!==null){const a=B[exI].a,st=a.t+(a.ok?EXOK:EXIN);if(!(a.ok?S.alt:S.ex)||t<st||t>=st+EXLEN)exI=null;}
+    if(exI!==null){const a=B[exI].a,c=cat(S.ch[exI]);
+      if(a.ok){const al=alts(c,a.id);if(al.length)put(EL.ex,'a'+exI+'_'+a.t,altHtml(al),a.t+EXOK,t);else put(EL.ex,'',' ',0,t);}
+      else if(c.example)put(EL.ex,'x'+exI+'_'+a.t,exHtml(c.example),a.t+EXIN,t);else put(EL.ex,'',' ',0,t);}
     else put(EL.ex,'',' ',0,t);
     // Einstieg / Ergebnis
     if(all&&S.res&&t>=lastLand+400)put(EL.hook,'res'+correct,`<span class="kq-res${correct===N?' win':''}">${correct===N?'GESCHAFFT!':correct+' VON '+N}</span>`,lastLand+400,t);
@@ -314,10 +340,11 @@
     <p class="hint">Video an die Stelle spulen, an der der Piepton zu hören ist, dann „Ist hier“. Ab da laufen alle Einblendungen synchron.</p>`);
   const gFine=T.group('Feinschliff',`<p class="hint">Jede Einblendung einzeln verschieben. „⤓ hier“ setzt sie auf die aktuelle Videostelle – z. B. genau, wenn du das Pokémon aussprichst. Zeile antippen = dorthin spulen.</p><div id="kq-evList"></div>`);
   const gShow=T.group('Einblendungen',`<div class="bar"><label>Einstieg <input type="text" id="kq-hook" placeholder="leer = keiner" style="width:220px"></label></div>
+    <div class="bar">Erscheinen <span class="seg" id="kq-fx"><button data-v="pixel">Pixel</button><button data-v="sil">Silhouette</button><button data-v="pop">Pop</button></span></div>
     <div class="bar">Darstellung <span class="seg" id="kq-look"><button data-v="stack">Stapel</button><button data-v="grid">Raster</button></span>
       <span id="kq-dirW">Richtung <span class="seg" id="kq-dir"><button data-v="h">waagrecht</button><button data-v="v">senkrecht</button></span></span></div>
     <div class="bar"><label><input type="checkbox" id="kq-res"> Ergebnis am Ende</label><label><input type="checkbox" id="kq-snd"> Klänge</label><label>Lautstärke <input type="range" id="kq-vol" min="0" max="100"></label></div>`);
-  const gArr=T.group('Anordnen',`<div class="bar"><button class="pri" id="kq-arr">✥ Anordnen</button><label><input type="checkbox" id="kq-ex"> „z. B.“ bei Falsch zeigen</label></div>
+  const gArr=T.group('Anordnen',`<div class="bar"><button class="pri" id="kq-arr">✥ Anordnen</button><label><input type="checkbox" id="kq-ex"> „z. B.“ bei Falsch</label><label><input type="checkbox" id="kq-alt"> „Auch richtig“ bei Richtig</label></div>
     <div id="kq-arrBox" hidden>
       <div class="bar"><span class="seg" id="kq-arrSel"></span></div>
       <div class="bar"><label>Kategorie-Karte ansehen <select id="kq-arrKind"></select></label><button id="kq-arrRoll">🎲 andere</button></div>
@@ -457,6 +484,8 @@
   $('snd').checked=S.snd;$('snd').onchange=()=>{S.snd=$('snd').checked;save();};
   $('vol').value=S.vol;$('vol').oninput=()=>{S.vol=+$('vol').value;save();};
   $('sndLive').checked=!!S.sndLive;
+  function fxUI(){$('fx').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.fx));}
+  $('fx').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.fx=b.dataset.v;save();fxUI();force=true;});fxUI();
   function lookUI(){$('look').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.look));
     $('dir').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.dir));$('dirW').hidden=S.look!=='stack';}
   $('look').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.look=b.dataset.v;save();lookUI();applyLay();if(arr){if(EL[sel].classList.contains('kq-off'))sel=S.look==='stack'?'stack':'panel';selUI();}force=true;});
@@ -476,7 +505,7 @@
   const r1=v=>Math.round(v*10)/10;
   function applyLay(){const L=lay();LK.forEach(k=>{const v=L[k]||{},e=EL[k];
       e.style.translate=(v.x||v.y)?`${v.x||0}cqw ${v.y||0}cqh`:'';e.style.scale=v.s&&v.s!==1?String(v.s):'';});
-    EL.ex.classList.toggle('kq-off',!S.ex);
+    EL.ex.classList.toggle('kq-off',!S.ex&&!S.alt);
     const st=S.look==='stack';EL.panel.classList.toggle('kq-off',st);EL.count.classList.toggle('kq-off',st);EL.stack.classList.toggle('kq-off',!st);}
   function cleanLay(d){const o={shorts:{},video:{}};
     for(const f of['shorts','video'])for(const k of LK){const v=d&&d[f]&&d[f][k];
@@ -492,8 +521,8 @@
       const a=ans.find(e=>!e.ok&&e.id)||ans.find(e=>!e.ok)||ans[0]||(()=>{const c=cat(S.ch[0]);return c.example?{i:0,t:0,id:c.example.id,ok:false}:null;})();
       if(arrSpec){const c=cat(arrSpec);put(EL.ban,'A',banCard(c,'Kategorie · '+c.head,false),0,0);}
       else put(EL.ban,'A',banHtml(a?a.i:0,false),0,0);
-      put(EL.pop,'A',a?popHtml(a.i,a):' ',0,0);
-      const ex=cat(S.ch[a?a.i:0]).example;put(EL.ex,'A',ex&&S.ex?exHtml(ex):' ',0,0);
+      put(EL.pop,'A',a?popHtml(a.i,a):' ',0,0);{const cv=EL.pop.querySelector('.kq-pxc');if(cv)pxDraw(cv,1e9);}
+      const ex=cat(S.ch[a?a.i:0]).example;put(EL.ex,'A',ex&&(S.ex||S.alt)?exHtml(ex):' ',0,0);
       put(EL.hook,'A',S.hook?`<span class="kq-hk">${esc(S.hook)}</span>`:`<span class="kq-res">4 VON 6</span>`,0,0);}
     force=false;
   }
@@ -511,7 +540,8 @@
   $('arrKind').innerHTML='<option value="">aus dem Ablauf</option>'+KINDS.map(x=>`<option value="${x.k}">${esc(x.l)}</option>`).join('');
   $('arrKind').onchange=()=>{rollKind();if(arrSpec){const c=cat(arrSpec);(c.refs||[]).forEach(r=>{const i=new Image();i.src=ART(r[0]);});}force=true;};
   $('arrRoll').onclick=()=>{if(!$('arrKind').value){const o=$('arrKind').options;$('arrKind').selectedIndex=1+Math.floor(Math.random()*(o.length-1));}rollKind();force=true;};
-  $('ex').checked=S.ex!==false;$('ex').onchange=()=>{S.ex=$('ex').checked;if(!S.ex&&sel==='ex')sel='panel';save();applyLay();selUI();force=true;};
+  $('ex').checked=S.ex!==false;$('alt').checked=S.alt!==false;
+  $('ex').onchange=$('alt').onchange=()=>{S.ex=$('ex').checked;S.alt=$('alt').checked;if(!S.ex&&!S.alt&&sel==='ex')sel=S.look==='stack'?'stack':'panel';save();applyLay();selUI();force=true;};
   T.layer.addEventListener('pointerdown',e=>{if(!arr)return;const el=e.target.closest('[data-l]');if(!el)return;e.preventDefault();
     sel=el.dataset.l;selUI();const r=T.stage.getBoundingClientRect(),v=layGet(sel);
     drag={k:sel,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:v.x||0,y:v.y||0,w:r.width,h:r.height};
@@ -556,7 +586,8 @@
   $('sDel').onclick=()=>{const n=$('sSel').value;if(!n||!confirm('„'+n+'“ löschen?'))return;delete S.saved[n];save();savedUI();};
 
   function preload(){new Set(S.ev.filter(e=>e.a==='ans'&&e.id).map(e=>e.id)).forEach(id=>{const i=new Image();i.src=ART(id);});
-    S.ch.forEach(sp=>{const c=cat(sp);(c.refs||[]).forEach(r=>{const i=new Image();i.src=ART(r[0]);});if(c.example){const i=new Image();i.src=ART(c.example.id);}});}
+    S.ch.forEach(sp=>{const c=cat(sp);(c.refs||[]).forEach(r=>{const i=new Image();i.src=ART(r[0]);});if(c.example){const i=new Image();i.src=ART(c.example.id);}});
+    S.ev.forEach(e=>{if(e.a==='ans'&&e.ok&&e.id&&S.ch[e.i])alts(cat(S.ch[e.i]),e.id).forEach(p=>{const i=new Image();i.src=ART(p.id);});if(e.id)getImg(e.id);});}
 
   T.onActive(on=>{
     if(on){if(!started){started=true;if(!S.ch.length)newChallenge();chUI();savedUI();offUI();evUI();preload();}

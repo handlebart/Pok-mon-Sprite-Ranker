@@ -103,9 +103,32 @@
   81%,100%{opacity:0;transform:translate(var(--fx,0px),var(--fy,-60%)) scale(var(--fs,.25))}}
 #kqView .kq-pbox .kq-pname,#kqView .kq-pbox .kq-chips{animation:kqTxtOut 2.6s linear both;animation-delay:calc(0s - var(--e,0ms))}
 @keyframes kqTxtOut{0%,66%{opacity:1}72%,100%{opacity:0}}
-#kqView .kq-part{flex:1 1 auto;min-height:0;max-width:78%;object-fit:contain;
-  filter:drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff) drop-shadow(0 1.4cqmin 1.4cqmin rgba(0,0,0,.45))}
-#kqView .kq-part.kq-wrong{filter:grayscale(.6) brightness(.85) drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff)}
+#kqView .kq-part{position:relative;flex:1 1 auto;min-height:0;width:78%}
+#kqView .kq-pbox.fx-pop{--d0:.3s}#kqView .kq-pbox.fx-pixel{--d0:.62s}#kqView .kq-pbox.fx-sil{--d0:1.05s}
+#kqView .kq-ai{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  filter:grayscale(0) brightness(1) drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff) drop-shadow(0 1.4cqmin 1.4cqmin rgba(0,0,0,.45))}
+/* Silhouette: schwarz mit weißem Rand, dann flutet die Farbe von unten herein */
+#kqView .kq-silb{filter:brightness(0) drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff) drop-shadow(0 1.4cqmin 1.4cqmin rgba(0,0,0,.45))}
+#kqView .kq-silc{clip-path:inset(0 0 0 0);animation:kqFlood .42s cubic-bezier(.4,0,.2,1) both;animation-delay:calc(.62s - var(--e,0ms))}
+@keyframes kqFlood{from{clip-path:inset(100% 0 0 0)}}
+/* richtig: goldener Ring + Funken */
+#kqView .kq-ring{position:absolute;left:50%;top:50%;width:72%;aspect-ratio:1;border-radius:50%;border:1.2cqmin solid #fdd835;box-shadow:0 0 3cqmin #fdd835,inset 0 0 3cqmin #fdd835;
+  opacity:0;transform:translate(-50%,-50%) scale(.4);animation:kqRing .75s ease-out both;animation-delay:calc(var(--d0) - var(--e,0ms));pointer-events:none}
+@keyframes kqRing{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.55)}}
+#kqView .kq-sparks i{position:absolute;left:50%;top:50%;width:2.4cqmin;height:2.4cqmin;margin:-1.2cqmin;border-radius:50%;background:#fff7c2;box-shadow:0 0 1.6cqmin #fdd835,0 0 .6cqmin #fff;
+  opacity:0;animation:kqSpark .85s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--d0) + var(--k)*12ms - var(--e,0ms))}
+@keyframes kqSpark{0%{opacity:1;transform:rotate(calc(var(--k)*36deg + 8deg)) translateY(0) scale(1.2)}100%{opacity:0;transform:rotate(calc(var(--k)*36deg + 8deg)) translateY(-34cqmin) scale(.3)}}
+/* falsch: Glitch, Riss, grau */
+#kqView .kq-wrong .kq-ai{animation:kqGlitch .38s steps(1) both,kqGrey .45s ease-out both;animation-delay:calc(var(--d0) - var(--e,0ms)),calc(var(--d0) + .3s - var(--e,0ms))}
+#kqView .kq-wrong .kq-silc{animation:kqFlood .42s cubic-bezier(.4,0,.2,1) both,kqGlitch .38s steps(1) both,kqGrey .45s ease-out both;
+  animation-delay:calc(.62s - var(--e,0ms)),calc(var(--d0) - var(--e,0ms)),calc(var(--d0) + .3s - var(--e,0ms))}
+@keyframes kqGlitch{0%{transform:none}14%{transform:translate(-2.6cqmin,0) skewX(-7deg)}28%{transform:translate(2.2cqmin,-.6cqmin)}42%{transform:translate(-1.3cqmin,.7cqmin) skewX(5deg)}
+  56%{transform:translate(1.6cqmin,0)}70%{transform:translate(-.7cqmin,0)}84%,100%{transform:none}}
+@keyframes kqGrey{to{filter:grayscale(.75) brightness(.8) drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff) drop-shadow(0 1.4cqmin 1.4cqmin rgba(0,0,0,.45))}}
+#kqView .kq-crack{position:absolute;left:18%;top:8%;width:64%;height:84%;overflow:visible;pointer-events:none}
+#kqView .kq-crack path{fill:none;stroke:#fff;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;
+  filter:drop-shadow(0 0 .5cqmin #000);animation:kqCrack .3s ease-out both;animation-delay:calc(var(--d0) + .18s - var(--e,0ms))}
+@keyframes kqCrack{to{stroke-dashoffset:0}}
 #kqView .kq-pname{font-size:8cqmin;margin-top:1cqmin;white-space:normal;text-align:center}
 #kqView .kq-chips{display:flex;flex-wrap:wrap;gap:1.4cqmin;justify-content:center;margin-top:1.4cqmin}
 #kqView .kq-chip{display:inline-flex;align-items:center;gap:.9cqmin;font:800 4.4cqmin system-ui,-apple-system,sans-serif;color:#fff;background:rgba(17,18,22,.9);
@@ -113,12 +136,13 @@
 #kqView .kq-chip .kq-ty{font-size:3.9cqmin}
 #kqView .kq-hl{color:#fdd835;font-size:1.25em}
 #kqView .kq-stamp{position:absolute;top:18%;font-size:30cqmin;color:#ff4d4d;transform:rotate(-10deg);
-  animation:kqStamp .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.12s - var(--e,0ms))}
+  animation:kqStamp .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--d0,.12s) + .4s - var(--e,0ms))}
+#kqView .kq-pbox.none .kq-stamp{animation-delay:calc(.12s - var(--e,0ms))}
 #kqView .kq-pbox.none .kq-stamp{position:static;transform:rotate(-10deg)}
 @keyframes kqStamp{0%{opacity:0;transform:rotate(-10deg) scale(2.2)}100%{opacity:1;transform:rotate(-10deg) scale(1)}}
 
 /* „z. B.“ klein in der Ecke */
-#kqView .kq-exb{left:4%;top:56%;max-width:30%}
+#kqView .kq-exb{left:4%;top:56%;max-width:44%}
 #kqView .hbw-stage.v .kq-exb{left:auto;right:3%;top:auto;bottom:6%;max-width:18%}
 #kqView .kq-exc{display:flex;flex-direction:column;align-items:center;padding:1cqmin 2cqmin 1.3cqmin;border-radius:3cqmin;background:rgba(23,25,31,.92);
   border:.6cqmin solid #43a047;box-shadow:0 1cqmin 3cqmin rgba(0,0,0,.45);transform-origin:50% 100%;
@@ -127,6 +151,12 @@
 #kqView .kq-exc .kq-mini{height:13cqmin;margin:.4cqmin 0 .2cqmin}
 #kqView .kq-exc b{font-size:3.6cqmin;max-width:100%;white-space:normal;text-align:center}
 #kqView .kq-off{display:none}
+#kqView .kq-exc.alt{border-color:#fdd835}
+#kqView .kq-exc.alt .kq-exl{color:#fdd835}
+#kqView .kq-alts{display:flex;gap:1.6cqmin;align-items:flex-start}
+#kqView .kq-alts>div{display:flex;flex-direction:column;align-items:center;width:15cqmin}
+#kqView .kq-alts .kq-mini{height:11cqmin;margin:.4cqmin 0 .2cqmin}
+#kqView .kq-alts b{font-size:3cqmin;white-space:normal;text-align:center;line-height:1.05}
 @keyframes kqExLife{0%{opacity:0;transform:scale(.4) rotate(-6deg)}15%{opacity:1;transform:scale(1.08)}22%{transform:none}86%{opacity:1;transform:none}100%{opacity:0;transform:scale(.85)}}
 
 /* Einstieg / Ergebnis */
