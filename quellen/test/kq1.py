@@ -50,6 +50,32 @@ async def main():
             await pg.click('#kq-play'); await pg.wait_for_timeout(1900); await pg.click('#kq-play')
             await stage.screenshot(path=os.path.join(SHOTS, name + '.png'))
         print(await pg.inner_text('#kq-vtime'), e)
+        ex = await pg.inner_text('#kqView .kq-exb')
+        print('z. B.-Ecke:', ex.replace('\n', ' '))
+        assert 'Z. B.' in ex.upper(), 'kein Beispiel bei Falsch'
+        # Anordnen: Raster nach unten ziehen, „z. B.“ verkleinern
+        await pg.click('#kq-arr')
+        await pg.wait_for_timeout(300)
+        bb = await (await pg.query_selector('#kqView .kq-panel')).bounding_box()
+        await pg.mouse.move(bb['x'] + 30, bb['y'] + 30); await pg.mouse.down()
+        for k in range(1, 11):
+            await pg.mouse.move(bb['x'] + 30, bb['y'] + 30 + 12 * k)
+        await pg.mouse.up()
+        await pg.click('#kq-arrSel [data-k="ex"]')
+        await pg.eval_on_selector('#kq-arrS', 'e=>{e.value=70;e.dispatchEvent(new Event("input"))}')
+        tr = await pg.eval_on_selector('#kqView .kq-panel', 'e=>e.style.translate')
+        sc = await pg.eval_on_selector('#kqView .kq-exb', 'e=>e.style.scale')
+        print('Anordnen:', tr, sc)
+        assert tr.startswith('0cqw') and 'cqh' in tr and sc == '0.7', 'Anordnen wirkt nicht'
+        await stage.screenshot(path=os.path.join(SHOTS, 'kq_arrange.png'))
+        async with pg.expect_download() as dl:
+            await pg.click('#kq-exp')
+        d = json.loads(open(await (await dl.value).path()).read())
+        assert d['lay']['shorts']['panel']['y'] > 0 and d['lay']['shorts']['ex']['s'] == 0.7, 'Anordnung nicht im Ablauf'
+        await pg.click('#kq-arr')
+        await pg.click('[data-go="3"]'); await pg.click('#kq-play'); await pg.wait_for_timeout(1900); await pg.click('#kq-play')
+        await stage.screenshot(path=os.path.join(SHOTS, 'kq_wrong_moved.png'))
+        assert not e, e
         assert not e
         await b.close()
 

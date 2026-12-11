@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **504**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **505**
 
 ## 1. Was ist handlebart?
 
@@ -157,6 +157,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **🎬 Dreh** (Handy der Freundin): Challenge würfeln (16 Kategorien aus dem alten Tool + Generation, Entwicklungsstufe; nur Vorgaben mit 3–450 passenden Pokémon), „● Start“ spielt einen **Piepton** (Synchron-Zeichen für die Kamera). Jeder Tipp (Feld aufdecken, Antwort, keine Antwort) wird mit Zeit gespeichert. Danach „⇪ Ablauf teilen“ → AirDrop.
 - **✂️ Fertigstellen** (iPad): eigenes Video laden, zur Piepton-Stelle spulen, „Ist hier“. Das Tool spielt das Video als Hintergrund mit allen Einblendungen synchron ab: Raster oben, Zähler, große Kategorie-Karte, Pop-in des Pokémon mit **Beleg** (Typ-Abzeichen, BST, Dex-Nr., Größe …), bei Falsch ✗ + „z. B. …“, Einstiegstext, Ergebnis. **Kein Freistellen mehr:** Großansicht + Bildschirmaufnahme, in CapCut nur auf 9:16 zuschneiden.
 - **Feinschliff:** jedes Ereignis ±0,1/0,5 s oder „⤓ hier“ auf die aktuelle Videostelle.
+- **Falsch = falsch**, kein zweiter Versuch („↶ Letzten Tipp zurück“ nur für Bedienfehler). Bei Falsch erscheint 0,5 s später klein in der Ecke „z. B. <Pokémon>“ (niedrigste Dex-Nr., die passt; eigenes Element `.kq-exb`, abschaltbar).
+- **✥ Anordnen** (seit v505, Gruppe „Anordnen“ in Fertigstellen): hält an, zeigt alle Einblendungen als Standbild; Elemente (Raster, Zähler, Kategorie, Pokémon, z. B., Text) mit dem Finger verschieben, Größe 50–160 %, „⇔ mittig“, zurücksetzen, Vorlagen. Gespeichert je Format in `S.lay.shorts/video` als `{x,y,s}` (cqw/cqh, über CSS `translate`/`scale`), im Ablauf-Export als `lay` (nur wenn verändert).
 
 **Technik:**
 - Die Bühne wird immer aus (Challenge, Ereignisse, Zeit t) berechnet (`render(t)`), dadurch stimmt sie auch beim Spulen. Animationen bekommen beim Erzeugen `--e` = vergangene Zeit als negative `animation-delay`; pausiert wird alles neu gezeichnet.
@@ -167,7 +169,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 **Offen:** auf iPhone/iPad testen (Piepton laut genug? Video-Wiedergabe großer Dateien, Bildschirmaufnahme-Qualität). Ideen: Countdown während des Überlegens, Solo-Variante „Kannst DU es?“, Piepton automatisch im Video finden.
 
-## 5. Zuletzt geändert (v497–v504)
+## 5. Zuletzt geändert (v497–v505)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -178,6 +180,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v502:** komplette Ton-Kulisse neu, siehe oben.
 - **v503:** Sicherung enthält jetzt auch Voiceovers und Bilder (IndexedDB). Erste Version aus Claude Code.
 - **v504:** Neues Werkstatt-Tool Kategorie-Quiz (siehe 4b).
+- **v505:** Kategorie-Quiz: „z. B.“ klein in der Ecke bei Falsch, Anordnen-Modus.
 
 ## 6. Entscheidungen und Gründe
 

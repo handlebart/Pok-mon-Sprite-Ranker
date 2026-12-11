@@ -59,7 +59,7 @@
 @keyframes kqBanOut{to{opacity:0;transform:translateY(-8cqmin) scale(.6)}}
 
 /* Pop-in des Pokémon mit Beleg (2,6 s: rein, halten, hoch ins Raster) */
-#kqView .kq-pop{left:0;right:0;top:46%;bottom:5%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+#kqView .kq-pop{transform-origin:50% 100%;left:0;right:0;top:46%;bottom:5%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
 #kqView .hbw-stage.v .kq-pop{left:46%;top:34%}
 #kqView .kq-pbox{position:relative;height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   animation:kqLife 2.6s cubic-bezier(.3,1,.4,1) both;animation-delay:calc(0s - var(--e,0ms))}
@@ -77,10 +77,18 @@
   animation:kqStamp .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.12s - var(--e,0ms))}
 #kqView .kq-pbox.none .kq-stamp{position:static;transform:rotate(-10deg)}
 @keyframes kqStamp{0%{opacity:0;transform:rotate(-10deg) scale(2.2)}100%{opacity:1;transform:rotate(-10deg) scale(1)}}
-#kqView .kq-ex{display:flex;align-items:center;gap:1.2cqmin;margin-top:1.4cqmin;font:800 4cqmin system-ui;color:#fff;background:rgba(67,160,71,.92);border-radius:999px;padding:.6cqmin 2.6cqmin .6cqmin 2cqmin;
-  border:.5cqmin solid #fff;animation:kqIn .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.5s - var(--e,0ms))}
-#kqView .kq-ex .kq-mini{height:6.5cqmin}
-#kqView .kq-ex span{font-weight:600;opacity:.9}
+
+/* „z. B.“ klein in der Ecke */
+#kqView .kq-exb{left:4%;top:56%;max-width:30%}
+#kqView .hbw-stage.v .kq-exb{left:auto;right:3%;top:auto;bottom:6%;max-width:18%}
+#kqView .kq-exc{display:flex;flex-direction:column;align-items:center;padding:1cqmin 2cqmin 1.3cqmin;border-radius:3cqmin;background:rgba(23,25,31,.92);
+  border:.6cqmin solid #43a047;box-shadow:0 1cqmin 3cqmin rgba(0,0,0,.45);transform-origin:50% 100%;
+  animation:kqExLife 2.1s cubic-bezier(.3,1,.4,1) both;animation-delay:calc(0s - var(--e,0ms))}
+#kqView .kq-exl{font:800 2.6cqmin system-ui,-apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7ee08f}
+#kqView .kq-exc .kq-mini{height:13cqmin;margin:.4cqmin 0 .2cqmin}
+#kqView .kq-exc b{font-size:3.6cqmin;max-width:100%;white-space:normal;text-align:center}
+#kqView .kq-off{display:none}
+@keyframes kqExLife{0%{opacity:0;transform:scale(.4) rotate(-6deg)}15%{opacity:1;transform:scale(1.08)}22%{transform:none}86%{opacity:1;transform:none}100%{opacity:0;transform:scale(.85)}}
 
 /* Einstieg / Ergebnis */
 #kqView .kq-hook{left:0;right:0;top:63%;text-align:center;font-size:10cqmin}
@@ -147,3 +155,9 @@
 #kqView .kq-ev.ans .kq-evGo{color:#fff;font-weight:700}
 #kqView .kq-evB{display:flex;gap:4px}
 #kqView .hbw-ctrl .kq-evB button{padding:5px 8px;font-size:12px}
+
+/* Anordnen */
+#kqView.kq-arr .hbw-layer *{animation:none !important}
+#kqView.kq-arr .hbw-layer>[data-l]{pointer-events:auto;touch-action:none;cursor:move;outline:.4cqmin dashed rgba(255,255,255,.8);outline-offset:.4cqmin}
+#kqView.kq-arr .hbw-layer>.kq-sel{outline:.7cqmin solid #fdd835;z-index:5}
+#kqView.kq-arr .kq-pbox{pointer-events:none}

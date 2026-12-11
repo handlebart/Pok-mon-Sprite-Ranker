@@ -117,8 +117,8 @@
   }
 
   /* ---------- Zustand ---------- */
-  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null};
-  let S=T.load(DEF);S.en=Object.assign({},DEF.en,S.en);
+  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{}};
+  let S=T.load(DEF);S.en=Object.assign({},DEF.en,S.en);S.lay=Object.assign({shorts:{},video:{}},S.lay);S.layT=S.layT||{};
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
   let run=false,t0=0,act=null;          // Dreh: läuft? Startzeit, aktives Feld
   let vplay=false,vt=0,vlast=0;         // Fertigstellen ohne Video: eigene Uhr
@@ -170,10 +170,11 @@
   /* ---------- Bühne ---------- */
   const vid=document.createElement('video');vid.className='kq-vid';vid.playsInline=true;vid.setAttribute('playsinline','');vid.preload='auto';vid.hidden=true;
   T.stage.insertBefore(vid,T.layer);
-  T.layer.innerHTML=`<div class="kq-panel">${Array.from({length:N},(_,i)=>`<div class="kq-cell" data-i="${i}"></div>`).join('')}</div>
-    <div class="kq-count hbw-t"></div><div class="kq-ban"></div><div class="kq-pop"></div><div class="kq-hook hbw-t"></div>`;
+  T.layer.innerHTML=`<div class="kq-panel" data-l="panel">${Array.from({length:N},(_,i)=>`<div class="kq-cell" data-i="${i}"></div>`).join('')}</div>
+    <div class="kq-count hbw-t" data-l="count"></div><div class="kq-ban" data-l="ban"></div><div class="kq-pop" data-l="pop"></div><div class="kq-exb" data-l="ex"></div><div class="kq-hook hbw-t" data-l="hook"></div>`;
   const EL={cells:[...T.layer.querySelectorAll('.kq-cell')],count:T.layer.querySelector('.kq-count'),ban:T.layer.querySelector('.kq-ban'),
-    pop:T.layer.querySelector('.kq-pop'),hook:T.layer.querySelector('.kq-hook')};
+    pop:T.layer.querySelector('.kq-pop'),ex:T.layer.querySelector('.kq-exb'),hook:T.layer.querySelector('.kq-hook'),panel:T.layer.querySelector('.kq-panel')};
+  const EXIN=500;   // „z. B.“ erscheint 0,5 s nach einer falschen Antwort
   const BALL=`<svg class="kq-ball" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#111" stroke-width="3"/><path d="M2 20a18 18 0 0 1 36 0z" fill="#e53935" stroke="#111" stroke-width="3"/><circle cx="20" cy="20" r="6" fill="#fff" stroke="#111" stroke-width="3"/></svg>`;
   let force=false;
   function put(el,key,html,since,t){
@@ -181,9 +182,18 @@
     el.style.setProperty('--e',Math.max(0,Math.min(600000,t-since))+'ms');
   }
   const chips=arr=>`<div class="kq-chips">${arr.map(x=>`<span class="kq-chip">${x}</span>`).join('')}</div>`;
+  function banHtml(bi,out){const c=cat(S.ch[bi]);
+    return `<div class="kq-bcard${out?' out':''}"><div class="kq-kick">Kategorie ${bi+1}/${N} · ${c.head}</div><div class="kq-btxt hbw-t">${c.text}</div>
+        ${c.refs?`<div class="kq-refs">${c.refs.map(r=>`<span class="kq-ref">${mini(r[0])}<span><b>${esc(BY.get(r[0]).name)}</b><i>${r[1]}</i></span></span>`).join('')}</div>`:''}</div>`;}
+  function popHtml(i,a){const c=cat(S.ch[i]),p=a.id?BY.get(a.id):null;let h;
+    if(a.ok)h=`<img class="kq-part" src="${ART(p.id)}" alt=""><div class="kq-pname hbw-t">${esc(p.name)}</div>${chips(c.proof(p))}`;
+    else h=`${p?`<img class="kq-part kq-wrong" src="${ART(p.id)}" alt="">`:''}<div class="kq-stamp hbw-t">✗</div>
+          <div class="kq-pname hbw-t">${p?esc(p.name)+' passt nicht':'Keine Antwort'}</div>${p?chips(c.proof(p)):''}`;
+    return `<div class="kq-pbox${a.ok?'':' no'}${p?'':' none'}">${h}</div>`;}
+  const exHtml=ex=>`<div class="kq-exc"><span class="kq-exl">z. B.</span>${mini(ex.id)}<b class="hbw-t">${esc(ex.name)}</b></div>`;
 
   function render(t,live){
-    if(!S.ch.length){for(const k of['count','ban','pop','hook'])put(EL[k],'',' ',0,t);EL.cells.forEach(c=>put(c,'e','<span class="kq-q hbw-t">?</span>',0,t));return;}
+    if(!S.ch.length){for(const k of['count','ban','pop','ex','hook'])put(EL[k],'',' ',0,t);EL.cells.forEach(c=>put(c,'e','<span class="kq-q hbw-t">?</span>',0,t));return;}
     let correct=0,done=0,firstRev=Infinity,lastLand=-1,cur=null,popI=null;
     const B=[];
     for(let i=0;i<N;i++){const b=boxAt(i,t);B.push(b);
@@ -205,19 +215,15 @@
     EL.count.classList.toggle('win',all&&correct===N);
     // Banner mit der Kategorie
     const bi=cur!==null?cur:(()=>{let j=null;B.forEach((b,i)=>{if(b.a&&t<b.a.t+BANOUT&&(j===null||b.a.t>B[j].a.t))j=i;});return j;})();
-    if(bi!==null){const b=B[bi],c=cat(S.ch[bi]),out=!!b.a;
-      put(EL.ban,'b'+bi+(out?'o':''),`<div class="kq-bcard${out?' out':''}"><div class="kq-kick">Kategorie ${bi+1}/${N} · ${c.head}</div><div class="kq-btxt hbw-t">${c.text}</div>
-        ${c.refs?`<div class="kq-refs">${c.refs.map(r=>`<span class="kq-ref">${mini(r[0])}<span><b>${esc(BY.get(r[0]).name)}</b><i>${r[1]}</i></span></span>`).join('')}</div>`:''}</div>`,out?b.a.t:b.r.t,t);}
+    if(bi!==null){const b=B[bi],out=!!b.a;put(EL.ban,'b'+bi+(out?'o':''),banHtml(bi,out),out?b.a.t:b.r.t,t);}
     else put(EL.ban,'',' ',0,t);
     // Pop-in mit Beleg
-    if(popI!==null){const a=B[popI].a,c=cat(S.ch[popI]),p=a.id?BY.get(a.id):null;let h;
-      if(a.ok)h=`<img class="kq-part" src="${ART(p.id)}" alt=""><div class="kq-pname hbw-t">${esc(p.name)}</div>${chips(c.proof(p))}`;
-      else{const ex=c.example;
-        h=`${p?`<img class="kq-part kq-wrong" src="${ART(p.id)}" alt="">`:''}<div class="kq-stamp hbw-t">✗</div>
-          <div class="kq-pname hbw-t">${p?esc(p.name)+' passt nicht':'Keine Antwort'}</div>${p?chips(c.proof(p)):''}
-          ${ex?`<div class="kq-ex"><span>z. B.</span>${mini(ex.id)}<b>${esc(ex.name)}</b></div>`:''}`;}
-      put(EL.pop,'p'+popI+'_'+a.t,`<div class="kq-pbox${a.ok?'':' no'}${p?'':' none'}">${h}</div>`,a.t,t);}
+    if(popI!==null){const a=B[popI].a;put(EL.pop,'p'+popI+'_'+a.t,popHtml(popI,a),a.t,t);}
     else put(EL.pop,'',' ',0,t);
+    // „z. B.“ klein in der Ecke: ein Pokémon, das gepasst hätte
+    const exA=popI!==null?B[popI].a:null,ex=exA&&!exA.ok&&S.ex?cat(S.ch[popI]).example:null;
+    if(ex&&t>=exA.t+EXIN)put(EL.ex,'x'+popI+'_'+exA.t,exHtml(ex),exA.t+EXIN,t);
+    else put(EL.ex,'',' ',0,t);
     // Einstieg / Ergebnis
     if(all&&S.res&&t>=lastLand+400)put(EL.hook,'res'+correct,`<span class="kq-res${correct===N?' win':''}">${correct===N?'GESCHAFFT!':correct+' VON '+N}</span>`,lastLand+400,t);
     else if(S.hook&&t>=0&&t<firstRev&&(!live||run))put(EL.hook,'hook'+S.hook,`<span class="kq-hk">${esc(S.hook)}</span>`,0,t);
@@ -241,7 +247,7 @@
     if(!pl&&lastT!==null&&Math.abs(t-lastT)>1)force=true;   // beim Spulen alles neu zeichnen
     if(pl!==lastPlay){force=true;lastPlay=pl;}
     // Klänge beim Vorwärtslaufen
-    if(pl&&lastT!==null&&t>lastT&&t-lastT<600&&(S.mode==='post'?S.snd:S.sndLive)){
+    if(pl&&!arr&&lastT!==null&&t>lastT&&t-lastT<600&&(S.mode==='post'?S.snd:S.sndLive)){
       for(const e of S.ev){
         if(e.a==='rev'&&e.t>lastT&&e.t<=t)sfx('rev');
         if(e.a==='ans'){if(e.t>lastT&&e.t<=t)sfx(e.ok?'ok':'no');if(e.t+LAND>lastT&&e.t+LAND<=t)sfx('land');}
@@ -250,7 +256,7 @@
       if(new Set(ans.map(e=>e.i)).size===N){const L=Math.max(...ans.map(e=>e.t))+LAND+400;
         if(L>lastT&&L<=t){const ok=[...Array(N).keys()].filter(i=>{const b=boxAt(i,Infinity);return b.a&&b.a.ok;}).length;sfx(ok===N?'win':'end');}}
     }
-    render(t,S.mode==='live');lastT=t;
+    if(arr){if(force)renderArr();}else render(t,S.mode==='live');lastT=t;
     if(S.mode==='post')postTick(t);else if(run)liveTick(t);
     raf=requestAnimationFrame(frame);
   }
@@ -279,6 +285,13 @@
   const gFine=T.group('Feinschliff',`<p class="hint">Jede Einblendung einzeln verschieben. „⤓ hier“ setzt sie auf die aktuelle Videostelle – z. B. genau, wenn du das Pokémon aussprichst. Zeile antippen = dorthin spulen.</p><div id="kq-evList"></div>`);
   const gShow=T.group('Einblendungen',`<div class="bar"><label>Einstieg <input type="text" id="kq-hook" placeholder="leer = keiner" style="width:220px"></label></div>
     <div class="bar"><label><input type="checkbox" id="kq-res"> Ergebnis am Ende</label><label><input type="checkbox" id="kq-snd"> Klänge</label><label>Lautstärke <input type="range" id="kq-vol" min="0" max="100"></label></div>`);
+  const gArr=T.group('Anordnen',`<div class="bar"><button class="pri" id="kq-arr">✥ Anordnen</button><label><input type="checkbox" id="kq-ex"> „z. B.“ bei Falsch zeigen</label></div>
+    <div id="kq-arrBox" hidden>
+      <div class="bar"><span class="seg" id="kq-arrSel"></span></div>
+      <div class="bar"><label>Größe <input type="range" id="kq-arrS" min="50" max="160" step="1"></label><b id="kq-arrSv" class="kq-clock"></b><button id="kq-arrC">⇔ mittig</button><button id="kq-arrR">↺ Element</button><button id="kq-arrRA">↺ Alles</button></div>
+      <div class="bar"><input type="text" id="kq-lName" placeholder="Vorlage, z. B. See links" style="width:180px"><button id="kq-lSave">Als Vorlage</button><select id="kq-lSel"></select><button id="kq-lLoad">Laden</button><button id="kq-lDel">Löschen</button></div>
+    </div>
+    <p class="hint">„Anordnen“ hält das Video an und zeigt alle Einblendungen auf einmal. Mit dem Finger verschieben, antippen wählt aus, darunter die Größe. Gilt fürs aktuelle Format (Shorts/Video) und wird mit dem Ablauf gespeichert.</p>`);
   /* beide */
   T.group('Ablauf speichern',`<div class="bar"><button id="kq-exp">⇪ Ablauf teilen</button><button id="kq-imp">Ablauf importieren</button><input type="file" id="kq-impF" accept=".json,application/json" hidden></div>
     <p class="hint">Nach dem Dreh: „Ablauf teilen“ und per AirDrop aufs iPad schicken. Dort „Ablauf importieren“.</p>
@@ -288,7 +301,7 @@
   function modeUI(){
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
     const live=S.mode==='live';
-    [gCh,gRun].forEach(g=>g.hidden=!live);[gVid,gSync,gFine,gShow].forEach(g=>g.hidden=live);
+    [gCh,gRun].forEach(g=>g.hidden=!live);[gVid,gSync,gFine,gShow,gArr].forEach(g=>g.hidden=live);if(live&&arr)setArr(false);
     $('modeHint').textContent=live?'Für das Handy beim Dreh: Raster bedienen, das Tool merkt sich jeden Tipp.':'Fürs iPad danach: Video laden, Piepton setzen, abspielen und aufnehmen.';
     vid.hidden=!hasVid();view.classList.toggle('kq-hasvid',hasVid());
     const small=Math.min(screen.width,screen.height)<600;
@@ -376,7 +389,7 @@
     force=true;
   }
   const cur=()=>hasVid()?vid.currentTime*1000:vt;   // Position auf der Zeitleiste der Quelle
-  function togglePlay(){ac();if(hasVid()){if(vid.paused){if(vid.ended)vid.currentTime=0;vid.play().catch(()=>{});}else vid.pause();}
+  function togglePlay(){ac();if(arr)setArr(false);if(hasVid()){if(vid.paused){if(vid.ended)vid.currentTime=0;vid.play().catch(()=>{});}else vid.pause();}
     else{vplay=!vplay;vlast=performance.now();if(vplay&&vt>=total())vt=0;}playUI();loop();}
   function playUI(){const p=playing();$('play').textContent=p?'❚❚':'▶';$('fPlay').textContent=p?'❚❚':'▶';}
   const nudge=d=>{if(hasVid())vid.currentTime=Math.max(0,vid.currentTime+d);else vt=Math.max(0,vt+d*1000);force=true;};
@@ -412,18 +425,76 @@
   $('vol').value=S.vol;$('vol').oninput=()=>{S.vol=+$('vol').value;save();};
   $('sndLive').checked=!!S.sndLive;
   /* Großansicht für die Aufnahme */
-  function setBig(on){big=on;view.classList.toggle('kq-big',big);T.fit();}
+  function setBig(on){if(on&&arr)setArr(false);big=on;view.classList.toggle('kq-big',big);T.fit();}
   $('big').onclick=()=>setBig(true);$('fExit').onclick=()=>setBig(false);
   T.onResize(()=>{if(!big)return;const W=innerWidth-90,H=innerHeight-24;let w,h;
     if(T.fmt==='shorts'){h=Math.min(H,W*16/9);w=h*9/16;}else{w=Math.min(W,H*16/9);h=w*9/16;}
     T.stage.style.width=Math.round(w)+'px';T.stage.style.height=Math.round(h)+'px';});
 
+  /* Anordnen: Position und Größe je Element und Format */
+  const LK=['panel','count','ban','pop','ex','hook'],LN={panel:'Raster',count:'Zähler',ban:'Kategorie',pop:'Pokémon',ex:'z. B.',hook:'Text'};
+  const lay=()=>S.lay[T.fmt==='shorts'?'shorts':'video'];
+  const layGet=k=>{const L=lay();return L[k]||(L[k]={x:0,y:0,s:1});};
+  const r1=v=>Math.round(v*10)/10;
+  function applyLay(){const L=lay();LK.forEach(k=>{const v=L[k]||{},e=EL[k];
+      e.style.translate=(v.x||v.y)?`${v.x||0}cqw ${v.y||0}cqh`:'';e.style.scale=v.s&&v.s!==1?String(v.s):'';});
+    EL.ex.classList.toggle('kq-off',!S.ex);}
+  function cleanLay(d){const o={shorts:{},video:{}};
+    for(const f of['shorts','video'])for(const k of LK){const v=d&&d[f]&&d[f][k];
+      if(v&&typeof v==='object')o[f][k]={x:Math.max(-100,Math.min(100,+v.x||0)),y:Math.max(-100,Math.min(100,+v.y||0)),s:Math.max(.5,Math.min(1.6,+v.s||1))};}
+    return o;}
+  const hasLay=()=>['shorts','video'].some(f=>Object.values(S.lay[f]).some(v=>v.x||v.y||(v.s&&v.s!==1)));
+  let arr=false,sel='panel',drag=null;
+  function renderArr(){   // Standbild mit allen Einblendungen zum Anordnen
+    force=true;render(Infinity,false);force=true;
+    if(S.ch.length){const ans=S.ev.filter(e=>e.a==='ans');
+      const a=ans.find(e=>!e.ok&&e.id)||ans.find(e=>!e.ok)||ans[0]||(()=>{const c=cat(S.ch[0]);return c.example?{i:0,t:0,id:c.example.id,ok:false}:null;})();
+      put(EL.ban,'A',banHtml(a?a.i:0,false),0,0);
+      put(EL.pop,'A',a?popHtml(a.i,a):' ',0,0);
+      const ex=cat(S.ch[a?a.i:0]).example;put(EL.ex,'A',ex&&S.ex?exHtml(ex):' ',0,0);
+      put(EL.hook,'A',S.hook?`<span class="kq-hk">${esc(S.hook)}</span>`:`<span class="kq-res">4 VON 6</span>`,0,0);}
+    force=false;
+  }
+  function selUI(){
+    $('arrSel').innerHTML=LK.filter(k=>k!=='ex'||S.ex).map(k=>`<button data-k="${k}" class="${k===sel?'on':''}">${LN[k]}</button>`).join('');
+    $('arrSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=b.dataset.k;selUI();});
+    LK.forEach(k=>EL[k].classList.toggle('kq-sel',arr&&k===sel));
+    const v=layGet(sel);$('arrS').value=Math.round((v.s||1)*100);$('arrSv').textContent=Math.round((v.s||1)*100)+' %';
+  }
+  function setArr(on){arr=on;view.classList.toggle('kq-arr',on);
+    if(on){vid.pause();vplay=false;playUI();}
+    $('arrBox').hidden=!on;$('arr').textContent=on?'✓ Fertig':'✥ Anordnen';$('arr').classList.toggle('pri',!on);
+    selUI();force=true;loop();}
+  $('arr').onclick=()=>setArr(!arr);
+  $('ex').checked=S.ex!==false;$('ex').onchange=()=>{S.ex=$('ex').checked;if(!S.ex&&sel==='ex')sel='panel';save();applyLay();selUI();force=true;};
+  T.layer.addEventListener('pointerdown',e=>{if(!arr)return;const el=e.target.closest('[data-l]');if(!el)return;e.preventDefault();
+    sel=el.dataset.l;selUI();const r=T.stage.getBoundingClientRect(),v=layGet(sel);
+    drag={k:sel,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:v.x||0,y:v.y||0,w:r.width,h:r.height};
+    try{T.layer.setPointerCapture(e.pointerId);}catch(_){}});
+  T.layer.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();const v=layGet(drag.k);
+    let x=r1(drag.x+(e.clientX-drag.sx)/drag.w*100),y=r1(drag.y+(e.clientY-drag.sy)/drag.h*100);
+    if(Math.abs(x)<1.2)x=0;if(Math.abs(y)<1.2)y=0;   // rastet an der Ausgangsstelle ein
+    v.x=x;v.y=y;applyLay();});
+  const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;save();};
+  T.layer.addEventListener('pointerup',endDrag);T.layer.addEventListener('pointercancel',endDrag);
+  $('arrS').oninput=()=>{const v=layGet(sel);v.s=+$('arrS').value/100;$('arrSv').textContent=$('arrS').value+' %';applyLay();save();};
+  $('arrC').onclick=()=>{const v=layGet(sel),r=EL[sel].getBoundingClientRect(),R=T.stage.getBoundingClientRect();if(!r.width)return;
+    v.x=r1((v.x||0)+((R.left+R.width/2)-(r.left+r.width/2))/R.width*100);if(Math.abs(v.x)<.3)v.x=0;applyLay();save();};
+  $('arrR').onclick=()=>{delete lay()[sel];applyLay();selUI();save();};
+  $('arrRA').onclick=()=>{if(!confirm('Alle Elemente zurück an ihren Platz? (nur '+(T.fmt==='shorts'?'Shorts':'Video')+')'))return;S.lay[T.fmt==='shorts'?'shorts':'video']={};applyLay();selUI();save();};
+  function layTUI(){const k=Object.keys(S.layT);$('lSel').innerHTML=k.length?k.map(n=>`<option>${esc(n)}</option>`).join(''):'<option value="">– keine Vorlage –</option>';}
+  $('lSave').onclick=()=>{const n=$('lName').value.trim();if(!n){T.status('Bitte einen Namen für die Vorlage eingeben.');return;}
+    S.layT[n]=cleanLay(S.lay);save();layTUI();$('lSel').value=n;T.status('Vorlage gespeichert: '+n);};
+  $('lLoad').onclick=()=>{const n=$('lSel').value;if(!n||!S.layT[n])return;S.lay=cleanLay(S.layT[n]);applyLay();selUI();save();T.status('Vorlage geladen: '+n);};
+  $('lDel').onclick=()=>{const n=$('lSel').value;if(!n||!confirm('Vorlage „'+n+'“ löschen?'))return;delete S.layT[n];save();layTUI();};
+  layTUI();applyLay();
+
   /* Ablauf teilen / importieren / speichern */
-  const pack=()=>({ch:S.ch,ev:S.ev,off:S.off,hook:S.hook});
+  const pack=()=>{const d={ch:S.ch,ev:S.ev,off:S.off,hook:S.hook};if(hasLay())d.lay=cleanLay(S.lay);return d;};
   function unpack(d){
     if(!d||!Array.isArray(d.ch)||d.ch.length!==N||!Array.isArray(d.ev)||d.ch.some(c=>!c||!KBY[c.k]))throw new Error('kein Ablauf');
     S.ch=d.ch;S.ev=d.ev.filter(e=>e&&(e.a==='rev'||e.a==='ans')&&e.i>=0&&e.i<N).map(e=>({t:+e.t||0,a:e.a,i:e.i,...(e.a==='ans'?{id:+e.id||0,ok:!!e.ok}:{})}));
-    S.off=+d.off||0;if(typeof d.hook==='string')S.hook=d.hook;sortEv();act=null;save();
+    S.off=+d.off||0;if(typeof d.hook==='string')S.hook=d.hook;if(d.lay)S.lay=cleanLay(d.lay);applyLay();sortEv();act=null;save();
     $('hook').value=S.hook;offUI();chUI();opUI();evUI();preload();force=true;
   }
   $('exp').onclick=()=>{if(!S.ch.length){T.status('Noch nichts zum Teilen.');return;}
@@ -445,9 +516,9 @@
   T.onActive(on=>{
     if(on){if(!started){started=true;if(!S.ch.length)newChallenge();chUI();savedUI();offUI();evUI();preload();}
       modeUI();runUI();opUI();playUI();force=true;loop();}
-    else{if(run)stop();vid.pause();vplay=false;if(big)setBig(false);}
+    else{if(run)stop();vid.pause();vplay=false;if(big)setBig(false);if(arr)setArr(false);}
   });
-  T.onFormat(()=>{force=true;});
+  T.onFormat(()=>{applyLay();if(arr)selUI();force=true;});
   addEventListener('keydown',e=>{if(!T.active||S.mode!=='post')return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
     if(e.key===' '){e.preventDefault();togglePlay();}});
 })();
