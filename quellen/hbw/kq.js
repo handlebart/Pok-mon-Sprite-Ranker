@@ -203,7 +203,7 @@
     if(!pr.width||!art)return;
     let cx,cy,d;
     if(S.look==='stack'){const sr=EL.stack.getBoundingClientRect(),R=T.stage.getBoundingClientRect(),v=lay()['stack']||{},sc=v.s||1;
-      const u=Math.min(R.width,R.height)/100*sc;d=12.5*u;const step=d-4*u;
+      const u=Math.min(R.width,R.height)/100*sc;d=12.5*u;const step=d-5.2*u;
       if(S.dir==='v'){cx=sr.left+d/2;cy=sr.top+n*step+d/2;}else{cx=sr.left+n*step+d/2;cy=sr.top+d/2;}}
     else{const c=EL.cells[i].getBoundingClientRect();cx=c.left+c.width/2;cy=c.top+c.height/2;d=Math.min(c.width,c.height)*.85;}
     // alles in Koordinaten des Pop-Elements (dessen eigene Verschiebung/Größe aus „Anordnen“ herausrechnen)

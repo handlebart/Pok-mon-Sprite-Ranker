@@ -49,8 +49,8 @@
 #kqView .kq-sc.no{border-color:#ff5252;background:radial-gradient(circle at 50% 38%,#4a2b2e,#1f1719 72%)}
 #kqView .kq-sc.no img{opacity:.45;filter:grayscale(.9)}
 #kqView .kq-sc .x{position:absolute;font-size:8cqmin;color:#ff5252}
-#kqView .kq-stack.h .kq-sc+.kq-sc{margin-left:-4cqmin}
-#kqView .kq-stack.v .kq-sc+.kq-sc{margin-top:-4cqmin}
+#kqView .kq-stack.h .kq-sc+.kq-sc{margin-left:-5.2cqmin}
+#kqView .kq-stack.v .kq-sc+.kq-sc{margin-top:-5.2cqmin}
 #kqView .kq-sc.nw{animation:kqIn .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(0s - var(--e,0ms))}
 #kqView .kq-scn{font-size:5.5cqmin;margin-left:2cqmin}
 #kqView .kq-stack.v .kq-scn{margin:1.4cqmin 0 0}
@@ -59,8 +59,8 @@
 #kqView .kq-stack.end.h .kq-sc+.kq-sc{margin-left:1.2cqmin;animation:kqSpH .7s cubic-bezier(.3,1.3,.5,1) both;animation-delay:calc(var(--i)*70ms - var(--e,0ms))}
 #kqView .kq-stack.end.v .kq-sc+.kq-sc{margin-top:1.2cqmin;animation:kqSpV .7s cubic-bezier(.3,1.3,.5,1) both;animation-delay:calc(var(--i)*70ms - var(--e,0ms))}
 #kqView .kq-stack.end .kq-scn{animation:kqIn .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.5s - var(--e,0ms))}
-@keyframes kqSpH{from{margin-left:-4cqmin}}
-@keyframes kqSpV{from{margin-top:-4cqmin}}
+@keyframes kqSpH{from{margin-left:-5.2cqmin}}
+@keyframes kqSpV{from{margin-top:-5.2cqmin}}
 
 /* Kategorie groß */
 #kqView .kq-ban{left:4%;right:4%;top:32%;display:flex;justify-content:center}

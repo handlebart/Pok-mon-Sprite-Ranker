@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **510**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **511**
 
 ## 1. Was ist handlebart?
 
@@ -185,7 +185,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v510)
+## 5. Zuletzt geändert (v497–v511)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -202,6 +202,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v508:** Kategorie-Quiz: Vergleichs-Kategorien (größer/kleiner, schwerer/leichter, gleicher Typ, mehr Statuswert) als große Bild-Gleichung `[Pokémon] < ? < [Pokémon]` mit kleinem Text darunter (`vis` in `build`). Im Anordnen-Modus „Kategorie-Karte ansehen“: jede Kategorie gezielt als Vorschau.
 - **v509:** Kategorie-Quiz: **Stapel** statt Raster (Standard, Raster bleibt als Option unter Einblendungen → Darstellung).
 - **v510:** Pop-in fliegt genau in seinen Kreis im Stapel (bzw. sein Feld im Raster): `aim()` berechnet Ziel `--fx/--fy/--fs` aus den echten Positionen inkl. Anordnen; Flug 70–80 % von `kqLife`, Landung bei `LAND`.
+- **v511:** Stapel überlappt etwas mehr (−5,2 statt −4 cqmin; Wert auch in `aim()`), damit das Auseinanderziehen am Ende mehr wirkt.
 
 ## 6. Entscheidungen und Gründe
 
