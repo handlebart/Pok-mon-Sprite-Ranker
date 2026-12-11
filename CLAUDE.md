@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **527**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **528**
 
 ## 1. Was ist handlebart?
 
@@ -114,6 +114,13 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Presets laufen über die Formnummer, also eigenes Preset je Form. **Pixel gibt es für Formen nicht** (Nummer > 649), nur Artwork und 3D.
 - Test: `test/form1.py`.
 
+### Stationen-Liste (seit v528)
+- Statt Häkchen eine Liste (`#shiny-stl`): ☰ ziehen = Reihenfolge, Häkchen = an/aus, ✕ = Form-Station entfernen. Ziehen über `pointerdown` am Griff und `pointermove/up` am **document** (Pointer-Capture ging beim Umsortieren im DOM verloren).
+- **＋ Form-Station:** Form der Art wählen (auch die Normalform, wenn man gerade eine Form lädt) + Art: Custom·Artwork, Custom·3D, Original, Shiny. Beliebig viele, auch mehrere Formen.
+- Speicher: Grund-Reihenfolge + an/aus für alle Pokémon in `S.stnOrd`/`S.stn`; enthält die Liste Form-Stationen, wird sie pro Pokémon in `S.stl[id]` abgelegt (`stlGet`/`stlSave`).
+- Form-Stationen nutzen das **eigene Preset der Form** (`buildP(id)` aus `S.per[id]`, sonst frische Erkennung; `withP(Q,fn)` tauscht `P` kurz, auch für `palSurf`/`surfCounts`). Ohne Preset bleibt die Form original → Hinweis „⚠ Noch ohne eigene Farben: …“ im Status.
+- Test: `test/stl1.py`.
+
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
 - Jede Fläche bekommt eine eigene Umrechnung. Der Farbton wird zum Ziel gezogen, die Abweichung einzelner Pixel ist auf ±15° gedämpft.
@@ -195,7 +202,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v527)
+## 5. Zuletzt geändert (v497–v528)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -229,6 +236,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v525:** Farbanteile: jede Station zeigt alle ihre eigenen Farben; nur Schwarz unter 3 % (Linien) fällt weg.
 - **v526:** Prozente unter 1 % mit Nachkomma (statt „0%“); Farbkreise schon ab 0,15 %.
 - **v527:** Custom-Shiny: Sonderformen (Mega, Regionalformen, Gigadynamax, andere Formen) einfärbbar, Auswahl „Form“ unter der Suche.
+- **v528:** Custom-Shiny: Stationen als Liste mit Drag & Drop; zusätzliche Form-Stationen (z. B. Alola-Knogga im Knogga-Short), frei wählbar Artwork/3D/Original/Shiny.
 
 ## 6. Entscheidungen und Gründe
 

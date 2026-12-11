@@ -699,7 +699,9 @@
   T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
     <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
-    <div class="bar" id="shiny-stnBar"><span>Stationen</span>${STN.map(([k,n])=>`<label><input type="checkbox" data-st="${k}"> ${n}</label>`).join('')}</div>
+    <div id="shiny-stnBar"><div class="bar" style="margin-bottom:4px"><span>Stationen</span><span class="hint" style="margin:0">☰ ziehen = Reihenfolge · Häkchen = an/aus</span></div>
+      <div class="cs-stl" id="shiny-stl"></div>
+      <div class="bar" id="shiny-stxBar" hidden><span>＋ Form-Station</span><select id="shiny-stxF" style="flex:1;min-width:120px"></select><select id="shiny-stxR"><option value="custom|art">Custom · Artwork</option><option value="custom|3d">Custom · 3D</option><option value="orig|art">Original</option><option value="shiny|art">Shiny</option></select><button id="shiny-stxGo">Hinzufügen</button></div></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
     <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
     <div class="bar" id="shiny-voteBar2"><label style="flex:1">Aufruf <input id="shiny-voteT" style="width:100%"></label></div>
@@ -846,8 +848,29 @@
     T.status('Erkenne Flächen am Artwork …');const art=await getPair(P.id,'art'),dA=detectArt(art,P.id);P.g=dA.g;P.Fa=surfInfo(dA.g,dA.F);P.FA=dA.F.map(x=>x.slice());
     P.vars.forEach(v=>{v.t=[];v.lock=[];if(!v.sep){delete v.ts;delete v.locks;}});rendered.clear();perTouch();uiAll();T.reset();};
   /* Short */
-  $('stnBar').querySelectorAll('input').forEach(c=>c.onchange=()=>{S.stn=S.stn||{};S.stn[c.dataset.st]=c.checked;
-    if(!STN.some(([k])=>stOn(k))){S.stn[c.dataset.st]=true;c.checked=true;}save();if(!T.busy)T.reset();});
+  /* Stationen als Liste: Reihenfolge per Ziehen, an/aus per Häkchen, zusätzliche Stationen für Formen derselben Art.
+     Grund-Reihenfolge und An/Aus gelten für alle Pokémon (S.stnOrd, S.stn); Form-Stationen gehören zum Pokémon (S.stl[id]). */
+  const BASEK=['orig','shiny','art','px','3d'],RL={custom:'Custom',orig:'Original',shiny:'Shiny'};
+  function stlGet(){if(!P)return[];const x=(S.stl||{})[P.id];if(x&&x.length)return x.map(o=>Object.assign({},o));
+    const ord=Array.isArray(S.stnOrd)&&S.stnOrd.length===BASEK.length?S.stnOrd:BASEK;return ord.map(k=>({k,on:stOn(k)}));}
+  function stlSave(L){if(!L.some(o=>o.on&&!(o.k==='px'&&P.id>649))){const o=L.find(o=>!(o.k==='px'&&P.id>649));if(o)o.on=true;}
+    S.stnOrd=L.filter(o=>o.k).map(o=>o.k);S.stn=S.stn||{};L.forEach(o=>{if(o.k)S.stn[o.k]=!!o.on;});S.stl=S.stl||{};
+    if(L.some(o=>o.f))S.stl[P.id]=L;else delete S.stl[P.id];save();stlUI();if(!T.busy)T.reset();}
+  const stName=o=>o.k?STN.find(x=>x[0]===o.k)[1]:nm(o.f)+' · '+RL[o.r]+(o.s==='3d'?' 3D':'');
+  const formCands=()=>{if(!P)return[];const sp=spOf(P.id),L=[[sp,HBW.nameOf(sp)+' (Normalform)']].concat((FOF.get(sp)||[]).map(f=>[f[0],f[2]]));return L.filter(x=>x[0]!==P.id);};
+  function stlUI(){const box=$('stl');if(!box)return;const L=stlGet();
+    box.innerHTML=L.map((o,i)=>{const na=o.k==='px'&&P&&P.id>649;return `<div class="cs-stR${o.f?' fx':''}${na?' na':''}" data-i="${i}"><span class="h" title="Ziehen">☰</span><label><input type="checkbox"${o.on&&!na?' checked':''}${na?' disabled':''}> ${HBW.esc(stName(o))}${na?' <i>(gibt es hier nicht)</i>':''}</label>${o.f?'<button class="x" title="Station entfernen">✕</button>':''}</div>`;}).join('');
+    box.querySelectorAll('.cs-stR').forEach(r=>{const i=+r.dataset.i;
+      r.querySelector('input').onchange=e=>{if(T.busy){e.target.checked=!e.target.checked;return;}const L2=stlGet();L2[i].on=e.target.checked;stlSave(L2);};
+      const x=r.querySelector('.x');if(x)x.onclick=()=>{if(T.busy)return;const L2=stlGet();L2.splice(i,1);stlSave(L2);};
+      const h=r.querySelector('.h');h.addEventListener('pointerdown',e=>{if(T.busy)return;e.preventDefault();r.classList.add('drag');   // Ereignisse am Dokument: beim Umhängen der Zeile ginge ein Pointer-Capture verloren
+        const mv=ev=>{const oth=[...box.children].filter(q=>q!==r),k=oth.findIndex(q=>{const b=q.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
+          if(k<0){if(box.lastElementChild!==r)box.appendChild(r);}else if(oth[k]!==r.nextElementSibling)box.insertBefore(r,oth[k]);};
+        const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);r.classList.remove('drag');
+          const ord=[...box.children].map(q=>+q.dataset.i);if(ord.some((v,j)=>v!==j)){const L2=stlGet();stlSave(ord.map(j=>L2[j]));}};
+        document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);});});
+    const C=formCands();$('stxBar').hidden=!C.length;$('stxF').innerHTML=C.map(([id,n])=>`<option value="${id}">${HBW.esc(n)}</option>`).join('');}
+  $('stxGo').onclick=()=>{if(T.busy||!P)return;const f=+$('stxF').value,[r,src]=$('stxR').value.split('|');if(!f)return;const L=stlGet();L.push({f,r,s:src,on:true});stlSave(L);};
   $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
@@ -879,7 +902,7 @@
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
-    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=$('stnBar').hidden=$('palBar').hidden=S.mode!=='reveal';$('pal').checked=!!S.pal;$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));$('stnBar').querySelectorAll('input').forEach(c=>c.checked=stOn(c.dataset.st));$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
+    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=$('stnBar').hidden=$('palBar').hidden=S.mode!=='reveal';$('pal').checked=!!S.pal;$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
@@ -1020,7 +1043,8 @@
     return L.map(o=>({col:css(o.c),s:o.n/tot})).filter(o=>o.s>=PAL.min).sort((a,b)=>b.s-a.s).slice(0,PAL.max);}
   // Bevorzugt: die erkannten Farbflächen des Tools. Original, Shiny und Custom·Artwork zeigen dieselben Flächen (gleiche Zahl, gleiche Größe) – nur die Farbe wechselt.
   // Pixel/3D haben eigene Flächen; dort gleich viele Kreise wie beim Artwork.
-  function palSurf(n){if(!P||!n.src)return null;const v=V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
+  function palSurf(n){if(n&&n.Q&&n.Q!==P){const keep=P;P=n.Q;try{return palSurf0(n);}finally{P=keep;}}return palSurf0(n);}
+  function palSurf0(n){if(!P||!n.src)return null;const v=V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
     const dark=f=>f.m[0]<0.27&&Math.hypot(f.m[1],f.m[2])<0.05;
     const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>(dark(o.f)&&o.s<0.03)||o.s<0.0015);   // Schwarz unter 3 % = vermutlich Linien; winzige Reste (< 0,4 %) wären unsichtbar
       const tot=1-ol.reduce((a,o)=>a+o.s,0)||1;return out.filter(o=>!ol.includes(o)).map(o=>(o.s/=tot,o)).sort((a,b)=>b.s-a.s);};
@@ -1159,12 +1183,25 @@ T0=n.role==='custom'?TT(v,src):null;
     const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
     if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n);});return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n);});}
   function jClear(){J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
-  async function jNodes(){const id=P.id,v=V(),L=[];
-    if(stOn('orig'))L.push({name:'Original',col:'#ffffff',cls:'o',src:'art',role:'orig',r:await render(id,'art','orig')});
-    const sh=stOn('shiny')?await render(id,'art','shiny').catch(()=>null):null;if(sh)L.push({name:'Shiny',col:'#fdd835',cls:'s',src:'art',role:'shiny',r:sh,snd:'shiny'});
-    if(stOn('art')){const ca=await render(id,'art','custom',v).catch(()=>null);if(ca)L.push({name:'Custom · Artwork',col:'#d9b8ff',cls:'c',src:'art',role:'custom',r:ca,snd:'custom'});}
-    if(id<=649&&stOn('px')){const px=await render(id,'px','custom',v).catch(()=>null);if(px)L.push({name:'Custom · Pixel',col:'#d9b8ff',cls:'c',src:'px',role:'custom',r:px,snd:'pop'});}
-    const d3=stOn('3d')?await render(id,'3d','custom',v).catch(()=>null):null;if(d3)L.push({name:'Custom · 3D',col:'#d9b8ff',cls:'c',src:'3d',role:'custom',r:d3,snd:'custom'});
+  // Preset einer anderen Form lesen, ohne das bearbeitete Pokémon zu wechseln (für Form-Stationen)
+  async function buildP(id){const art=await getPair(id,'art'),old=perGet(id);let g,Fr,FA=null;
+    if(old&&old.sv===2&&old.F&&old.g&&old.g.length&&old.g[0].s){g=old.g;Fr=old.F;FA=old.FA||null;}else{const d=detectArt(art,id);g=d.g;Fr=d.F;}
+    g.forEach((x,i)=>{if(i>=KFINE)x.sp=1;});
+    const Q={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA}])):{},
+      vars:old&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old?old.cur||0:0,fresh:!old};
+    Object.defineProperty(Q,'F',{get(){return FF(V(),srcOf(P.id));}});if(Q.cur>=Q.vars.length)Q.cur=0;return Q;}
+  async function withP(Q,fn){const keep=P;P=Q;try{return await fn();}finally{P=keep;}}
+  async function jNodes(){const id=P.id,v=V(),L=[],QC=new Map();J.warn=[];
+    for(const o of stlGet()){if(!o.on)continue;
+      if(o.k==='orig')L.push({name:'Original',col:'#ffffff',cls:'o',src:'art',role:'orig',r:await render(id,'art','orig')});
+      else if(o.k==='shiny'){const sh=await render(id,'art','shiny').catch(()=>null);if(sh)L.push({name:'Shiny',col:'#fdd835',cls:'s',src:'art',role:'shiny',r:sh,snd:'shiny'});}
+      else if(o.k==='art'){const ca=await render(id,'art','custom',v).catch(()=>null);if(ca)L.push({name:'Custom · Artwork',col:'#d9b8ff',cls:'c',src:'art',role:'custom',r:ca,snd:'custom'});}
+      else if(o.k==='px'){if(id<=649){const px=await render(id,'px','custom',v).catch(()=>null);if(px)L.push({name:'Custom · Pixel',col:'#d9b8ff',cls:'c',src:'px',role:'custom',r:px,snd:'pop'});}}
+      else if(o.k==='3d'){const d3=await render(id,'3d','custom',v).catch(()=>null);if(d3)L.push({name:'Custom · 3D',col:'#d9b8ff',cls:'c',src:'3d',role:'custom',r:d3,snd:'custom'});}
+      else if(o.f){try{let Q=QC.get(o.f);if(!Q){Q=await buildP(o.f);QC.set(o.f,Q);}
+          if(o.r==='custom'&&Q.fresh&&!J.warn.includes(nm(o.f)))J.warn.push(nm(o.f));
+          const r=await withP(Q,()=>render(o.f,o.s,o.r,o.r==='custom'?Q.vars[Q.cur]:undefined));
+          L.push({name:stName(o),col:o.r==='orig'?'#ffffff':o.r==='shiny'?'#fdd835':'#d9b8ff',cls:o.r==='orig'?'o':o.r==='shiny'?'s':'c',src:o.s,role:o.r,Q,r,snd:o.r==='orig'?null:o.r==='shiny'?'shiny':'custom'});}catch(e){}}}
     return L;}
 
   /* ---------- Ablauf ---------- */
@@ -1174,7 +1211,7 @@ T0=n.role==='custom'?TT(v,src):null;
     else{if(S.showOrig)st.push({a:'orig',l:'Original'});P.vars.forEach((v,i)=>st.push({a:'var',v:i,l:'Variante '+v.n}));st.push({a:'fin',l:'Abstimmung'});}
     return st;}
   async function preload(){const src=srcOf(P.id);const jobs=[render(P.id,src,'orig'),render(P.id,src,'shiny').catch(()=>null)];P.vars.forEach(v=>jobs.push(render(P.id,src,'custom',v)));await Promise.all(jobs);
-    jClear();if(S.mode==='reveal'){jBuild(await jNodes());if(S.pal){const cA=await surfCounts('art').catch(()=>null);for(const n of J.nodes){n.cntA=cA;n.cnt=n.src==='art'?cA:await surfCounts(n.src).catch(()=>null);}}}}
+    jClear();if(S.mode==='reveal'){jBuild(await jNodes());if(S.pal){const cA=await surfCounts('art').catch(()=>null);for(const n of J.nodes){n.cntA=cA;n.cnt=n.Q?await withP(n.Q,()=>surfCounts(n.src)).catch(()=>null):n.src==='art'?cA:await surfCounts(n.src).catch(()=>null);}}}}
   function clearStage(){grid.innerHTML='';grid.className='cs-grid';FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];vote.style.visibility='hidden';main.classList.remove('gone');
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
@@ -1216,7 +1253,7 @@ T0=n.role==='custom'?TT(v,src):null;
     reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
-      try{await preload();STEPS=steps();swUI();thumbs();T.status(`${nm(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
+      try{await preload();STEPS=steps();swUI();thumbs();T.status(`${nm(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);if(J.warn&&J.warn.length)$('status').textContent+=' · ⚠ Noch ohne eigene Farben: '+J.warn.join(', ');}catch(e){T.status('Bild konnte nicht geladen werden.');}
       await preview();},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
   let started=false;

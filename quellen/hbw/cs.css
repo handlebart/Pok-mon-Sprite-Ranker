@@ -117,3 +117,13 @@
 #shinyView .cs-sndR select{grid-area:s;min-width:0}
 #shinyView .cs-sndR button{grid-area:b;padding:6px 14px}
 #shinyView .cs-sndR input{grid-area:v;width:100%}
+/* Stationen-Liste (Reihenfolge per Ziehen) */
+#shinyView .cs-stl{display:flex;flex-direction:column;gap:5px;margin:0 0 8px}
+#shinyView .cs-stR{display:flex;align-items:center;gap:8px;background:#14161b;border:1px solid #2c303a;border-radius:12px;padding:6px 8px;user-select:none;-webkit-user-select:none}
+#shinyView .cs-stR.fx{border-color:#5b4a86;background:#1a1726}
+#shinyView .cs-stR.na{opacity:.45}
+#shinyView .cs-stR.drag{border-color:#fdd835;box-shadow:0 6px 18px rgba(0,0,0,.5);position:relative;z-index:2}
+#shinyView .cs-stR .h{touch-action:none;cursor:grab;font-size:18px;padding:2px 8px;color:rgba(255,255,255,.55)}
+#shinyView .cs-stR label{flex:1;display:flex;align-items:center;gap:6px}
+#shinyView .cs-stR i{font-size:12px;opacity:.7}
+#shinyView .cs-stR .x{padding:2px 9px}
