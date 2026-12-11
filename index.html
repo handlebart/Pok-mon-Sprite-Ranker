@@ -1468,6 +1468,25 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
   .toolCard h2{font-size:13px}
   .toolCard p{font-size:9.5px;line-height:1.25}
 }
+
+.prevKq .kqC{transform-box:fill-box;transform-origin:center}
+.prevKq .kqSp{animation:kqcSp 6s ease-in-out infinite}
+@keyframes kqcSp{0%,62%{transform:none}70%,92%{transform:translateX(calc(var(--i) * 8px))}100%{transform:none}}
+.prevKq .kqN{animation:kqcN 6s infinite}
+@keyframes kqcN{0%,55%{opacity:0}60%,94%{opacity:1}100%{opacity:0}}
+.prevKq .kqQ{animation:kqcQ 1.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes kqcQ{50%{transform:scale(1.08)}}
+.prevKq .kqC0{animation:kqc0 6s cubic-bezier(.3,1.5,.5,1) infinite}
+@keyframes kqc0{0%,4%{transform:scale(0)}9%,92%{transform:scale(1)}97%,100%{transform:scale(0)}}
+.prevKq .kqC1{animation:kqc1 6s cubic-bezier(.3,1.5,.5,1) infinite}
+@keyframes kqc1{0%,16%{transform:scale(0)}21%,92%{transform:scale(1)}97%,100%{transform:scale(0)}}
+.prevKq .kqC2{animation:kqc2 6s cubic-bezier(.3,1.5,.5,1) infinite}
+@keyframes kqc2{0%,28%{transform:scale(0)}33%,92%{transform:scale(1)}97%,100%{transform:scale(0)}}
+.prevKq .kqC3{animation:kqc3 6s cubic-bezier(.3,1.5,.5,1) infinite}
+@keyframes kqc3{0%,40%{transform:scale(0)}45%,92%{transform:scale(1)}97%,100%{transform:scale(0)}}
+
+/* sechs Karten: Querformat eine Reihe, Hochformat 3 + 3 */
+@media (min-width:1001px){#toolCards{max-width:1600px}.toolCard{flex:1 1 180px;max-width:250px}}
 </style>
 </head>
 <body>
@@ -1565,11 +1584,23 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     </svg></div>
         <h2>Custom-Shiny</h2><p>Shorts · Eigene Shiny-Farben für jedes Pokémon</p>
       </div></button>
+      <button class="toolCard" data-view="kq"><div class="in">
+        <div class="prev prevKq"><svg viewBox="0 0 200 200">
+      <defs><linearGradient id="kqR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e53935"/><stop offset=".4" stop-color="#fb8c00"/><stop offset=".7" stop-color="#fdd835"/><stop offset="1" stop-color="#43a047"/></linearGradient></defs>
+      <rect x="0" y="0" width="200" height="200" rx="18" fill="#2b1d3f"/>
+      <g class="kqCard"><rect x="30" y="96" width="140" height="66" rx="13" fill="#17191f" stroke="url(#kqR)" stroke-width="5"/>
+        <rect x="62" y="108" width="76" height="7" rx="3.5" fill="#fdd835"/>
+        <text class="kqQ" x="100" y="152" text-anchor="middle" font-family="'Lilita One',system-ui,sans-serif" font-size="34" fill="#fff" stroke="#111" stroke-width="3" paint-order="stroke">? ? ?</text></g>
+      <g class="kqSp" style="--i:0"><g class="kqC kqC0"><circle cx="48" cy="54" r="15" fill="#2a2e38" stroke="#fff" stroke-width="3.5"/><circle cx="48" cy="57" r="8" fill="#5bbf6a"/><circle cx="45" cy="50" r="4" fill="#5bbf6a"/><circle cx="52" cy="50" r="3" fill="#5bbf6a"/></g></g><g class="kqSp" style="--i:1"><g class="kqC kqC1"><circle cx="69" cy="54" r="15" fill="#2a2e38" stroke="#fff" stroke-width="3.5"/><circle cx="69" cy="57" r="8" fill="#f08a3a"/><circle cx="66" cy="50" r="4" fill="#f08a3a"/><circle cx="73" cy="50" r="3" fill="#f08a3a"/></g></g><g class="kqSp" style="--i:2"><g class="kqC kqC2"><circle cx="90" cy="54" r="15" fill="#2a2e38" stroke="#ff5252" stroke-width="3.5"/><circle cx="90" cy="56" r="7" fill="#4fa3e0" opacity=".35"/><path d="M84 48 l12 12 M96 48 l-12 12" stroke="#ff5252" stroke-width="4" stroke-linecap="round"/></g></g><g class="kqSp" style="--i:3"><g class="kqC kqC3"><circle cx="111" cy="54" r="15" fill="#2a2e38" stroke="#fff" stroke-width="3.5"/><circle cx="111" cy="57" r="8" fill="#f2c94c"/><circle cx="108" cy="50" r="4" fill="#f2c94c"/><circle cx="115" cy="50" r="3" fill="#f2c94c"/></g></g>
+      <text class="kqN" x="150" y="61" font-family="'Lilita One',system-ui,sans-serif" font-size="20" fill="#fff" stroke="#111" stroke-width="3" paint-order="stroke">3/4</text>
+    </svg></div>
+        <h2>Kategorie-Quiz</h2><p>Shorts · Zu zweit: 6 Kategorien, ein Team</p>
+      </div></button>
     </div>
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 514</div>
+  <div id="verTag">Version 515</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7931,7 +7962,7 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
    Die Bühne wird immer aus (Challenge, Ereignisse, Zeit) berechnet – dadurch stimmt sie
    auch beim Spulen. Pokémon-Daten liegen fest im Tool (kqdata.js). */
 (function(){
-  const T=HBW.create({key:'kq',title:'Kategorie-Quiz',icon:'🧩',
+  const T=HBW.create({key:'kq',title:'Kategorie-Quiz',icon:'🧩',menu:true,
     desc:'Zu zweit drehen: Sie stellt die Kategorien, du nennst ein passendes Pokémon. Beim Dreh merkt sich das Tool jeden Tipp, danach legt es alles synchron über dein Video.'});
   const $=T.$,esc=HBW.esc,view=T.view;
   const TY=window.KQ_TYPES,CO=window.KQ_COLORS;
@@ -8296,7 +8327,7 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
     </div>
     <p class="hint">„Anordnen“ hält das Video an und zeigt alle Einblendungen auf einmal. Mit dem Finger verschieben, antippen wählt aus, darunter die Größe. Gilt fürs aktuelle Format (Shorts/Video) und wird mit dem Ablauf gespeichert.</p>`);
   /* beide */
-  T.group('Gedrehte Abläufe',`<p class="hint">Jeder Dreh landet hier automatisch als Karte mit dem Team und der Startzeit – die passt zur Aufnahmezeit des Videos in deiner Fotos-App. Antippen = laden und weiterbearbeiten; Änderungen werden in der Karte gespeichert.</p>
+  const gRuns=T.group('🎞 Gedrehte Abläufe',`<p class="hint">Jeder Dreh landet hier automatisch als Karte mit dem Team und der Startzeit – die passt zur Aufnahmezeit des Videos in deiner Fotos-App. Antippen = laden und weiterbearbeiten; Änderungen werden in der Karte gespeichert.</p>
     <div id="kq-cards" class="kq-cards"></div>
     <div class="bar"><button id="kq-exp">⇪ Geladenen Ablauf teilen</button><button id="kq-imp">Ablauf importieren</button><input type="file" id="kq-impF" accept=".json,application/json" hidden></div>
     <p class="hint">Nach dem Dreh: „teilen“ und per AirDrop aufs iPad schicken, dort „importieren“ – die Karte erscheint dann auch auf dem iPad.</p>`);
@@ -8305,7 +8336,8 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
   function modeUI(){
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
     const live=S.mode==='live';
-    [gCh,gRun].forEach(g=>g.hidden=!live);[gVid,gSync,gFine,gShow,gArr].forEach(g=>g.hidden=live);if(live&&arr)setArr(false);
+    [gCh,gRun].forEach(g=>g.hidden=!live);
+    if(live)gRun.after(gRuns);else gVid.before(gRuns);   // Fertigstellen: Karten ganz oben, erst Dreh wählen[gVid,gSync,gFine,gShow,gArr].forEach(g=>g.hidden=live);if(live&&arr)setArr(false);
     $('modeHint').textContent=live?'Für das Handy beim Dreh: Raster bedienen, das Tool merkt sich jeden Tipp.':'Fürs iPad danach: Video laden, Piepton setzen, abspielen und aufnehmen.';
     vid.hidden=!hasVid();view.classList.toggle('kq-hasvid',hasVid());
     const small=Math.min(screen.width,screen.height)<600;

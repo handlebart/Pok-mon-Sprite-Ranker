@@ -11,7 +11,8 @@ tools=[t for t in sys.argv[3:]]
 for t in tools: css+=open(H+t+'.css').read()
 sys.path.insert(0,H);import zrcard as ZRC
 import cscard as CSC
-css+=ZRC.CSS+CSC.CSS
+import kqcard as KQC
+css+=ZRC.CSS+CSC.CSS+KQC.CSS
 rep('</style>\n</head>', css+'</style>\n</head>')
 # Werkstatt im Tool-Menü
 rep('''  <button id="backupLink">⇅ Sicherung</button>''','''  <button id="backupLink">⇅ Sicherung</button>''')
@@ -21,6 +22,7 @@ rep('''        <h2>Pokémon-Region</h2><p>Long-Format · Spielwelt-Karte mit Rou
       </div></button>
 '''+ZRC.card()+'''
 '''+CSC.card()+'''
+'''+KQC.card()+'''
     </div>
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>''')
 # Tool-Scripts vor dem Speichern-Script

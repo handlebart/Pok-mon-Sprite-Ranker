@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **514**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **515**
 
 ## 1. Was ist handlebart?
 
@@ -36,7 +36,7 @@ quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
 quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
 quellen/hbw/cs.*           # Custom-Shiny
 quellen/hbw/kq.*           # Kategorie-Quiz (Werkstatt); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
-quellen/hbw/zrcard.py, cscard.py   # Menükarten mit SVG-Icon für das Hauptmenü
+quellen/hbw/zrcard.py, cscard.py, kqcard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
 ```
 
@@ -81,11 +81,11 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
   - Gen 9 nutzt standardmäßig das Archiv-Modell.
   - Spiele, die immer zusammenhängen: Schwarz/Weiß mit S/W 2, sowie ΩR/αS und Sonne/Mond/USUM mit X/Y.
 - **Custom-Shiny** (HBW, `cs`): siehe Abschnitt 4. Am 09.12.2026 aus der Werkstatt ins Hauptmenü geholt.
+- **Kategorie-Quiz** (HBW, `kq`, seit v504, seit v515 im Hauptmenü): Nachfolger von „Kannst du dieses Team bauen?“ aus dem Archiv. Siehe Abschnitt 4b.
 
 **In der Werkstatt:**
 - Pokémon in Zahlen (`zl`).
 - Größenvergleich (`gv`), mit absurden selbst gewählten Vergleichen wie Glurak gegen Cent-Stücke.
-- **Kategorie-Quiz** (`kq`, seit v504), Nachfolger von „Kannst du dieses Team bauen?“ aus dem Archiv. Siehe Abschnitt 4b.
 
 **Archiv:** Alte Tools sind über ein kleines „Archiv“ erreichbar. Das Hauptmenü wird per Tipp-Code entsperrt.
 
@@ -185,7 +185,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v514)
+## 5. Zuletzt geändert (v497–v515)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -206,6 +206,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v512:** Kategorie-Quiz: Erscheinen des Artworks wählbar (`S.fx`: **Pixel** = Standard, Blöcke → scharf per Canvas `pxDraw`; **Silhouette** = schwarz, Farbe flutet von unten; **Pop** = bisher). Richtig: goldener Ring + Funken; falsch: Glitch, Riss (SVG), grau, danach ✗. **„Auch richtig“** (`S.alt`, abschaltbar): bei Richtig 1–2 weitere passende Pokémon klein in der Ecke (gleiches Element wie „z. B.“, gelber Rand); Auswahl fest pro Antwort (`alts()`). Wunsch aus Kommentaren („wäre xy auch richtig?“).
 - **v513:** „Auch richtig“ heißt jetzt „z. B. auch richtig“ (es gibt meist viele Antworten). **Sitzung** (`S.sess`): am Drehtag (5–10 Shorts) keine Vorgabe doppelt – jede Vorgabe hat Kennungen (`sigs()`: Buchstabe, Typ, Farbe, Bezugs-Pokémon, Dex-/Größen-Bereich …); beim „● Start“ werden sie gesperrt, Kategorien, die schon oft dran waren, kommen seltener (`pickKind`). Neue Sitzung per Knopf oder automatisch nach 12 h.
 - **v514:** **Karten für gedrehte Abläufe** (`S.runs`): jeder Dreh wird beim Beenden automatisch eine Karte mit Team-Bild (Kreise wie im Stapel), Datum + Startzeit (zum Zuordnen der Handy-Aufnahme in Fotos) und Ergebnis. Antippen = laden; die geladene Karte (`S.cur`) wird bei jeder Änderung mitgespeichert. Umbenennen, Löschen. Export/Import trägt `id/at/name` mit, Import legt die Karte an bzw. aktualisiert sie. Alte benannte Speicherstände (`S.saved`) werden einmalig zu Karten.
+- **v515:** Kategorie-Quiz raus aus der Werkstatt: eigene Menü-Karte (`hbw/kqcard.py`, animiert: Stapel ploppt auf und zieht sich auseinander), `menu:true`. Hauptmenü hat jetzt 6 Karten (Querformat eine Reihe, Hochformat 3 + 3). Gruppe „🎞 Gedrehte Abläufe“ steht in Fertigstellen ganz oben (vor Video), im Dreh-Modus unter „Dreh“.
 
 ## 6. Entscheidungen und Gründe
 

@@ -8,7 +8,7 @@
    Die Bühne wird immer aus (Challenge, Ereignisse, Zeit) berechnet – dadurch stimmt sie
    auch beim Spulen. Pokémon-Daten liegen fest im Tool (kqdata.js). */
 (function(){
-  const T=HBW.create({key:'kq',title:'Kategorie-Quiz',icon:'🧩',
+  const T=HBW.create({key:'kq',title:'Kategorie-Quiz',icon:'🧩',menu:true,
     desc:'Zu zweit drehen: Sie stellt die Kategorien, du nennst ein passendes Pokémon. Beim Dreh merkt sich das Tool jeden Tipp, danach legt es alles synchron über dein Video.'});
   const $=T.$,esc=HBW.esc,view=T.view;
   const TY=window.KQ_TYPES,CO=window.KQ_COLORS;
@@ -373,7 +373,7 @@
     </div>
     <p class="hint">„Anordnen“ hält das Video an und zeigt alle Einblendungen auf einmal. Mit dem Finger verschieben, antippen wählt aus, darunter die Größe. Gilt fürs aktuelle Format (Shorts/Video) und wird mit dem Ablauf gespeichert.</p>`);
   /* beide */
-  T.group('Gedrehte Abläufe',`<p class="hint">Jeder Dreh landet hier automatisch als Karte mit dem Team und der Startzeit – die passt zur Aufnahmezeit des Videos in deiner Fotos-App. Antippen = laden und weiterbearbeiten; Änderungen werden in der Karte gespeichert.</p>
+  const gRuns=T.group('🎞 Gedrehte Abläufe',`<p class="hint">Jeder Dreh landet hier automatisch als Karte mit dem Team und der Startzeit – die passt zur Aufnahmezeit des Videos in deiner Fotos-App. Antippen = laden und weiterbearbeiten; Änderungen werden in der Karte gespeichert.</p>
     <div id="kq-cards" class="kq-cards"></div>
     <div class="bar"><button id="kq-exp">⇪ Geladenen Ablauf teilen</button><button id="kq-imp">Ablauf importieren</button><input type="file" id="kq-impF" accept=".json,application/json" hidden></div>
     <p class="hint">Nach dem Dreh: „teilen“ und per AirDrop aufs iPad schicken, dort „importieren“ – die Karte erscheint dann auch auf dem iPad.</p>`);
@@ -382,7 +382,8 @@
   function modeUI(){
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
     const live=S.mode==='live';
-    [gCh,gRun].forEach(g=>g.hidden=!live);[gVid,gSync,gFine,gShow,gArr].forEach(g=>g.hidden=live);if(live&&arr)setArr(false);
+    [gCh,gRun].forEach(g=>g.hidden=!live);
+    if(live)gRun.after(gRuns);else gVid.before(gRuns);   // Fertigstellen: Karten ganz oben, erst Dreh wählen[gVid,gSync,gFine,gShow,gArr].forEach(g=>g.hidden=live);if(live&&arr)setArr(false);
     $('modeHint').textContent=live?'Für das Handy beim Dreh: Raster bedienen, das Tool merkt sich jeden Tipp.':'Fürs iPad danach: Video laden, Piepton setzen, abspielen und aufnehmen.';
     vid.hidden=!hasVid();view.classList.toggle('kq-hasvid',hasVid());
     const small=Math.min(screen.width,screen.height)<600;
