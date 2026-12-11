@@ -35,7 +35,7 @@ quellen/hbw/zr.*           # Sprite-Zeitreise
 quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
 quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
 quellen/hbw/cs.*           # Custom-Shiny
-quellen/hbw/kq.*           # Kategorie-Quiz (Werkstatt); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
+quellen/hbw/kq.*           # Kategorie-Quiz (Hauptmenü); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
 quellen/hbw/zrcard.py, cscard.py, kqcard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
 ```
@@ -63,7 +63,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 - Getestet wird nur in Chromium. Der Nutzer prüft am Ende selbst auf iPhone/iPad (Safari).
 
 **Weitere Hinweise:**
-- Ein HBW-Tool mit `menu:true` bekommt eine eigene Karte im Hauptmenü. Ohne `menu:true` landet es in der „🔧 Werkstatt“, dem Bereich für Tools in Arbeit.
+- Ein HBW-Tool mit `menu:true` bekommt eine eigene Karte im Hauptmenü. Ohne `menu:true` landet es in der Werkstatt, dem Bereich für Tools in Arbeit: ein kleines Icon unten rechts (über „Archiv“, Schraubenschlüssel + Schraubenzieher vor drehendem Zahnrad, Regenbogen-Rand wie die Karten). Antippen klappt die Liste nach oben auf; Tippen daneben schließt sie. Markup + Klapp-Script in `build.py`, Stil in `base.css` (`#werkstatt`, `#wsIcon`, `.wsPop`).
 - Jedes Tool speichert seinen Stand in `localStorage` unter `hbw-<key>`. Die Custom-Shiny-Presets liegen in `hbw-shiny`.
 - **Keine Presets verlieren.** Der Nutzer fürchtet, durch Speicherüberlauf Presets zu verlieren. Speicher am iPhone deshalb sparsam nutzen.
 - **Test-Hooks:** Hooks nur vorübergehend in `cs.js` einsetzen und nur in eine Test-Ausgabe (`out.html`) bauen, danach die saubere Datei wiederherstellen (`git checkout quellen/hbw/cs.js`). Hooks nie mit `sed` einsetzen, wenn sie `&` enthalten.
@@ -185,7 +185,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v515)
+## 5. Zuletzt geändert (v497–v516)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -207,6 +207,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v513:** „Auch richtig“ heißt jetzt „z. B. auch richtig“ (es gibt meist viele Antworten). **Sitzung** (`S.sess`): am Drehtag (5–10 Shorts) keine Vorgabe doppelt – jede Vorgabe hat Kennungen (`sigs()`: Buchstabe, Typ, Farbe, Bezugs-Pokémon, Dex-/Größen-Bereich …); beim „● Start“ werden sie gesperrt, Kategorien, die schon oft dran waren, kommen seltener (`pickKind`). Neue Sitzung per Knopf oder automatisch nach 12 h.
 - **v514:** **Karten für gedrehte Abläufe** (`S.runs`): jeder Dreh wird beim Beenden automatisch eine Karte mit Team-Bild (Kreise wie im Stapel), Datum + Startzeit (zum Zuordnen der Handy-Aufnahme in Fotos) und Ergebnis. Antippen = laden; die geladene Karte (`S.cur`) wird bei jeder Änderung mitgespeichert. Umbenennen, Löschen. Export/Import trägt `id/at/name` mit, Import legt die Karte an bzw. aktualisiert sie. Alte benannte Speicherstände (`S.saved`) werden einmalig zu Karten.
 - **v515:** Kategorie-Quiz raus aus der Werkstatt: eigene Menü-Karte (`hbw/kqcard.py`, animiert: Stapel ploppt auf und zieht sich auseinander), `menu:true`. Hauptmenü hat jetzt 6 Karten (Querformat eine Reihe, Hochformat 3 + 3). Gruppe „🎞 Gedrehte Abläufe“ steht in Fertigstellen ganz oben (vor Video), im Dreh-Modus unter „Dreh“.
+- **v516:** Werkstatt ist jetzt ein kleines eigenes Icon unten rechts statt der Pillen unter den Karten; Antippen öffnet die Liste als Popup.
 
 ## 6. Entscheidungen und Gründe
 

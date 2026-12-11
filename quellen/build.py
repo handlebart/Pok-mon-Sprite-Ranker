@@ -24,7 +24,20 @@ rep('''        <h2>Pokémon-Region</h2><p>Long-Format · Spielwelt-Karte mit Rou
 '''+CSC.card()+'''
 '''+KQC.card()+'''
     </div>
-    <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>''')
+    <div id="werkstatt" hidden><div class="wsPop" hidden><span class="wsLabel">Werkstatt · Tools in Arbeit</span><div class="wsList"></div></div>
+      <button id="wsIcon" aria-label="Werkstatt"><span class="wsIn"><svg viewBox="0 0 100 100"><rect width="100" height="100" rx="12" fill="#3b2a17"/>
+<g class="wsGear"><path fill="#6b7080" d="M50 22l5 1 2 7 6 3 7-3 4 4-3 7 3 6 7 2 1 5-1 5-7 2-3 6 3 7-4 4-7-3-6 3-2 7-5 1-5-1-2-7-6-3-7 3-4-4 3-7-3-6-7-2-1-5 1-5 7-2 3-6-3-7 4-4 7 3 6-3 2-7z"/><circle cx="50" cy="50" r="10" fill="#3b2a17"/></g>
+<g transform="rotate(-45 50 50)"><rect x="45" y="18" width="10" height="56" rx="4" fill="#fdd835" stroke="#111" stroke-width="3"/><path d="M40 12h20v12a10 10 0 0 1-20 0z" fill="#fb8c00" stroke="#111" stroke-width="3"/><rect x="47" y="5" width="6" height="12" fill="#3b2a17"/></g>
+<g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>''')
+# Werkstatt-Icon: Liste auf- und zuklappen
+rep('<script>\n/* ===== Datei speichern: Teilen-Menü','''<script>
+(function(){const w=document.getElementById('werkstatt'),b=document.getElementById('wsIcon'),p=w.querySelector('.wsPop');
+  b.addEventListener('click',e=>{e.stopPropagation();p.hidden=!p.hidden;w.classList.toggle('open',!p.hidden);});
+  document.addEventListener('click',e=>{if(!p.hidden&&!w.contains(e.target)){p.hidden=true;w.classList.remove('open');}});
+  w.querySelector('.wsList').addEventListener('click',()=>{p.hidden=true;w.classList.remove('open');});})();
+</script>
+<script>
+/* ===== Datei speichern: Teilen-Menü''')
 # Tool-Scripts vor dem Speichern-Script
 js='<div id="hbwAnchor"></div>\n<script>\n'+open(H+'base.js').read()+'\n</script>\n'
 js+='<script>\n'+open(H+'zremb.js').read()+'\n</script>\n'
