@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **526**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **527**
 
 ## 1. Was ist handlebart?
 
@@ -34,7 +34,7 @@ quellen/hbw/zremb.js       # eingebettete Daten für die Sprite-Zeitreise
 quellen/hbw/zr.*           # Sprite-Zeitreise
 quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
 quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
-quellen/hbw/cs.*           # Custom-Shiny
+quellen/hbw/cs.*           # Custom-Shiny; csdata.js = Sonderformen (Mega, Regional, Gigadynamax, andere) mit deutschen Namen, erzeugt mit hbw/csdata.py
 quellen/hbw/kq.*           # Kategorie-Quiz (Hauptmenü); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
 quellen/hbw/zrcard.py, cscard.py, kqcard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
@@ -106,6 +106,13 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Bedienung über Karten (Artwork / Pixel / 3D mit Vorschaubild). Antippen legt die Quelle auf die Bühne, der Bearbeitungsbereich erscheint darunter.
 - Farbwahl über ein großes Farbrad mit zuletzt benutzten Farben.
 - **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil. Seit v520 aus den **erkannten Farbflächen des Tools** (`palSurf`): Original, Shiny und Custom·Artwork zeigen dieselben Artwork-Flächen in gleicher Zahl, Größe und Reihenfolge, nur die Farbe wechselt (Original `f.m`, Shiny = Mittel der `g.s`, Custom = `applyX(xform(f,t),f.m)` wie im Farbfeld). Seit v525 zeigt **jede Station alle eigenen Farbflächen** ihrer Quelle (Pixel/3D also eigene Anzahl; vorher bestimmte das Artwork die Anzahl für alle – Nutzer: „ergibt keinen Sinn“). Weggelassen werden nur Schwarz/Dunkelgrau unter 3 % (= Linien) und Reste unter 0,15 %; höchstens 16. Prozente im Farbfeld unter 1 % mit Nachkomma (`pctTxt`), seit v526 – Lugias Zunge ist 0,5 % (unabhängig am Artwork nachgezählt: 0,45 %), wurde vorher als „0%“ angezeigt. Anteile seit v521 aus **echten Pixeln** (`surfCounts(src)`: Bild 1 der Quelle klassifizieren und je Fläche zählen, gecacht; 3D live hat keine Einzelbilder → `g.n`). Seit v523 beim **Liquid**-Übergang: ca. 25 % zusätzliche Farbtropfen spalten sich vom Strom ab und fließen in die Kreise der nächsten Station (Menge je Kreis ∝ Kreisfläche, Zielfarbe = Kreisfarbe; Tropfen mit `pal:1` in `jLiquid`), die Kreise wachsen dabei (`b.pk` folgt dem Fließen); `palGrow` überspringt danach. Seit v524 kommen diese Tropfen aus den **Kreisen der alten Station** (die zerfließen mit dem Bild), fließen erst in den Hauptstrom (Weg: 0–35 % zur Strommitte, mit dem Strom hoch, ab 62 % abzweigen) und gehen oben in die neuen Kreise – Wunsch des Nutzers: mit der Masse hochfließen statt getrennt. Nur wenn Farbanteile an sind; Pixelwolke unverändert. Test: `test/palliq.py`. Rückfall ohne Flächen: `palOf` (k-means auf dem gezeichneten Bild). Grund: Nutzer fand unterschiedliche Kreiszahlen pro Station komisch. Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. **Anordnung wählbar** (`S.palL`, seit v518): ┃ Gerade (Standard, Stiel neben der Station), ◜ Bogen (Kreise liegen außen am Ring, Station bleibt am größten), 🍇 Traube (dicht gepackt, hängt am kurzen Stiel), ⟋ Zweig (schräg nach rechts oben, Kreise abwechselnd links/rechts). `palLay` berechnet die Lage und verkleinert die Kreise, bis alles in `PAL.xm[mode]` (Breite) und `PAL.ym` (Höhe, damit nichts in die Nachbar-Station ragt) passt. Test: `test/pal1.py [id] [line|arc|grape|twig]`.
+
+### Sonderformen (seit v527)
+- Mega-Entwicklungen, Regionalformen (Alola/Galar/Hisui/Paldea), Gigadynamax und andere Formen (Rotom, Coronospa, Ogerpon …) lassen sich einfärben. In der PokéAPI haben sie eigene Nummern ab 10001; Artwork, Shiny-Artwork und 3D-Modelle liegen im Sprite-Repo unter genau dieser Nummer.
+- `hbw/csdata.js` (318 Formen, 11 KB, aus den PokéAPI-CSV: `pokemon`, `pokemon_forms`, `pokemon_form_names`, `pokemon_species_names`): `[Nummer, Art, deutscher Name, m|r|g|a]`. Fehlende deutsche Namen ergänzt `csdata.py` (Mega-…, Paldea-Tauros-Rassen, einige Gen-9-Formen per `FIX`), doppelte Namen bekommen „(2)“.
+- Bedienung: Bei Arten mit Formen erscheint unter der Suche eine Auswahl „Form“ (Normalform + Gruppen 💎 Mega / 🗺 Regionalform / ⬆ Gigadynamax / ✦ Andere Form). Im Suchfeld kann man auch den Formnamen tippen (z. B. „Alola Raichu“). Name im Titel über `nm(id)`, Suchfeld zeigt die Art (`spOf`).
+- Presets laufen über die Formnummer, also eigenes Preset je Form. **Pixel gibt es für Formen nicht** (Nummer > 649), nur Artwork und 3D.
+- Test: `test/form1.py`.
 
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
@@ -188,7 +195,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v526)
+## 5. Zuletzt geändert (v497–v527)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -221,6 +228,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v524:** Farbkreise zerfließen beim Liquid-Übergang mit, schließen sich dem Hauptstrom an und zweigen oben wieder in die neuen Kreise ab.
 - **v525:** Farbanteile: jede Station zeigt alle ihre eigenen Farben; nur Schwarz unter 3 % (Linien) fällt weg.
 - **v526:** Prozente unter 1 % mit Nachkomma (statt „0%“); Farbkreise schon ab 0,15 %.
+- **v527:** Custom-Shiny: Sonderformen (Mega, Regionalformen, Gigadynamax, andere Formen) einfärbbar, Auswahl „Form“ unter der Suche.
 
 ## 6. Entscheidungen und Gründe
 

@@ -7,6 +7,11 @@
   const T=HBW.create({key:'shiny',title:'Custom-Shiny',icon:'✨',menu:true,autoSec:1.4,clip:true,
     desc:'Eigene Shiny-Farben für jedes Pokémon – auf Artwork, animiertem 3D-Modell und Pixel-Sprite. Für Shorts: Original → Shiny → Custom oder Abstimmung zwischen mehreren Varianten.'});
   const $=T.$;
+  /* Sonderformen (Mega, Regional, Gigadynamax, andere) – eigene Nummern ab 10001, Daten aus hbw/csdata.js */
+  const FORMS=window.CS_FORMS||[],FBY=new Map(FORMS.map(f=>[f[0],f])),FOF=new Map(),FNAME=new Map(FORMS.map(f=>[f[2].toLowerCase(),f[0]]));
+  FORMS.forEach(f=>{if(!FOF.has(f[1]))FOF.set(f[1],[]);FOF.get(f[1]).push(f);});
+  const nm=id=>FBY.has(+id)?FBY.get(+id)[2]:HBW.nameOf(id),spOf=id=>FBY.has(+id)?FBY.get(+id)[1]:+id;
+  const idOfQ=t=>HBW.idOf(t)||FNAME.get(String(t||'').trim().toLowerCase())||null;
   let S=T.load({id:6,src:'art',mode:'reveal',k:8,per:{},showOrig:true,sOn:true,vol:70,
     title:'',vote:'Welches gefällt dir am besten? Schreib den Buchstaben in die Kommentare!'});
   // Musik hieß früher S.bg – derselbe Name wie der Bühnen-Hintergrund des Grundgerüsts; dadurch überschrieben sich beide (Fehler „BGM[type]“)
@@ -359,7 +364,7 @@
   function perGet(id){return S.per[id];}
   function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA}])):undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
-    T.status('Lade '+HBW.nameOf(id)+' …');
+    T.status('Lade '+nm(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
     const art=await getPair(id,'art');
     const old=perGet(id);if(old&&(old.sv!==2||!old.F||!old.g||!old.g.length||!old.g[0].s))recalc=true;   // ältere Einteilung (ohne Shiny-Abgleich / ohne Flächen) → neu
@@ -377,7 +382,7 @@
     if(recalc)P.vars.forEach(v=>dice(v,'harm'));
     if(P.cur>=P.vars.length)P.cur=0;
     S.id=id;save();if(old||recalc)perTouch();
-    T.status(`${HBW.nameOf(id)} – ${P.F.length} Farbflächen.`);}
+    T.status(`${nm(id)} – ${P.F.length} Farbflächen.`);}
   const V=()=>P.vars[P.cur];
   const STN=[['orig','Original'],['shiny','Shiny'],['art','Custom · Artwork'],['px','Custom · Pixel'],['3d','Custom · 3D']];
   const stOn=k=>!S.stn||S.stn[k]!==false;
@@ -664,6 +669,7 @@
 
   /* ---------- Bedienung ---------- */
   T.group('Pokémon',`<div class="bar"><input id="shiny-q" list="hbwNames" placeholder="Name oder Nummer" style="flex:1;min-width:140px"><button class="pri" id="shiny-load">Laden</button><button id="shiny-rand">🎲 Zufall</button></div>
+    <div class="bar" id="shiny-formBar" hidden><span>Form</span><select id="shiny-form" style="flex:1;min-width:160px"></select></div>
     <div class="bar" hidden><span class="seg" id="shiny-src"><button data-s="art">Artwork</button><button data-s="3d">3D animiert</button><button data-s="px">Pixel (Gen 5)</button></span></div>
     <p class="hint" id="shiny-srcHint"></p>
     <div class="cs-pre"><b>Vorbereitete Pokémon</b><div id="shiny-preList"></div>
@@ -708,9 +714,14 @@
 
   /* Pokémon / Quelle */
   async function go(id,o){if(!id){T.status('Pokémon nicht gefunden.');return;}if(T.busy)return;
-    try{await loadMon(id,o);}catch(e){T.status('Konnte '+HBW.nameOf(id)+' nicht laden.');return;}
-    $('q').value=HBW.nameOf(id);uiAll();T.reset();}
-  $('load').onclick=()=>go(HBW.idOf($('q').value));
+    try{await loadMon(id,o);}catch(e){T.status('Konnte '+nm(id)+' nicht laden.');return;}
+    $('q').value=HBW.nameOf(spOf(id));uiAll();T.reset();}
+  $('load').onclick=()=>go(idOfQ($('q').value));
+  const FK={m:'💎 Mega',r:'🗺 Regionalform',g:'⬆ Gigadynamax',a:'✦ Andere Form'};
+  function formUI(){const L=P?FOF.get(spOf(P.id)):null;$('formBar').hidden=!L;if(!L)return;const sp=spOf(P.id);
+    $('form').innerHTML=`<option value="${sp}">Normalform</option>`+['m','r','g','a'].map(k=>{const q=L.filter(f=>f[3]===k);return q.length?`<optgroup label="${FK[k]}">${q.map(f=>`<option value="${f[0]}">${HBW.esc(f[2])}</option>`).join('')}</optgroup>`:'';}).join('');
+    $('form').value=String(P.id);}
+  $('form').onchange=()=>go(+$('form').value);
   $('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click();});
   $('rand').onclick=()=>go(1+Math.floor(Math.random()*1025));
   $('cards').querySelectorAll('.cs-card').forEach(b=>b.onclick=()=>{if(T.busy||b.disabled)return;if(S.src!==b.dataset.s){S.src=b.dataset.s;SEL=-1;save();uiAll();T.reset();}
@@ -859,7 +870,7 @@
   $('bg').onchange=()=>{S.bgm=$('bg').value;save();if(BG&&BG.test){bgStart(true);if(BG)BG.test=1;}sndUI();};
   $('bgV').oninput=()=>{S.bgV=+$('bgV').value;save();bgVol();};
   $('bgT').onclick=()=>{if(BG&&BG.test)bgStop(.5);else{bgStart(true);if(BG){BG.test=1;const B=BG;setTimeout(()=>{if(BG===B){bgStop(1.5);sndUI();}},12000);}}sndUI();};
-  function uiAll(){$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
+  function uiAll(){formUI();$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
     $('cards').querySelectorAll('.cs-card').forEach(b=>{const k=b.dataset.s,na=k==='px'&&P&&P.id>649;b.disabled=na;b.classList.toggle('on',k===S.src&&!na||(na&&false));
       b.querySelector('small').textContent=na?'gibt es nur bis Gen 5':k==='art'?'offizielles Artwork':k==='px'?(P?pxOpt(P.id)[2]:'Schwarz & Weiß'):'';
       if(k==='3d'&&P)srcInfo(P.id,'3d').then(i=>{b.querySelector('small').textContent=i.game;});});
@@ -874,7 +885,7 @@
   /* Presets */
   function preUI(){const L=$('preList');const ids=Object.keys(S.per).map(Number).sort((a,b)=>(S.per[a].t0||0)-(S.per[b].t0||0));
     if(!ids.length){L.innerHTML='<p class="hint" style="margin:4px 0">Noch keine.</p>';return;}
-    L.innerHTML=ids.map(id=>`<div class="cs-preI${P&&P.id===id?' cur':''}" data-id="${id}"><img src="${HBW.SPR+id}.png" alt=""><span><b>${HBW.esc(HBW.nameOf(id))}</b><small>${(S.per[id].vars||[]).length} Variante(n)</small></span><button class="x">✕</button></div>`).join('');
+    L.innerHTML=ids.map(id=>`<div class="cs-preI${P&&P.id===id?' cur':''}" data-id="${id}"><img src="${HBW.SPR+id}.png" alt=""><span><b>${HBW.esc(nm(id))}</b><small>${(S.per[id].vars||[]).length} Variante(n)</small></span><button class="x">✕</button></div>`).join('');
     L.querySelectorAll('.cs-preI').forEach(el=>{const id=+el.dataset.id;el.onclick=e=>{const x=e.target.closest('.x');
       if(x){if(x.classList.contains('sure')){delete S.per[id];save();preUI();}else{x.classList.add('sure');x.textContent='Löschen?';setTimeout(()=>{x.classList.remove('sure');x.textContent='✕';},2500);}return;}
       if(!P||id!==P.id)go(id);};});}
@@ -948,7 +959,7 @@
   let thT=0;function thumbs(only){clearTimeout(thT);thT=setTimeout(()=>{(only?[only]:['art','px','3d']).forEach(k=>thumb(k));},only?350:50);}
   /* ---------- Titel / Vorschau ---------- */
   function setTitle(){if(!P){ttl.style.visibility='hidden';return;}ttl.style.visibility='visible';
-    ttl.querySelector('.n').textContent=(S.title||'').trim()||HBW.nameOf(P.id);ttl.querySelector('.s').textContent=S.mode==='vote'?'Welches Custom-Shiny?':'Custom-Shiny';}
+    ttl.querySelector('.n').textContent=(S.title||'').trim()||nm(P.id);ttl.querySelector('.s').textContent=S.mode==='vote'?'Welches Custom-Shiny?':'Custom-Shiny';}
   async function preview(){if(!P)return;const r=await render(P.id,srcOf(P.id),'custom',V());show(MAIN,r);MAIN.block=1;MAIN.black=false;MAIN.alpha=1;
     setLab('Variante '+V().n,'c');}
 
@@ -1205,10 +1216,10 @@ T0=n.role==='custom'?TT(v,src):null;
     reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
-      try{await preload();STEPS=steps();swUI();thumbs();T.status(`${HBW.nameOf(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
+      try{await preload();STEPS=steps();swUI();thumbs();T.status(`${nm(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
       await preview();},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
   let started=false;
-  T.onActive(async on=>{if(!on)return;layout();if(!started){started=true;await HBW.names().catch(()=>{});try{await loadMon(S.id||6);}catch(e){}$('q').value=P?HBW.nameOf(P.id):'';uiAll();}T.reset();});
+  T.onActive(async on=>{if(!on)return;layout();if(!started){started=true;await HBW.names().catch(()=>{});try{await loadMon(S.id||6);}catch(e){}$('q').value=P?HBW.nameOf(spOf(P.id)):'';uiAll();}T.reset();});
   T.onFormat(()=>{if(started&&!T.busy)requestAnimationFrame(()=>T.reset());});
 })();
