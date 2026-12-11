@@ -727,6 +727,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
   <button id="backupImp">Alles importieren</button>
   <input type="file" id="backupFile" accept=".json,application/json" hidden>
   <div class="err" id="backupMsg"></div>
+  <p class="bhint" id="backupPersist"></p>
   <div class="row"><button id="backupClose">Schließen</button></div>
 </div></div>
 <div id="archivBox" hidden><div class="box">
@@ -3855,7 +3856,16 @@ const MENU_LOGO_MASK='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAIVCAYA
     bm.textContent=me.nLs+' Einträge'+(me.nIdb?' und '+me.nIdb+' Voiceovers/Bilder':'')+' in die Datei gepackt ('+bkMB(me.text.length)+').'
       +(me.fail?' Achtung: Voiceovers/Bilder konnten nicht gelesen werden.':'');
   }
-  document.getElementById('backupLink').addEventListener('click',()=>{bm.textContent='';bb.hidden=false;bkPrepare();});
+  /* iOS bitten, die Daten dauerhaft zu behalten (nicht bei Speichermangel löschen). Ändert nichts an der Speichergrenze. */
+  let bkPersist=null;
+  function bkAskPersist(){
+    const st=navigator.storage;if(!st||!st.persist)return Promise.resolve(null);
+    return (st.persisted?st.persisted():Promise.resolve(false)).then(p=>p||st.persist()).then(p=>bkPersist=!!p).catch(()=>null);
+  }
+  bkAskPersist();
+  function bkPersistUI(){const el=document.getElementById('backupPersist');
+    el.textContent=bkPersist===true?'🔒 Speicher dauerhaft: iOS löscht die Daten nicht von selbst.':bkPersist===false?'Speicher nicht als dauerhaft bestätigt – regelmäßig sichern.':'';}
+  document.getElementById('backupLink').addEventListener('click',()=>{bm.textContent='';bb.hidden=false;bkPrepare();bkPersistUI();bkAskPersist().then(bkPersistUI);});
   document.getElementById('backupClose').addEventListener('click',()=>bb.hidden=true);
   bb.addEventListener('click',e=>{if(e.target===bb)bb.hidden=true;});
   document.getElementById('backupExp').addEventListener('click',()=>{

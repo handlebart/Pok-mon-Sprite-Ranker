@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **505**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **506**
 
 ## 1. Was ist handlebart?
 
@@ -169,7 +169,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 **Offen:** auf iPhone/iPad testen (Piepton laut genug? Video-Wiedergabe großer Dateien, Bildschirmaufnahme-Qualität). Ideen: Countdown während des Überlegens, Solo-Variante „Kannst DU es?“, Piepton automatisch im Video finden.
 
-## 5. Zuletzt geändert (v497–v505)
+## 5. Zuletzt geändert (v497–v506)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -181,6 +181,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v503:** Sicherung enthält jetzt auch Voiceovers und Bilder (IndexedDB). Erste Version aus Claude Code.
 - **v504:** Neues Werkstatt-Tool Kategorie-Quiz (siehe 4b).
 - **v505:** Kategorie-Quiz: „z. B.“ klein in der Ecke bei Falsch, Anordnen-Modus.
+- **v506:** `navigator.storage.persist()` beim Start; Status steht im Sicherungs-Fenster.
 
 ## 6. Entscheidungen und Gründe
 
@@ -235,7 +236,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 ## 8. Bekannte Schwachstellen (Analyse in Claude Code, 11.12.2026)
 
 - ~~Sicherung unvollständig~~ → **behoben in v503.** Die Sicherung (Format `version:2`) enthält jetzt auch die IndexedDB-Daten (`idb`: Voiceovers und Bilder als Data-URL). Die Liste `BK_DBS` in `index413.html` muss zu den Datenbanken der Tools passen (`pring-vo` v2: `vo`, `img`; `auslese-vo` v1: `vo`). **Kommt eine neue IndexedDB dazu, dort eintragen.** Die Sicherung wird schon beim Öffnen des Fensters vorbereitet, weil iOS das Teilen-Menü nur direkt nach einem Tipp öffnet. Alte Sicherungen (`version:1`) lassen sich weiter importieren.
-- **Kein `navigator.storage.persist()`:** Safari darf Daten nicht genutzter Seiten löschen.
+- ~~Kein `navigator.storage.persist()`~~ → **seit v506** wird beim Start dauerhafter Speicher angefragt (`bkAskPersist` in `index413.html`); das Sicherungs-Fenster zeigt, ob iOS zugestimmt hat. Die Home-Bildschirm-App hat einen eigenen Speicher, getrennt von Safari.
 - **Archiv-Passwort steht im Klartext im Code** (öffentlich lesbar, falls das Repo öffentlich ist).
 - **Pokémon-Region** steckt als Base64-kodierte eigene HTML-Seite in `index413.html` (`REGION_SRC`) und läuft in einem iframe. Grund: globale Namen, eigenes CSS für `html/body` und Klassen-Kollisionen (`app`, `bar`, `grp`, `hint`, `pri`, `wide`). Im Code werden 34 Funktionen nachträglich überschrieben (z. B. `presNext` 6×). Ein Umbau zum normalen Tool ist möglich (IDs mit Vorsilbe, CSS unter `#regionView`, Code kapseln, `body.rec/presenting` auf die View verlegen, An-/Abmelde-Signal).
 - **Doppelungen:** Das Laden der deutschen Namen ist 4× fast gleich implementiert. Mehrere Bilder liegen mehrfach als Base64 in der Datei (ca. 370 KB).
