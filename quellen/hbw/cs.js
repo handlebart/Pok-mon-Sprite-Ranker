@@ -995,7 +995,19 @@
     let tot=px.length;const outl=L.filter(o=>o.c[0]<0.27&&Math.hypot(o.c[1],o.c[2])<0.05&&o.n/tot<0.15);   // schwarze Umrandung zählt nicht mit
     outl.forEach(o=>{tot-=o.n;});L=L.filter(o=>!outl.includes(o));
     return L.map(o=>({col:css(o.c),s:o.n/tot})).filter(o=>o.s>=PAL.min).sort((a,b)=>b.s-a.s).slice(0,PAL.max);}
-  function palGrow(n){if(!S.pal||!n)return;try{n.pal=palOf(n);}catch(e){n.pal=[];}n.pk=0;n.pl=null;if(!n.pal.length)return;tween(300+n.pal.length*170,k=>{n.pk=k;});}
+  // Bevorzugt: die erkannten Farbflächen des Tools. Original, Shiny und Custom·Artwork zeigen dieselben Flächen (gleiche Zahl, gleiche Größe) – nur die Farbe wechselt.
+  // Pixel/3D haben eigene Flächen; dort gleich viele Kreise wie beim Artwork.
+  function palSurf(n){if(!P||!n.src)return null;const v=V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
+    const dark=f=>f.m[0]<0.27&&Math.hypot(f.m[1],f.m[2])<0.05;
+    const list=(FF0,G0)=>{const tot0=FF0.reduce((a,f)=>a+f.n,0)||1;const out=FF0.map((f,i)=>({f,i,s:f.n/tot0}));const ol=out.filter(o=>dark(o.f)&&o.s<0.15);
+      const tot=1-ol.reduce((a,o)=>a+o.s,0)||1;return out.filter(o=>!ol.includes(o)).map(o=>(o.s/=tot,o)).sort((a,b)=>b.s-a.s);};
+    const art=list(P.Fa,P.g),cnt=Math.max(1,Math.min(PAL.max,art.filter(o=>o.s>=PAL.min).length));
+    const L=list(F,G).slice(0,cnt),T0=n.role==='custom'?TT(v,src):null;
+    return L.map(({f,i,s:sh})=>{let c=f.m;
+      if(n.role==='shiny'){let w=0;const a=[0,0,0];f.gi.forEach(k=>{const g=G[k];if(!g)return;const q=g.s||g.m;a[0]+=q[0]*g.n;a[1]+=q[1]*g.n;a[2]+=q[2]*g.n;w+=g.n;});if(w)c=a.map(x=>x/w);}
+      else if(T0&&T0[i]){const x=xform(f,T0[i]);if(x)c=applyX(x,f.m);}
+      return{col:css(c),s:sh};});}
+  function palGrow(n){if(!S.pal||!n)return;try{n.pal=palSurf(n)||palOf(n);}catch(e){try{n.pal=palOf(n);}catch(_){n.pal=[];}}n.pk=0;n.pl=null;if(!n.pal.length)return;tween(300+n.pal.length*170,k=>{n.pk=k;});}
   // Anordnung der Kreise (Welt-Einheiten, Station in 0/0): Kreise {x,y,r} + Linien (Ast); erst wächst der Ast, dann ploppen die Kreise
   function palLay(P2,mode){const R0=ND*0.53,gap=0.035*ND;
     for(let sc=1,tries=0;;sc*=0.9,tries++){const rs=P2.map(o=>PAL.rm*ND*sc*Math.sqrt(o.s)),pts=[],lines=[];
@@ -1109,11 +1121,11 @@
     if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n);});return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n);});}
   function jClear(){J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
   async function jNodes(){const id=P.id,v=V(),L=[];
-    if(stOn('orig'))L.push({name:'Original',col:'#ffffff',cls:'o',r:await render(id,'art','orig')});
-    const sh=stOn('shiny')?await render(id,'art','shiny').catch(()=>null):null;if(sh)L.push({name:'Shiny',col:'#fdd835',cls:'s',r:sh,snd:'shiny'});
-    if(stOn('art')){const ca=await render(id,'art','custom',v).catch(()=>null);if(ca)L.push({name:'Custom · Artwork',col:'#d9b8ff',cls:'c',r:ca,snd:'custom'});}
-    if(id<=649&&stOn('px')){const px=await render(id,'px','custom',v).catch(()=>null);if(px)L.push({name:'Custom · Pixel',col:'#d9b8ff',cls:'c',r:px,snd:'pop'});}
-    const d3=stOn('3d')?await render(id,'3d','custom',v).catch(()=>null):null;if(d3)L.push({name:'Custom · 3D',col:'#d9b8ff',cls:'c',r:d3,snd:'custom'});
+    if(stOn('orig'))L.push({name:'Original',col:'#ffffff',cls:'o',src:'art',role:'orig',r:await render(id,'art','orig')});
+    const sh=stOn('shiny')?await render(id,'art','shiny').catch(()=>null):null;if(sh)L.push({name:'Shiny',col:'#fdd835',cls:'s',src:'art',role:'shiny',r:sh,snd:'shiny'});
+    if(stOn('art')){const ca=await render(id,'art','custom',v).catch(()=>null);if(ca)L.push({name:'Custom · Artwork',col:'#d9b8ff',cls:'c',src:'art',role:'custom',r:ca,snd:'custom'});}
+    if(id<=649&&stOn('px')){const px=await render(id,'px','custom',v).catch(()=>null);if(px)L.push({name:'Custom · Pixel',col:'#d9b8ff',cls:'c',src:'px',role:'custom',r:px,snd:'pop'});}
+    const d3=stOn('3d')?await render(id,'3d','custom',v).catch(()=>null):null;if(d3)L.push({name:'Custom · 3D',col:'#d9b8ff',cls:'c',src:'3d',role:'custom',r:d3,snd:'custom'});
     return L;}
 
   /* ---------- Ablauf ---------- */

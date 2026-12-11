@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **519**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **520**
 
 ## 1. Was ist handlebart?
 
@@ -105,7 +105,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Übergang: **Liquid** oder **Pixelwolke**, umschaltbar.
 - Bedienung über Karten (Artwork / Pixel / 3D mit Vorschaubild). Antippen legt die Quelle auf die Bühne, der Bearbeitungsbereich erscheint darunter.
 - Farbwahl über ein großes Farbrad mit zuletzt benutzten Farben.
-- **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil (`palOf`: k-means in OKLab auf dem gezeichneten Stations-Bild, Licht/Schatten gleichen Farbtons zusammengelegt, schwarze Umrandung < 15 % zählt nicht, Anteile < 3 % fallen weg). Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. **Anordnung wählbar** (`S.palL`, seit v518): ┃ Gerade (Standard, Stiel neben der Station), ◜ Bogen (Kreise liegen außen am Ring, Station bleibt am größten), 🍇 Traube (dicht gepackt, hängt am kurzen Stiel), ⟋ Zweig (schräg nach rechts oben, Kreise abwechselnd links/rechts). `palLay` berechnet die Lage und verkleinert die Kreise, bis alles in `PAL.xm[mode]` (Breite) und `PAL.ym` (Höhe, damit nichts in die Nachbar-Station ragt) passt. Test: `test/pal1.py [id] [line|arc|grape|twig]`.
+- **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil. Seit v520 aus den **erkannten Farbflächen des Tools** (`palSurf`): Original, Shiny und Custom·Artwork zeigen dieselben Artwork-Flächen in gleicher Zahl, Größe und Reihenfolge, nur die Farbe wechselt (Original `f.m`, Shiny = Mittel der `g.s`, Custom = `applyX(xform(f,t),f.m)` wie im Farbfeld). Pixel/3D nehmen ihre eigenen Flächen, aber gleich viele Kreise wie das Artwork. Schwarze Umrandung < 15 % zählt nicht, Anzahl = Artwork-Flächen ≥ 3 %, höchstens 5. Rückfall ohne Flächen: `palOf` (k-means auf dem gezeichneten Bild). Grund: Nutzer fand unterschiedliche Kreiszahlen pro Station komisch. Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. **Anordnung wählbar** (`S.palL`, seit v518): ┃ Gerade (Standard, Stiel neben der Station), ◜ Bogen (Kreise liegen außen am Ring, Station bleibt am größten), 🍇 Traube (dicht gepackt, hängt am kurzen Stiel), ⟋ Zweig (schräg nach rechts oben, Kreise abwechselnd links/rechts). `palLay` berechnet die Lage und verkleinert die Kreise, bis alles in `PAL.xm[mode]` (Breite) und `PAL.ym` (Höhe, damit nichts in die Nachbar-Station ragt) passt. Test: `test/pal1.py [id] [line|arc|grape|twig]`.
 
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
@@ -186,7 +186,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v519)
+## 5. Zuletzt geändert (v497–v520)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -212,6 +212,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v517:** Custom-Shiny: Farbanteile als Abzweigung an jeder Station (abschaltbar, siehe Abschnitt 4).
 - **v518:** Farbanteile: vier Anordnungen zur Auswahl (Gerade, Bogen, Traube, Zweig).
 - **v519:** Fix: Custom-Shiny-Musik und Bühnen-Hintergrund überschrieben sich gegenseitig (gleicher Name `bg`) → Fehlermeldung „BGM[type][1]“. Musik heißt jetzt `bgm` (alter Wert wird übernommen), Tools speichern Grundgerüst-Werte nicht mehr mit (`T.saveOwn`). Test: `test/bgm1.py`.
+- **v520:** Farbanteile kommen aus den erkannten Farbflächen: jede Station gleich viele Kreise, Original/Shiny/Custom·Artwork mit gleichen Größen.
 
 ## 6. Entscheidungen und Gründe
 
