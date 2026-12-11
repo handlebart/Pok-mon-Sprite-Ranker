@@ -1,0 +1,453 @@
+/* ===================== KATEGORIE-QUIZ (Werkstatt) =====================
+   Nachfolger von „Kannst du dieses Team bauen?“ aus dem Archiv.
+   Zwei Teile:
+   1. Dreh (Handy der Fragestellerin): Raster bedienen, jeder Tipp wird mit Zeit gemerkt.
+      „● Start“ gibt einen Piepton – die Kamera nimmt ihn als Synchron-Zeichen mit auf.
+   2. Fertigstellen (iPad): eigenes Video laden, Piepton-Stelle setzen, das Tool spielt
+      das Video mit allen Einblendungen synchron ab → Bildschirmaufnahme, kein Freistellen.
+   Die Bühne wird immer aus (Challenge, Ereignisse, Zeit) berechnet – dadurch stimmt sie
+   auch beim Spulen. Pokémon-Daten liegen fest im Tool (kqdata.js). */
+(function(){
+  const T=HBW.create({key:'kq',title:'Kategorie-Quiz',icon:'🧩',
+    desc:'Zu zweit drehen: Sie stellt die Kategorien, du nennst ein passendes Pokémon. Beim Dreh merkt sich das Tool jeden Tipp, danach legt es alles synchron über dein Video.'});
+  const $=T.$,esc=HBW.esc,view=T.view;
+  const TY=window.KQ_TYPES,CO=window.KQ_COLORS;
+  const COL={black:['Schwarz','#2f2f33'],blue:['Blau','#3b82f6'],brown:['Braun','#8d5a2b'],gray:['Grau','#9ca3af'],green:['Grün','#43a047'],
+    pink:['Rosa','#f472b6'],purple:['Lila','#8e44ad'],red:['Rot','#e53935'],white:['Weiß','#f1f1f1'],yellow:['Gelb','#fdd835']};
+  const ALL=window.KQ_DATA.map(r=>{const s=r.slice(6,12);return{id:r[0],name:r[1],h:r[2]/10,w:r[3]/10,t:r[5]<0?[TY[r[4]]]:[TY[r[4]],TY[r[5]]],
+    s,bst:s.reduce((a,b)=>a+b,0),gen:r[12],color:CO[r[13]],stage:r[14],evo:!!r[15],forms:r[16],leg:r[17]};});
+  const BY=new Map(ALL.map(p=>[p.id,p]));
+  const N=6,POP=2600,LAND=2100,BANOUT=300;   // Pop-in-Dauer, Zeitpunkt der Landung im Feld, Ausblenden des Banners (ms)
+
+  /* ---------- Typen-Tabelle (Angriff → Verteidigung) ---------- */
+  const ATK={normal:{rock:.5,ghost:0,steel:.5},fire:{fire:.5,water:.5,grass:2,ice:2,bug:2,rock:.5,dragon:.5,steel:2},
+    water:{fire:2,water:.5,grass:.5,ground:2,rock:2,dragon:.5},electric:{water:2,electric:.5,grass:.5,ground:0,flying:2,dragon:.5},
+    grass:{fire:.5,water:2,grass:.5,poison:.5,ground:2,flying:.5,bug:.5,rock:2,dragon:.5,steel:.5},
+    ice:{fire:.5,water:.5,grass:2,ice:.5,ground:2,flying:2,dragon:2,steel:.5},
+    fighting:{normal:2,ice:2,poison:.5,flying:.5,psychic:.5,bug:.5,rock:2,ghost:0,dark:2,steel:2,fairy:.5},
+    poison:{grass:2,poison:.5,ground:.5,rock:.5,ghost:.5,steel:0,fairy:2},ground:{fire:2,electric:2,grass:.5,poison:2,flying:0,bug:.5,rock:2,steel:2},
+    flying:{electric:.5,grass:2,fighting:2,bug:2,rock:.5,steel:.5},psychic:{fighting:2,poison:2,psychic:.5,dark:0,steel:.5},
+    bug:{fire:.5,grass:2,fighting:.5,poison:.5,flying:.5,psychic:2,ghost:.5,dark:2,steel:.5,fairy:.5},
+    rock:{fire:2,ice:2,fighting:.5,ground:.5,flying:2,bug:2,steel:.5},ghost:{normal:0,psychic:2,ghost:2,dark:.5},dragon:{dragon:2,steel:.5,fairy:0},
+    dark:{fighting:.5,psychic:2,ghost:2,dark:.5,fairy:.5},steel:{fire:.5,water:.5,electric:.5,ice:2,rock:2,steel:.5,fairy:2},
+    fairy:{fire:.5,fighting:2,poison:.5,dragon:2,dark:2,steel:.5}};
+  const eff=(a,ts)=>ts.reduce((m,d)=>m*(ATK[a][d]??1),1);
+
+  /* ---------- kleine Helfer ---------- */
+  const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  const rint=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+  const rstep=(a,b,st)=>a+Math.floor(Math.random()*(Math.floor((b-a)/st+1e-9)+1))*st;
+  const fm=v=>HBW.num(v,1)+' m',fkg=v=>(v<10?HBW.num(v,1):HBW.num(v,0))+' kg';
+  const ty=t=>`<span class="kq-ty" style="--c:${HBW.TYPES[t][1]}">${HBW.TYPES[t][0]}</span>`;
+  const tys=ts=>ts.map(ty).join('');
+  const colChip=c=>`<span class="kq-col" style="--c:${COL[c][1]}"></span>${COL[c][0]}`;
+  const letter=n=>String(n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').charAt(0).toUpperCase();
+  const sameCombo=(a,b)=>a.length===b.length&&[...a].sort().join()===[...b].sort().join();
+  const SPR=id=>HBW.SPR+id+'.png',ART=id=>HBW.art(id);
+  const mini=id=>`<img class="kq-mini" src="${ART(id)}" alt="">`;
+  const STATN=['KP','Angriff','Verteidigung','Sp.-Angriff','Sp.-Verteidigung','Initiative'];
+  const STATT=['Mehr KP','Mehr Angriff','Mehr Verteidigung','Mehr Sp.-Angriff','Mehr Sp.-Verteidigung','Schneller'];
+  const EFF={weak4:['4-fach schwach gegen','4×'],weak2:['Schwach gegen','2×'],immune:['Immun gegen','0×'],resist:['Resistiert','½×'],resist4:['Doppelt resistent gegen','¼×'],neutral:['Neutral gegen','1×']};
+  const EFFV={weak4:4,weak2:2,immune:0,resist:.5,resist4:.25,neutral:1};
+  const EVO={base:'Basis-Pokémon',middle:'Mittlere Entwicklung',final:'Finale Entwicklung',noEvo:'Entwickelt sich nicht',canEvolve:'Kann sich entwickeln'};
+  const evoOf=p=>p.stage===0&&!p.evo?'noEvo':p.stage===0?'base':p.evo?'middle':'final';
+  const evoTxt=p=>({noEvo:'entwickelt sich nicht',base:'Basis · entwickelt sich',middle:'Mittlere Stufe',final:'Finale Stufe'})[evoOf(p)];
+  function range(key,minD,maxD,st){
+    const v=rnd(ALL)[key],d=rstep(minD,maxD,st),dec=st<1?1:0;
+    const lo=Math.max(0,Math.floor((v-Math.random()*d)/st)*st);
+    return{min:+lo.toFixed(dec),max:+(lo+d).toFixed(dec)};
+  }
+  function refPair(key,minD,maxD){
+    for(let k=0;k<40;k++){const lo=rnd(ALL),c=ALL.filter(p=>p[key]-lo[key]>=minD&&p[key]-lo[key]<=maxD);if(c.length)return{lo:lo.id,hi:rnd(c).id};}
+    return null;
+  }
+
+  /* ---------- Kategorien: make() würfelt eine Vorgabe (speicherbar), build() macht daraus Text, Filter, Beleg ---------- */
+  const KINDS=[
+    {k:'height',l:'Größenbereich',on:1,make:()=>Object.assign({k:'height'},range('h',.5,1.2,.1)),
+      build:c=>({head:'Größe',text:`${fm(c.min)} bis ${fm(c.max)} groß`,cell:`${HBW.num(c.min,1)}–${fm(c.max)}`,f:p=>p.h>=c.min&&p.h<=c.max,proof:p=>[`📏 ${fm(p.h)}`]})},
+    {k:'weight',l:'Gewichtsbereich',on:1,make:()=>Object.assign({k:'weight'},range('w',10,80,1)),
+      build:c=>({head:'Gewicht',text:`${fkg(c.min)} bis ${fkg(c.max)} schwer`,cell:`${HBW.num(c.min,0)}–${fkg(c.max)}`,f:p=>p.w>=c.min&&p.w<=c.max,proof:p=>[`⚖️ ${fkg(p.w)}`]})},
+    {k:'primaryType',l:'Primärtyp',on:1,make:()=>({k:'primaryType',t:rnd(TY)}),
+      build:c=>({head:'Primärtyp',text:`Primärtyp ${ty(c.t)}`,cell:ty(c.t),f:p=>p.t.length===2&&p.t[0]===c.t,proof:p=>[tys(p.t)]})},
+    {k:'secondaryType',l:'Sekundärtyp',on:1,make:()=>({k:'secondaryType',t:rnd(TY)}),
+      build:c=>({head:'Sekundärtyp',text:`Sekundärtyp ${ty(c.t)}`,cell:ty(c.t),f:p=>p.t.length===2&&p.t[1]===c.t,proof:p=>[tys(p.t)]})},
+    {k:'monoType',l:'Monotyp',on:1,make:()=>({k:'monoType',t:rnd(TY)}),
+      build:c=>({head:'Nur ein Typ',text:`Monotyp ${ty(c.t)}`,cell:ty(c.t),f:p=>p.t.length===1&&p.t[0]===c.t,proof:p=>[tys(p.t)]})},
+    {k:'color',l:'Hauptfarbe',on:1,make:()=>({k:'color',c:rnd(CO)}),
+      build:c=>({head:'Hauptfarbe',text:`Hauptfarbe ${colChip(c.c)}`,cell:colChip(c.c),f:p=>p.color===c.c,proof:p=>[colChip(p.color)]})},
+    {k:'forms',l:'Mindestens X Formen',on:1,make:()=>({k:'forms',n:rint(3,8)}),
+      build:c=>({head:'Formen',text:`Mindestens ${c.n} Formen`,cell:`≥ ${c.n} Formen`,f:p=>p.forms>=c.n,proof:p=>[`🔁 ${p.forms} Formen`]})},
+    {k:'effect',l:'Typen-Effektivität',on:1,make:()=>({k:'effect',a:rnd(TY),m:rnd(Object.keys(EFF))}),
+      build:c=>({head:EFF[c.m][0],text:`${EFF[c.m][0]} ${ty(c.a)}`,cell:ty(c.a),f:p=>eff(c.a,p.t)===EFFV[c.m],
+        proof:p=>{const m=eff(c.a,p.t);return[`${ty(c.a)} wirkt ${m===.5?'½':m===.25?'¼':m}×`,tys(p.t)];}})},
+    {k:'bst',l:'Basiswert-Bereich',on:1,make:()=>Object.assign({k:'bst'},range('bst',30,90,5)),
+      build:c=>({head:'Basiswerte',text:`Basiswerte ${c.min} bis ${c.max}`,cell:`${c.min}–${c.max}`,f:p=>p.bst>=c.min&&p.bst<=c.max,proof:p=>[`BST ${p.bst}`]})},
+    {k:'dual',l:'Doppeltyp-Kombination',on:1,make:()=>{const a=rnd(TY);let b=rnd(TY);while(b===a)b=rnd(TY);return{k:'dual',a,b};},
+      build:c=>({head:'Typ-Kombi',text:`Typ ${ty(c.a)}${ty(c.b)}`,cell:ty(c.a)+ty(c.b),f:p=>sameCombo(p.t,[c.a,c.b]),proof:p=>[tys(p.t)]})},
+    {k:'dex',l:'Pokédex-Bereich',on:1,make:()=>{const a=rint(1,985);return{k:'dex',a,b:a+rint(20,40)};},
+      build:c=>({head:'Pokédex',text:`Pokédex #${c.a} bis #${c.b}`,cell:`#${c.a}–#${c.b}`,f:p=>p.id>=c.a&&p.id<=c.b,proof:p=>[`#${p.id}`]})},
+    {k:'cmpH',l:'Größer/kleiner als Pokémon',on:1,make:()=>{const r=refPair('h',.5,1.2);return r&&Object.assign({k:'cmpH'},r);},
+      build:c=>{const lo=BY.get(c.lo),hi=BY.get(c.hi);return{head:'Größe',text:`Größer als ${esc(lo.name)}, kleiner als ${esc(hi.name)}`,
+        cell:`${mini(lo.id)}<b>&lt; ? &lt;</b>${mini(hi.id)}`,refs:[[lo.id,fm(lo.h)],[hi.id,fm(hi.h)]],f:p=>p.h>lo.h&&p.h<hi.h,proof:p=>[`📏 ${fm(p.h)}`]};}},
+    {k:'cmpW',l:'Schwerer/leichter als Pokémon',on:1,make:()=>{const r=refPair('w',10,80);return r&&Object.assign({k:'cmpW'},r);},
+      build:c=>{const lo=BY.get(c.lo),hi=BY.get(c.hi);return{head:'Gewicht',text:`Schwerer als ${esc(lo.name)}, leichter als ${esc(hi.name)}`,
+        cell:`${mini(lo.id)}<b>&lt; ? &lt;</b>${mini(hi.id)}`,refs:[[lo.id,fkg(lo.w)],[hi.id,fkg(hi.w)]],f:p=>p.w>lo.w&&p.w<hi.w,proof:p=>[`⚖️ ${fkg(p.w)}`]};}},
+    {k:'same',l:'Selber Typ wie Pokémon',on:1,make:()=>({k:'same',r:rnd(ALL).id}),
+      build:c=>{const r=BY.get(c.r);return{head:'Gleicher Typ',text:`Selber Typ wie ${esc(r.name)}`,cell:`${mini(r.id)}<b>= Typ</b>`,refs:[[r.id,tys(r.t)]],
+        f:p=>p.id!==r.id&&sameCombo(p.t,r.t),proof:p=>[tys(p.t)]};}},
+    {k:'stat',l:'Mehr Statuswert als Pokémon',on:1,make:()=>({k:'stat',r:rnd(ALL).id,s:rint(0,5)}),
+      build:c=>{const r=BY.get(c.r);return{head:STATT[c.s],text:`${STATT[c.s]} als ${esc(r.name)}`,cell:`${mini(r.id)}<b>${c.s===5?'schneller':'mehr '+STATN[c.s]}</b>`,
+        refs:[[r.id,`${STATN[c.s]} ${r.s[c.s]}`]],f:p=>p.s[c.s]>r.s[c.s],proof:p=>[`${STATN[c.s]} ${p.s[c.s]}`]};}},
+    {k:'letter',l:'Anfangsbuchstabe',on:1,make:()=>({k:'letter',l:rnd([...new Set(ALL.map(p=>letter(p.name)))].filter(x=>/[A-Z]/.test(x)))}),
+      build:c=>({head:'Anfangsbuchstabe',text:`Beginnt mit „${c.l}“`,cell:`<span class="kq-big">${c.l}</span>`,f:p=>letter(p.name)===c.l,
+        proof:p=>[`<b class="kq-hl">${esc(p.name.charAt(0))}</b>${esc(p.name.slice(1))}`]})},
+    {k:'gen',l:'Generation',on:0,make:()=>({k:'gen',g:rint(1,9)}),
+      build:c=>({head:'Generation',text:`Aus Generation ${c.g}`,cell:`Gen ${c.g}`,f:p=>p.gen===c.g,proof:p=>[`Gen ${p.gen}`]})},
+    {k:'evo',l:'Entwicklungsstufe',on:0,make:()=>({k:'evo',m:rnd(Object.keys(EVO))}),
+      build:c=>({head:'Entwicklung',text:EVO[c.m],cell:EVO[c.m],f:p=>c.m==='canEvolve'?p.evo:evoOf(p)===c.m,proof:p=>[evoTxt(p)]})}
+  ];
+  const KBY=Object.fromEntries(KINDS.map(x=>[x.k,x]));
+  const ccache=new Map();
+  function cat(spec){
+    const key=JSON.stringify(spec);if(ccache.has(key))return ccache.get(key);
+    const c=KBY[spec.k].build(spec);c.matches=ALL.filter(c.f);
+    c.example=c.matches[0]||null;   // fest (niedrigste Dex-Nr.), damit es beim Spulen gleich bleibt
+    ccache.set(key,c);return c;
+  }
+
+  /* ---------- Zustand ---------- */
+  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null};
+  let S=T.load(DEF);S.en=Object.assign({},DEF.en,S.en);
+  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  let run=false,t0=0,act=null;          // Dreh: läuft? Startzeit, aktives Feld
+  let vplay=false,vt=0,vlast=0;         // Fertigstellen ohne Video: eigene Uhr
+  let big=false,started=false;
+
+  function newChallenge(){
+    const kinds=KINDS.filter(x=>S.en[x.k]);
+    if(kinds.length<N){T.status('Bitte mindestens 6 Kategorien aktivieren.');return false;}
+    const ch=[],used=new Set();
+    for(let a=0;a<1500&&ch.length<N;a++){
+      const kd=rnd(kinds);if(used.has(kd.k))continue;const sp=kd.make();if(!sp)continue;
+      const n=cat(sp).matches.length;if(n<3||n>450)continue;used.add(kd.k);ch.push(sp);
+    }
+    if(ch.length<N){T.status('Konnte keine passende Challenge würfeln – mehr Kategorien aktivieren.');return false;}
+    S.ch=ch;S.ev=[];S.off=0;act=null;save();return true;
+  }
+  function reroll(i){
+    const used=new Set(S.ch.map((c,j)=>j!==i&&c.k)),kinds=KINDS.filter(x=>S.en[x.k]&&!used.has(x.k));
+    for(let a=0;a<800;a++){const sp=rnd(kinds).make();if(!sp)continue;const n=cat(sp).matches.length;if(n>=3&&n<=450){S.ch[i]=sp;save();return;}}
+  }
+
+  /* ---------- Ereignisse → Zustand eines Feldes zur Zeit t ---------- */
+  function boxAt(i,t){
+    let r=null,a=null;
+    for(const e of S.ev){if(e.i!==i||e.t>t)continue;if(e.a==='rev'&&(r===null||e.t>=r.t))r=e;if(e.a==='ans')a=e;}
+    if(a&&r&&a.t<r.t)a=null;if(a&&!r)r={t:a.t};
+    return{r,a};
+  }
+  const sortEv=()=>S.ev.sort((x,y)=>x.t-y.t);
+
+  /* ---------- Ton (WebAudio, keine Dateien) ---------- */
+  let AC=null;
+  function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+  function tone(f,d,type,g,at,f2){const c=ac();if(!c)return;const o=c.createOscillator(),v=c.createGain(),s=c.currentTime+(at||0);
+    o.type=type||'sine';o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);
+    v.gain.setValueAtTime(0,s);v.gain.linearRampToValueAtTime(g,s+.012);v.gain.exponentialRampToValueAtTime(.0008,s+d);
+    o.connect(v).connect(c.destination);o.start(s);o.stop(s+d+.05);}
+  function beep(){tone(1000,.35,'sine',.9);}
+  function sfx(kind){
+    const V=(S.vol??70)/100*.5;if(!V)return;
+    if(kind==='rev'){tone(300,.22,'triangle',V*.7,0,900);tone(900,.12,'sine',V*.4,.16,1400);}
+    else if(kind==='ok'){tone(880,.16,'triangle',V);tone(1320,.3,'triangle',V,.11);}
+    else if(kind==='no'){tone(180,.35,'sawtooth',V*.5,0,110);tone(150,.35,'square',V*.25,.05,100);}
+    else if(kind==='land'){tone(520,.1,'sine',V*.8,0,260);}
+    else if(kind==='win'){[523,659,784,1047].forEach((f,k)=>tone(f,.35,'triangle',V*.8,k*.12));tone(1047,.7,'sine',V*.5,.5);}
+    else if(kind==='end'){tone(440,.25,'triangle',V*.6);tone(330,.4,'triangle',V*.6,.18);}
+  }
+
+  /* ---------- Bühne ---------- */
+  const vid=document.createElement('video');vid.className='kq-vid';vid.playsInline=true;vid.setAttribute('playsinline','');vid.preload='auto';vid.hidden=true;
+  T.stage.insertBefore(vid,T.layer);
+  T.layer.innerHTML=`<div class="kq-panel">${Array.from({length:N},(_,i)=>`<div class="kq-cell" data-i="${i}"></div>`).join('')}</div>
+    <div class="kq-count hbw-t"></div><div class="kq-ban"></div><div class="kq-pop"></div><div class="kq-hook hbw-t"></div>`;
+  const EL={cells:[...T.layer.querySelectorAll('.kq-cell')],count:T.layer.querySelector('.kq-count'),ban:T.layer.querySelector('.kq-ban'),
+    pop:T.layer.querySelector('.kq-pop'),hook:T.layer.querySelector('.kq-hook')};
+  const BALL=`<svg class="kq-ball" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#111" stroke-width="3"/><path d="M2 20a18 18 0 0 1 36 0z" fill="#e53935" stroke="#111" stroke-width="3"/><circle cx="20" cy="20" r="6" fill="#fff" stroke="#111" stroke-width="3"/></svg>`;
+  let force=false;
+  function put(el,key,html,since,t){
+    if(el._k===key&&!force)return;el._k=key;el.innerHTML=html;
+    el.style.setProperty('--e',Math.max(0,Math.min(600000,t-since))+'ms');
+  }
+  const chips=arr=>`<div class="kq-chips">${arr.map(x=>`<span class="kq-chip">${x}</span>`).join('')}</div>`;
+
+  function render(t,live){
+    if(!S.ch.length){for(const k of['count','ban','pop','hook'])put(EL[k],'',' ',0,t);EL.cells.forEach(c=>put(c,'e','<span class="kq-q hbw-t">?</span>',0,t));return;}
+    let correct=0,done=0,firstRev=Infinity,lastLand=-1,cur=null,popI=null;
+    const B=[];
+    for(let i=0;i<N;i++){const b=boxAt(i,t);B.push(b);
+      if(b.r&&b.r.t<firstRev)firstRev=b.r.t;
+      if(b.a){done++;const land=b.a.t+LAND;if(t>=land&&b.a.ok)correct++;lastLand=Math.max(lastLand,land);if(t<b.a.t+POP&&(popI===null||b.a.t>B[popI].a.t))popI=i;}
+      else if(b.r&&(cur===null||b.r.t>B[cur].r.t))cur=i;}
+    // Felder
+    EL.cells.forEach((el,i)=>{const b=B[i],c=cat(S.ch[i]);
+      if(b.a&&t>=b.a.t+LAND){
+        if(b.a.ok)put(el,'ok'+b.a.id,`<img class="kq-cart" src="${ART(b.a.id)}" alt="">`,b.a.t+LAND,t);
+        else put(el,'no'+b.a.id,`${b.a.id?`<img class="kq-cart kq-dim" src="${ART(b.a.id)}" alt="">`:''}<span class="kq-x hbw-t">✗</span>`,b.a.t+LAND,t);
+        el.className='kq-cell '+(b.a.ok?'ok':'no');}
+      else if(b.r){put(el,'act',`<div class="kq-ch">${c.head}</div><div class="kq-cv">${c.cell}</div>`,b.r.t,t);el.className='kq-cell act'+(i===cur&&!b.a?' cur':'');}
+      else{put(el,'q','<span class="kq-q hbw-t">?</span>',0,t);el.className='kq-cell';}
+    });
+    // Zähler
+    const all=done===N&&t>=lastLand;
+    put(EL.count,'c'+correct+(all?'a':''),`<span class="kq-cn${all&&correct===N?' win':''}">${correct}/${N}</span>${BALL}`,correct?Math.max(...B.filter(b=>b.a&&b.a.ok&&t>=b.a.t+LAND).map(b=>b.a.t+LAND)):0,t);
+    EL.count.classList.toggle('win',all&&correct===N);
+    // Banner mit der Kategorie
+    const bi=cur!==null?cur:(()=>{let j=null;B.forEach((b,i)=>{if(b.a&&t<b.a.t+BANOUT&&(j===null||b.a.t>B[j].a.t))j=i;});return j;})();
+    if(bi!==null){const b=B[bi],c=cat(S.ch[bi]),out=!!b.a;
+      put(EL.ban,'b'+bi+(out?'o':''),`<div class="kq-bcard${out?' out':''}"><div class="kq-kick">Kategorie ${bi+1}/${N} · ${c.head}</div><div class="kq-btxt hbw-t">${c.text}</div>
+        ${c.refs?`<div class="kq-refs">${c.refs.map(r=>`<span class="kq-ref">${mini(r[0])}<span><b>${esc(BY.get(r[0]).name)}</b><i>${r[1]}</i></span></span>`).join('')}</div>`:''}</div>`,out?b.a.t:b.r.t,t);}
+    else put(EL.ban,'',' ',0,t);
+    // Pop-in mit Beleg
+    if(popI!==null){const a=B[popI].a,c=cat(S.ch[popI]),p=a.id?BY.get(a.id):null;let h;
+      if(a.ok)h=`<img class="kq-part" src="${ART(p.id)}" alt=""><div class="kq-pname hbw-t">${esc(p.name)}</div>${chips(c.proof(p))}`;
+      else{const ex=c.example;
+        h=`${p?`<img class="kq-part kq-wrong" src="${ART(p.id)}" alt="">`:''}<div class="kq-stamp hbw-t">✗</div>
+          <div class="kq-pname hbw-t">${p?esc(p.name)+' passt nicht':'Keine Antwort'}</div>${p?chips(c.proof(p)):''}
+          ${ex?`<div class="kq-ex"><span>z. B.</span>${mini(ex.id)}<b>${esc(ex.name)}</b></div>`:''}`;}
+      put(EL.pop,'p'+popI+'_'+a.t,`<div class="kq-pbox${a.ok?'':' no'}${p?'':' none'}">${h}</div>`,a.t,t);}
+    else put(EL.pop,'',' ',0,t);
+    // Einstieg / Ergebnis
+    if(all&&S.res&&t>=lastLand+400)put(EL.hook,'res'+correct,`<span class="kq-res${correct===N?' win':''}">${correct===N?'GESCHAFFT!':correct+' VON '+N}</span>`,lastLand+400,t);
+    else if(S.hook&&t>=0&&t<firstRev&&(!live||run))put(EL.hook,'hook'+S.hook,`<span class="kq-hk">${esc(S.hook)}</span>`,0,t);
+    else put(EL.hook,'',' ',0,t);
+    force=false;
+  }
+
+  /* ---------- Uhr + Schleife ---------- */
+  const hasVid=()=>!!vid.src&&S.mode==='post';
+  function now(){
+    if(S.mode==='live')return run?performance.now()-t0:(S.ev.length?S.ev[S.ev.length-1].t+POP+1000:0);
+    if(hasVid())return(vid.currentTime-S.off)*1000;
+    if(vplay){const n=performance.now();vt+=n-vlast;vlast=n;}return vt;
+  }
+  const playing=()=>S.mode==='live'?run:(hasVid()?!vid.paused:vplay);
+  let lastT=null,raf=0,lastPlay=null;
+  function frame(){
+    raf=0;if(!T.active)return;
+    const t=now(),pl=playing();
+    view.classList.toggle('kq-paused',!pl);
+    if(!pl&&lastT!==null&&Math.abs(t-lastT)>1)force=true;   // beim Spulen alles neu zeichnen
+    if(pl!==lastPlay){force=true;lastPlay=pl;}
+    // Klänge beim Vorwärtslaufen
+    if(pl&&lastT!==null&&t>lastT&&t-lastT<600&&(S.mode==='post'?S.snd:S.sndLive)){
+      for(const e of S.ev){
+        if(e.a==='rev'&&e.t>lastT&&e.t<=t)sfx('rev');
+        if(e.a==='ans'){if(e.t>lastT&&e.t<=t)sfx(e.ok?'ok':'no');if(e.t+LAND>lastT&&e.t+LAND<=t)sfx('land');}
+      }
+      const ans=S.ev.filter(e=>e.a==='ans');
+      if(new Set(ans.map(e=>e.i)).size===N){const L=Math.max(...ans.map(e=>e.t))+LAND+400;
+        if(L>lastT&&L<=t){const ok=[...Array(N).keys()].filter(i=>{const b=boxAt(i,Infinity);return b.a&&b.a.ok;}).length;sfx(ok===N?'win':'end');}}
+    }
+    render(t,S.mode==='live');lastT=t;
+    if(S.mode==='post')postTick(t);else if(run)liveTick(t);
+    raf=requestAnimationFrame(frame);
+  }
+  const loop=()=>{if(!raf)raf=requestAnimationFrame(frame);};
+
+  /* ---------- Bedienung ---------- */
+  const fmtT=ms=>{const neg=ms<0;ms=Math.abs(ms);const s=ms/1000,m=Math.floor(s/60);return(neg?'−':'')+m+':'+(s-m*60).toFixed(1).padStart(4,'0').replace('.',',');};
+  T.group('Modus',`<div class="bar"><span class="seg" id="kq-mode"><button data-m="live">🎬 Dreh</button><button data-m="post">✂️ Fertigstellen</button></span></div>
+    <p class="hint" id="kq-modeHint"></p>`);
+
+  /* Dreh */
+  const gCh=T.group('Challenge',`<div class="bar"><button class="pri" id="kq-new">🎲 Neue Challenge</button></div><div id="kq-chList"></div>
+    <details class="kq-kinds"><summary>Kategorien auswählen</summary><div id="kq-kinds"></div><div class="bar"><button id="kq-kAll">alle an</button><button id="kq-kNone">alle aus</button></div></details>`);
+  const gRun=T.group('Dreh',`<div class="bar"><button class="pri big" id="kq-start">● Start (Piepton)</button><button id="kq-undo">↶ Letzten Tipp zurück</button><span id="kq-clock" class="kq-clock"></span></div>
+    <p class="hint">Kamera zuerst starten, dann „● Start“: Das Handy piept – an diesem Ton werden Video und Einblendungen später ausgerichtet. Handy dafür nah genug an die Kamera halten.</p>
+    <div class="kq-opgrid" id="kq-op"></div><div id="kq-ans"></div>
+    <div class="bar"><label><input type="checkbox" id="kq-showStage"> Bühne anzeigen</label><label><input type="checkbox" id="kq-sndLive"> Klänge beim Dreh</label></div>`);
+  /* Fertigstellen */
+  const gVid=T.group('Video',`<div class="bar"><button class="pri" id="kq-vload">🎞 Video laden</button><input type="file" id="kq-vfile" accept="video/*" hidden><span class="hint" id="kq-vinfo">Noch kein Video – ohne Video läuft eine Probe-Uhr.</span></div>
+    <div class="bar kq-trans"><button id="kq-home">⏮</button><button id="kq-m1">−1 s</button><button id="kq-m01">−0,1</button><button class="pri" id="kq-play">▶</button><button id="kq-p01">+0,1</button><button id="kq-p1">+1 s</button><span class="kq-clock" id="kq-vtime"></span></div>
+    <input type="range" id="kq-scrub" min="0" max="1000" step="1" value="0" class="kq-scrub">
+    <div class="bar"><button id="kq-big">⛶ Großansicht für die Aufnahme</button></div>
+    <p class="hint">Aufnehmen: Großansicht, Bildschirmaufnahme starten, ▶. Danach in CapCut auf 9:16 zuschneiden.</p>`);
+  const gSync=T.group('Synchronisieren',`<div class="bar">Piepton im Video bei <b class="kq-clock" id="kq-off"></b><button class="pri" id="kq-offHere">⤓ Ist hier</button><button id="kq-offM">−0,1</button><button id="kq-offP">+0,1</button></div>
+    <p class="hint">Video an die Stelle spulen, an der der Piepton zu hören ist, dann „Ist hier“. Ab da laufen alle Einblendungen synchron.</p>`);
+  const gFine=T.group('Feinschliff',`<p class="hint">Jede Einblendung einzeln verschieben. „⤓ hier“ setzt sie auf die aktuelle Videostelle – z. B. genau, wenn du das Pokémon aussprichst. Zeile antippen = dorthin spulen.</p><div id="kq-evList"></div>`);
+  const gShow=T.group('Einblendungen',`<div class="bar"><label>Einstieg <input type="text" id="kq-hook" placeholder="leer = keiner" style="width:220px"></label></div>
+    <div class="bar"><label><input type="checkbox" id="kq-res"> Ergebnis am Ende</label><label><input type="checkbox" id="kq-snd"> Klänge</label><label>Lautstärke <input type="range" id="kq-vol" min="0" max="100"></label></div>`);
+  /* beide */
+  T.group('Ablauf speichern',`<div class="bar"><button id="kq-exp">⇪ Ablauf teilen</button><button id="kq-imp">Ablauf importieren</button><input type="file" id="kq-impF" accept=".json,application/json" hidden></div>
+    <p class="hint">Nach dem Dreh: „Ablauf teilen“ und per AirDrop aufs iPad schicken. Dort „Ablauf importieren“.</p>
+    <div class="bar"><input type="text" id="kq-sName" placeholder="Name, z. B. See-Dreh 1" style="width:200px"><button id="kq-sSave">Speichern</button><select id="kq-sSel"></select><button id="kq-sLoad">Laden</button><button id="kq-sDel">Löschen</button></div>`);
+  const fl=document.createElement('div');fl.className='kq-float';fl.innerHTML='<button id="kq-fPlay">▶</button><button id="kq-fHome">⏮</button><button id="kq-fExit">✕</button>';view.appendChild(fl);
+
+  function modeUI(){
+    $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
+    const live=S.mode==='live';
+    [gCh,gRun].forEach(g=>g.hidden=!live);[gVid,gSync,gFine,gShow].forEach(g=>g.hidden=live);
+    $('modeHint').textContent=live?'Für das Handy beim Dreh: Raster bedienen, das Tool merkt sich jeden Tipp.':'Fürs iPad danach: Video laden, Piepton setzen, abspielen und aufnehmen.';
+    vid.hidden=!hasVid();view.classList.toggle('kq-hasvid',hasVid());
+    const small=Math.min(screen.width,screen.height)<600;
+    const show=live?(S.showStage==null?!small:S.showStage):true;
+    view.classList.toggle('kq-nostage',!show);$('showStage').checked=show;
+    if(!live&&run)stop();
+    force=true;T.fit();
+  }
+  $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(run&&b.dataset.m!=='live'&&!confirm('Der Dreh läuft noch. Beenden?'))return;S.mode=b.dataset.m;save();if(vid.src&&S.mode==='live')vid.pause();modeUI();evUI();});
+  $('showStage').onchange=()=>{S.showStage=$('showStage').checked;save();modeUI();};
+  $('sndLive').onchange=()=>{S.sndLive=$('sndLive').checked;save();};
+
+  /* Challenge-Liste */
+  function chUI(){
+    const L=$('chList'),lock=run||S.ev.length>0;
+    L.innerHTML=S.ch.length?S.ch.map((sp,i)=>{const c=cat(sp);return`<div class="kq-chRow"><b>${i+1}</b><span>${c.text}<i> · ${c.matches.length} passende</i></span><button data-r="${i}" ${lock?'disabled':''} title="Diese Kategorie neu würfeln">🎲</button></div>`;}).join('')
+      :'<p class="hint">Noch keine Challenge – „Neue Challenge“ tippen.</p>';
+    L.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reroll(+b.dataset.r);chUI();opUI();force=true;});
+    $('kinds').innerHTML=KINDS.map(x=>`<label class="kq-kind"><input type="checkbox" data-k="${x.k}" ${S.en[x.k]?'checked':''}> ${x.l}</label>`).join('');
+    $('kinds').querySelectorAll('input').forEach(c=>c.onchange=()=>{S.en[c.dataset.k]=c.checked;save();});
+  }
+  $('new').onclick=()=>{if(run)return;if(S.ev.length&&!confirm('Neue Challenge? Der bisherige Ablauf wird ersetzt (vorher „Speichern“, wenn du ihn behalten willst).'))return;
+    if(newChallenge()){T.status('');chUI();opUI();evUI();force=true;}};
+  $('kAll').onclick=()=>{KINDS.forEach(x=>S.en[x.k]=true);save();chUI();};
+  $('kNone').onclick=()=>{KINDS.forEach(x=>S.en[x.k]=false);save();chUI();};
+
+  /* Dreh-Steuerung */
+  function start(){
+    if(!S.ch.length&&!newChallenge())return;
+    if(S.ev.length&&!confirm('Neuer Durchgang? Der bisherige Ablauf wird ersetzt.'))return;
+    ac();beep();S.ev=[];S.off=0;act=null;run=true;t0=performance.now();save();T.status('');runUI();opUI();chUI();loop();
+    requestAnimationFrame(()=>gRun.scrollIntoView({behavior:'smooth',block:'start'}));
+  }
+  function stop(){run=false;act=null;save();runUI();opUI();chUI();evUI();T.status(S.ev.length?'Dreh beendet. Jetzt „⇪ Ablauf teilen“ und aufs iPad schicken.':'');}
+  $('start').onclick=()=>run?stop():start();
+  function runUI(){$('start').textContent=run?'■ Dreh beenden':'● Start (Piepton)';$('start').classList.toggle('kq-recOn',run);$('undo').disabled=!S.ev.length;$('new').disabled=run;}
+  function liveTick(t){const c=$('clock');const s=fmtT(t).replace(/,\d$/,'');if(c.textContent!==s)c.textContent='● '+s;}
+  $('undo').onclick=()=>{const e=S.ev.pop();if(!e)return;act=e.a==='ans'?e.i:null;save();runUI();opUI();force=true;};
+  const stamp=()=>Math.round(performance.now()-t0);
+  function reveal(i){
+    if(!run){T.status('Erst „● Start (Piepton)“ tippen – sonst wird nichts aufgezeichnet.');return;}
+    const b=boxAt(i,Infinity);if(b.a)return;
+    if(!b.r){S.ev.push({t:stamp(),a:'rev',i});if(S.sndLive)sfx('rev');}
+    act=i;save();runUI();opUI();
+  }
+  function answer(id){
+    if(act===null||!run)return;const c=cat(S.ch[act]),p=id?BY.get(id):null,ok=!!(p&&c.f(p));
+    S.ev.push({t:stamp(),a:'ans',i:act,id:id||0,ok});qAll=false;if(S.sndLive)sfx(ok?'ok':'no');act=null;save();runUI();opUI();
+  }
+  let qAll=false,qTxt='';
+  function opUI(){
+    const G=$('op');if(!S.ch.length){G.innerHTML='';$('ans').innerHTML='';return;}
+    G.innerHTML=S.ch.map((sp,i)=>{const b=boxAt(i,Infinity),c=cat(sp);
+      const st=b.a?(b.a.ok?'ok':'no'):b.r?'act':'';
+      const who=b.a?(b.a.id?esc(BY.get(b.a.id).name):'keine Antwort'):'';
+      return`<button class="kq-opb ${st}${act===i?' sel':''}" data-i="${i}"><b>${i+1}</b><span>${b.r||b.a?c.text:'?'}</span>${who?`<em>${b.a.ok?'✓':'✗'} ${who}</em>`:''}</button>`;}).join('');
+    G.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>reveal(+b.dataset.i));
+    const A=$('ans');
+    if(act===null){A.innerHTML=run?'<p class="hint">Feld antippen = Kategorie aufdecken.</p>':'';return;}
+    const c=cat(S.ch[act]);
+    A.innerHTML=`<div class="kq-ansHead"><b>Feld ${act+1}:</b> ${c.text} <i>(${c.matches.length} passende)</i></div>
+      <div class="bar"><input type="text" id="kq-q" placeholder="Pokémon suchen …" value="${esc(qTxt)}" autocomplete="off" style="flex:1;min-width:140px">
+      <label><input type="checkbox" id="kq-qAll" ${qAll?'checked':''}> alle Pokémon</label><button id="kq-noAns" class="kq-noBtn">✗ Keine / falsche Antwort</button></div>
+      <div class="kq-list" id="kq-list"></div>`;
+    const draw=()=>{const q=qTxt.trim().toLowerCase();
+      let L=(qAll||q?ALL:c.matches).filter(p=>!q||p.name.toLowerCase().startsWith(q)||String(p.id)===q.replace('#',''));
+      if(qAll||q)L.sort((a,b)=>(c.f(b)?1:0)-(c.f(a)?1:0)||a.id-b.id);
+      L=L.slice(0,qAll||q?120:450);
+      $('list').innerHTML=L.map(p=>`<button class="kq-li${c.f(p)?' fit':''}" data-id="${p.id}"><img src="${SPR(p.id)}" loading="lazy" alt=""><span>${esc(p.name)}</span></button>`).join('')||'<p class="hint">Nichts gefunden.</p>';
+      $('list').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{qTxt='';answer(+b.dataset.id);});};
+    $('q').oninput=()=>{qTxt=$('q').value;draw();};$('qAll').onchange=()=>{qAll=$('qAll').checked;draw();};
+    $('noAns').onclick=()=>{qTxt='';answer(0);};draw();
+  }
+
+  /* Fertigstellen: Video */
+  $('vload').onclick=()=>$('vfile').click();
+  $('vfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);vid.load();
+    $('vinfo').textContent=f.name+' · '+(f.size/1048576).toLocaleString('de-DE',{maximumFractionDigits:0})+' MB';modeUI();};
+  vid.addEventListener('loadedmetadata',()=>{$('vinfo').textContent+=' · '+fmtT(vid.duration*1000);vid.currentTime=Math.max(0,S.off-1);});
+  vid.addEventListener('ended',()=>playUI());vid.addEventListener('pause',()=>playUI());vid.addEventListener('play',()=>playUI());
+  const total=()=>hasVid()?(vid.duration||0)*1000:Math.max(10000,...S.ev.map(e=>e.t+POP+1500));
+  function seekTo(ms){ // ms = Zeit im Ablauf (0 = Piepton)
+    if(hasVid())vid.currentTime=Math.max(0,Math.min(vid.duration||0,S.off+ms/1000));else{vt=Math.max(0,ms);vlast=performance.now();}
+    force=true;
+  }
+  const cur=()=>hasVid()?vid.currentTime*1000:vt;   // Position auf der Zeitleiste der Quelle
+  function togglePlay(){ac();if(hasVid()){if(vid.paused){if(vid.ended)vid.currentTime=0;vid.play().catch(()=>{});}else vid.pause();}
+    else{vplay=!vplay;vlast=performance.now();if(vplay&&vt>=total())vt=0;}playUI();loop();}
+  function playUI(){const p=playing();$('play').textContent=p?'❚❚':'▶';$('fPlay').textContent=p?'❚❚':'▶';}
+  const nudge=d=>{if(hasVid())vid.currentTime=Math.max(0,vid.currentTime+d);else vt=Math.max(0,vt+d*1000);force=true;};
+  $('play').onclick=$('fPlay').onclick=togglePlay;
+  $('home').onclick=$('fHome').onclick=()=>{if(hasVid())vid.currentTime=0;else{vt=0;vplay=false;}playUI();force=true;};
+  $('m1').onclick=()=>nudge(-1);$('m01').onclick=()=>nudge(-.1);$('p01').onclick=()=>nudge(.1);$('p1').onclick=()=>nudge(1);
+  $('scrub').oninput=()=>{const ms=+$('scrub').value/1000*total();if(hasVid())vid.currentTime=ms/1000;else vt=ms;force=true;};
+  function postTick(t){
+    const p=cur(),tot=total();const s=`${fmtT(p)} / ${fmtT(tot)}`;if($('vtime').textContent!==s)$('vtime').textContent=s;
+    if(document.activeElement!==$('scrub'))$('scrub').value=tot?Math.round(p/tot*1000):0;
+    if(!hasVid()&&vplay&&vt>=total()){vplay=false;playUI();}
+  }
+  /* Synchron */
+  function offUI(){$('off').textContent=fmtT(S.off*1000);}
+  $('offHere').onclick=()=>{if(!hasVid()){T.status('Erst ein Video laden.');return;}S.off=+vid.currentTime.toFixed(2);save();offUI();force=true;};
+  $('offM').onclick=()=>{S.off=Math.max(0,+(S.off-.1).toFixed(2));save();offUI();force=true;};
+  $('offP').onclick=()=>{S.off=+(S.off+.1).toFixed(2);save();offUI();force=true;};
+  /* Feinschliff */
+  function evUI(){
+    const L=$('evList');if(!S.ev.length){L.innerHTML='<p class="hint">Noch kein Ablauf – erst im Modus „Dreh“ aufnehmen oder einen Ablauf importieren.</p>';return;}
+    L.innerHTML=S.ev.map((e,k)=>{const c=S.ch[e.i]?cat(S.ch[e.i]):null;
+      const what=e.a==='rev'?`Feld ${e.i+1} auf: ${c?c.head:''}`:`Feld ${e.i+1}: ${e.id?esc(BY.get(e.id).name):'keine Antwort'} ${e.ok?'✓':'✗'}`;
+      return`<div class="kq-ev ${e.a}"><button class="kq-evGo" data-go="${k}"><b>${fmtT(e.t)}</b> ${what}</button>
+        <span class="kq-evB"><button data-d="${k}" data-v="-500">−0,5</button><button data-d="${k}" data-v="-100">−0,1</button><button data-d="${k}" data-v="100">+0,1</button><button data-d="${k}" data-v="500">+0,5</button><button data-h="${k}">⤓ hier</button></span></div>`;}).join('');
+    L.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{seekTo(S.ev[+b.dataset.go].t-1000);});
+    L.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const e=S.ev[+b.dataset.d];e.t=Math.max(0,e.t+ +b.dataset.v);sortEv();save();evUI();force=true;});
+    L.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const e=S.ev[+b.dataset.h];e.t=Math.max(0,Math.round(now()));sortEv();save();evUI();force=true;});
+  }
+  /* Einblendungen */
+  $('hook').value=S.hook;$('hook').oninput=()=>{S.hook=$('hook').value.trim();save();force=true;};
+  $('res').checked=S.res;$('res').onchange=()=>{S.res=$('res').checked;save();force=true;};
+  $('snd').checked=S.snd;$('snd').onchange=()=>{S.snd=$('snd').checked;save();};
+  $('vol').value=S.vol;$('vol').oninput=()=>{S.vol=+$('vol').value;save();};
+  $('sndLive').checked=!!S.sndLive;
+  /* Großansicht für die Aufnahme */
+  function setBig(on){big=on;view.classList.toggle('kq-big',big);T.fit();}
+  $('big').onclick=()=>setBig(true);$('fExit').onclick=()=>setBig(false);
+  T.onResize(()=>{if(!big)return;const W=innerWidth-90,H=innerHeight-24;let w,h;
+    if(T.fmt==='shorts'){h=Math.min(H,W*16/9);w=h*9/16;}else{w=Math.min(W,H*16/9);h=w*9/16;}
+    T.stage.style.width=Math.round(w)+'px';T.stage.style.height=Math.round(h)+'px';});
+
+  /* Ablauf teilen / importieren / speichern */
+  const pack=()=>({ch:S.ch,ev:S.ev,off:S.off,hook:S.hook});
+  function unpack(d){
+    if(!d||!Array.isArray(d.ch)||d.ch.length!==N||!Array.isArray(d.ev)||d.ch.some(c=>!c||!KBY[c.k]))throw new Error('kein Ablauf');
+    S.ch=d.ch;S.ev=d.ev.filter(e=>e&&(e.a==='rev'||e.a==='ans')&&e.i>=0&&e.i<N).map(e=>({t:+e.t||0,a:e.a,i:e.i,...(e.a==='ans'?{id:+e.id||0,ok:!!e.ok}:{})}));
+    S.off=+d.off||0;if(typeof d.hook==='string')S.hook=d.hook;sortEv();act=null;save();
+    $('hook').value=S.hook;offUI();chUI();opUI();evUI();preload();force=true;
+  }
+  $('exp').onclick=()=>{if(!S.ch.length){T.status('Noch nichts zum Teilen.');return;}
+    const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
+    hbSaveFile('kategorie-quiz-'+ds+'.json',JSON.stringify(Object.assign({app:'handlebart',tool:'kq',v:1},pack())));};
+  $('imp').onclick=()=>$('impF').click();
+  $('impF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    f.text().then(t=>{const j=JSON.parse(t);if(j.tool!=='kq')throw new Error();if(S.ev.length&&!confirm('Ablauf importieren? Der aktuelle wird ersetzt.'))return;
+      unpack(j);T.status('Ablauf importiert: '+j.ev.length+' Tipps.');}).catch(()=>T.status('Das ist keine Kategorie-Quiz-Datei.'));};
+  function savedUI(){const k=Object.keys(S.saved||{});$('sSel').innerHTML=k.length?k.map(n=>`<option>${esc(n)}</option>`).join(''):'<option value="">– nichts gespeichert –</option>';}
+  $('sSave').onclick=()=>{const n=$('sName').value.trim();if(!n){T.status('Bitte einen Namen eingeben.');return;}if(!S.ch.length)return;
+    S.saved=S.saved||{};S.saved[n]=pack();save();savedUI();$('sSel').value=n;T.status('Gespeichert: '+n);};
+  $('sLoad').onclick=()=>{const n=$('sSel').value;if(!n||!S.saved[n])return;if(run)return;unpack(S.saved[n]);T.status('Geladen: '+n);};
+  $('sDel').onclick=()=>{const n=$('sSel').value;if(!n||!confirm('„'+n+'“ löschen?'))return;delete S.saved[n];save();savedUI();};
+
+  function preload(){new Set(S.ev.filter(e=>e.a==='ans'&&e.id).map(e=>e.id)).forEach(id=>{const i=new Image();i.src=ART(id);});
+    S.ch.forEach(sp=>{const c=cat(sp);(c.refs||[]).forEach(r=>{const i=new Image();i.src=ART(r[0]);});if(c.example){const i=new Image();i.src=ART(c.example.id);}});}
+
+  T.onActive(on=>{
+    if(on){if(!started){started=true;if(!S.ch.length)newChallenge();chUI();savedUI();offUI();evUI();preload();}
+      modeUI();runUI();opUI();playUI();force=true;loop();}
+    else{if(run)stop();vid.pause();vplay=false;if(big)setBig(false);}
+  });
+  T.onFormat(()=>{force=true;});
+  addEventListener('keydown',e=>{if(!T.active||S.mode!=='post')return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
+    if(e.key===' '){e.preventDefault();togglePlay();}});
+})();

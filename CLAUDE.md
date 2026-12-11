@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **503**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **504**
 
 ## 1. Was ist handlebart?
 
@@ -35,6 +35,7 @@ quellen/hbw/zr.*           # Sprite-Zeitreise
 quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
 quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
 quellen/hbw/cs.*           # Custom-Shiny
+quellen/hbw/kq.*           # Kategorie-Quiz (Werkstatt); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
 quellen/hbw/zrcard.py, cscard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
 ```
@@ -45,15 +46,16 @@ quellen/test/              # Playwright-Tests (Python, Chromium), common.py leit
 
 **Bauen** (im Ordner `quellen/`, N = neue Versionsnummer):
 ```
-python3 build.py index413.html ../index.html zr zl gv cs
+python3 build.py index413.html ../index.html zr zl gv cs kq
 sed -i 's#<div id="verTag">Version 414</div>#<div id="verTag">Version N</div>#' ../index.html
 ```
+Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor dem Tool-Skript ein.
 `build.py` zählt die Version der Basis nur um eins hoch (413 → 414). Deshalb wird die echte Nummer danach mit `sed` gesetzt. Kontrolle: Mit N=502 entsteht aus den Quellen von v502 eine byte-identische `index.html`.
 
 **Testen** (im Ordner `quellen/`):
 ```
-python3 build.py index413.html out.html zr zl gv cs
-cd test && python3 cs15.py            # weitere: kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
+python3 build.py index413.html out.html zr zl gv cs kq
+cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
 ```
 - Die Tests lesen `quellen/out.html` (änderbar über `HB_OUT`) und legen Screenshots in `test/shots/` ab (`HB_SHOTS`).
 - Python-Playwright nötig (`pip install playwright`). In der Claude-Code-Umgebung wird das vorinstallierte Chromium unter `/opt/pw-browsers/chromium` genutzt (änderbar über `HB_CHROMIUM`), kein `playwright install`.
@@ -83,6 +85,7 @@ cd test && python3 cs15.py            # weitere: kgo.py, pxv.py, snd.py, cs11.py
 **In der Werkstatt:**
 - Pokémon in Zahlen (`zl`).
 - Größenvergleich (`gv`), mit absurden selbst gewählten Vergleichen wie Glurak gegen Cent-Stücke.
+- **Kategorie-Quiz** (`kq`, seit v504), Nachfolger von „Kannst du dieses Team bauen?“ aus dem Archiv. Siehe Abschnitt 4b.
 
 **Archiv:** Alte Tools sind über ein kleines „Archiv“ erreichbar. Das Hauptmenü wird per Tipp-Code entsperrt.
 
@@ -146,7 +149,25 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Alles wird live mit WebAudio erzeugt, es gibt keine Audiodateien.
 - Die Klänge der Übergänge sind so lang wie die Animation. Liquid: 0,55 s Zerfließen plus 1,9 s Fließen. Pixelwolke: etwa 1,73 s.
 
-## 5. Zuletzt geändert (v497–v503)
+## 4b. Kategorie-Quiz im Detail
+
+**Format:** Short mit zwei Personen im Bild. Die Freundin des Nutzers stellt 6 Kategorien (z. B. „Sekundärtyp Käfer“, „Pokédex #58 bis #93“), der Nutzer nennt je ein passendes Pokémon. Lebt vom Gespräch, deshalb **keine reine Grafik-Bühne**. Bestes Format laut Kanaldaten (Median ca. 9.500 Aufrufe), aber bisher nur 4 Videos, weil der Schnitt Stunden dauerte (Raster per Chroma Key freistellen – frisst Pokémon-Farben – und alle Pop-ins/Typ-Abzeichen in CapCut von Hand).
+
+**Lösung: zwei Modi.**
+- **🎬 Dreh** (Handy der Freundin): Challenge würfeln (16 Kategorien aus dem alten Tool + Generation, Entwicklungsstufe; nur Vorgaben mit 3–450 passenden Pokémon), „● Start“ spielt einen **Piepton** (Synchron-Zeichen für die Kamera). Jeder Tipp (Feld aufdecken, Antwort, keine Antwort) wird mit Zeit gespeichert. Danach „⇪ Ablauf teilen“ → AirDrop.
+- **✂️ Fertigstellen** (iPad): eigenes Video laden, zur Piepton-Stelle spulen, „Ist hier“. Das Tool spielt das Video als Hintergrund mit allen Einblendungen synchron ab: Raster oben, Zähler, große Kategorie-Karte, Pop-in des Pokémon mit **Beleg** (Typ-Abzeichen, BST, Dex-Nr., Größe …), bei Falsch ✗ + „z. B. …“, Einstiegstext, Ergebnis. **Kein Freistellen mehr:** Großansicht + Bildschirmaufnahme, in CapCut nur auf 9:16 zuschneiden.
+- **Feinschliff:** jedes Ereignis ±0,1/0,5 s oder „⤓ hier“ auf die aktuelle Videostelle.
+
+**Technik:**
+- Die Bühne wird immer aus (Challenge, Ereignisse, Zeit t) berechnet (`render(t)`), dadurch stimmt sie auch beim Spulen. Animationen bekommen beim Erzeugen `--e` = vergangene Zeit als negative `animation-delay`; pausiert wird alles neu gezeichnet.
+- Pokémon-Daten fest eingebaut (`kqdata.js`, 59 KB, aus den PokéAPI-CSV auf GitHub) – kein Laden beim Start, auch ohne Netz. Artworks kommen weiter von raw.githubusercontent.com.
+- Zeiten: Pop-in 2,6 s, Landung im Feld nach 2,1 s (`POP`, `LAND` in `kq.js`).
+- Ablauf + gespeicherte Abläufe in `hbw-kq` (klein). Videos werden nicht gespeichert, nur pro Sitzung geladen.
+- Chromium im Container spielt kein MP4 – für Tests das Video mit ffmpeg nach WebM wandeln.
+
+**Offen:** auf iPhone/iPad testen (Piepton laut genug? Video-Wiedergabe großer Dateien, Bildschirmaufnahme-Qualität). Ideen: Countdown während des Überlegens, Solo-Variante „Kannst DU es?“, Piepton automatisch im Video finden.
+
+## 5. Zuletzt geändert (v497–v504)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -156,6 +177,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v501:** Pixel-Standbilder passen in den Kreis.
 - **v502:** komplette Ton-Kulisse neu, siehe oben.
 - **v503:** Sicherung enthält jetzt auch Voiceovers und Bilder (IndexedDB). Erste Version aus Claude Code.
+- **v504:** Neues Werkstatt-Tool Kategorie-Quiz (siehe 4b).
 
 ## 6. Entscheidungen und Gründe
 

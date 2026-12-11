@@ -1,0 +1,149 @@
+
+/* ===================== Kategorie-Quiz ===================== */
+#kqView .kq-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#kqView .kq-vid[hidden]{display:none}
+#kqView.kq-hasvid .hbw-bgHost,#kqView.kq-hasvid .hbw-vig{display:none !important}
+#kqView.kq-paused .hbw-layer *{animation-play-state:paused !important}
+#kqView .hbw-layer{--rc:linear-gradient(135deg,#e53935,#fb8c00 40%,#fdd835 70%,#43a047)}
+#kqView .hbw-layer>*{position:absolute}
+
+/* Raster oben */
+#kqView .kq-panel{left:6%;right:6%;top:3.2%;height:21.5%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:1.1cqmin;padding:1.1cqmin;
+  border:1.2cqmin solid transparent;border-radius:4.5cqmin;background:linear-gradient(#17191f,#17191f) padding-box,var(--rc) border-box;box-shadow:0 1.6cqmin 4.5cqmin rgba(0,0,0,.55)}
+#kqView .hbw-stage.v .kq-panel{left:2.5%;right:auto;width:40%;top:5%;height:44%}
+#kqView .kq-cell{position:relative;border-radius:2.6cqmin;background:#252831;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+  box-shadow:inset 0 -.6cqmin 0 rgba(0,0,0,.35);transition:background .25s}
+#kqView .kq-q{font-size:9cqmin;color:#fff;opacity:.9}
+#kqView .kq-cell.act{background:#30343f}
+#kqView .kq-cell.cur{background:#3a3020;box-shadow:inset 0 0 0 .7cqmin #fdd835,0 0 3cqmin rgba(253,216,53,.45);animation:kqGlow 1.6s ease-in-out infinite}
+@keyframes kqGlow{50%{box-shadow:inset 0 0 0 .7cqmin #fdd835,0 0 5cqmin rgba(253,216,53,.75)}}
+#kqView .kq-cell.ok{background:radial-gradient(circle at 50% 60%,#3b4a3a,#252831 75%)}
+#kqView .kq-cell.no{background:radial-gradient(circle at 50% 60%,#4a2b2b,#252831 75%)}
+#kqView .kq-cell>*{animation:kqIn .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(0s - var(--e,0ms))}
+#kqView .kq-ch{font:800 2.7cqmin system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fdd835;text-align:center;padding:0 4%;line-height:1.1}
+#kqView .kq-cv{margin-top:.8cqmin;font:400 4.6cqmin 'Lilita One',system-ui,sans-serif;color:#fff;text-align:center;display:flex;flex-wrap:wrap;gap:.6cqmin;align-items:center;justify-content:center;padding:0 3%;line-height:1.05}
+#kqView .kq-cv b{font:400 3.2cqmin 'Lilita One',system-ui;color:#cfd3dc}
+#kqView .kq-cv .kq-mini{height:8.5cqmin}
+#kqView .kq-cv .kq-ty{font-size:3.6cqmin}
+#kqView .kq-big{font-size:8.5cqmin}
+#kqView .kq-cart{max-width:86%;max-height:88%;object-fit:contain;filter:drop-shadow(0 .6cqmin .5cqmin rgba(0,0,0,.5))}
+#kqView .kq-dim{opacity:.45;filter:grayscale(.8)}
+#kqView .kq-x{position:absolute;font-size:12cqmin;color:#ff5252}
+
+/* Zähler */
+#kqView .kq-count{left:0;right:0;top:26.6%;display:flex;align-items:center;justify-content:center;gap:1.5cqmin;font-size:7.5cqmin}
+#kqView .hbw-stage.v .kq-count{left:2.5%;right:auto;width:40%;top:51%}
+#kqView .kq-count>*{animation:kqBump .5s cubic-bezier(.3,1.8,.5,1) both;animation-delay:calc(0s - var(--e,0ms))}
+#kqView .kq-ball{width:1em;height:1em;filter:drop-shadow(0 .1em .08em rgba(0,0,0,.45))}
+#kqView .kq-cn.win{color:#5ee38a}
+#kqView .kq-count.win .kq-ball{animation:kqSpin 1.2s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(0s - var(--e,0ms))}
+@keyframes kqSpin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.35)}100%{transform:rotate(360deg) scale(1)}}
+
+/* Kategorie groß */
+#kqView .kq-ban{left:4%;right:4%;top:32%;display:flex;justify-content:center}
+#kqView .hbw-stage.v .kq-ban{left:46%;right:3%;top:6%}
+#kqView .kq-bcard{max-width:100%;box-sizing:border-box;padding:2.4cqmin 4cqmin 2.8cqmin;border:1cqmin solid transparent;border-radius:4.5cqmin;text-align:center;
+  background:linear-gradient(rgba(23,25,31,.94),rgba(23,25,31,.94)) padding-box,var(--rc) border-box;box-shadow:0 1.6cqmin 4.5cqmin rgba(0,0,0,.5);
+  animation:kqBan .55s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(0s - var(--e,0ms))}
+#kqView .kq-bcard.out{animation:kqBanOut .3s ease-in both;animation-delay:calc(0s - var(--e,0ms))}
+#kqView .kq-kick{font:800 2.6cqmin system-ui,-apple-system,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fdd835;margin-bottom:1cqmin}
+#kqView .kq-btxt{font-size:7cqmin;white-space:normal;line-height:1.12}
+#kqView .kq-btxt .kq-ty{font-size:.78em;vertical-align:.08em;margin:0 .12em}
+#kqView .kq-refs{display:flex;justify-content:center;gap:4cqmin;margin-top:1.6cqmin}
+#kqView .kq-ref{display:flex;align-items:center;gap:1.2cqmin;text-align:left}
+#kqView .kq-ref .kq-mini{height:10cqmin}
+#kqView .kq-ref b{display:block;font:400 3.2cqmin 'Lilita One',system-ui;color:#fff}
+#kqView .kq-ref i{display:block;font:700 2.6cqmin system-ui;font-style:normal;color:#cfd3dc}
+#kqView .kq-ref i .kq-ty{font-size:2.2cqmin}
+@keyframes kqBan{0%{opacity:0;transform:translateY(-6cqmin) scale(.7)}100%{opacity:1;transform:none}}
+@keyframes kqBanOut{to{opacity:0;transform:translateY(-8cqmin) scale(.6)}}
+
+/* Pop-in des Pokémon mit Beleg (2,6 s: rein, halten, hoch ins Raster) */
+#kqView .kq-pop{left:0;right:0;top:46%;bottom:5%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+#kqView .hbw-stage.v .kq-pop{left:46%;top:34%}
+#kqView .kq-pbox{position:relative;height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  animation:kqLife 2.6s cubic-bezier(.3,1,.4,1) both;animation-delay:calc(0s - var(--e,0ms))}
+@keyframes kqLife{0%{opacity:0;transform:translateY(8%) scale(.35)}11%{opacity:1;transform:scale(1.07)}17%{transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-62%) scale(.25)}}
+#kqView .kq-part{flex:1 1 auto;min-height:0;max-width:78%;object-fit:contain;
+  filter:drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff) drop-shadow(0 1.4cqmin 1.4cqmin rgba(0,0,0,.45))}
+#kqView .kq-part.kq-wrong{filter:grayscale(.6) brightness(.85) drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff)}
+#kqView .kq-pname{font-size:8cqmin;margin-top:1cqmin;white-space:normal;text-align:center}
+#kqView .kq-chips{display:flex;flex-wrap:wrap;gap:1.4cqmin;justify-content:center;margin-top:1.4cqmin}
+#kqView .kq-chip{display:inline-flex;align-items:center;gap:.9cqmin;font:800 4.4cqmin system-ui,-apple-system,sans-serif;color:#fff;background:rgba(17,18,22,.9);
+  border:.5cqmin solid rgba(255,255,255,.85);border-radius:999px;padding:.8cqmin 2.6cqmin;box-shadow:0 .8cqmin 2cqmin rgba(0,0,0,.4)}
+#kqView .kq-chip .kq-ty{font-size:3.9cqmin}
+#kqView .kq-hl{color:#fdd835;font-size:1.25em}
+#kqView .kq-stamp{position:absolute;top:18%;font-size:30cqmin;color:#ff4d4d;transform:rotate(-10deg);
+  animation:kqStamp .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.12s - var(--e,0ms))}
+#kqView .kq-pbox.none .kq-stamp{position:static;transform:rotate(-10deg)}
+@keyframes kqStamp{0%{opacity:0;transform:rotate(-10deg) scale(2.2)}100%{opacity:1;transform:rotate(-10deg) scale(1)}}
+#kqView .kq-ex{display:flex;align-items:center;gap:1.2cqmin;margin-top:1.4cqmin;font:800 4cqmin system-ui;color:#fff;background:rgba(67,160,71,.92);border-radius:999px;padding:.6cqmin 2.6cqmin .6cqmin 2cqmin;
+  border:.5cqmin solid #fff;animation:kqIn .4s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.5s - var(--e,0ms))}
+#kqView .kq-ex .kq-mini{height:6.5cqmin}
+#kqView .kq-ex span{font-weight:600;opacity:.9}
+
+/* Einstieg / Ergebnis */
+#kqView .kq-hook{left:0;right:0;top:63%;text-align:center;font-size:10cqmin}
+#kqView .hbw-stage.v .kq-hook{top:40%;left:46%}
+#kqView .kq-hk,#kqView .kq-res{display:inline-block;transform:rotate(-4deg);animation:kqHook .6s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(0s - var(--e,0ms))}
+#kqView .kq-res{font-size:1.25em;color:#fdd835}
+#kqView .kq-res.win{color:#5ee38a}
+@keyframes kqHook{0%{opacity:0;transform:rotate(-4deg) scale(.3)}100%{opacity:1;transform:rotate(-4deg) scale(1)}}
+@keyframes kqIn{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:none}}
+@keyframes kqBump{0%{transform:scale(1.45)}100%{transform:none}}
+
+/* Typ-Abzeichen, Farbpunkt, kleine Bilder */
+#kqView .kq-ty{display:inline-block;font:800 1em system-ui,-apple-system,sans-serif;color:#fff;background:var(--c);border-radius:999px;padding:.12em .6em;
+  text-shadow:0 .06em 0 rgba(0,0,0,.45);box-shadow:inset 0 -.12em 0 rgba(0,0,0,.25),0 0 0 .1em rgba(255,255,255,.8);white-space:nowrap;line-height:1.25}
+#kqView .kq-col{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:var(--c);box-shadow:0 0 0 .12em #fff,0 0 0 .2em #111;margin-right:.35em;vertical-align:-.1em}
+#kqView .kq-mini{object-fit:contain;vertical-align:middle}
+
+/* Großansicht für die Aufnahme */
+#kqView .kq-float{display:none}
+#kqView.kq-big .kq-float{display:flex;flex-direction:column;gap:10px;position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:70}
+#kqView .kq-float button{width:54px;height:54px;border-radius:50%;border:1px solid #3a3f4c;background:rgba(29,31,37,.9);color:#fff;font:700 20px system-ui;cursor:pointer}
+#kqView.kq-big .hbw-ctrl,#kqView.kq-big .menu-back-button{display:none}
+#kqView.kq-big .hbw-root{padding:12px;justify-content:center;align-items:center}
+#kqView.kq-big .hbw-stageWrap{padding:0}
+#kqView.kq-big .hbw-stage{box-shadow:none}
+#kqView.kq-nostage .hbw-stageWrap{display:none}
+
+/* Bedienung */
+#kqView .kq-clock{font:700 15px ui-monospace,Menlo,monospace;color:#fdd835}
+#kqView .kq-recOn{background:linear-gradient(135deg,#b71c1c,#e53935) !important;animation:kqRec 1.2s ease-in-out infinite}
+@keyframes kqRec{50%{box-shadow:0 0 0 4px rgba(229,57,53,.35)}}
+#kqView .kq-chRow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #2c303a}
+#kqView .kq-chRow>b{flex:0 0 26px;height:26px;border-radius:50%;background:#2a2d36;display:flex;align-items:center;justify-content:center;font-size:13px}
+#kqView .kq-chRow span{flex:1;color:#eceef2;font-size:15px;font-weight:600}
+#kqView .kq-chRow span i{color:#8a8f9c;font-style:normal;font-weight:400;font-size:13px}
+#kqView .kq-chRow button{padding:6px 10px}
+#kqView .hbw-ctrl .kq-ty{font-size:12px;padding:1px 8px;margin:0 2px}
+#kqView .hbw-ctrl .kq-col{width:12px;height:12px}
+#kqView .hbw-ctrl .kq-mini{height:26px}
+#kqView .kq-kinds{margin-top:10px;color:#d6d9e0}
+#kqView .kq-kinds summary{cursor:pointer;font-weight:700}
+#kqView #kq-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;margin:8px 0}
+#kqView .kq-opgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+#kqView .hbw-ctrl .kq-opb{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;text-align:center;border-radius:14px;font-size:13px;line-height:1.2}
+#kqView .kq-opb b{font-size:12px;color:#8a8f9c}
+#kqView .kq-opb span{font-weight:700}
+#kqView .kq-opb em{font-style:normal;font-size:12px;color:#cfd3dc}
+#kqView .hbw-ctrl .kq-opb.act{background:#3a3020;border-color:#fdd835}
+#kqView .hbw-ctrl .kq-opb.sel{box-shadow:0 0 0 3px #fdd835}
+#kqView .hbw-ctrl .kq-opb.ok{background:#1f3a24;border-color:#43a047}
+#kqView .hbw-ctrl .kq-opb.no{background:#3d1f1f;border-color:#e53935}
+#kqView .kq-ansHead{font-size:15px;color:#fff;margin:6px 0}
+#kqView .kq-ansHead i{color:#8a8f9c;font-style:normal}
+#kqView .hbw-ctrl .kq-noBtn{background:#3d1f1f;border-color:#e53935}
+#kqView .kq-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
+#kqView .hbw-ctrl .kq-li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 6px;font-size:12px;border-radius:12px;opacity:.55}
+#kqView .hbw-ctrl .kq-li.fit{opacity:1;border-color:#43a047}
+#kqView .kq-li img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated}
+#kqView .kq-scrub{width:100%;margin:6px 0}
+#kqView .kq-trans button{min-width:52px}
+#kqView .kq-ev{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #2c303a}
+#kqView .hbw-ctrl .kq-evGo{flex:1 1 220px;text-align:left;background:none;border:0;padding:4px 2px;font-weight:500;color:#eceef2}
+#kqView .kq-evGo b{font:700 13px ui-monospace,Menlo,monospace;color:#fdd835;margin-right:6px}
+#kqView .kq-ev.ans .kq-evGo{color:#fff;font-weight:700}
+#kqView .kq-evB{display:flex;gap:4px}
+#kqView .hbw-ctrl .kq-evB button{padding:5px 8px;font-size:12px}

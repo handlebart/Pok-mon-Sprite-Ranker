@@ -26,7 +26,9 @@ rep('''        <h2>Pokémon-Region</h2><p>Long-Format · Spielwelt-Karte mit Rou
 # Tool-Scripts vor dem Speichern-Script
 js='<div id="hbwAnchor"></div>\n<script>\n'+open(H+'base.js').read()+'\n</script>\n'
 js+='<script>\n'+open(H+'zremb.js').read()+'\n</script>\n'
-for t in tools: js+='<script>\n'+open(H+t+'.js').read()+'\n</script>\n'
+for t in tools:
+    if os.path.exists(H+t+'data.js'): js+='<script>\n'+open(H+t+'data.js').read()+'\n</script>\n'   # eingebaute Daten eines Tools (z. B. kqdata.js)
+    js+='<script>\n'+open(H+t+'.js').read()+'\n</script>\n'
 rep('<script>\n/* ===== Datei speichern: Teilen-Menü', js+'<script>\n/* ===== Datei speichern: Teilen-Menü')
 # Muster-Loop: Werkstatt-Tools dürfen den Canvas-Loop erzwingen
 rep("  if(Math.min(screen.width,screen.height)<600){","  if(!opt.canvas&&Math.min(screen.width,screen.height)<600){")
