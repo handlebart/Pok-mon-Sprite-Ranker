@@ -722,7 +722,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 
 <div id="backupBox" hidden><div class="box">
   <b>Sicherung</b>
-  <p class="bhint">Alle gespeicherten Daten aus Ringe, Auslese, Region und Archiv (Kader, Folgen, Entwürfe, Einstellungen) in einer Datei. In Safari exportieren und in der handlebart-App wieder importieren – oder umgekehrt.</p>
+  <p class="bhint">Alle gespeicherten Daten aus Ringe, Auslese, Region und Archiv (Kader, Folgen, Entwürfe, Einstellungen, Voiceovers und Bilder) in einer Datei. In Safari exportieren und in der handlebart-App wieder importieren – oder umgekehrt.</p>
   <button class="pri" id="backupExp">Alles exportieren</button>
   <button id="backupImp">Alles importieren</button>
   <input type="file" id="backupFile" accept=".json,application/json" hidden>
@@ -3792,26 +3792,96 @@ const MENU_LOGO_MASK='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABLAAAAIVCAYA
 
   /* Sicherung: alle gespeicherten Daten exportieren / importieren */
   const bb=document.getElementById('backupBox'),bm=document.getElementById('backupMsg');
-  document.getElementById('backupLink').addEventListener('click',()=>{bm.textContent='';bb.hidden=false;});
+  /* Voiceovers und Bilder liegen nicht im localStorage, sondern in IndexedDB.
+     Diese Liste muss zu den Datenbanken in Ringe (tkIDB) und Auslese (idb) passen. */
+  const BK_DBS={'pring-vo':{v:2,stores:['vo','img']},'auslese-vo':{v:1,stores:['vo']}};
+  const bkReq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+  /* Zum Lesen öffnen, ohne eine fehlende Datenbank anzulegen (sonst fehlen der Auslese später ihre Tabellen) */
+  const bkOpenRead=name=>new Promise(res=>{let r;try{r=indexedDB.open(name);}catch(e){return res(null);}
+    r.onupgradeneeded=()=>{try{r.transaction.abort();}catch(e){}};
+    r.onsuccess=()=>res(r.result);r.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();res(null);};r.onblocked=()=>res(null);});
+  const bkOpenWrite=(name,sc)=>new Promise((res,rej)=>{
+    const go=v=>{const r=v?indexedDB.open(name,v):indexedDB.open(name);
+      r.onupgradeneeded=()=>{const d=r.result;for(const st of sc.stores)if(!d.objectStoreNames.contains(st))d.createObjectStore(st);};
+      r.onsuccess=()=>res(r.result);
+      r.onerror=e=>{if(v&&r.error&&r.error.name==='VersionError'){if(e&&e.preventDefault)e.preventDefault();go(0);}else rej(r.error);};};
+    go(sc.v);});
+  const bkB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(b);});
+  function bkBlob(u){const i=u.indexOf(','),m=/^data:([^;,]*)/.exec(u),bin=atob(u.slice(i+1)),a=new Uint8Array(bin.length);
+    for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:m?m[1]:''});}
+  async function bkReadIDB(){
+    const out={};let n=0;
+    for(const name of Object.keys(BK_DBS)){
+      const db=await bkOpenRead(name);if(!db)continue;
+      try{for(const st of db.objectStoreNames){
+        const os=db.transaction(st).objectStore(st),[keys,vals]=await Promise.all([bkReq(os.getAllKeys()),bkReq(os.getAll())]);
+        const recs=[];
+        for(let i=0;i<keys.length;i++){const v=vals[i];
+          if(v instanceof Blob)recs.push({k:keys[i],blob:await bkB64(v)});else recs.push({k:keys[i],v});}
+        if(recs.length){(out[name]=out[name]||{})[st]=recs;n+=recs.length;}
+      }}finally{db.close();}
+    }
+    return{idb:out,n};
+  }
+  async function bkWriteIDB(idb){
+    let n=0;
+    for(const name of Object.keys(idb||{})){
+      const sc=BK_DBS[name]||{v:0,stores:Object.keys(idb[name])};
+      const db=await bkOpenWrite(name,{v:sc.v,stores:[...new Set([...sc.stores,...Object.keys(idb[name])])]});
+      try{for(const st of Object.keys(idb[name])){if(!db.objectStoreNames.contains(st))continue;
+        const tx=db.transaction(st,'readwrite'),os=tx.objectStore(st);
+        for(const r of idb[name][st]){try{os.put(r.blob?bkBlob(r.blob):r.v,r.k);n++;}catch(e){}}
+        await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});
+      }}finally{db.close();}
+    }
+    return n;
+  }
+  const bkMB=x=>x<104858?Math.max(1,Math.round(x/1024))+' KB':(x/1048576).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB';
+  /* Sicherung schon beim Öffnen vorbereiten: iOS öffnet das Teilen-Menü nur direkt nach dem Tipp */
+  let bkPrep=null;
+  function bkPrepare(){
+    const ls={};let n=0;
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k==='deNames')continue;ls[k]=localStorage.getItem(k);n++;}
+    bkPrep={ready:false};const me=bkPrep;
+    me.p=bkReadIDB().catch(()=>({idb:{},n:0,fail:true})).then(r=>{
+      const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      Object.assign(me,{ready:true,nLs:n,nIdb:r.n,fail:!!r.fail,name:'handlebart-sicherung-'+ds+'.json',
+        text:JSON.stringify({app:'handlebart',version:2,date:d.toISOString(),data:ls,idb:r.idb})});
+      return me;});
+  }
+  function bkSave(me){
+    if(!me.nLs&&!me.nIdb){bm.textContent='Noch nichts gespeichert.';return;}
+    hbSaveFile(me.name,me.text);
+    bm.textContent=me.nLs+' Einträge'+(me.nIdb?' und '+me.nIdb+' Voiceovers/Bilder':'')+' in die Datei gepackt ('+bkMB(me.text.length)+').'
+      +(me.fail?' Achtung: Voiceovers/Bilder konnten nicht gelesen werden.':'');
+  }
+  document.getElementById('backupLink').addEventListener('click',()=>{bm.textContent='';bb.hidden=false;bkPrepare();});
   document.getElementById('backupClose').addEventListener('click',()=>bb.hidden=true);
   bb.addEventListener('click',e=>{if(e.target===bb)bb.hidden=true;});
   document.getElementById('backupExp').addEventListener('click',()=>{
-    const data={};let n=0;
-    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k==='deNames')continue;data[k]=localStorage.getItem(k);n++;}
-    if(!n){bm.textContent='Noch nichts gespeichert.';return;}
-    const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    hbSaveFile('handlebart-sicherung-'+ds+'.json',JSON.stringify({app:'handlebart',version:1,date:d.toISOString(),data}));
-    bm.textContent=n+' Einträge in die Datei gepackt.';
+    if(!bkPrep)bkPrepare();
+    const me=bkPrep;
+    if(me.ready){bkSave(me);return;}
+    /* noch nicht fertig (viele große Voiceovers): danach erneut tippen lassen */
+    bm.textContent='Sicherung wird vorbereitet …';
+    me.p.then(()=>{if(bkPrep===me)bm.textContent='Fertig vorbereitet – bitte noch einmal „Alles exportieren“ tippen.';});
   });
   document.getElementById('backupImp').addEventListener('click',()=>document.getElementById('backupFile').click());
   document.getElementById('backupFile').addEventListener('change',e=>{
     const f=e.target.files[0];e.target.value='';if(!f)return;
-    f.text().then(t=>{const j=JSON.parse(t);
+    f.text().then(async t=>{const j=JSON.parse(t);
       if(!j||j.app!=='handlebart'||!j.data||typeof j.data!=='object'){bm.textContent='Das ist keine handlebart-Sicherung. Einzelne Kader- oder Folgen-Dateien importierst du direkt im jeweiligen Tool.';return;}
       const keys=Object.keys(j.data).filter(k=>typeof j.data[k]==='string');
-      if(!confirm(keys.length+' Einträge importieren? Vorhandene Daten mit gleichem Namen werden ersetzt.'))return;
+      let nIdb=0;for(const db of Object.values(j.idb||{}))for(const recs of Object.values(db))nIdb+=recs.length;
+      if(!confirm(keys.length+' Einträge'+(nIdb?' und '+nIdb+' Voiceovers/Bilder':'')+' importieren? Vorhandene Daten mit gleichem Namen werden ersetzt.'))return;
       let ok=0;for(const k of keys){try{localStorage.setItem(k,j.data[k]);ok++;}catch(err){}}
-      bm.textContent=ok+' Einträge importiert – lade neu …';setTimeout(()=>location.reload(),900);
+      let okIdb=0,idbFail=false;
+      if(nIdb){bm.textContent='Importiere Voiceovers und Bilder …';try{okIdb=await bkWriteIDB(j.idb);}catch(err){idbFail=true;}}
+      const miss=keys.length-ok;
+      bm.textContent=ok+' Einträge'+(nIdb?' und '+okIdb+' Voiceovers/Bilder':'')+' importiert'
+        +(miss||idbFail?' – Achtung: '+(miss?miss+' Einträge passten nicht in den Speicher. ':'')+(idbFail?'Voiceovers/Bilder konnten nicht gespeichert werden. ':''):'')
+        +' Lade neu …';
+      setTimeout(()=>location.reload(),miss||idbFail?4000:900);
     }).catch(()=>{bm.textContent='Datei konnte nicht gelesen werden.';});
   });
 

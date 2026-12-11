@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **502** (aus dem Browser-Chat übernommen)
+Stand: 11.12.2026 · letzte ausgelieferte Version: **503**
 
 ## 1. Was ist handlebart?
 
@@ -19,7 +19,7 @@ Wichtig für die Arbeit an den Tools:
 - **Nur iPhone und iPad, kein Computer.** Alles muss in Safari auf iOS laufen. Der Nutzer nimmt die Bühne per Bildschirmaufnahme auf und schneidet in CapCut.
 - **Sprache:** Nutzer und Oberfläche sind deutsch. Es gelten immer die **deutschen Pokémon-Namen** (Glurak, Gengar, Bisaflor …).
 - **Hosting:** GitHub Pages, Repo `handlebart/pok-mon-sprite-ranker`. Der Hub läuft dort als **eine einzige `index.html`** und wird als Home-Bildschirm-Web-App „handlebart“ genutzt.
-- **Versionsnummern laufen fortlaufend** über alle Tool-HTMLs seit Beginn, das Archiv eingeschlossen. Die Nummer steht in `<div id="verTag">Version N</div>`. Die nächste Version ist **503**.
+- **Versionsnummern laufen fortlaufend** über alle Tool-HTMLs seit Beginn, das Archiv eingeschlossen. Die Nummer steht in `<div id="verTag">Version N</div>`. 
 - **Kommunikation:** kurz und konkret, ohne Ausschweifen. Widerspruch ist erwünscht, wo er hilft.
 
 ## 2. Aufbau und Build
@@ -146,7 +146,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Alles wird live mit WebAudio erzeugt, es gibt keine Audiodateien.
 - Die Klänge der Übergänge sind so lang wie die Animation. Liquid: 0,55 s Zerfließen plus 1,9 s Fließen. Pixelwolke: etwa 1,73 s.
 
-## 5. Zuletzt geändert (v497–v502)
+## 5. Zuletzt geändert (v497–v503)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -155,6 +155,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Wer Lugia schon gespeichert hat, muss beim Pixel-Sprite und beim Artwork einmal „Flächen neu erkennen“ drücken.
 - **v501:** Pixel-Standbilder passen in den Kreis.
 - **v502:** komplette Ton-Kulisse neu, siehe oben.
+- **v503:** Sicherung enthält jetzt auch Voiceovers und Bilder (IndexedDB). Erste Version aus Claude Code.
 
 ## 6. Entscheidungen und Gründe
 
@@ -208,7 +209,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 ## 8. Bekannte Schwachstellen (Analyse in Claude Code, 11.12.2026)
 
-- **Sicherung unvollständig:** „Alles exportieren“ sichert nur `localStorage`. Voiceovers und Bilder in IndexedDB (`pring-vo`, `auslese-vo`) fehlen, obwohl der Hinweistext „alle Daten“ verspricht.
+- ~~Sicherung unvollständig~~ → **behoben in v503.** Die Sicherung (Format `version:2`) enthält jetzt auch die IndexedDB-Daten (`idb`: Voiceovers und Bilder als Data-URL). Die Liste `BK_DBS` in `index413.html` muss zu den Datenbanken der Tools passen (`pring-vo` v2: `vo`, `img`; `auslese-vo` v1: `vo`). **Kommt eine neue IndexedDB dazu, dort eintragen.** Die Sicherung wird schon beim Öffnen des Fensters vorbereitet, weil iOS das Teilen-Menü nur direkt nach einem Tipp öffnet. Alte Sicherungen (`version:1`) lassen sich weiter importieren.
 - **Kein `navigator.storage.persist()`:** Safari darf Daten nicht genutzter Seiten löschen.
 - **Archiv-Passwort steht im Klartext im Code** (öffentlich lesbar, falls das Repo öffentlich ist).
 - **Pokémon-Region** steckt als Base64-kodierte eigene HTML-Seite in `index413.html` (`REGION_SRC`) und läuft in einem iframe. Grund: globale Namen, eigenes CSS für `html/body` und Klassen-Kollisionen (`app`, `bar`, `grp`, `hint`, `pri`, `wide`). Im Code werden 34 Funktionen nachträglich überschrieben (z. B. `presNext` 6×). Ein Umbau zum normalen Tool ist möglich (IDs mit Vorsilbe, CSS unter `#regionView`, Code kapseln, `body.rec/presenting` auf die View verlegen, An-/Abmelde-Signal).
