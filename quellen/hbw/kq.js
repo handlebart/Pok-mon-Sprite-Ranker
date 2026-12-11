@@ -196,6 +196,24 @@
     return `<div class="kq-pbox${a.ok?'':' no'}${p?'':' none'}">${h}</div>`;}
   const exHtml=ex=>`<div class="kq-exc"><span class="kq-exl">z. B.</span>${mini(ex.id)}<b class="hbw-t">${esc(ex.name)}</b></div>`;
 
+  /* Flugziel des Pop-ins: genau der Kreis im Stapel (bzw. das Feld im Raster), in dem das Pokémon landet */
+  function aim(i,n){
+    const box=EL.pop.querySelector('.kq-pbox');if(!box)return;
+    const art=box.querySelector('.kq-part,.kq-stamp');const pr=EL.pop.getBoundingClientRect(),ps=pr.width/(EL.pop.offsetWidth||1);
+    if(!pr.width||!art)return;
+    let cx,cy,d;
+    if(S.look==='stack'){const sr=EL.stack.getBoundingClientRect(),R=T.stage.getBoundingClientRect(),v=lay()['stack']||{},sc=v.s||1;
+      const u=Math.min(R.width,R.height)/100*sc;d=12.5*u;const step=d-4*u;
+      if(S.dir==='v'){cx=sr.left+d/2;cy=sr.top+n*step+d/2;}else{cx=sr.left+n*step+d/2;cy=sr.top+d/2;}}
+    else{const c=EL.cells[i].getBoundingClientRect();cx=c.left+c.width/2;cy=c.top+c.height/2;d=Math.min(c.width,c.height)*.85;}
+    // alles in Koordinaten des Pop-Elements (dessen eigene Verschiebung/Größe aus „Anordnen“ herausrechnen)
+    const ax=box.offsetLeft+box.offsetWidth/2,ay=box.offsetTop+art.offsetTop+art.offsetHeight/2,as=Math.max(1,Math.min(art.offsetHeight,box.offsetWidth*.78));
+    const tx=(cx-pr.left)/ps,ty=(cy-pr.top)/ps;
+    box.style.transformOrigin=`${box.offsetWidth/2}px ${ay-box.offsetTop}px`;
+    box.style.setProperty('--fx',(tx-ax).toFixed(1)+'px');box.style.setProperty('--fy',(ty-ay).toFixed(1)+'px');
+    box.style.setProperty('--fs',(d/ps/as).toFixed(3));
+  }
+
   function render(t,live){
     if(!S.ch.length){for(const k of['count','ban','pop','ex','hook','stack'])put(EL[k],'',' ',0,t);EL.cells.forEach(c=>put(c,'e','<span class="kq-q hbw-t">?</span>',0,t));return;}
     let correct=0,done=0,firstRev=Infinity,lastLand=-1,cur=null,popI=null;
@@ -229,7 +247,8 @@
     if(bi!==null){const b=B[bi],out=!!b.a;put(EL.ban,'b'+bi+(out?'o':''),banHtml(bi,out),out?b.a.t:b.r.t,t);}
     else put(EL.ban,'',' ',0,t);
     // Pop-in mit Beleg
-    if(popI!==null){const a=B[popI].a;put(EL.pop,'p'+popI+'_'+a.t,popHtml(popI,a),a.t,t);}
+    if(popI!==null){const a=B[popI].a,k='p'+popI+'_'+a.t,ch=EL.pop._k!==k||force;put(EL.pop,k,popHtml(popI,a),a.t,t);
+      if(ch)aim(popI,B.filter(b=>b.a&&b.a.t<a.t).length);}
     else put(EL.pop,'',' ',0,t);
     // „z. B.“ klein in der Ecke: ein Pokémon, das gepasst hätte
     const exA=popI!==null?B[popI].a:null,ex=exA&&!exA.ok&&S.ex?cat(S.ch[popI]).example:null;
@@ -446,7 +465,7 @@
   /* Großansicht für die Aufnahme */
   function setBig(on){if(on&&arr)setArr(false);big=on;view.classList.toggle('kq-big',big);T.fit();}
   $('big').onclick=()=>setBig(true);$('fExit').onclick=()=>setBig(false);
-  T.onResize(()=>{if(!big)return;const W=innerWidth-90,H=innerHeight-24;let w,h;
+  T.onResize(()=>{force=true;if(!big)return;const W=innerWidth-90,H=innerHeight-24;let w,h;
     if(T.fmt==='shorts'){h=Math.min(H,W*16/9);w=h*9/16;}else{w=Math.min(W,H*16/9);h=w*9/16;}
     T.stage.style.width=Math.round(w)+'px';T.stage.style.height=Math.round(h)+'px';});
 

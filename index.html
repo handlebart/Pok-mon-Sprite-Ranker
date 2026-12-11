@@ -1266,7 +1266,11 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #kqView .hbw-stage.v .kq-pop{left:46%;top:34%}
 #kqView .kq-pbox{position:relative;height:100%;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   animation:kqLife 2.6s cubic-bezier(.3,1,.4,1) both;animation-delay:calc(0s - var(--e,0ms))}
-@keyframes kqLife{0%{opacity:0;transform:translateY(8%) scale(.35)}11%{opacity:1;transform:scale(1.07)}17%{transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-62%) scale(.25)}}
+@keyframes kqLife{0%{opacity:0;transform:translateY(8%) scale(.35)}11%{opacity:1;transform:scale(1.07)}17%{transform:none}
+  70%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.55,0,.35,1)}80%{opacity:1;transform:translate(var(--fx,0px),var(--fy,-60%)) scale(var(--fs,.25))}
+  81%,100%{opacity:0;transform:translate(var(--fx,0px),var(--fy,-60%)) scale(var(--fs,.25))}}
+#kqView .kq-pbox .kq-pname,#kqView .kq-pbox .kq-chips{animation:kqTxtOut 2.6s linear both;animation-delay:calc(0s - var(--e,0ms))}
+@keyframes kqTxtOut{0%,66%{opacity:1}72%,100%{opacity:0}}
 #kqView .kq-part{flex:1 1 auto;min-height:0;max-width:78%;object-fit:contain;
   filter:drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff) drop-shadow(0 1.4cqmin 1.4cqmin rgba(0,0,0,.45))}
 #kqView .kq-part.kq-wrong{filter:grayscale(.6) brightness(.85) drop-shadow(.7cqmin 0 0 #fff) drop-shadow(-.7cqmin 0 0 #fff) drop-shadow(0 .7cqmin 0 #fff) drop-shadow(0 -.7cqmin 0 #fff)}
@@ -1515,7 +1519,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 509</div>
+  <div id="verTag">Version 510</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -8065,6 +8069,24 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
     return `<div class="kq-pbox${a.ok?'':' no'}${p?'':' none'}">${h}</div>`;}
   const exHtml=ex=>`<div class="kq-exc"><span class="kq-exl">z. B.</span>${mini(ex.id)}<b class="hbw-t">${esc(ex.name)}</b></div>`;
 
+  /* Flugziel des Pop-ins: genau der Kreis im Stapel (bzw. das Feld im Raster), in dem das Pokémon landet */
+  function aim(i,n){
+    const box=EL.pop.querySelector('.kq-pbox');if(!box)return;
+    const art=box.querySelector('.kq-part,.kq-stamp');const pr=EL.pop.getBoundingClientRect(),ps=pr.width/(EL.pop.offsetWidth||1);
+    if(!pr.width||!art)return;
+    let cx,cy,d;
+    if(S.look==='stack'){const sr=EL.stack.getBoundingClientRect(),R=T.stage.getBoundingClientRect(),v=lay()['stack']||{},sc=v.s||1;
+      const u=Math.min(R.width,R.height)/100*sc;d=12.5*u;const step=d-4*u;
+      if(S.dir==='v'){cx=sr.left+d/2;cy=sr.top+n*step+d/2;}else{cx=sr.left+n*step+d/2;cy=sr.top+d/2;}}
+    else{const c=EL.cells[i].getBoundingClientRect();cx=c.left+c.width/2;cy=c.top+c.height/2;d=Math.min(c.width,c.height)*.85;}
+    // alles in Koordinaten des Pop-Elements (dessen eigene Verschiebung/Größe aus „Anordnen“ herausrechnen)
+    const ax=box.offsetLeft+box.offsetWidth/2,ay=box.offsetTop+art.offsetTop+art.offsetHeight/2,as=Math.max(1,Math.min(art.offsetHeight,box.offsetWidth*.78));
+    const tx=(cx-pr.left)/ps,ty=(cy-pr.top)/ps;
+    box.style.transformOrigin=`${box.offsetWidth/2}px ${ay-box.offsetTop}px`;
+    box.style.setProperty('--fx',(tx-ax).toFixed(1)+'px');box.style.setProperty('--fy',(ty-ay).toFixed(1)+'px');
+    box.style.setProperty('--fs',(d/ps/as).toFixed(3));
+  }
+
   function render(t,live){
     if(!S.ch.length){for(const k of['count','ban','pop','ex','hook','stack'])put(EL[k],'',' ',0,t);EL.cells.forEach(c=>put(c,'e','<span class="kq-q hbw-t">?</span>',0,t));return;}
     let correct=0,done=0,firstRev=Infinity,lastLand=-1,cur=null,popI=null;
@@ -8098,7 +8120,8 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
     if(bi!==null){const b=B[bi],out=!!b.a;put(EL.ban,'b'+bi+(out?'o':''),banHtml(bi,out),out?b.a.t:b.r.t,t);}
     else put(EL.ban,'',' ',0,t);
     // Pop-in mit Beleg
-    if(popI!==null){const a=B[popI].a;put(EL.pop,'p'+popI+'_'+a.t,popHtml(popI,a),a.t,t);}
+    if(popI!==null){const a=B[popI].a,k='p'+popI+'_'+a.t,ch=EL.pop._k!==k||force;put(EL.pop,k,popHtml(popI,a),a.t,t);
+      if(ch)aim(popI,B.filter(b=>b.a&&b.a.t<a.t).length);}
     else put(EL.pop,'',' ',0,t);
     // „z. B.“ klein in der Ecke: ein Pokémon, das gepasst hätte
     const exA=popI!==null?B[popI].a:null,ex=exA&&!exA.ok&&S.ex?cat(S.ch[popI]).example:null;
@@ -8315,7 +8338,7 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
   /* Großansicht für die Aufnahme */
   function setBig(on){if(on&&arr)setArr(false);big=on;view.classList.toggle('kq-big',big);T.fit();}
   $('big').onclick=()=>setBig(true);$('fExit').onclick=()=>setBig(false);
-  T.onResize(()=>{if(!big)return;const W=innerWidth-90,H=innerHeight-24;let w,h;
+  T.onResize(()=>{force=true;if(!big)return;const W=innerWidth-90,H=innerHeight-24;let w,h;
     if(T.fmt==='shorts'){h=Math.min(H,W*16/9);w=h*9/16;}else{w=Math.min(W,H*16/9);h=w*9/16;}
     T.stage.style.width=Math.round(w)+'px';T.stage.style.height=Math.round(h)+'px';});
 
