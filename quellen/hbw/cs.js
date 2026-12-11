@@ -699,9 +699,9 @@
   T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
     <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
-    <div id="shiny-stnBar"><div class="bar" style="margin-bottom:4px"><span>Stationen</span><span class="hint" style="margin:0">☰ ziehen = Reihenfolge · Häkchen = an/aus</span></div>
+    <div id="shiny-stnBar"><div class="bar" style="margin-bottom:4px"><span>Stationen</span><span class="hint" style="margin:0">☰ ziehen = Reihenfolge · Häkchen = an/aus · ↱ = als Abzweig anbinden</span></div>
       <div class="cs-stl" id="shiny-stl"></div>
-      <div class="bar" id="shiny-stxBar" hidden><span>＋ Form-Station</span><select id="shiny-stxF" style="flex:1;min-width:120px"></select><select id="shiny-stxR"><option value="custom|art">Custom · Artwork</option><option value="custom|3d">Custom · 3D</option><option value="orig|art">Original</option><option value="shiny|art">Shiny</option></select><button id="shiny-stxGo">Hinzufügen</button></div></div>
+      <div class="bar" id="shiny-stxBar" hidden><span>＋ Station</span><select id="shiny-stxF" style="flex:1;min-width:110px"></select><select id="shiny-stxR"></select><select id="shiny-stxV" title="Farbvariante"></select><button id="shiny-stxGo">Hinzufügen</button></div><p class="hint" id="shiny-stxH" style="margin:2px 0 0">Zwei verschiedene Custom-Farben auf derselben Quelle: vorher unter „Varianten“ eine weitere Variante anlegen.</p></div></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
     <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
     <div class="bar" id="shiny-voteBar2"><label style="flex:1">Aufruf <input id="shiny-voteT" style="width:100%"></label></div>
@@ -850,27 +850,49 @@
   /* Short */
   /* Stationen als Liste: Reihenfolge per Ziehen, an/aus per Häkchen, zusätzliche Stationen für Formen derselben Art.
      Grund-Reihenfolge und An/Aus gelten für alle Pokémon (S.stnOrd, S.stn); Form-Stationen gehören zum Pokémon (S.stl[id]). */
-  const BASEK=['orig','shiny','art','px','3d'],RL={custom:'Custom',orig:'Original',shiny:'Shiny'};
+  const BASEK=['orig','shiny','art','px','3d'],RL={custom:'Custom',orig:'Original',shiny:'Shiny'},SRCN={art:'Artwork',px:'Pixel','3d':'3D'},LET2='ABCD',
+    KMAP={orig:['orig','art'],shiny:['shiny','art'],art:['custom','art'],px:['custom','px'],'3d':['custom','3d']};
+  // Eintrag: Grund-Station {k,on} oder freie Station {f?(Form, sonst dieses Pokémon),r,s,v?,on}; beide optional side (Abzweig) und v (Farbvariante)
+  const norm=o=>{const[r,s2]=o.k?KMAP[o.k]:[o.r,o.s];return{f:o.f||P.id,r,s:s2,v:o.v};};
+  const nVars=f=>f===P.id?P.vars.length:((((S.per||{})[f]||{}).vars)||[0]).length,curV=f=>f===P.id?P.cur:(((S.per||{})[f]||{}).cur||0);
+  const stNA=o=>{const t=norm(o);return t.s==='px'&&t.f>649;};
   function stlGet(){if(!P)return[];const x=(S.stl||{})[P.id];if(x&&x.length)return x.map(o=>Object.assign({},o));
     const ord=Array.isArray(S.stnOrd)&&S.stnOrd.length===BASEK.length?S.stnOrd:BASEK;return ord.map(k=>({k,on:stOn(k)}));}
-  function stlSave(L){if(!L.some(o=>o.on&&!(o.k==='px'&&P.id>649))){const o=L.find(o=>!(o.k==='px'&&P.id>649));if(o)o.on=true;}
+  function stlSave(L){if(!L.some(o=>o.on&&!stNA(o))){const o=L.find(o=>!stNA(o));if(o)o.on=true;}
     S.stnOrd=L.filter(o=>o.k).map(o=>o.k);S.stn=S.stn||{};L.forEach(o=>{if(o.k)S.stn[o.k]=!!o.on;});S.stl=S.stl||{};
-    if(L.some(o=>o.f))S.stl[P.id]=L;else delete S.stl[P.id];save();stlUI();if(!T.busy)T.reset();}
-  const stName=o=>o.k?STN.find(x=>x[0]===o.k)[1]:nm(o.f)+' · '+RL[o.r]+(o.s==='3d'?' 3D':'');
+    if(L.some(o=>!o.k||o.side||o.v!=null))S.stl[P.id]=L;else delete S.stl[P.id];save();stlUI();if(!T.busy)T.reset();}
+  function stName(o){const t=norm(o),n=nVars(t.f),vl=t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'';
+    return(t.f!==P.id?nm(t.f)+' · ':'')+(t.r==='custom'?'Custom · '+SRCN[t.s]:RL[t.r]+(t.s!=='art'?' · '+SRCN[t.s]:''))+vl;}
+  // kürzerer Name auf der Bühne: bei Formen nur der Formname (+ Rolle/Quelle, wenn nicht Custom · Artwork)
+  function stStage(o){const t=norm(o);if(t.f===P.id)return stName(o);const n=nVars(t.f);return nm(t.f)+(t.r!=='custom'?' · '+RL[t.r]:'')+(t.s!=='art'?' · '+SRCN[t.s]:'')+(t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'');}
   const formCands=()=>{if(!P)return[];const sp=spOf(P.id),L=[[sp,HBW.nameOf(sp)+' (Normalform)']].concat((FOF.get(sp)||[]).map(f=>[f[0],f[2]]));return L.filter(x=>x[0]!==P.id);};
   function stlUI(){const box=$('stl');if(!box)return;const L=stlGet();
-    box.innerHTML=L.map((o,i)=>{const na=o.k==='px'&&P&&P.id>649;return `<div class="cs-stR${o.f?' fx':''}${na?' na':''}" data-i="${i}"><span class="h" title="Ziehen">☰</span><label><input type="checkbox"${o.on&&!na?' checked':''}${na?' disabled':''}> ${HBW.esc(stName(o))}${na?' <i>(gibt es hier nicht)</i>':''}</label>${o.f?'<button class="x" title="Station entfernen">✕</button>':''}</div>`;}).join('');
+    box.innerHTML=L.map((o,i)=>{const na=P&&stNA(o),t=P?norm(o):null,nv=t?nVars(t.f):1,vc=t&&t.r==='custom'&&nv>1;
+      return `<div class="cs-stR${o.k?'':' fx'}${na?' na':''}${o.side&&i?' sd':''}" data-i="${i}"><span class="h" title="Ziehen">☰</span><label><input type="checkbox"${o.on&&!na?' checked':''}${na?' disabled':''}> ${HBW.esc(P?stName(o):'')}${na?' <i>(gibt es hier nicht)</i>':''}</label>`+
+        (vc?`<button class="vc${o.v==null?' auto':''}" title="Farbvariante wechseln">${LET2[Math.min(o.v??curV(t.f),nv-1)]}</button>`:'')+
+        (i?`<button class="sb${o.side?' on':''}" title="Als Abzweig anbinden: geht von der vorigen Station nach rechts weg und dann hoch zur nächsten">↱</button>`:'')+
+        (o.k?'':'<button class="x" title="Station entfernen">✕</button>')+'</div>';}).join('');
     box.querySelectorAll('.cs-stR').forEach(r=>{const i=+r.dataset.i;
       r.querySelector('input').onchange=e=>{if(T.busy){e.target.checked=!e.target.checked;return;}const L2=stlGet();L2[i].on=e.target.checked;stlSave(L2);};
       const x=r.querySelector('.x');if(x)x.onclick=()=>{if(T.busy)return;const L2=stlGet();L2.splice(i,1);stlSave(L2);};
+      const vc=r.querySelector('.vc');if(vc)vc.onclick=()=>{if(T.busy)return;const L2=stlGet(),t=norm(L2[i]),n=nVars(t.f);L2[i].v=((L2[i].v??curV(t.f))+1)%n;stlSave(L2);};
+      const sb=r.querySelector('.sb');if(sb)sb.onclick=()=>{if(T.busy)return;const L2=stlGet();if(L2[i].side)delete L2[i].side;else L2[i].side=true;stlSave(L2);};
       const h=r.querySelector('.h');h.addEventListener('pointerdown',e=>{if(T.busy)return;e.preventDefault();r.classList.add('drag');   // Ereignisse am Dokument: beim Umhängen der Zeile ginge ein Pointer-Capture verloren
         const mv=ev=>{const oth=[...box.children].filter(q=>q!==r),k=oth.findIndex(q=>{const b=q.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
           if(k<0){if(box.lastElementChild!==r)box.appendChild(r);}else if(oth[k]!==r.nextElementSibling)box.insertBefore(r,oth[k]);};
         const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);r.classList.remove('drag');
           const ord=[...box.children].map(q=>+q.dataset.i);if(ord.some((v,j)=>v!==j)){const L2=stlGet();stlSave(ord.map(j=>L2[j]));}};
         document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);});});
-    const C=formCands();$('stxBar').hidden=!C.length;$('stxF').innerHTML=C.map(([id,n])=>`<option value="${id}">${HBW.esc(n)}</option>`).join('');}
-  $('stxGo').onclick=()=>{if(T.busy||!P)return;const f=+$('stxF').value,[r,src]=$('stxR').value.split('|');if(!f)return;const L=stlGet();L.push({f,r,s:src,on:true});stlSave(L);};
+    $('stxBar').hidden=!P;if(!P)return;const keep=$('stxF').value;
+    $('stxF').innerHTML=`<option value="0">${HBW.esc(nm(P.id))}</option>`+formCands().map(([id,n])=>`<option value="${id}">${HBW.esc(n)}</option>`).join('');
+    if([...$('stxF').options].some(q=>q.value===keep))$('stxF').value=keep;stxOpts();}
+  function stxOpts(){if(!P)return;const f=+$('stxF').value||P.id,kr=$('stxR').value,px=f<=649;
+    const O=[['custom|art','Custom · Artwork'],['custom|px','Custom · Pixel'],['custom|3d','Custom · 3D'],['orig|art','Original · Artwork'],['orig|px','Original · Pixel'],['orig|3d','Original · 3D'],['shiny|art','Shiny · Artwork'],['shiny|px','Shiny · Pixel'],['shiny|3d','Shiny · 3D']].filter(o=>px||!o[0].endsWith('|px'));
+    $('stxR').innerHTML=O.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');if(O.some(o=>o[0]===kr))$('stxR').value=kr;
+    const n=nVars(f),cu=$('stxR').value.startsWith('custom');$('stxV').hidden=!(cu&&n>1);$('stxV').innerHTML=[...Array(n)].map((_,i)=>`<option value="${i}">Variante ${LET2[i]}</option>`).join('');$('stxV').value=String(curV(f));}
+  $('stxF').onchange=stxOpts;$('stxR').onchange=stxOpts;
+  $('stxGo').onclick=()=>{if(T.busy||!P)return;const f=+$('stxF').value,[r,src]=$('stxR').value.split('|'),o={r,s:src,on:true};if(f)o.f=f;
+    if(r==='custom')o.v=nVars(f||P.id)>1?+$('stxV').value:0;const L=stlGet();L.push(o);stlSave(L);};
   $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
@@ -992,31 +1014,45 @@
   const NS=700,SP=470,ND=300;   // Bildauflösung je Station / Abstand / Durchmesser (Welt-Einheiten)
   const J={on:false,nodes:[],camY:0,fit:0,lines:[],parts:null,labs:0};
   function jView(){const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',sz=sh?Math.min(W*0.86,H*0.48):Math.min(H*0.66,W*0.42);
-    const n=J.nodes.length,totalH=(n-1)*SP+ND+170,zF=sz*0.86/ND,zA=Math.min(H*(sh?0.76:0.8)/totalH,W*(sh?0.8:0.9)/(ND*1.3));
-    let cxs=sh?W*0.46:W/2;const cyF=sh?H*0.47:H*0.48,cyA=sh?H*0.56:H*0.56,midY=-(n-1)*SP/2+50;
-    let zf=zF,za=zA;if(S.pal){const sp=0.53+PAL.xm[palL()];zf=Math.min(zF,W*0.92/(sp*ND));za=Math.min(zA,W*0.9/(sp*ND));}   // Farbanteile: Platz rechts schaffen
-    const f=J.fit,z=zf+(za-zf)*f;if(S.pal)cxs=W/2-(PAL.xm[palL()]-0.53)/2*ND*z;
-    const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f;return{W,H,z,cx:cxs,cy,camY};}
+    const N=J.nodes,ys=N.map(n=>n.y),xs=N.map(n=>n.x||0),y0=ys.length?Math.max(...ys):0,y1=ys.length?Math.min(...ys):0,xr=xs.length?Math.max(...xs):0;
+    const pw=S.pal?PAL.xm[palL()]*ND:0.12*ND,xmin=S.pal?-0.53*ND:-0.65*ND,xmax=xr+0.53*ND+pw,totalH=(y0-y1)+ND+170;
+    const zF=sz*0.86/ND,zA=Math.min(H*(sh?0.76:0.8)/totalH,W*(S.pal?0.9:(sh?0.8:0.9))/(xmax-xmin));
+    const cxs=S.pal?W/2:(sh?W*0.46:W/2),cyF=sh?H*0.47:H*0.48,cyA=sh?H*0.56:H*0.56,midY=(y0+y1)/2+50,midX=(xmin+xmax)/2;
+    let zf=zF;if(S.pal){const sp=0.53+PAL.xm[palL()];zf=Math.min(zF,W*0.92/(sp*ND));}   // Farbanteile: Platz rechts schaffen
+    const off=S.pal?(PAL.xm[palL()]-0.53)/2*ND:0,f=J.fit,z=zf+(zA-zf)*f;
+    const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f,camX=(J.camX+off)+(midX-J.camX-off)*f;return{W,H,z,cx:cxs,cy,camY,camX};}
+  // Lage der Stationen: Hauptast senkrecht (x=0); Abzweige (side) rechts daneben, zwischen ihrer Station und der nächsten am Hauptast
+  function jPlace(nodes){const DX=ND*(S.pal?0.53+PAL.xm[palL()]+0.72:1.4);let y=0,ls=null,lm=0;
+    nodes.forEach((n,i)=>{if(i&&n.side){n.x=DX;n.y=ls===null?y-SP*0.75:ls-SP*0.8;ls=n.y;n.tr=null;}
+      else{n.side=false;if(i)y=ls===null?y-SP:ls-SP*0.75;n.tr=ls!==null?lm:null;n.x=0;n.y=y;ls=null;lm=i;}});}
+  // Verbindung zweier Stationen als Linienzug (Welt-Einheiten): senkrecht oder geschwungen zum/vom Abzweig
+  function jPath(a,b){const R=ND*0.53;if(Math.abs(a.x-b.x)<1)return[[a.x,a.y-R],[b.x,b.y+R]];
+    const out=b.x>a.x,t0=out?-Math.PI/4:-Math.PI*3/4,t1=out?Math.PI:Math.PI/4,p0=[a.x+R*Math.cos(t0),a.y+R*Math.sin(t0)],p3=[b.x+R*Math.cos(t1),b.y+R*Math.sin(t1)];
+    const d=Math.hypot(p3[0]-p0[0],p3[1]-p0[1])*0.45,p1=[p0[0]+Math.cos(t0)*d,p0[1]+Math.sin(t0)*d],p2=[p3[0]+Math.cos(t1)*d,p3[1]+Math.sin(t1)*d],L=[];
+    for(let k=0;k<=24;k++){const t=k/24,u=1-t;L.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]);}return L;}
+  function jLine(ai,bi){const line={a:ai,b:bi,p:0};J.lines.push(line);const b=J.nodes[bi];if(b.tr!=null)J.lines.push({a:b.tr,b:bi,ref:line,tr:1});return line;}
   const NPOOL=[];function nodeCanvas(i){if(!NPOOL[i]){NPOOL[i]=document.createElement('canvas');NPOOL[i].width=NPOOL[i].height=NS;}const c=NPOOL[i];c.getContext('2d').clearRect(0,0,NS,NS);return c;}
   function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=nodeCanvas(i);const s=slot(c);s.circ=true;slots.add(s);
-      return Object.assign({i,s,y:-i*SP,vis:0,ring:0},o);});J.lines=[];J.parts=null;J.labs=0;J.camY=0;J.fit=0;}
-  function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY}=jView(),d=Math.min(devicePixelRatio||1,2);
+      return Object.assign({i,s,x:0,y:-i*SP,vis:0,ring:0},o);});jPlace(J.nodes);J.lines=[];J.parts=null;J.labs=0;J.camY=0;J.camX=0;J.fit=0;}
+  function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY,camX}=jView(),d=Math.min(devicePixelRatio||1,2);
     if(wcv.width!==Math.round(W*d)||wcv.height!==Math.round(H*d)){wcv.width=Math.round(W*d);wcv.height=Math.round(H*d);}
-    const X=x=>cx+x*z,Y=y=>cy+(y-camY)*z;wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,W,H);
+    const X=x=>cx+(x-camX)*z,Y=y=>cy+(y-camY)*z;wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,W,H);
     // Verbindungslinien
-    wx.lineCap='round';J.lines.forEach(l=>{const a=J.nodes[l.a],b=J.nodes[l.b],y0=a.y-ND*0.53,y1=b.y+ND*0.53,yy=y0+(y1-y0)*l.p;
-      wx.strokeStyle='rgba(255,255,255,.55)';wx.lineWidth=Math.max(2,7*z);wx.setLineDash([]);wx.beginPath();wx.moveTo(X(0),Y(y0));wx.lineTo(X(0),Y(yy));wx.stroke();});
+    wx.lineCap='round';wx.lineJoin='round';J.lines.forEach(l=>{const a=J.nodes[l.a],b=J.nodes[l.b],p=l.ref?l.ref.p:l.p;if(p<=0)return;const L=jPath(a,b);
+      let tl=0;for(let i=1;i<L.length;i++)tl+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);let rem=tl*p;
+      wx.strokeStyle=l.tr?'rgba(255,255,255,.3)':'rgba(255,255,255,.55)';wx.lineWidth=Math.max(2,7*z);wx.setLineDash([]);wx.beginPath();wx.moveTo(X(L[0][0]),Y(L[0][1]));
+      for(let i=1;i<L.length&&rem>0;i++){const sl=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]),t=Math.min(1,rem/(sl||1));rem-=sl;wx.lineTo(X(L[i-1][0]+(L[i][0]-L[i-1][0])*t),Y(L[i-1][1]+(L[i][1]-L[i-1][1])*t));}wx.stroke();});
     // Stationen
-    J.nodes.forEach(n=>{const r=ND*0.53*z,sx=X(0),sy=Y(n.y);if(n.ring>0){
+    J.nodes.forEach(n=>{const r=ND*0.53*z,sx=X(n.x),sy=Y(n.y);if(n.ring>0){
         const g=wx.createRadialGradient(sx,sy,0,sx,sy,r);g.addColorStop(0,n.col+'40');g.addColorStop(0.7,n.col+'14');g.addColorStop(1,n.col+'00');
         wx.globalAlpha=n.ring;wx.fillStyle=g;wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.fill();wx.lineWidth=Math.max(2,6*z);wx.strokeStyle=n.col;wx.globalAlpha=n.ring*0.85;wx.stroke();wx.globalAlpha=1;}
       if(n.vis>0){wx.save();if(n.fill){const f=n.fill;wx.beginPath();wx.moveTo(sx-ND*z,Y(n.y+ND));   // Füllstand mit Welle
-          for(let k=0;k<=24;k++){const xw=-ND*0.6+k/24*ND*1.2;wx.lineTo(X(xw),Y(f.y+Math.sin(xw*0.05+(f.t||0)*7)*f.w));}wx.lineTo(sx+ND*z,Y(n.y+ND));wx.closePath();wx.clip();}
+          for(let k=0;k<=24;k++){const xw=-ND*0.6+k/24*ND*1.2;wx.lineTo(X(n.x+xw),Y(f.y+Math.sin(xw*0.05+(f.t||0)*7)*f.w));}wx.lineTo(sx+ND*z,Y(n.y+ND));wx.closePath();wx.clip();}
         wx.globalAlpha=n.vis;wx.imageSmoothingEnabled=true;wx.drawImage(n.s.c,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.restore();wx.globalAlpha=1;}
       if(J.labs>0){const fs=Math.max(14,58*z);wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;wx.textAlign='center';wx.textBaseline='top';wx.globalAlpha=J.labs;
         wx.lineJoin='round';wx.lineWidth=fs*0.16;wx.strokeStyle='#111';wx.strokeText(n.name,sx,sy+r+4*z);wx.fillStyle=n.col;wx.fillText(n.name,sx,sy+r+4*z);wx.globalAlpha=1;}});
-    if(S.pal){J.nodes.forEach(n=>palDraw(n,X,Y,z));if(J.fit<1){const fn=J.nodes.reduce((a,n)=>Math.abs(n.y-camY)<Math.abs(a.y-camY)?n:a,J.nodes[0]);
-        if(fn){labEl.style.left=X(0)+'px';labEl.style.top=(Y(fn.y)+ND*0.53*z+H*0.01)+'px';}}}
+    if(S.pal){J.nodes.forEach(n=>palDraw(n,X,Y,z));if(J.fit<1){const fn=J.nodes.reduce((a,n)=>Math.hypot(n.y-J.camY,n.x-J.camX)<Math.hypot(a.y-J.camY,a.x-J.camX)?n:a,J.nodes[0]);
+        if(fn){labEl.style.left=X(fn.x)+'px';labEl.style.top=(Y(fn.y)+ND*0.53*z+H*0.01)+'px';}}}
     if(J.liq)liqDraw(J.liq,X,Y,z,W,H);
     // Pixelwolke
     const P2=J.parts;if(P2){const s=Math.max(1,P2.cs*z*1.08);for(let i=0;i<P2.n;i++){const a=P2.a[i];if(a<=0.01)continue;wx.globalAlpha=a;
@@ -1044,7 +1080,7 @@
   // Bevorzugt: die erkannten Farbflächen des Tools. Original, Shiny und Custom·Artwork zeigen dieselben Flächen (gleiche Zahl, gleiche Größe) – nur die Farbe wechselt.
   // Pixel/3D haben eigene Flächen; dort gleich viele Kreise wie beim Artwork.
   function palSurf(n){if(n&&n.Q&&n.Q!==P){const keep=P;P=n.Q;try{return palSurf0(n);}finally{P=keep;}}return palSurf0(n);}
-  function palSurf0(n){if(!P||!n.src)return null;const v=V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
+  function palSurf0(n){if(!P||!n.src)return null;const v=n.v||V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
     const dark=f=>f.m[0]<0.27&&Math.hypot(f.m[1],f.m[2])<0.05;
     const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>(dark(o.f)&&o.s<0.03)||o.s<0.0015);   // Schwarz unter 3 % = vermutlich Linien; winzige Reste (< 0,4 %) wären unsichtbar
       const tot=1-ol.reduce((a,o)=>a+o.s,0)||1;return out.filter(o=>!ol.includes(o)).map(o=>(o.s/=tot,o)).sort((a,b)=>b.s-a.s);};
@@ -1082,12 +1118,12 @@ T0=n.role==='custom'?TT(v,src):null;
     const mode=palL();if(!n.pl||n.pl.mode!==mode){n.pl=palLay(P2,mode);n.pl.mode=mode;}const{pts,lines}=n.pl;
     const ka=Math.min(1,k*3.2),seg=lines.map(l=>{let s2=0;for(let i=1;i<l.length;i++)s2+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);return s2;}),tl=seg.reduce((a,b)=>a+b,0)||1;
     wx.save();wx.lineCap='round';wx.lineJoin='round';wx.strokeStyle=n.col;wx.lineWidth=Math.max(1.5,5*z);wx.globalAlpha=al*0.8;
-    let left=ka*tl;lines.forEach((l,j)=>{if(left<=0)return;let rem=Math.min(seg[j],left);left-=seg[j];wx.beginPath();wx.moveTo(X(l[0][0]),Y(n.y+l[0][1]));
+    let left=ka*tl;lines.forEach((l,j)=>{if(left<=0)return;let rem=Math.min(seg[j],left);left-=seg[j];wx.beginPath();wx.moveTo(X(n.x+l[0][0]),Y(n.y+l[0][1]));
       for(let i=1;i<l.length&&rem>0;i++){const sl=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]),t=Math.min(1,rem/(sl||1));rem-=sl;
-        wx.lineTo(X(l[i-1][0]+(l[i][0]-l[i-1][0])*t),Y(n.y+l[i-1][1]+(l[i][1]-l[i-1][1])*t));}wx.stroke();});
+        wx.lineTo(X(n.x+l[i-1][0]+(l[i][0]-l[i-1][0])*t),Y(n.y+l[i-1][1]+(l[i][1]-l[i-1][1])*t));}wx.stroke();});
     wx.globalAlpha=al;
     pts.forEach((o,i)=>{const t0=0.25+i*0.6/pts.length,q=Math.max(0,Math.min(1,(k-t0)/0.25));if(q<=0)return;const sc=q<1?1+0.25*Math.sin(q*Math.PI)*(1-q*0.4):1,r=o.r*z*Math.min(1,q*1.3)*sc;
-      wx.beginPath();wx.arc(X(o.x),Y(n.y+o.y),Math.max(1,r),0,Math.PI*2);wx.fillStyle=P2[i].col;wx.fill();wx.lineWidth=Math.max(1.5,4.5*z);wx.strokeStyle='#111';wx.stroke();});
+      wx.beginPath();wx.arc(X(n.x+o.x),Y(n.y+o.y),Math.max(1,r),0,Math.PI*2);wx.fillStyle=P2[i].col;wx.fill();wx.lineWidth=Math.max(1.5,4.5*z);wx.strokeStyle='#111';wx.stroke();});
     wx.restore();}
   // Bild einer Station in Pixel-Zellen zerlegen (so, wie es gerade sichtbar ist – inklusive Custom-Farben)
   const SMP=document.createElement('canvas'),SMX=SMP.getContext('2d',{willReadFrequently:true});
@@ -1095,7 +1131,7 @@ T0=n.role==='custom'?TT(v,src):null;
     SMP.width=cols;SMP.height=rows;SMX.clearRect(0,0,cols,rows);SMX.imageSmoothingEnabled=true;SMX.imageSmoothingQuality='high';SMX.drawImage(n.s.c,b.dx,b.dy,cols*cell,rows*cell,0,0,cols,rows);
     const dd=SMX.getImageData(0,0,cols,rows).data,k=ND/NS,cells=[];
     for(let v=0;v<rows;v++)for(let u=0;u<cols;u++){const p=(v*cols+u)*4;if(dd[p+3]<110)continue;const a=dd[p+3]/255;
-      cells.push({u:u/cols,v:v/rows,x:(b.dx+(u+.5)*cell-NS/2)*k,y:n.y+(b.dy+(v+.5)*cell-NS/2)*k,c:[dd[p]/a,dd[p+1]/a,dd[p+2]/a]});}
+      cells.push({u:u/cols,v:v/rows,x:(n.x||0)+(b.dx+(u+.5)*cell-NS/2)*k,y:n.y+(b.dy+(v+.5)*cell-NS/2)*k,c:[dd[p]/a,dd[p+1]/a,dd[p+2]/a]});}
     return{cells,cs:cell*k};}
   async function jShow(n,ms){n.s.block=1;n.vis=0;n.ring=0;n.s.dirty=true;await tween(ms,k=>{n.vis=Math.min(1,k*1.6);n.ring=ease(k);n.s.block=1+34*(1-ease(k));n.s.dirty=true;});n.s.block=1;n.s.dirty=true;}
   async function jLeg(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
@@ -1109,8 +1145,8 @@ T0=n.role==='custom'?TT(v,src):null;
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.parts=Pp;
     await tween(420,k=>{a.s.block=1+(NS/46)*ease(k)*0.5;a.s.dirty=true;st.forEach((q,j)=>Pp.a[j]=ease(k));if(k>0.6)a.vis=1-(k-0.6)/0.4;});a.vis=0;a.s.block=1;
     // 2) Flug: Farbe wechselt unterwegs, Kamera fährt mit, Linie wächst
-    snd('fly',{d:1.73});const line={a:ai,b:bi,p:0};J.lines.push(line);const y0=J.camY;
-    await tween(1250,k=>{J.camY=y0+(b.y-y0)*ease(k);line.p=ease(Math.min(1,k*1.15));
+    snd('fly',{d:1.73});const line=jLine(ai,bi);const y0=J.camY,x0=J.camX;
+    await tween(1250,k=>{J.camY=y0+(b.y-y0)*ease(k);J.camX=x0+(b.x-x0)*ease(k);line.p=ease(Math.min(1,k*1.15));
       st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/(1-0.28))),e=ease(t),mx=(q.x0+q.x1)/2+q.sw,my=(q.y0+q.y1)/2;
         const x=(1-e)*(1-e)*q.x0+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*q.y0+2*(1-e)*e*my+e*e*q.y1,cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
     // 3) Landen: Wolke wird zum Bild
@@ -1144,7 +1180,7 @@ T0=n.role==='custom'?TT(v,src):null;
     // oben im alten Bild fließt zuerst los und landet zuerst unten im neuen → das neue Bild füllt sich von unten
     const src=S0.cells.slice().sort((p,q)=>p.y-q.y),tgt=S1.cells.slice().sort((p,q)=>q.y-p.y),nt=tgt.length,ns=Math.max(1,src.length);
     const Lq={n:nt,rad:S1.cs*0.6,sc:new Float32Array(nt).fill(1),x:new Float32Array(nt),y:new Float32Array(nt),r:new Float32Array(nt),g:new Float32Array(nt),b:new Float32Array(nt),a:new Float32Array(nt)};
-    const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c};
+    const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:a.x,y:a.y,c:t.c};
       return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,ph:Math.random()*6.28,dl:j/nt*0.42+Math.random()*0.02,sw:(Math.random()-.5)};});
     // Farbanteile an: ein Teil der Farbe spaltet sich ab und fließt in die Kreise der nächsten Station (Menge je Kreis ∝ Kreisfläche)
     let PB=null;if(S.pal){try{if(!b.pal||!b.pal.length){b.pal=palSurf(b)||palOf(b);}b.pk=0;if(b.pal&&b.pal.length){const mode=palL();b.pl=palLay(b.pal,mode);b.pl.mode=mode;PB=b.pl;}}catch(e){PB=null;}}
@@ -1152,11 +1188,11 @@ T0=n.role==='custom'?TT(v,src):null;
     let PA=null;if(PB&&a.pal&&a.pal.length){if(!a.pl||a.pl.mode!==palL()){a.pl=palLay(a.pal,palL());a.pl.mode=palL();}PA=a.pl;}
     const rgbOf=c=>(String(c).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);
     const fromA=()=>{const tot=PA.pts.reduce((x,o)=>x+o.r*o.r,0)||1;let r=Math.random()*tot,i=0;for(;i<PA.pts.length-1;i++){r-=PA.pts[i].r*PA.pts[i].r;if(r<=0)break;}
-      const o=PA.pts[i],an=Math.random()*6.28,rr=Math.sqrt(Math.random())*o.r*0.8;return{x:o.x+Math.cos(an)*rr,y:a.y+o.y+Math.sin(an)*rr,c:rgbOf(a.pal[i].col)};};
+      const o=PA.pts[i],an=Math.random()*6.28,rr=Math.sqrt(Math.random())*o.r*0.8;return{x:a.x+o.x+Math.cos(an)*rr,y:a.y+o.y+Math.sin(an)*rr,c:rgbOf(a.pal[i].col)};};
     if(PB){const M=Math.round(nt*0.25),tot=PB.pts.reduce((x,o)=>x+o.r*o.r,0)||1;
       PB.pts.forEach((o,i)=>{const m=Math.max(3,Math.round(M*o.r*o.r/tot)),cc=rgbOf(b.pal[i].col);
-        for(let q=0;q<m;q++){const s0=PA?fromA():src[(Math.random()*src.length)|0]||{x:0,y:a.y,c:cc},an=Math.random()*6.28,rr=Math.sqrt(Math.random())*o.r*0.7;
-          st.push({x0:s0.x,y0:s0.y,c0:s0.c,x1:o.x+Math.cos(an)*rr,y1:b.y+o.y+Math.sin(an)*rr,c1:cc,ph:Math.random()*6.28,dl:0.08+Math.random()*0.36,sw:(Math.random()-.5),pal:1});}});
+        for(let q=0;q<m;q++){const s0=PA?fromA():src[(Math.random()*src.length)|0]||{x:a.x,y:a.y,c:cc},an=Math.random()*6.28,rr=Math.sqrt(Math.random())*o.r*0.7;
+          st.push({x0:s0.x,y0:s0.y,c0:s0.c,x1:b.x+o.x+Math.cos(an)*rr,y1:b.y+o.y+Math.sin(an)*rr,c1:cc,ph:Math.random()*6.28,dl:0.08+Math.random()*0.36,sw:(Math.random()-.5),pal:1});}});
       const N=st.length;Object.assign(Lq,{n:N,sc:new Float32Array(N).fill(1),x:new Float32Array(N),y:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N),a:new Float32Array(N)});}
     const put=(j,x,y,c,al)=>{Lq.x[j]=x;Lq.y[j]=y;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;snd('liquid',{m:.55,f:1.9});
@@ -1164,15 +1200,15 @@ T0=n.role==='custom'?TT(v,src):null;
     await tween(550,k=>{a.vis=Math.max(0,1-k*2.5);const tt=performance.now()/1000;
       st.forEach((q,j)=>put(j,q.x0+Math.sin(tt*7+q.ph)*ND*0.012*k,q.y0+ND*0.03*k*k+Math.cos(tt*6+q.ph)*ND*0.01*k,q.c0,Math.min(1,k*3)));});a.vis=0;
     // 2) Fließen: jede Farbe fließt direkt in den nächsten Kreis, als zusammenhängender Strom; Farbe wechselt unterwegs
-    const line={a:ai,b:bi,p:0};J.lines.push(line);const y0=J.camY,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=1900,FL=0.5;
+    const line=jLine(ai,bi);const y0=J.camY,x0=J.camX,mX=(a.x+b.x)/2,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=1900,FL=0.5;
     b.vis=1;b.fill={y:bot+ND*0.05,w:0};b.s.dirty=true;
-    await tween(DUR,k=>{const tt=performance.now()/1000;J.camY=y0+(b.y-y0)*ease(Math.min(1,k*1.15));line.p=ease(Math.min(1,k*1.4));
+    await tween(DUR,k=>{const tt=performance.now()/1000;const ek=ease(Math.min(1,k*1.15));J.camY=y0+(b.y-y0)*ek;J.camX=x0+(b.x-x0)*ek;line.p=ease(Math.min(1,k*1.4));
       const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);if(PB)b.pk=Math.max(0,Math.min(1,(k-0.5)/0.5));
       st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/FL)),e=ease(t);
         if(t>=1&&q.pal){Lq.sc[j]=1;put(j,q.x1,q.y1,q.c1,Math.max(0,1-(k-q.dl-FL)/0.12));return;}   // im Kreis angekommen: geht im Kreis auf
         if(t>=1){Lq.sc[j]=1;const al=q.y1>lv+ND*0.02?Math.max(0,1-(q.y1-lv)/(ND*0.1)):1;put(j,q.x1+Math.sin(tt*6+q.ph)*ND*0.006,Math.max(q.y1,lv),q.c1,al);return;}
         const sx=q.x0+Math.sin(tt*7+q.ph)*ND*0.012,sy=q.y0+ND*0.03;   // Startpunkt (noch wabbelnd)
-        const wv=Math.sin(tt*2.2+(sy+q.y1)*0.004)*ND*0.08,mx=wv+q.sw*ND*0.07,my=(sy+q.y1)/2;Lq.sc[j]=1+0.9*Math.sin(e*Math.PI);   // gemeinsamer Schwung, kaum Streuung
+        const wv=Math.sin(tt*2.2+(sy+q.y1)*0.004)*ND*0.08,mx=mX+wv+q.sw*ND*0.07,my=(sy+q.y1)/2;Lq.sc[j]=1+0.9*Math.sin(e*Math.PI);   // gemeinsamer Schwung, kaum Streuung
         if(q.pal){const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},w1=sm(e/0.35),w2=sm((e-0.62)/0.38);   // Kreis-Farbe: erst in den Hauptstrom, mit ihm hoch, am Ende wieder abzweigen
           const xx=(sx*(1-w1)+mx*w1)*(1-w2)+q.x1*w2,yy=sy+(q.y1-sy)*e,c2=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,xx,yy,c2,1);return;}
         const x=(1-e)*(1-e)*sx+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*sy+2*(1-e)*e*my+e*e*(q.pal?q.y1:Math.max(q.y1,lv)),cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
@@ -1191,17 +1227,13 @@ T0=n.role==='custom'?TT(v,src):null;
       vars:old&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old?old.cur||0:0,fresh:!old};
     Object.defineProperty(Q,'F',{get(){return FF(V(),srcOf(P.id));}});if(Q.cur>=Q.vars.length)Q.cur=0;return Q;}
   async function withP(Q,fn){const keep=P;P=Q;try{return await fn();}finally{P=keep;}}
-  async function jNodes(){const id=P.id,v=V(),L=[],QC=new Map();J.warn=[];
-    for(const o of stlGet()){if(!o.on)continue;
-      if(o.k==='orig')L.push({name:'Original',col:'#ffffff',cls:'o',src:'art',role:'orig',r:await render(id,'art','orig')});
-      else if(o.k==='shiny'){const sh=await render(id,'art','shiny').catch(()=>null);if(sh)L.push({name:'Shiny',col:'#fdd835',cls:'s',src:'art',role:'shiny',r:sh,snd:'shiny'});}
-      else if(o.k==='art'){const ca=await render(id,'art','custom',v).catch(()=>null);if(ca)L.push({name:'Custom · Artwork',col:'#d9b8ff',cls:'c',src:'art',role:'custom',r:ca,snd:'custom'});}
-      else if(o.k==='px'){if(id<=649){const px=await render(id,'px','custom',v).catch(()=>null);if(px)L.push({name:'Custom · Pixel',col:'#d9b8ff',cls:'c',src:'px',role:'custom',r:px,snd:'pop'});}}
-      else if(o.k==='3d'){const d3=await render(id,'3d','custom',v).catch(()=>null);if(d3)L.push({name:'Custom · 3D',col:'#d9b8ff',cls:'c',src:'3d',role:'custom',r:d3,snd:'custom'});}
-      else if(o.f){try{let Q=QC.get(o.f);if(!Q){Q=await buildP(o.f);QC.set(o.f,Q);}
-          if(o.r==='custom'&&Q.fresh&&!J.warn.includes(nm(o.f)))J.warn.push(nm(o.f));
-          const r=await withP(Q,()=>render(o.f,o.s,o.r,o.r==='custom'?Q.vars[Q.cur]:undefined));
-          L.push({name:stName(o),col:o.r==='orig'?'#ffffff':o.r==='shiny'?'#fdd835':'#d9b8ff',cls:o.r==='orig'?'o':o.r==='shiny'?'s':'c',src:o.s,role:o.r,Q,r,snd:o.r==='orig'?null:o.r==='shiny'?'shiny':'custom'});}catch(e){}}}
+  async function jNodes(){const id=P.id,L=[],QC=new Map();J.warn=[];
+    for(const o of stlGet()){if(!o.on||stNA(o))continue;const t=norm(o);
+      try{let Q=null;if(t.f!==id){Q=QC.get(t.f);if(!Q){Q=await buildP(t.f);QC.set(t.f,Q);}if(t.r==='custom'&&Q.fresh&&!J.warn.includes(nm(t.f)))J.warn.push(nm(t.f));}
+        const M=Q||P,v=t.r==='custom'?M.vars[Math.min(t.v??M.cur,M.vars.length-1)]:undefined;
+        const r=Q?await withP(Q,()=>render(t.f,t.s,t.r,v)):await render(id,t.s,t.r,v);if(!r)continue;
+        L.push({name:stStage(o),col:t.r==='orig'?'#ffffff':t.r==='shiny'?'#fdd835':'#d9b8ff',cls:t.r==='orig'?'o':t.r==='shiny'?'s':'c',src:t.s,role:t.r,Q,v,r,side:!!o.side,
+          snd:t.r==='orig'?null:t.r==='shiny'?'shiny':t.s==='px'?'pop':'custom'});}catch(e){}}
     return L;}
 
   /* ---------- Ablauf ---------- */
@@ -1216,7 +1248,7 @@ T0=n.role==='custom'?TT(v,src):null;
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0)bgStart();
-    if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;});J.camY=0;J.fit=0;J.labs=0;J.lines=[];
+    if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.lines=[];
       const n0=J.nodes[0];snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);palGrow(n0);return;}
     if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);palGrow(n);return;}

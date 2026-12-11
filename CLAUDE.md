@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **528**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **529**
 
 ## 1. Was ist handlebart?
 
@@ -120,6 +120,10 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Speicher: Grund-Reihenfolge + an/aus für alle Pokémon in `S.stnOrd`/`S.stn`; enthält die Liste Form-Stationen, wird sie pro Pokémon in `S.stl[id]` abgelegt (`stlGet`/`stlSave`).
 - Form-Stationen nutzen das **eigene Preset der Form** (`buildP(id)` aus `S.per[id]`, sonst frische Erkennung; `withP(Q,fn)` tauscht `P` kurz, auch für `palSurf`/`surfCounts`). Ohne Preset bleibt die Form original → Hinweis „⚠ Noch ohne eigene Farben: …“ im Status.
 - Test: `test/stl1.py`.
+- **Seit v529 frei:** „＋ Station“ = Pokémon/Form + Rolle·Quelle (Custom/Original/Shiny × Artwork/Pixel/3D, Pixel nur ≤ #649) + Farbvariante (A–D, nur wenn das Ziel mehrere hat). So gehen z. B. 2× Artwork (Variante A und B) + 1× 3D oder 3× Pixel. Gleiche Quelle mit verschiedenen Farben braucht vorher eine weitere Variante unter „Varianten“ (Farben je Variante und Quelle getrennt). Verschiedene Pixel-Spiele-Sprites mit je eigenen Farben gehen **nicht** (Pixel-Flächen hängen am einen gewählten Sprite) – wäre ein größerer Umbau.
+- Eintrag: Grund-Station `{k,on}` oder frei `{f?,r,s,v?,on}`, beide optional `v` (Variante, Knopf A/B in der Zeile schaltet durch; blass = folgt der gerade bearbeiteten Variante) und `side`. `norm(o)` → `{f,r,s,v}`. Per-Pokémon-Liste, sobald ein Eintrag frei ist oder `v`/`side` hat.
+- **↱ Abzweig** (`side`): Station hängt rechts neben dem Hauptast; Weg: vorige Station → geschwungen nach rechts oben → Abzweig → geschwungen hoch zur nächsten Station am Hauptast; der Hauptast dazwischen wird blasser mitgezeichnet (`tr`). Mehrere Abzweige hintereinander bilden eine Kette rechts. `jPlace` (Lage, `x` je Station; mit Farbanteilen weiter rechts, damit die Kreise Platz haben), `jPath` (Bézier-Linienzug), `jLine`. Kamera folgt jetzt auch seitlich (`J.camX`), Überblick passt Breite und Höhe ein. Bühnen-Name bei Formen kurz (`stStage`).
+- Test: `test/stl2.py [pal 0|1] [liquid|cloud]`.
 
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
@@ -202,7 +206,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v528)
+## 5. Zuletzt geändert (v497–v529)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -237,6 +241,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v526:** Prozente unter 1 % mit Nachkomma (statt „0%“); Farbkreise schon ab 0,15 %.
 - **v527:** Custom-Shiny: Sonderformen (Mega, Regionalformen, Gigadynamax, andere Formen) einfärbbar, Auswahl „Form“ unter der Suche.
 - **v528:** Custom-Shiny: Stationen als Liste mit Drag & Drop; zusätzliche Form-Stationen (z. B. Alola-Knogga im Knogga-Short), frei wählbar Artwork/3D/Original/Shiny.
+- **v529:** Custom-Shiny: Stationen frei hinzufügen (Quelle + Farbvariante, auch mehrfach) und als Abzweig rechts anbinden (↱).
 
 ## 6. Entscheidungen und Gründe
 
