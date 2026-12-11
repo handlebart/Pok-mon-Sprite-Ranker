@@ -1,0 +1,1111 @@
+
+/* ===================== CUSTOM-SHINY (Werkstatt) =====================
+   Ein Custom = ein „Rezept“: Farbgruppen (aus dem offiziellen Artwork) bekommen neue Zielfarben.
+   Das Rezept gilt für Artwork, animiertes 3D-Modell und Pixel-Sprite gleichermaßen.
+   Rechnen in OKLab (wahrnehmungsgerecht): Licht & Schatten bleiben erhalten, Übergänge bleiben weich. */
+(function(){
+  const T=HBW.create({key:'shiny',title:'Custom-Shiny',icon:'✨',menu:true,autoSec:1.4,
+    desc:'Eigene Shiny-Farben für jedes Pokémon – auf Artwork, animiertem 3D-Modell und Pixel-Sprite. Für Shorts: Original → Shiny → Custom oder Abstimmung zwischen mehreren Varianten.'});
+  const $=T.$;
+  let S=T.load({id:6,src:'art',mode:'reveal',k:8,per:{},showOrig:true,sOn:true,vol:70,
+    title:'',vote:'Welches gefällt dir am besten? Schreib den Buchstaben in die Kommentare!'});
+  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+
+  /* ---------- Farbmathematik (sRGB ↔ OKLab) ---------- */
+  const LIN=new Float32Array(256);for(let i=0;i<256;i++){const c=i/255;LIN[i]=c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+  const gam=c=>{const v=c<=0.0031308?12.92*c:1.055*Math.pow(Math.max(0,c),1/2.4)-0.055;return v<0?0:v>1?255:Math.round(v*255);};
+  function lab(r,g,b){r=LIN[r];g=LIN[g];b=LIN[b];
+    const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b),m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b),s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);
+    return[0.2104542553*l+0.7936177850*m-0.0040720468*s,1.9779984951*l-2.4285922050*m+0.4505937099*s,0.0259040371*l+0.7827717662*m-0.8086757660*s];}
+  function rgb(L,a,b){const l_=L+0.3963377774*a+0.2158037573*b,m_=L-0.1055613458*a-0.0638541728*b,s_=L-0.0894841775*a-1.2914855480*b;
+    const l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+    return[gam(4.0767416621*l-3.3077115913*m+0.2309699292*s),gam(-1.2684380046*l+2.6097574011*m-0.3413193965*s),gam(-0.0041960863*l-0.7034186147*m+1.7076147010*s)];}
+  function inG(L,a,b){const l_=L+0.3963377774*a+0.2158037573*b,m_=L-0.1055613458*a-0.0638541728*b,s_=L-0.0894841775*a-1.2914855480*b,l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_,e=-0.002,f=1.002;
+    const r=4.0767416621*l-3.3077115913*m+0.2309699292*s,g=-1.2684380046*l+2.6097574011*m-0.3413193965*s,bb=-0.0041960863*l-0.7034186147*m+1.7076147010*s;return r>e&&r<f&&g>e&&g<f&&bb>e&&bb<f;}
+  function maxC(L,h){let lo=0,hi=0.4;const c=Math.cos(h*Math.PI/180),sn=Math.sin(h*Math.PI/180);for(let i=0;i<12;i++){const m=(lo+hi)/2;if(inG(L,m*c,m*sn))lo=m;else hi=m;}return lo;}
+  const lch=([L,a,b])=>[L,Math.hypot(a,b),(Math.atan2(b,a)*180/Math.PI+360)%360];
+  const fromLch=(L,C,h)=>[L,C*Math.cos(h*Math.PI/180),C*Math.sin(h*Math.PI/180)];
+  const css=p=>{const[r,g,b]=rgb(...p);return`rgb(${r},${g},${b})`;};
+  const dist=(p,q)=>{const dL=p[0]-q[0],da=p[1]-q[1],db=p[2]-q[2];return 0.55*dL*dL+da*da+db*db;};   // Farbton/Sättigung zählen mehr als Helligkeit (Schatten bleiben in ihrer Gruppe)
+  const rnd=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+
+  /* ---------- Farbgruppen: Normalfarbe UND Shiny-Farbe zusammen (k-means in OKLab) ----------
+     Jeder Pixel zählt als Paar „normal → shiny“. So trennt das Tool genau die Flächen, die auch beim offiziellen Shiny
+     getrennt wurden – z. B. Augen, die beim Shiny gleich bleiben, während der Körper die Farbe wechselt. */
+  // Abstand = Normalfarbe + „Shiny-Veränderung“ (Shiny minus Normal). Die Veränderung ist zwischen Artwork, 3D und Pixel
+  // viel ähnlicher als die absoluten Farben (3D ist anders beleuchtet). wL: Gewicht der Helligkeit (bei 3D/Pixel klein).
+  function jd(n,s,g,wL=0.55){const gs=g.s||g.m,a=n[0]-g.m[0],b=n[1]-g.m[1],c=n[2]-g.m[2],x=(s[0]-n[0])-(gs[0]-g.m[0]),y=(s[1]-n[1])-(gs[1]-g.m[1]),z=(s[2]-n[2])-(gs[2]-g.m[2]);
+    return wL*a*a+b*b+c*c+wL*x*x+y*y+z*z;}
+  function clusters(N,Sh,k,seed){
+    const R=rnd(seed),P=[],d=N.data,e=Sh?Sh.data:null,n=d.length/4,step=Math.max(1,Math.floor(n/7000));
+    for(let i=0;i<n;i+=step){const o=i*4;if(d[o+3]<200)continue;const a=lab(d[o],d[o+1],d[o+2]);P.push({m:a,s:e&&e[o+3]>=200?lab(e[o],e[o+1],e[o+2]):a});}
+    if(!P.length)return[];
+    const C=[{...P[Math.floor(R()*P.length)]}];
+    while(C.length<Math.min(k,P.length)){const dd=P.map(p=>Math.min(...C.map(c=>jd(p.m,p.s,c))));const sum=dd.reduce((a,b)=>a+b,0);let t=R()*sum,i=0;while(i<dd.length-1&&(t-=dd[i])>0)i++;C.push({...P[i]});}
+    const A=new Int32Array(P.length);
+    for(let it=0;it<16;it++){const acc=C.map(()=>[0,0,0,0,0,0,0]);
+      P.forEach((p,j)=>{let b=0,bd=1e9;C.forEach((c,i)=>{const x=jd(p.m,p.s,c);if(x<bd){bd=x;b=i;}});A[j]=b;const s=acc[b];for(let q=0;q<3;q++){s[q]+=p.m[q];s[q+3]+=p.s[q];}s[6]++;});
+      acc.forEach((s,i)=>{if(s[6])C[i]={m:[s[0]/s[6],s[1]/s[6],s[2]/s[6]],s:[s[3]/s[6],s[4]/s[6],s[5]/s[6]]};});}
+    let G=C.map(c=>({m:c.m,s:c.s,n:0}));A.forEach(i=>G[i].n++);G=G.filter(g=>g.n>P.length*0.004);
+    for(let ch=true;ch;){ch=false;
+      for(let i=0;i<G.length&&!ch;i++)for(let j=i+1;j<G.length;j++)if(jd(G[j].m,G[j].s,G[i])<0.0015){const a=G[i],b=G[j],t=a.n+b.n,mix=(x,y)=>x.map((v,q)=>(v*a.n+y[q]*b.n)/t);
+        a.m=mix(a.m,b.m);a.s=mix(a.s,b.s);a.n=t;G.splice(j,1);ch=true;break;}}
+    return G.sort((a,b)=>b.n-a.n);}
+
+  /* ---------- Farbflächen: Abstufungen (Licht/Schatten) einer Farbe zu EINER Fläche zusammenfassen ----------
+     Gleicher Farbton + gleiche Veränderung beim Shiny, nur andere Helligkeit → eine Fläche (z. B. Glurak-Körper hell + Schatten).
+     Man stellt eine Farbe ein, die Abstufungen werden automatisch daraus abgeleitet. */
+  const hdiff=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+  function surfaces(G,CL,thr=0.45){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+    const same=(a,b)=>{const[La,Ca,ha]=lch(a.m),[Lb,Cb,hb]=lch(b.m),[,Sa,sha]=lch(a.s||a.m),[,Sb,shb]=lch(b.s||b.m);
+      if(Math.abs(La-Lb)>0.38)return false;
+      const chrom=Ca>0.03&&Cb>0.03;if(chrom!==(Ca>0.03||Cb>0.03))return false;
+      if(chrom?hdiff(ha,hb)>28:Math.abs(La-Lb)>0.15)return false;
+      // Beim Shiny: behalten beide ihre Farbigkeit – oder verlieren beide sie (z. B. Glurak-Körper → grau)? Muss gleich sein.
+      // 3D/Pixel: Shiny ist dort oft insgesamt matter beleuchtet → niedrigere Schwelle (thr)
+      const keep=(C,S)=>C>0.03?S>=thr*C:S>0.04;if(keep(Ca,Sa)!==keep(Cb,Sb))return false;
+      if(Sa>0.04&&Sb>0.04&&hdiff(sha,shb)>35)return false;
+      return true;};
+    const no=(a,b)=>!!CL&&CL.some(([x,y])=>{const fx=f(x),fy=f(y);return(fx===a&&fy===b)||(fx===b&&fy===a);});   // räumlich getrennte Teile nie zusammenlegen
+    for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(same(G[i],G[j])){const a=f(i),b=f(j);if(a!==b&&!no(a,b))par[b]=a;}
+    const map=new Map();G.forEach((g,i)=>{const r=f(i);if(!map.has(r))map.set(r,[]);map.get(r).push(i);});
+    return[...map.values()];}
+  function surfInfo(G,F){return F.map(gi=>{const n=gi.reduce((a,i)=>a+G[i].n,0),m=[0,1,2].map(c=>gi.reduce((a,i)=>a+G[i].m[c]*G[i].n,0)/n);
+    return{gi:gi.slice().sort((a,b)=>G[a].m[0]-G[b].m[0]),m,n};}).sort((a,b)=>b.n-a.n);}
+  /* Räumliche Trennung (am Artwork): Hat eine Fläche ein abgetrenntes Teil, das ganz anders aufgebaut ist als ihr Hauptteil
+     (z. B. Glurak: heller Flammenkern ↔ Bauch – beide beim Shiny unverändert und ähnlich gelb), wird es eine eigene Gruppe.
+     Linke/rechte Flügelhälfte sind gleich aufgebaut → bleiben zusammen. Arme hängen nur über Linien am Körper → bleiben zusammen. */
+  function splitSpatial(N,Sh,g,thr){let F=surfaces(g,null,thr),CL=[];
+    for(let round=0;round<3;round++){
+      const tmp={g,F:surfInfo(g,F)},res=process(N,Sh,tmp,null,{soft:false,protect:false,quant:false,wL:.55}),G=res.G,W=N.width,H=N.height,n=W*H,d=N.data;
+      const sf=new Int16Array(g.length);tmp.F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));
+      const line=new Uint8Array(n);let opaque=0;for(let i=0,p=0;i<n;i++,p+=4){if(d[p+3]<40)continue;opaque++;if(0.2126*d[p]+0.7152*d[p+1]+0.0722*d[p+2]<70)line[i]=1;}
+      const SG=new Int16Array(n);for(let i=0;i<n;i++)SG[i]=G[i]>=0&&!line[i]?sf[G[i]]:-1;
+      const comp=new Int32Array(n).fill(-1),stack=new Int32Array(n),Rb=Math.max(3,Math.round(W/120)),comps=[];
+      for(let s0=0;s0<n;s0++){if(SG[s0]<0||comp[s0]>=0)continue;const ss=SG[s0],cid=comps.length,mem=[];let sp=0;stack[sp++]=s0;comp[s0]=cid;
+        while(sp){const i=stack[--sp];mem.push(i);const x0=i%W,y0=(i/W)|0;
+          for(const[dx,dy]of DIRS){let xx=x0,yy=y0;for(let k=0;k<=Rb;k++){xx+=dx;yy+=dy;if(xx<0||yy<0||xx>=W||yy>=H)break;const j=yy*W+xx;
+            if(SG[j]===ss){if(comp[j]<0){comp[j]=cid;stack[sp++]=j;}break;}if(!line[j])break;}}}
+        comps.push({sf:ss,mem});}
+      let changed=false;const add=[];
+      tmp.F.forEach((f,fi)=>{if(f.gi.length<1)return;const cs=comps.filter(c=>c.sf===fi&&c.mem.length>=opaque*0.008).sort((a,b)=>b.mem.length-a.mem.length);if(cs.length<2)return;
+        // Vergleich nur über Farbton/Sättigung (a,b) – Helligkeit egal, sonst würden z. B. hellere Arme vom Körper getrennt
+        const ab=c=>{let a=0,b=0;c.mem.forEach(i=>{const p=i*4,l=lab(d[p],d[p+1],d[p+2]);a+=l[1];b+=l[2];});return[a/c.mem.length,b/c.mem.length];},M=ab(cs[0]);
+        for(const c of cs.slice(1)){const v=ab(c);if(Math.hypot(v[0]-M[0],v[1]-M[1])>0.04)add.push({c,fi});}});
+      if(!add.length)break;
+      const e=Sh&&Sh.width===N.width?Sh.data:null,scale=g.reduce((a,x)=>a+x.n,0)/opaque;
+      add.forEach(({c,fi})=>{if(g.length>=16)return;const mS=[0,0,0],sS=[0,0,0];c.mem.forEach(i=>{const p=i*4,a=lab(d[p],d[p+1],d[p+2]),b=e&&e[p+3]>=40?lab(e[p],e[p+1],e[p+2]):a;for(let q=0;q<3;q++){mS[q]+=a[q];sS[q]+=b[q];}});
+        const k=c.mem.length,ng={m:mS.map(v=>v/k),s:sS.map(v=>v/k),n:Math.max(1,Math.round(k*scale)),sp:1};g.push(ng);const ni=g.length-1;
+        tmp.F[fi].gi.forEach(gi=>CL.push([ni,gi]));changed=true;});
+      F=surfaces(g,CL,thr);if(!changed)break;}
+    return{g,F,CL};}
+
+  /* Umfärben einer Fläche: bunte Flächen über Farbton-Drehung + Sättigungs-Faktor + Helligkeits-Verschiebung (Abstufungen bleiben erhalten),
+     graue Flächen über einfache Verschiebung. */
+  // Bunte Fläche: Farbton jedes Pixels wird zum Zielfarbton gezogen (Abweichungen nur gedämpft übernommen),
+  // Sättigung relativ zur Fläche, aber gestaucht – so werden matte Schattenpixel (z. B. olivgrün im 3D-Modell) nicht knallig verstärkt.
+  function xform(f,t){if(!t)return null;const[SL,SC,Sh]=lch(f.m),[TL,TC,Th]=lch(t);
+    if(SC>0.035)return{k:'c',dL:TL-SL,TC,Th:Th*Math.PI/180,Sh:Sh*Math.PI/180,SC,hk:Math.max(0.2,Math.min(1,SC/0.12))};return{k:'a',d:[t[0]-f.m[0],t[1]-f.m[1],t[2]-f.m[2]]};}
+  // eigene Farbabweichung eines Pixels nur schwach übernehmen (max. ±15°) – sonst kippen olivfarbene Schatten in Lila/Grün
+  function applyX(x,l){if(!x)return l;if(x.k==='a')return[l[0]+x.d[0],l[1]+x.d[1],l[2]+x.d[2]];
+    const C=Math.hypot(l[1],l[2]),rel=Math.min(2.5,C/x.SC),C2=x.TC*Math.pow(rel,0.7);let dv=Math.atan2(l[2],l[1])-x.Sh;dv=Math.atan2(Math.sin(dv),Math.cos(dv));
+    dv=Math.max(-0.26,Math.min(0.26,dv*x.hk*0.5*Math.min(1,rel)));const h=x.Th+dv;return[l[0]+x.dL,C2*Math.cos(h),C2*Math.sin(h)];}
+
+  /* ---------- Licht-unabhängige Merkmale (für Pixel & 3D mit eigener Erkennung) ----------
+     Ein Schatten macht eine Farbe dunkler und matter, ändert aber kaum ihren Farbton und kaum, WIE sie sich beim Shiny verändert.
+     Merkmale: Farbton normal, Farbton shiny, Verhältnis Sättigung shiny/normal, Verhältnis Helligkeit shiny/normal;
+     Helligkeit zählt nur bei grauen Farben (Weiß ↔ Schwarz). So landen Licht- und Schattenseite derselben Fläche in EINER Gruppe. */
+  function feat(nl,sl){if(!sl)sl=nl;const Cn=Math.hypot(nl[1],nl[2]),Cs=Math.hypot(sl[1],sl[2]),wn=Math.min(1,Cn/0.05),ws=Math.min(1,Cs/0.05),hn=Math.atan2(nl[2],nl[1]),hs=Math.atan2(sl[2],sl[1]);
+    const r=Cn>0.03?Math.min(1.5,Cs/Cn):(Cs>0.04?1.5:0),lr=Math.min(1.5,sl[0]/Math.max(0.05,nl[0]));
+    return[wn*Math.cos(hn),wn*Math.sin(hn),0.8*ws*Math.cos(hs),0.8*ws*Math.sin(hs),0.7*r,0.6*lr,0.9*(1-wn)*nl[0]];}
+  const fd=(a,b)=>{let s=0;for(let i=0;i<7;i++){const d=a[i]-b[i];s+=d*d;}return s;};
+  function clustersF(pairs,k,seed){const R=rnd(seed),X=[];
+    let tot=0;pairs.forEach(([N])=>{const d=N.data;for(let i=3;i<d.length;i+=4)if(d[i]>=200)tot++;});const step=Math.max(1,Math.floor(tot/9000));let c=0;
+    pairs.forEach(([N,Sh])=>{const d=N.data,e=Sh?Sh.data:null;for(let o=0;o<d.length;o+=4){if(d[o+3]<200)continue;if((c++)%step)continue;
+      const nl=lab(d[o],d[o+1],d[o+2]),sl=e&&e[o+3]>=200?lab(e[o],e[o+1],e[o+2]):null;X.push({f:feat(nl,sl),m:nl,s:sl||nl});}});
+    if(!X.length)return[];
+    const C=[X[Math.floor(R()*X.length)].f.slice()];
+    while(C.length<Math.min(k,X.length)){const dd=X.map(p=>Math.min(...C.map(q=>fd(p.f,q))));const sum=dd.reduce((a,b)=>a+b,0);let t=R()*sum,i=0;while(i<dd.length-1&&(t-=dd[i])>0)i++;C.push(X[i].f.slice());}
+    const A=new Int32Array(X.length);
+    for(let it=0;it<18;it++){const acc=C.map(()=>new Float64Array(8));
+      X.forEach((p,j)=>{let b=0,bd=1e9;C.forEach((q,i)=>{const x=fd(p.f,q);if(x<bd){bd=x;b=i;}});A[j]=b;const s=acc[b];for(let q=0;q<7;q++)s[q]+=p.f[q];s[7]++;});
+      acc.forEach((s,i)=>{if(s[7])C[i]=[...s.slice(0,7)].map(v=>v/s[7]);});}
+    let G=C.map(f=>({f,m:[0,0,0],s:[0,0,0],n:0}));
+    X.forEach((p,j)=>{const g=G[A[j]];g.n++;for(let q=0;q<3;q++){g.m[q]+=p.m[q];g.s[q]+=p.s[q];}});
+    G=G.filter(g=>g.n>X.length*0.002);G.forEach(g=>{g.m=g.m.map(v=>v/g.n);g.s=g.s.map(v=>v/g.n);});
+    // Ausreißer: Pixel, die schlecht zu ihrer Gruppe passen (z. B. Rückenflossen, die beim Shiny rot werden, aber beim weißen Körper gelandet sind),
+    // bekommen eigene Gruppen – so lange es eine erkennbare Stelle ist und noch Platz ist (max. 16 Gruppen für die Grafikeinheit)
+    for(let round=0;round<3&&G.length<16;round++){const out=X.filter(p=>Math.min(...G.map(g=>fd(p.f,g.f)))>0.12);if(out.length<X.length*0.004)break;
+      let c=out[0].f.slice();for(let it=0;it<8;it++){const near=out.filter(p=>fd(p.f,c)<0.12);if(!near.length)break;c=[0,1,2,3,4,5,6].map(q=>near.reduce((a,p)=>a+p.f[q],0)/near.length);}
+      const mem=out.filter(p=>fd(p.f,c)<0.12);if(mem.length<X.length*0.002)break;const g={f:c,m:[0,0,0],s:[0,0,0],n:mem.length};mem.forEach(p=>{for(let q=0;q<3;q++){g.m[q]+=p.m[q]/mem.length;g.s[q]+=p.s[q]/mem.length;}});G.push(g);}
+    return G.sort((a,b)=>b.n-a.n);}
+  // Flächen aus licht-unabhängigen Gruppen: nur wirklich gleich aufgebaute zusammenlegen
+  function surfacesF(G){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+    // gleich, wenn: Farbton normal UND shiny ähnlich (Pixel-Künstler verschieben Schatten oft um 20–30° im Farbton), gleiches Shiny-Verhalten, bei Grau ähnliche Helligkeit
+    const H=(x,y)=>Math.atan2(y,x)*180/Math.PI,C=m=>Math.hypot(m[1],m[2]),same=(a,b)=>{
+      // fast farblos in Normal UND Shiny (z. B. Lugias Weiß mit leichtem Blaustich ↔ reines Weiß der Glanzlichter) → gleiche Fläche, wenn die Helligkeit passt
+      if(a.m&&b.m){const as=a.s||a.m,bs=b.s||b.m,hs=(x,y)=>{const p=C(x),q=C(y);if(p<0.02&&q<0.02)return true;if(p>=0.02&&q>=0.02)return hdiff(Math.atan2(x[2],x[1])*180/Math.PI,Math.atan2(y[2],y[1])*180/Math.PI)<45;return Math.abs(p-q)<0.015;},hh=(x,y)=>C(x)<0.02||C(y)<0.02||hdiff(Math.atan2(x[2],x[1])*180/Math.PI,Math.atan2(y[2],y[1])*180/Math.PI)<45;
+        const dl=Math.abs(a.m[0]-b.m[0])<0.25&&Math.abs(as[0]-bs[0])<0.25;
+        const lt=a.m[0]>0.72&&b.m[0]>0.72&&as[0]>0.72&&bs[0]>0.72,cc=Math.abs(C(a.m)-C(b.m))<0.065&&Math.abs(C(as)-C(bs))<0.065;   // nur helle Töne – sonst kettet sich alles über Grau bis Schwarz zusammen
+        if(dl&&lt&&C(a.m)<0.035&&C(b.m)<0.035&&C(as)<0.035&&C(bs)<0.035)return true;   // Weiß ↔ Weiß mit leichtem Stich
+        if(dl&&lt&&cc&&C(a.m)<0.1&&C(b.m)<0.1&&C(as)<0.1&&C(bs)<0.1&&C(a.m)>0.015&&C(b.m)>0.015&&hh(a.m,b.m)&&hs(as,bs))return true;}   // helle, gleich getönte Schattierungen von Weiß
+      const A=a.f,B=b.f,cA=Math.hypot(A[0],A[1]),cB=Math.hypot(B[0],B[1]),sA=Math.hypot(A[2],A[3]),sB=Math.hypot(B[2],B[3]);
+      if((cA>0.6)!==(cB>0.6)&&Math.abs(cA-cB)>0.3)return false;const chr=cA>0.6||cB>0.6;if(chr&&hdiff(H(A[0],A[1]),H(B[0],B[1]))>38)return false;if(!chr&&Math.abs(A[6]-B[6])>0.3)return false;   // Weiß im Licht ↔ Weiß im Schatten (grau) gehören zusammen; nur Schwarz ↔ Weiß bleibt getrennt
+      if((sA>0.45)!==(sB>0.45)&&Math.abs(sA-sB)>0.3)return false;if(sA>0.3&&sB>0.3&&hdiff(H(A[2],A[3]),H(B[2],B[3]))>38)return false;
+      return Math.abs(A[4]-B[4])<0.25&&Math.abs(A[5]-B[5])<0.25;};
+    for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(same(G[i],G[j]))par[f(j)]=f(i);
+    const map=new Map();G.forEach((g,i)=>{const r=f(i);if(!map.has(r))map.set(r,[]);map.get(r).push(i);});return[...map.values()];}
+
+  /* ---------- Rezept anwenden ----------
+     1) Jeder Pixel bekommt seine Gruppe (über Normal- UND Shiny-Farbe, wo es das Shiny gibt).
+     2) Kleine, abgeschlossene Flächen, die ringsum an ANDERE Gruppen grenzen (Augen, Pupillen, Glanzpunkte), sind „Details“
+        und bleiben auf Wunsch original. Finger/Zehen, die nur durch Linien vom Körper getrennt sind, grenzen an die eigene Gruppe → werden normal umgefärbt.
+     3) Umfärben: Pixel + Verschiebung seiner Gruppe (weich zwischen zwei Gruppen, außer bei Pixel-Sprites). */
+  const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+  function process(N,Sh,P,v,o){
+    const W=N.width,H=N.height,n=W*H,d=N.data,e=Sh&&Sh.width===W&&Sh.height===H?Sh.data:null,q=o.quant;
+    const Gs=P.g,G=new Int16Array(n).fill(-1),line=new Uint8Array(n),ent=new Array(n),cache=new Map();
+    const FX=(v&&v.F)||o.F||P.F;let D=null;if(v){D=new Array(Gs.length).fill(null);FX.forEach((f,fi)=>{const x=xform(f,v.t[fi]);f.gi.forEach(i=>D[i]=x);});}
+    let opaque=0;
+    for(let i=0,p=0;i<n;i++,p+=4){if(!d[p+3])continue;
+      let r=d[p],g=d[p+1],b=d[p+2];const nk=q?((r>>2)<<12|(g>>2)<<6|(b>>2)):(r<<16|g<<8|b),sk=e&&e[p+3]?((e[p]>>3)<<10|(e[p+1]>>3)<<5|(e[p+2]>>3)):32767,key=nk*32768+sk;
+      let c=cache.get(key);
+      if(!c){if(q){r=(r&252)|2;g=(g&252)|2;b=(b&252)|2;}
+        const nl=lab(r,g,b);let sl=sk===32767?null:lab(((sk>>10)<<3)|4,(((sk>>5)&31)<<3)|4,((sk&31)<<3)|4),nc=nl;
+        const FT=Gs.length&&Gs[0].f?feat(nl,sl):null;
+        let i1=0,i2=0,d1=1e9,d2=1e9;for(let j=0;j<Gs.length;j++){const x=FT?fd(FT,Gs[j].f):(sl?jd(nc,sl,Gs[j],o.wL):2*dist(nc,Gs[j].m))*(o.quant&&Gs[j].sp?(o.px?4:1.6):1);if(x<d1){d2=d1;i2=i1;d1=x;i1=j;}else if(x<d2){d2=x;i2=j;}}
+        let w2=0;if(o.soft&&Gs.length>1){const rr=d1/(d2||1e-9);if(rr>0.55)w2=(rr-0.55)/0.45*0.5;}
+        c={g:i1,ln:nc[0]<0.3?1:0,out:0,l:nl};
+        if(D){const w1=1-w2,A=applyX(D[i1],nl),Z=D[i2]===D[i1]?A:applyX(D[i2],nl),ln=o.px&&nl[0]<0.32,   // Pixel-Umrisse bleiben dunkel
+          mx=c=>{const t=w1*A[c]+w2*Z[c];return ln?(c?nl[c]+(t-nl[c])*0.45:nl[c]):t;},o3=rgb(mx(0),mx(1),mx(2));c.out=(o3[0]<<16)|(o3[1]<<8)|o3[2];}
+        cache.set(key,c);}
+      ent[i]=c;line[i]=c.ln;if(d[p+3]>=40){G[i]=c.g;opaque++;}}
+    // Abgetrennte Stellen („Stelle abtrennen“): ein zusammenhängender Bereich einer Gruppe, dessen Lage im Bild zu einer gespeicherten
+    // Stelle passt (z. B. Flamme oben rechts), bekommt deren eigene Fläche – auch wenn die Farbe exakt dieselbe ist wie am Bauch.
+    const rfix=new Map();
+    if(Gs.some(g=>g.reg)){let x0=W,y0=H,x1=0,y1=0;for(let i=0;i<n;i++)if(G[i]>=0){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+      const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),par=new Map();Gs.forEach((g,i)=>{if(g.reg){if(!par.has(g.reg.p))par.set(g.reg.p,[]);par.get(g.reg.p).push(i);}});
+      // Je zusammenhängendem Bereich: Woran grenzt er? Die abgetrennte Flamme grenzt an die übrige Flamme, der Bauch an den Körper.
+      // Das bleibt auch gleich, wenn sich die Flamme in der Animation bewegt. Zusätzlich hilft die Lage, wenn die Nachbarn nicht eindeutig sind.
+      const seen=new Uint8Array(n);
+      for(let s0=0;s0<n;s0++){const p0=G[s0];if(p0<0||seen[s0]||!par.has(p0))continue;const mem=[s0];seen[s0]=1;let sx=0,sy=0;const nb=new Map();
+        for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W,y=(i/W)|0;sx+=x;sy+=y;
+          for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx,gj=G[j];
+            if(gj===p0){if(!seen[j]&&Math.abs(dx)<=1&&Math.abs(dy)<=1){seen[j]=1;mem.push(j);}}else if(gj>=0&&!line[j])nb.set(gj,(nb.get(gj)||0)+1);}}
+        let tot=0;nb.forEach(c=>tot+=c);
+        const cx=(sx/mem.length-x0)/bw,cy=(sy/mem.length-y0)/bh;let best=-1,bs=-1;
+        for(const ri of par.get(p0)){const rg=Gs[ri].reg,near=Math.hypot(rg.c[0]-cx,rg.c[1]-cy)<(rg.r||0.12);
+          let ac=0;if(rg.a)rg.a.forEach(g=>ac+=nb.get(g)||0);const sc=(rg.a!=null&&tot>0&&ac>=tot*0.4?2:0)+(near?1:0);if(sc>=2&&sc>bs){bs=sc;best=ri;}else if(rg.a==null&&near&&sc>bs){bs=sc;best=ri;}}
+        if(best>=0)for(const i of mem){G[i]=best;rfix.set(i,best);}}}
+    // Pixel-Sprites: einzelne Ausreißer-Pixel (1–4 Stück), die ringsum von EINER anderen Fläche umgeben sind, gehören zu dieser
+    // (z. B. gelbe Punkte auf blauem Körper, gesprenkelte Schattierung). Umrisse und echte Details sind ausgenommen.
+    const fix=new Map();
+    if(o.px&&opaque){const sf=new Int16Array(Gs.length);FX.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const SF=i=>G[i]<0?-1:sf[G[i]];
+      const seen=new Uint8Array(n),st=[];
+      for(let s0=0;s0<n;s0++){if(G[s0]<0||seen[s0]||line[s0])continue;const f0=SF(s0),mem=[s0];seen[s0]=1;let big=false;
+        for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=n||seen[j]||line[j]||G[j]<0||SF(j)!==f0)continue;seen[j]=1;mem.push(j);if(mem.length>4){big=true;break;}}if(big)break;}
+        if(big)continue;
+        const cnt=new Map();let tot=0;const ms=new Set(mem);
+        for(const i of mem){const x=i%W,y=(i/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;
+          if(ms.has(j)||G[j]<0||line[j])continue;tot++;cnt.set(G[j],(cnt.get(G[j])||0)+1);}}
+        let bg=-1,bc=0;cnt.forEach((c,g)=>{if(c>bc){bc=c;bg=g;}});
+        if(bg>=0&&sf[bg]!==f0&&bc>=tot*0.75&&tot>=4)for(const i of mem){G[i]=bg;fix.set(i,bg);}}}
+    const det=new Uint8Array(n);
+    if(o.protect&&opaque){const sf=new Int16Array(Gs.length);FX.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const SG=new Int16Array(n);for(let i=0;i<n;i++)SG[i]=G[i]>=0?sf[G[i]]:-1;const comp=new Int32Array(n).fill(-1),stack=new Int32Array(n),minC=Math.max(4,opaque*0.0004),maxC=opaque*0.015,R=Math.max(2,Math.round(Math.max(W,H)/60));let cid=0;
+      for(let s0=0;s0<n;s0++){if(SG[s0]<0||comp[s0]>=0||line[s0])continue;const gg=SG[s0];let sp=0;stack[sp++]=s0;comp[s0]=cid;const mem=[];
+        while(sp){const i=stack[--sp];mem.push(i);const x=i%W;
+          if(x>0){const j=i-1;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(x<W-1){const j=i+1;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(i>=W){const j=i-W;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
+          if(i<n-W){const j=i+W;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}}
+        if(mem.length>=minC&&mem.length<=maxC){let same=0,other=0,edge=0;const nb=[0,0,0],cm=[0,0,0];for(const i of mem){const l=ent[i].l;cm[0]+=l[0];cm[1]+=l[1];cm[2]+=l[2];}
+          for(const i of mem){const x0=i%W,y0=(i/W)|0;
+            for(const[dx,dy]of DIRS){let xx=x0+dx,yy=y0+dy;if(xx<0||yy<0||xx>=W||yy>=H){edge++;continue;}let j=yy*W+xx;if(comp[j]===cid)continue;
+              for(let k=0;k<R;k++){if(SG[j]<0){edge++;break;}if(!line[j]){if(SG[j]===gg)same++;else{other++;const l=ent[j].l;nb[0]+=l[0];nb[1]+=l[1];nb[2]+=l[2];}break;}xx+=dx;yy+=dy;if(xx<0||yy<0||xx>=W||yy>=H)break;j=yy*W+xx;}}}
+          if(other>=3&&other>same*3&&edge<=(same+other)*0.1&&dist(cm.map(x=>x/mem.length),nb.map(x=>x/other))>0.02)for(const i of mem)det[i]=1;}
+        cid++;}
+      // Einheitlich je Fläche: ist der Großteil einer Fläche „Detail“ (z. B. beide Augen), wird die ganze Fläche geschützt –
+      // einzelne Brocken einer großen Fläche (Körper) dagegen nie.
+      const tot=new Float64Array(FX.length),dc=new Float64Array(FX.length);for(let i=0;i<n;i++){const f=SG[i];if(f<0)continue;tot[f]++;if(det[i])dc[f]++;}
+      for(let i=0;i<n;i++){const f=SG[i];det[i]=f>=0&&dc[f]>=tot[f]*0.4?1:0;}}
+    let out=null;
+    if(v){out=new ImageData(W,H);const od=out.data;
+      for(let i=0,p=0;i<n;i++,p+=4){const a=d[p+3];if(!a)continue;od[p+3]=a;
+        if(det[i]){od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];continue;}
+        if(rfix.has(i)&&!fix.has(i)){const x=D[rfix.get(i)];if(x){const o3=rgb(...applyX(x,lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];}else{od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];}continue;}
+        if(fix.has(i)){const o3=rgb(...applyX(D[fix.get(i)],lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];continue;}
+        const c=ent[i].out;od[p]=c>>16;od[p+1]=(c>>8)&255;od[p+2]=c&255;}}
+    return{G,det,out};}
+
+  /* ---------- GIF-Dekoder (eigener, damit jedes Einzelbild umgefärbt werden kann – iPhone-Safari kann das sonst nicht) ---------- */
+  function lzw(data,minCode,npix){const out=new Uint8Array(npix),clear=1<<minCode,eoi=clear+1,pre=new Int16Array(4096),suf=new Uint8Array(4096),stack=new Uint8Array(4097);
+    for(let i=0;i<clear;i++){pre[i]=-1;suf[i]=i;}
+    let size=minCode+1,mask=(1<<size)-1,next=eoi+1,old=-1,first=0,bits=0,cur=0,dp=0,op=0;
+    while(op<npix){while(bits<size){if(dp>=data.length)return out;cur|=data[dp++]<<bits;bits+=8;}
+      let code=cur&mask;cur>>>=size;bits-=size;
+      if(code===clear){size=minCode+1;mask=(1<<size)-1;next=eoi+1;old=-1;continue;}if(code===eoi)break;
+      if(old===-1){out[op++]=suf[code];old=code;first=code;continue;}
+      const inCode=code;let sp=0;if(code>=next){stack[sp++]=first;code=old;}
+      while(code>=clear){stack[sp++]=suf[code];code=pre[code];}
+      first=suf[code];stack[sp++]=first;while(sp>0&&op<npix)out[op++]=stack[--sp];
+      if(next<4096){pre[next]=old;suf[next]=first;next++;if(next>mask&&size<12){size++;mask=(1<<size)-1;}}
+      old=inCode;}
+    return out;}
+  function parseGIF(buf){const b=new Uint8Array(buf);if(b[0]!==0x47||b[1]!==0x49||b[2]!==0x46)throw new Error('kein GIF');
+    let p=6;const r16=()=>{const v=b[p]|(b[p+1]<<8);p+=2;return v;};const W=r16(),H=r16(),f=b[p++];p+=2;let gct=null;
+    if(f&0x80){const n=2<<(f&7);gct=b.subarray(p,p+n*3);p+=n*3;}
+    const frames=[],cv=new Uint8ClampedArray(W*H*4);let g={disp:0,trans:-1,delay:10};
+    while(p<b.length){const c=b[p++];if(c===0x3B)break;
+      if(c===0x21){const lb=b[p++];if(lb===0xF9){p++;const pf=b[p++],d=r16(),ti=b[p++];p++;g={disp:(pf>>2)&7,trans:(pf&1)?ti:-1,delay:d};}
+        else{while(true){const s=b[p++];if(!s)break;p+=s;}}continue;}
+      if(c!==0x2C)break;
+      const x=r16(),y=r16(),w=r16(),h=r16(),pf=b[p++];let ct=gct;if(pf&0x80){const n=2<<(pf&7);ct=b.subarray(p,p+n*3);p+=n*3;}
+      const inter=pf&0x40,minCode=b[p++],ch=[];let len=0;while(true){const s=b[p++];if(!s)break;ch.push(b.subarray(p,p+s));p+=s;len+=s;}
+      const dat=new Uint8Array(len);{let o=0;for(const q of ch){dat.set(q,o);o+=q.length;}}
+      const idx=lzw(dat,minCode,w*h),keep=g.disp===3?cv.slice():null;
+      const rows=[];if(inter){for(const[st,inc]of[[0,8],[4,8],[2,4],[1,2]])for(let r=st;r<h;r+=inc)rows.push(r);}else for(let r=0;r<h;r++)rows.push(r);
+      for(let i=0;i<h;i++){const yy=y+rows[i];if(yy>=H)continue;for(let j=0;j<w;j++){const xx=x+j;if(xx>=W)continue;const k=idx[i*w+j];if(k===g.trans||!ct)continue;
+        const o=(yy*W+xx)*4;cv[o]=ct[k*3];cv[o+1]=ct[k*3+1];cv[o+2]=ct[k*3+2];cv[o+3]=255;}}
+      frames.push({img:new ImageData(cv.slice(),W,H),delay:Math.max(20,(g.delay||10)*10)});
+      if(g.disp===2){for(let yy=y;yy<Math.min(H,y+h);yy++)for(let xx=x;xx<Math.min(W,x+w);xx++)cv.fill(0,(yy*W+xx)*4,(yy*W+xx)*4+4);}
+      else if(keep)cv.set(keep);
+      g={disp:0,trans:-1,delay:10};}
+    return{W,H,frames};}
+
+  /* ---------- Bildquellen ----------
+     3D: immer das NEUESTE animierte Modell, das es für das Pokémon gibt (gleiche Daten wie die Zeitreise) – sonst Showdown. */
+  const M3=[['generation-ix','champions','webp','Pokémon Champions'],['generation-ix','legends-za','webp','Legenden: Z-A'],['generation-ix','scarlet-violet','webp','Karmesin & Purpur'],
+    ['generation-viii','legends-arceus','webp','Legenden: Arceus'],['generation-viii','brilliant-diamond-shining-pearl','webp','Strahlender Diamant & Leuchtende Perle'],['generation-viii','sword-shield','webp','Schwert & Schild'],
+    ['generation-vii','lets-go-pikachu-lets-go-eevee','gif',"Let's Go Pikachu & Evoli"],['generation-vii','ultra-sun-ultra-moon','gif','Ultrasonne & Ultramond']];
+  const m3Url=(m,id,sh)=>HBW.SPR+'versions/'+m[0]+'/'+m[1]+'/'+(sh?'shiny/':'')+id+'.'+m[2];
+  const m3Cache=new Map();
+  function newest3d(id){if(!m3Cache.has(id))m3Cache.set(id,(async()=>{
+      for(const m of M3){try{const r=await fetch(m3Url(m,id,false),{method:'HEAD'});if(r.ok)return{url:sh=>m3Url(m,id,sh),game:m[3]};}catch(e){}}
+      return{url:sh=>HBW.SPR+'other/showdown/'+(sh?'shiny/':'')+id+'.gif',game:'Showdown-Modell'};})());return m3Cache.get(id);}
+  /* Pixel-Sprite: Standard ist das animierte Gen-5-Sprite; bei schwierigen Fällen kann man pro Pokémon auf ein Standbild ausweichen */
+  const PXV=[['a','Gen 5 animiert','Schwarz & Weiß',649,'generation-v/black-white/animated/','gif'],['bw','Gen 5 Standbild','Schwarz & Weiß (Standbild)',649,'generation-v/black-white/','png'],
+    ['pt','Platin','Platin',493,'generation-iv/platinum/','png'],['hgss','HeartGold & SoulSilver','HeartGold & SoulSilver',493,'generation-iv/heartgold-soulsilver/','png'],
+    ['dp','Diamant & Perl','Diamant & Perl',493,'generation-iv/diamond-pearl/','png'],['em','Smaragd','Smaragd',386,'generation-iii/emerald/','png'],
+    ['frlg','Feuerrot & Blattgrün','Feuerrot & Blattgrün',386,'generation-iii/firered-leafgreen/','png'],['cr','Kristall','Kristall',251,'generation-ii/crystal/transparent/','png']];
+  const pxOpt=id=>{const k=((S.per||{})[id]||{}).pv??(S.pxv||{})[id];return PXV.find(o=>o[0]===k&&id<=o[3])||PXV[0];};
+  const SRC={art:{n:'Artwork',px:false},'3d':{n:'3D animiert',px:false},px:{n:'Pixel (Gen 5)',px:true,max:649}};
+  async function srcInfo(id,src){if(src==='art')return{url:sh=>HBW.art(id,sh),game:'offizielles Artwork'};
+    if(src==='px'){const o=pxOpt(id);return{url:sh=>HBW.SPR+'versions/'+o[4]+(sh?'shiny/':'')+id+'.'+o[5],game:o[2]};}
+    return newest3d(id);}
+  /* Animierte WebP (Schwert & Schild bis Champions): jedes Einzelbild wird als eigenes WebP verpackt und vom Browser entschlüsselt.
+     Verkleinert auf höchstens MAXD px und MAXF Bilder – sonst reicht der Speicher am iPhone nicht. */
+  const MAXD=220,MAXF=100;
+  async function fetchBuf(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}
+  function webpInfo(buf){const b=new Uint8Array(buf),str=p=>String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]),u24=q=>b[q]|b[q+1]<<8|b[q+2]<<16;
+    if(str(0)!=='RIFF'||str(8)!=='WEBP')throw new Error('kein WebP');let p=12,W=0,H=0;const fr=[];
+    while(p+8<=b.length){const t=str(p),n=(b[p+4]|b[p+5]<<8|b[p+6]<<16|b[p+7]<<24)>>>0;
+      if(t==='VP8X'){W=u24(p+12)+1;H=u24(p+15)+1;}
+      if(t==='ANMF'){const q=p+8;fr.push({x:u24(q)*2,y:u24(q+3)*2,w:u24(q+6)+1,h:u24(q+9)+1,dur:u24(q+12),fl:b[q+15],data:b.subarray(q+16,q+n)});}
+      p+=8+n+(n&1);}
+    return{b,W,H,fr};}
+  function stillWebp(f){const d=f.data,lossless=String.fromCharCode(d[0],d[1],d[2],d[3])==='VP8L',parts=[];
+    if(!lossless){const x=new Uint8Array(18);x.set([86,80,56,88,10,0,0,0,0x10]);const w=f.w-1,h=f.h-1;x[12]=w&255;x[13]=w>>8&255;x[14]=w>>16&255;x[15]=h&255;x[16]=h>>8&255;x[17]=h>>16&255;parts.push(x);}
+    parts.push(d);let len=4;parts.forEach(a=>len+=a.length);
+    const head=new Uint8Array([82,73,70,70,len&255,len>>8&255,len>>16&255,len>>>24&255,87,69,66,80]);
+    return new Blob([head,...parts],{type:'image/webp'});}
+  async function decodeBlob(bl){if(window.createImageBitmap){try{return await createImageBitmap(bl);}catch(e){}}
+    const u=URL.createObjectURL(bl);try{const im=new Image();im.src=u;await im.decode();return im;}finally{setTimeout(()=>URL.revokeObjectURL(u),1000);}}
+  async function webpFrames(I,rc,sc,step,onp){const full=document.createElement('canvas');full.width=I.W;full.height=I.H;const fx=full.getContext('2d');
+    const ow=Math.max(1,Math.round(rc.w*sc)),oh=Math.max(1,Math.round(rc.h*sc)),oc=document.createElement('canvas');oc.width=ow;oc.height=oh;const ox=oc.getContext('2d',{willReadFrequently:true});
+    const out=[];let prev=null,acc=0;
+    for(let k=0;k<I.fr.length;k++){const f=I.fr[k];
+      if(prev&&(prev.fl&1))fx.clearRect(prev.x,prev.y,prev.w,prev.h);
+      if(f.fl&2)fx.clearRect(f.x,f.y,f.w,f.h);
+      const bm=await decodeBlob(stillWebp(f));fx.drawImage(bm,f.x,f.y);if(bm.close)bm.close();prev=f;acc+=Math.max(20,f.dur||33);
+      if(k%step===step-1||k===I.fr.length-1){ox.clearRect(0,0,ow,oh);ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';ox.drawImage(full,rc.x,rc.y,rc.w,rc.h,0,0,ow,oh);
+        out.push({img:ox.getImageData(0,0,ow,oh),delay:acc});acc=0;}
+      if(onp&&k%12===0)onp(k/I.fr.length);}
+    full.width=full.height=oc.width=oc.height=1;   // Speicher sofort freigeben (iPhone)
+    return{W:ow,H:oh,frames:out};}
+  async function imgData(url){const im=await HBW.loadImg(url);const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+    const r={W:c.width,H:c.height,frames:[{img:x.getImageData(0,0,c.width,c.height),delay:1e9}]};c.width=c.height=1;return r;}
+  function bbox(m){let x0=m.W,y0=m.H,x1=-1,y1=-1;for(const f of m.frames){const d=f.img.data;for(let y=0;y<m.H;y++)for(let x=0;x<m.W;x++)if(d[(y*m.W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+    if(x1<0){x0=y0=0;x1=m.W-1;y1=m.H-1;}m.bx=x0;m.by=y0;m.bw=x1-x0+1;m.bh=y1-y0+1;
+    // Radius um die Bildmitte (für runde Stationen): weiteste sichtbare Stelle über alle Frames
+    if(m.W*m.H<=40000){const cx=x0+m.bw/2,cy=y0+m.bh/2;let r2=0;for(const f of m.frames){const d=f.img.data;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(d[(y*m.W+x)*4+3]>8){const q=(x+.5-cx)**2+(y+.5-cy)**2;if(q>r2)r2=q;}}m.rad=Math.sqrt(r2);}
+    return m;}
+  const media=new Map();   // „id|quelle“ → {n,s,pair,game,px}
+  function getPair(id,src){const key=id+'|'+src+(src==='px'?':'+pxOpt(id)[0]:'');if(!media.has(key)){const pr=(async()=>{
+      const inf=await srcInfo(id,src),u0=inf.url(false),u1=inf.url(true),isW=/\.webp$/.test(u0);
+      T.status('Lade '+(src==='art'?'Artwork':src==='px'?'Pixel-Sprite':'3D-Modell ('+inf.game+')')+' …');
+      let n,s=null,live=null,lsc=1;
+      if(src==='art'||/\.png$/.test(u0)){n=await imgData(u0);s=await imgData(u1).catch(()=>null);}
+      else if(!isW){const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);n=parseGIF(a);try{s=b?parseGIF(b):null;}catch(e){s=null;}}
+      else{const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);const A=webpInfo(a),B=b?webpInfo(b):null;
+        let x0=1e9,y0=1e9,x1=0,y1=0;[A,B].forEach(I=>I&&I.fr.forEach(f=>{x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);}));
+        const rc={x:x0,y:y0,w:x1-x0,h:y1-y0},sc=Math.min(1,MAXD/Math.max(rc.w,rc.h)),useLive=GL.ok(),step=Math.max(1,Math.ceil(A.fr.length/(useLive?32:MAXF))),tot=B?2:1;
+        if(useLive){live={n:makeStream(A,rc),s:B?makeStream(B,rc):null,rc,next:0,busy:false};lsc=sc;}
+        n=await webpFrames(A,rc,sc,step,k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(k*100/tot)} %`));
+        if(B)s=await webpFrames(B,rc,sc,step,k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(50+k*50)} %`));}
+      const pair=!!s&&s.W===n.W&&s.H===n.H&&s.frames.length===n.frames.length;
+      bbox(n);if(s){bbox(s);if(pair){const X0=Math.min(n.bx,s.bx),Y0=Math.min(n.by,s.by),X1=Math.max(n.bx+n.bw,s.bx+s.bw),Y1=Math.max(n.by+n.bh,s.by+s.bh);
+        [n,s].forEach(m=>Object.assign(m,{bx:X0,by:Y0,bw:X1-X0,bh:Y1-Y0}));}}
+      const out={n,s,pair,game:inf.game,px:SRC[src].px,live,sc:lsc};if(live)LIVE=live;
+      return out;})();
+    media.set(key,pr);pr.catch(()=>media.delete(key));}
+    return media.get(key);}
+  const srcOf=id=>{const s=SRC[S.src];return s.max&&id>s.max?'3d':S.src;};
+
+  /* ---------- Pokémon-Daten (Gruppen + Varianten) ---------- */
+  let P=null;   // {id,g:[{m,n}],vars:[{n,t:[],lock:[]}],cur}
+  const LET='ABCD';
+  function perGet(id){return S.per[id];}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA}])):undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  async function loadMon(id,{recalc=false}={}){
+    T.status('Lade '+HBW.nameOf(id)+' …');
+    [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
+    const art=await getPair(id,'art');
+    const old=perGet(id);if(old&&(old.sv!==2||!old.F||!old.g||!old.g.length||!old.g[0].s))recalc=true;   // ältere Einteilung (ohne Shiny-Abgleich / ohne Flächen) → neu
+    let g,Fr;
+    let FA=null;
+    if(old&&!recalc&&old.g&&old.g.length&&old.F){g=old.g;Fr=old.F;FA=old.FA||null;}
+    else{const dA=detectArt(art,id);g=dA.g;Fr=dA.F;FA=Fr.map(x=>x.slice());}   // Artwork: gleiche licht-unabhängige Erkennung wie Pixel und 3D
+    g.forEach((x,i)=>{if(i>=KFINE)x.sp=1;});   // alles nach der Vor-Einteilung sind räumlich abgetrennte Teile
+    P={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&!recalc&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA}])):{},vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old&&!recalc?old.cur||0:0};
+    // P.F = Flächen der Quelle, die gerade bearbeitet wird (bei „getrennt einfärben“ hat jede Quelle ihre eigenen)
+    Object.defineProperty(P,'F',{get(){return FF(V(),srcOf(P.id));},set(x){const v=V(),src=srcOf(P.id);if(v&&v.sep&&src!=='art'){if(P.S[src])P.S[src].F=x;}else P.Fa=x;}});
+    ['px','3d'].forEach(k=>{if(old&&!(P.S&&P.S[k]))P.vars.forEach(v=>{if(v.sep&&v.ts){delete v.ts[k];if(v.locks)delete v.locks[k];}});});   // ältere Pixel/3D-Erkennung → neu, Farben dort zurück aufs Original   // ältere getrennte Fassungen passten zu den Artwork-Gruppen → Pixel/3D neu
+    if(recalc&&old&&old.vars){P.vars=old.vars.map(v=>({n:v.n,t:[],lock:[],sep:v.sep}));}   // neue Gruppen → Farben neu würfeln
+    P.vars.forEach(v=>{if(!v.t.length&&!old?.vars)dice(v,'harm');});
+    if(recalc)P.vars.forEach(v=>dice(v,'harm'));
+    if(P.cur>=P.vars.length)P.cur=0;
+    S.id=id;save();if(old||recalc)perTouch();
+    T.status(`${HBW.nameOf(id)} – ${P.F.length} Farbflächen.`);}
+  const V=()=>P.vars[P.cur];
+  const STN=[['orig','Original'],['shiny','Shiny'],['art','Custom · Artwork'],['px','Custom · Pixel'],['3d','Custom · 3D']];
+  const stOn=k=>!S.stn||S.stn[k]!==false;
+  const KFINE=12;   // feine Vor-Einteilung; was zusammengehört, fassen die Flächen automatisch zusammen
+
+  /* ---------- Würfeln ---------- */
+  function dice(v,mode){const R=Math.random,base=60+R()*240;let used=[];
+    (v.F||P.Fa).forEach((g,i)=>{if(v.lock[i])return;const[L,C,h]=lch(g.m);
+      if(C<0.035){ // Schwarz/Weiß/Grau: meist lassen, bei „Bunt“ manchmal leicht tönen
+        if(mode==='wild'&&R()<0.35){v.t[i]=fromLch(L,0.04+R()*0.04,R()*360);}else v.t[i]=null;return;}
+      let nh,nc=C,nl=L;
+      if(mode==='harm'){nh=(h+base+(R()-.5)*24+360)%360;nc=Math.min(0.32,C*(0.85+R()*0.4));}
+      else{let tries=0;do{nh=R()*360;tries++;}while(tries<20&&used.some(u=>Math.abs(((nh-u+540)%360)-180)<40));used.push(nh);
+        nc=Math.min(0.32,Math.max(0.08,C*(0.8+R()*0.6)));nl=Math.min(0.95,Math.max(0.2,L+(R()-.5)*0.12));}
+      v.t[i]=fromLch(nl,nc,nh);});}
+
+  /* ---------- LIVE-3D in voller Auflösung ----------
+     Die Einzelbilder bleiben gepackt im Speicher (≈ Dateigröße). Beim Abspielen wird immer nur das aktuelle Bild entpackt
+     und auf der Grafikeinheit (WebGL) umgefärbt. So braucht auch ein 512-px-Modell mit 192 Bildern kaum Arbeitsspeicher. */
+  function makeStream(I,rc){const fr=I.fr.map(f=>({blob:stillWebp(f),x:f.x,y:f.y,w:f.w,h:f.h,fl:f.fl,dur:Math.max(20,f.dur||33)}));
+    const comp=document.createElement('canvas');comp.width=I.W;comp.height=I.H;const cx=comp.getContext('2d');
+    const front=document.createElement('canvas');front.width=rc.w;front.height=rc.h;const fx=front.getContext('2d',{willReadFrequently:true});
+    const pre=new Map();
+    const st={fr,k:-1,front,fx,dur:33,
+      async step(){let k=st.k+1;if(k>=fr.length){k=0;cx.clearRect(0,0,comp.width,comp.height);}
+        const prev=st.k>=0&&k>0?fr[st.k]:null;if(prev&&(prev.fl&1))cx.clearRect(prev.x,prev.y,prev.w,prev.h);
+        const f=fr[k];if(f.fl&2)cx.clearRect(f.x,f.y,f.w,f.h);
+        for(let j=0;j<5;j++){const q=(k+j)%fr.length;if(!pre.has(q))pre.set(q,decodeBlob(fr[q].blob));}   // die nächsten Bilder schon parallel entpacken
+        const bm=await pre.get(k);pre.delete(k);cx.drawImage(bm,f.x,f.y);if(bm.close)bm.close();
+        fx.clearRect(0,0,rc.w,rc.h);fx.drawImage(comp,rc.x,rc.y,rc.w,rc.h,0,0,rc.w,rc.h);st.k=k;st.dur=f.dur;st.ver=(st.ver||0)+1;}};
+    return st;}
+  let LIVE=null;   // aktuell geladene Live-Streams {n,s,next,busy}
+  function liveTick(t){const L=LIVE;if(!L||L.busy||t<L.next)return;let use=false;slots.forEach(s=>{if(s.r&&s.r.live===L)use=true;});if(!use&&L.n.k>=0)return;
+    L.busy=true;Promise.all([L.n.step(),L.s?L.s.step():null]).then(()=>{L.busy=false;L.next=Math.max(performance.now(),(L.next||0)+L.n.dur);
+      slots.forEach(s=>{if(s.r&&s.r.live===L)s.dirty=true;});}).catch(()=>{L.busy=false;});}
+  const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,upSrc=null,upVer=-1;
+    const VS='attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
+    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform float uK[16];uniform float uSoft;uniform float uFeat;uniform vec4 uF1[16];uniform vec4 uF2[16];uniform vec4 uP[16];uniform vec3 uQ[16];
+      float lin(float c){return c<=0.04045?c/12.92:pow((c+0.055)/1.055,2.4);}
+      float gam(float c){return c<=0.0031308?12.92*c:1.055*pow(max(c,0.),1./2.4)-0.055;}
+      vec3 toLab(vec3 c){vec3 r=vec3(lin(c.r),lin(c.g),lin(c.b));
+        float l=pow(max(0.4122214708*r.r+0.5363325363*r.g+0.0514459929*r.b,0.),1./3.),m=pow(max(0.2119034982*r.r+0.6806995451*r.g+0.1073969566*r.b,0.),1./3.),s=pow(max(0.0883024619*r.r+0.2817188376*r.g+0.6299787005*r.b,0.),1./3.);
+        return vec3(0.2104542553*l+0.7936177850*m-0.0040720468*s,1.9779984951*l-2.4285922050*m+0.4505937099*s,0.0259040371*l+0.7827717662*m-0.8086757660*s);}
+      vec3 toRgb(vec3 L){float l_=L.x+0.3963377774*L.y+0.2158037573*L.z,m_=L.x-0.1055613458*L.y-0.0638541728*L.z,s_=L.x-0.0894841775*L.y-1.2914855480*L.z;
+        float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+        return clamp(vec3(gam(4.0767416621*l-3.3077115913*m+0.2309699292*s),gam(-1.2684380046*l+2.6097574011*m-0.3413193965*s),gam(-0.0041960863*l-0.7034186147*m+1.7076147010*s)),0.,1.);}
+      vec4 par(float i){vec4 r=vec4(0.);for(int k=0;k<16;k++){if(float(k)==i)r=uP[k];}return r;}
+      vec3 parQ(float i){vec3 r=vec3(0.);for(int k=0;k<16;k++){if(float(k)==i)r=uQ[k];}return r;}
+      vec3 app(float i,vec3 L){vec4 p=par(i);if(p.x<0.5||p.x>2.5)return L;vec3 q=parQ(i);if(p.x<1.5){float C=length(L.yz),rel=min(2.5,C/q.y),C2=p.z*pow(rel,0.7),dv=atan(L.z,L.y)-q.x;dv=atan(sin(dv),cos(dv));dv=clamp(dv*q.z*0.5*min(1.,rel),-0.26,0.26);float h=p.w+dv;return vec3(L.x+p.y,C2*cos(h),C2*sin(h));}return L+q;}
+      void main(){vec4 c=texture2D(uImg,uv);if(c.a<0.004){gl_FragColor=vec4(0.);return;}
+        // Gruppe wie am Artwork: Normalfarbe + Veränderung zum Shiny (gleiches Einzelbild des Shiny-Modells)
+        vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,uv);bool hs=uHasSh>.5&&sh.a>.1;vec3 s=hs?toLab(sh.rgb):n;
+        float i1=0.,i2=0.,d1=1e9,d2=1e9;
+        float Cn=length(n.yz),Cs=length(s.yz),wn=min(1.,Cn/.05),ws=min(1.,Cs/.05),hn=atan(n.z,n.y),hz=atan(s.z,s.y),rr0=Cn>.03?min(1.5,Cs/Cn):(Cs>.04?1.5:0.),lr=min(1.5,s.x/max(.05,n.x));
+        vec4 f1=vec4(wn*cos(hn),wn*sin(hn),.8*ws*cos(hz),.8*ws*sin(hz)),f2=vec4(.7*rr0,.6*lr,.9*(1.-wn)*n.x,0.);
+        for(int k=0;k<16;k++){if(float(k)>=uN)break;vec3 a=n-uM[k],x=(s-n)-(uS[k]-uM[k]);
+          float d=uFeat>.5?dot(f1-uF1[k],f1-uF1[k])+dot(f2-uF2[k],f2-uF2[k]):(hs?uWL*a.x*a.x+a.y*a.y+a.z*a.z+uWL*x.x*x.x+x.y*x.y+x.z*x.z:2.*(.55*a.x*a.x+a.y*a.y+a.z*a.z));
+          d*=uK[k];if(d<d1){d2=d1;i2=i1;d1=d;i1=float(k);}else if(d<d2){d2=d;i2=float(k);}}
+        float rr=d1/max(d2,1e-9),w2=uSoft>.5&&rr>.55?(rr-.55)/.45*.5:0.;
+        vec4 p1=par(i1);
+        if(p1.x>3.5){if(p1.x<4.5)gl_FragColor=vec4(.9,.9,.9,.9);else if(p1.x<5.5)gl_FragColor=vec4(0.);else gl_FragColor=vec4(.85,.27,.27,.85);return;}
+        if(p1.x>2.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}
+        vec3 L=n,A=app(i1,L),p2=par(i2).x>2.5&&par(i2).x<3.5?L:app(i2,L),Z=i2==i1?A:p2;
+        gl_FragColor=vec4(toRgb(mix(A,Z,w2))*c.a,c.a);}`;
+    function init(){if(ok!==null)return ok;ok=false;try{c=document.createElement('canvas');g=c.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});if(!g)return false;
+      const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o));return o;};
+      const pg=g.createProgram();g.attachShader(pg,sh(g.VERTEX_SHADER,VS));g.attachShader(pg,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(pg);if(!g.getProgramParameter(pg,g.LINK_STATUS))throw new Error('link');g.useProgram(pg);
+      const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const ap=g.getAttribLocation(pg,'p');g.enableVertexAttribArray(ap);g.vertexAttribPointer(ap,2,g.FLOAT,false,0,0);
+      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uK','uSoft','uFeat','uF1','uF2','uP','uQ'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
+      const mk=()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER].forEach(p=>g.texParameteri(g.TEXTURE_2D,p,g.NEAREST));
+        g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return t;};
+      g.activeTexture(g.TEXTURE1);tSh=mk();g.activeTexture(g.TEXTURE0);tImg=mk();g.uniform1i(loc.uImg,0);g.uniform1i(loc.uSh,1);
+      g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);ok=true;}catch(e){console.warn('WebGL',e);ok=false;}return ok;}
+    function render(src,shs,ver,par){if(!init())return null;
+      if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height;g.viewport(0,0,c.width,c.height);upSrc=null;}
+      if(upSrc!==src||upVer!==ver){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,tSh);if(shs)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,shs);
+        g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tImg);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src);upSrc=src;upVer=ver;}
+      g.uniform1f(loc.uHasSh,shs?1:0);g.uniform1f(loc.uN,par.N);g.uniform1f(loc.uWL,par.wL);g.uniform3fv(loc.uM,par.M);g.uniform3fv(loc.uS,par.S);
+      g.uniform1fv(loc.uK,par.K);g.uniform1f(loc.uFeat,par.feat?1:0);g.uniform4fv(loc.uF1,par.F1);g.uniform4fv(loc.uF2,par.F2);g.uniform1f(loc.uSoft,0);g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
+    return{ok:init,render};})();
+  function liveProt(pr,ps){const F=ps.F,Gq=ps.g;const key=JSON.stringify(F.map(f=>f.gi))+Gq.length+(Gq[0]?Gq[0].m[0]:0);if(pr.protKey===key)return pr.prot;
+    const sf=new Int16Array(Gq.length);F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const tot=new Float64Array(F.length),dc=new Float64Array(F.length),o=Object.assign({},popts('3d',pr),{protect:true,F});
+    pr.n.frames.forEach((f,i)=>{const res=process(f.img,pr.pair?pr.s.frames[i].img:null,ps,null,o);for(let j=0;j<res.G.length;j++){const gg=res.G[j];if(gg<0)continue;tot[sf[gg]]++;if(res.det[j])dc[sf[gg]]++;}});
+    pr.prot=new Set();F.forEach((f,fi)=>{if(tot[fi]&&dc[fi]>=tot[fi]*0.5)pr.prot.add(fi);});pr.protKey=key;return pr.prot;}
+  function liveParams(pr,v,maskSurf){const F=(v&&v.F)||P.F,Gq=(v&&v.g)||CG(),Pp=new Float32Array(64),Q=new Float32Array(48),prot=S.prot!==false?liveProt(pr,{g:Gq,F}):new Set();
+    F.forEach((f,fi)=>f.gi.forEach(i=>{if(i>=16)return;
+      if(maskSurf!=null){Pp[i*4]=fi===maskSurf?(prot.has(fi)?6:4):5;return;}
+      if(prot.has(fi)){Pp[i*4]=3;return;}const x=xform(f,v.t[fi]);if(!x)return;
+      if(x.k==='c'){Pp[i*4]=1;Pp[i*4+1]=x.dL;Pp[i*4+2]=x.TC;Pp[i*4+3]=x.Th;Q[i*3]=x.Sh;Q[i*3+1]=x.SC;Q[i*3+2]=x.hk;}else{Pp[i*4]=2;Q[i*3]=x.d[0];Q[i*3+1]=x.d[1];Q[i*3+2]=x.d[2];}}));
+    const M=new Float32Array(48),Sg=new Float32Array(48);Gq.slice(0,16).forEach((gg,i)=>{for(let q=0;q<3;q++){M[i*3+q]=gg.m[q];Sg[i*3+q]=(gg.s||gg.m)[q];}});
+    const K=new Float32Array(16).fill(1);Gq.slice(0,16).forEach((gg,i)=>{if(gg.sp)K[i]=1.6;});
+    const F1=new Float32Array(64),F2=new Float32Array(64),feat=!!(Gq[0]&&Gq[0].f);if(feat)Gq.slice(0,16).forEach((gg,i)=>{for(let q=0;q<4;q++)F1[i*4+q]=gg.f[q];for(let q=0;q<3;q++)F2[i*4+q]=gg.f[4+q];});
+    return{P:Pp,Q,M,S:Sg,K,F1,F2,feat,N:Math.min(16,Gq.length),wL:0.3};}
+
+  /* ---------- Bilder je Rolle (Original / Shiny / Variante) ---------- */
+  const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[ImageData],delays,px}
+  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(TT(v,src))+JSON.stringify(FF(v,src).map(f=>f.gi))+GG(v,src).length+(GG(v,src)[0]?GG(v,src)[0].m[0]:0)+(S.prot!==false):'');
+  const popts=(src,pr)=>({soft:src==='art',protect:S.prot!==false,quant:src!=='art',wL:src==='art'?0.55:0.3,px:pr.px});
+  // Rezept je Quelle: verknüpft = alle nutzen v.t (Artwork); getrennt = Pixel/3D haben eigene Kopien
+  // Jede Quelle hat bei „getrennt“ ihre EIGENEN Farbgruppen (erkannt am eigenen Bild + eigenem Shiny) und eigene Flächen
+  const own=(v,src)=>v&&v.sep&&src!=='art';
+  function FF(v,src){if(!own(v,src))return P.Fa;return P.S&&P.S[src]?P.S[src].F:[];}
+  function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
+  const PS=(v,src)=>({g:GG(v,src),F:FF(v,src)}),CG=()=>GG(V(),srcOf(P.id));
+  function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g)};}
+  async function ensureSrc(src,force){P.S=P.S||{};if(P.S[src]&&!force)return P.S[src];const pr=await getPair(P.id,src),fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
+    for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
+    const g=clustersF(pairs,16,P.id*7919+(src==='px'?3:5)),F=surfacesF(g);
+    P.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice())};return P.S[src];}
+  // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
+  function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}
+  function TT(v,src){if(!own(v,src))return v.t;v.ts=v.ts||{};if(!v.ts[src])v.ts[src]=[];return v.ts[src];}   // Pixel/3D starten im Original
+  function LK(v,src){if(!v.sep||src==='art')return v.lock;v.locks=v.locks||{};if(!v.locks[src])v.locks[src]=[];return v.locks[src];}
+  const ED=()=>({t:TT(V(),srcOf(P.id)),lock:LK(V(),srcOf(P.id)),F:P.F});
+  async function render(id,src,role,v){if(role==='custom'&&own(v,src))await ensureSrc(src);const k=rkey(id,src,role,v);if(rendered.has(k))return rendered.get(k);
+    const pr=await getPair(id,src),m=role==='shiny'?pr.s:pr.n;if(!m)throw new Error('fehlt');
+    if(pr.live){if(role==='shiny'&&!pr.live.s)throw new Error('fehlt');const n=pr.n,out={live:pr.live,pr,role,v,W:pr.live.rc.w,H:pr.live.rc.h,bx:n.bx/pr.sc,by:n.by/pr.sc,bw:n.bw/pr.sc,bh:n.bh/pr.sc,px:false,frames:[null],delays:[1e9]};
+      if(role==='custom')out.par=liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src)});rendered.set(k,out);return out;}
+    const out={W:m.W,H:m.H,bx:m.bx,by:m.by,bw:m.bw,bh:m.bh,rad:m.rad,px:pr.px,delays:m.frames.map(x=>x.delay),frames:[]};
+    if(role!=='custom')out.frames=m.frames.map(f=>f.img);
+    else{const o=Object.assign(popts(src,pr),{F:FF(v,src)});
+      for(let i=0;i<m.frames.length;i++){out.frames.push(process(m.frames[i].img,pr.pair?pr.s.frames[i].img:null,PS(v,src),{t:TT(v,src),F:FF(v,src)},o).out);if(i%6===5)await HBW.sleep(0);}
+      const cs=[...rendered.keys()].filter(x=>x.includes('|custom|'));while(cs.length>=6)rendered.delete(cs.shift());}   // Speicher am iPhone schonen
+    // Kleine Bilder (Artwork, Pixel) als eigene Zeichenflächen ablegen: Safari zeigt beim Umweg über eine gemeinsame
+    // Hilfsfläche (putImageData → drawImage) manchmal ein altes Bild an – daher kam das falsche „Original“ in der Übersicht.
+    if(out.W*out.H*out.frames.length<12e6)out.frames=out.frames.map(im=>{if(!(im instanceof ImageData))return im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').putImageData(im,0,0);return c;});
+    rendered.set(k,out);return out;}
+
+  /* ---------- Bühne ---------- */
+  T.layer.innerHTML=`<div class="cs-title hbw-t"><span class="n"></span><span class="s"></span></div>
+    <div class="cs-main"><canvas class="cs-cv"></canvas><canvas class="cs-hl"></canvas><div class="cs-spark"></div><div class="cs-q hbw-t">?</div></div>
+    <div class="cs-lab hbw-t"></div><div class="cs-grid"></div><div class="cs-vote hbw-t"></div><div class="cs-hint">Antippen = Fläche wählen · gedrückt halten = Original</div>`;
+  const q=s=>T.layer.querySelector(s),ttl=q('.cs-title'),main=q('.cs-main'),cv=q('.cs-cv'),hl=q('.cs-hl'),spark=q('.cs-spark'),qm=q('.cs-q'),labEl=q('.cs-lab'),grid=q('.cs-grid'),vote=q('.cs-vote'),hint=q('.cs-hint');
+  const ctx=cv.getContext('2d');
+  // Abspieler: jede Fläche zeigt ein „Bild“ (r) – animierte laufen in einer gemeinsamen Schleife
+  const slots=new Set();
+  function slot(c){return{c,x:c.getContext('2d'),r:null,fi:0,t:0,block:1,black:false,alpha:1};}
+  const MAIN=slot(cv);slots.add(MAIN);
+  function draw(s){const c=s.c,x=s.x,r=s.r;x.clearRect(0,0,c.width,c.height);if(!r)return;
+    let sc=Math.min(c.width*0.9/r.bw,c.height*0.9/r.bh);
+    if(s.circ&&r.px&&r.rad&&r.frames.length===1)sc=Math.min(sc,c.width*0.5/r.rad);   // Pixel-Sprites im Kreis: nach der weitesten Stelle einpassen, nicht nach dem Rechteck (Standbilder füllen es sonst bis in die Ecken)
+    const w=r.bw*sc,h=r.bh*sc,dx=(c.width-w)/2,dy=(c.height-h)/2;
+    let src;
+    if(r.live){const L=r.live;if(L.n.k<0)return;src=r.role==='shiny'?L.s.front:L.n.front;
+      if(r.role==='custom'){src=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.par);if(!src)return;}}
+    else src=r.frames[s.fi%r.frames.length];
+    if(src instanceof ImageData){const t=tmp3(src.width,src.height);t.x.putImageData(src,0,0);src=t.c;}
+    if(s.black){const t=tmp(r.W,r.H);t.x.clearRect(0,0,r.W,r.H);t.x.drawImage(src,0,0);t.x.globalCompositeOperation='source-in';t.x.fillStyle='#0b0b0d';t.x.fillRect(0,0,r.W,r.H);t.x.globalCompositeOperation='source-over';src=t.c;}
+    x.save();x.globalAlpha=s.alpha;
+    if(s.block>1.01){const bw=Math.max(1,Math.round(r.bw/s.block*(sc>2?1:sc/2))),bh=Math.max(1,Math.round(bw*r.bh/r.bw)),t=tmp2(bw,bh);
+      t.x.clearRect(0,0,bw,bh);t.x.imageSmoothingEnabled=true;t.x.drawImage(src,r.bx,r.by,r.bw,r.bh,0,0,bw,bh);x.imageSmoothingEnabled=false;x.drawImage(t.c,0,0,bw,bh,dx,dy,w,h);}
+    else{x.imageSmoothingEnabled=!r.px&&sc<3;x.drawImage(src,r.bx,r.by,r.bw,r.bh,dx,dy,w,h);}
+    x.restore();s.box={dx,dy,sc};}
+  const T1={},T2={},T3={};function tmp3(w,h){if(!T3.c){T3.c=document.createElement('canvas');T3.x=T3.c.getContext('2d');}if(T3.c.width!==w||T3.c.height!==h){T3.c.width=w;T3.c.height=h;}return T3;}
+  function tmp(w,h){if(!T1.c){T1.c=document.createElement('canvas');T1.x=T1.c.getContext('2d');}if(T1.c.width!==w||T1.c.height!==h){T1.c.width=w;T1.c.height=h;}return T1;}
+  function tmp2(w,h){if(!T2.c){T2.c=document.createElement('canvas');T2.x=T2.c.getContext('2d');}if(T2.c.width<w||T2.c.height<h){T2.c.width=Math.max(w,T2.c.width);T2.c.height=Math.max(h,T2.c.height);}return T2;}
+  let raf=0;(function loop(t){raf=requestAnimationFrame(loop);if(!T.active)return;liveTick(t);
+    slots.forEach(s=>{const r=s.r;if(!r)return;if(s.freeze){s.t=t;}else if(r.frames.length>1){if(!s.t)s.t=t;while(t-s.t>=r.delays[s.fi%r.delays.length]){s.t+=r.delays[s.fi%r.delays.length];s.fi++;s.dirty=true;}}
+      if(s.dirty){draw(s);s.dirty=false;}});if(typeof jDraw==='function')jDraw();})(0);
+  function show(s,r){s.r=r;s.fi=0;s.t=0;s.dirty=true;}
+
+  /* Layout */
+  function layout(){const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',d=Math.min(devicePixelRatio||1,2);
+    const sz=sh?Math.min(W*0.86,H*0.48):Math.min(H*0.66,W*0.42);
+    const cx=sh?W*0.46:W/2;Object.assign(main.style,{left:(cx-sz/2)+'px',top:(sh?H*0.47:H*0.48)-sz/2+'px',width:sz+'px',height:sz+'px'});
+    [cv,hl].forEach(c=>{c.width=Math.round(sz*d);c.height=Math.round(sz*d);});
+    Object.assign(labEl.style,{left:cx+'px',top:((sh?H*0.47:H*0.48)+sz*0.5+H*0.01)+'px',fontSize:(sh?W*0.085:H*0.075)+'px'});
+    slots.forEach(s=>s.dirty=true);}
+  T.onResize(()=>{layout();if(!T.busy&&FIN.length)finale(true);});
+  // Reise-Zeichnung läuft in der Hauptschleife mit
+
+  /* ---------- Ton (klein & eigen) ---------- */
+  let AC=null,MG=null;
+  function au(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}
+    if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();MG=AC.createGain();MG.connect(AC.destination);}
+    MG.gain.value=(S.vol??70)/100;if(AC.state!=='running')AC.resume();return AC;}
+  T.view.addEventListener('pointerdown',()=>{if(S.sOn)au();},true);
+  let BUS=null,NB=null;
+  const out=()=>BUS||MG,N2=(n,s)=>440*Math.pow(2,(n-69+s)/12);
+  function tone(t,f,d,{type='sine',vol=.15,to=null,at=.01,dest=null}={}){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(d,at+.02));o.connect(g);g.connect(dest||out());o.start(t);o.stop(t+d+.05);return o;}
+  function noiseBuf(){if(!NB){NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}return NB;}
+  // Rauschen durch Filter (Wusch, Plätschern, Spritzer); f0→f1 Filterfahrt, hold = Anteil der Dauer mit voller Lautstärke
+  function nz(t,d,{vol=.1,f0=800,f1=null,q=1,type='bandpass',at=.03,hold=.5,dest=null}={}){const n=AC.createBufferSource();n.buffer=noiseBuf();n.loop=true;
+    const fl=AC.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f0,t);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+d);
+    const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+at);g.gain.setValueAtTime(vol,t+Math.max(at,d*hold));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    n.connect(fl);fl.connect(g);g.connect(dest||out());n.start(t,Math.random()*1.5);n.stop(t+d+.05);}
+  const bub=(t,f,v=.08)=>tone(t,f,.07+Math.random()*.05,{to:f*(1.8+Math.random()*.6),vol:v});          // Blubb (Ton steigt)
+  const plop=(t,f,v=.12)=>tone(t,f*1.9,.16,{to:f,vol:v});                                               // Plopp (Ton fällt)
+  const bell=(t,f,d=1,v=.07)=>{tone(t,f,d,{vol:v,at:.004});tone(t,f*2.76,d*.5,{vol:v*.35,at:.004});tone(t,f*5.4,d*.25,{vol:v*.15,at:.004});};
+  const kick=(t,v=.35,dest)=>tone(t,140,.22,{to:45,vol:v,at:.004,dest});
+  const sparkles=(t,d,n,v=.03)=>{for(let k=0;k<n;k++)tone(t+Math.random()*d,2200+Math.random()*3000,.05+Math.random()*.06,{vol:v,at:.003});};
+  // Jedes Ereignis hat mehrere Klänge zur Auswahl. o.d = Dauer des Übergangs in Sekunden (damit der Ton genau so lang ist wie die Animation)
+  const SND={
+    reveal:{chip:['8-Bit',t=>{[0,4,7].forEach((s,k)=>tone(t+k*.06,659*Math.pow(2,s/12),.12,{type:'square',vol:.05}));}],
+      whoosh:['Wusch + Glocke',t=>{nz(t,.35,{vol:.12,f0:300,f1:3500,q:1.2,hold:.2});bell(t+.28,880,1,.06);}],
+      soft:['Weich',t=>{[0,7].forEach((s,k)=>{tone(t+k*.09,N2(72,s),.5,{vol:.09,at:.005});tone(t+k*.09,N2(84,s),.25,{vol:.03,at:.005});});}],
+      drum:['Trommel',t=>{kick(t);nz(t,.12,{vol:.12,f0:6000,type:'highpass',at:.003,hold:.05});bell(t+.05,660,.7,.05);}],
+      none:['– aus –',()=>{}]},
+    shiny:{sparkle:['Funkeln',t=>{[0,7,12,16,19,24].forEach((s,k)=>tone(t+k*.055,1046*Math.pow(2,s/12),.35,{type:'triangle',vol:.08}));sparkles(t+.25,.4,10);}],
+      chime:['Glockenspiel',t=>{[24,19,16,12,7].forEach((s,k)=>bell(t+k*.07,N2(72,s),1.1,.05));sparkles(t+.3,.6,8,.02);}],
+      chip:['8-Bit',t=>{[0,4,7,12,16,19,24,28].forEach((s,k)=>tone(t+k*.035,N2(76,s),.06,{type:'square',vol:.04}));tone(t+.3,N2(100,0),.5,{type:'square',vol:.04});}],
+      harp:['Harfe',t=>{[0,2,4,7,9,12,14,16,19,21,24].forEach((s,k)=>tone(t+k*.045,N2(72,s),.7,{type:'triangle',vol:.06,at:.004}));}],
+      none:['– aus –',()=>{}]},
+    custom:{magic:['Magie',t=>{tone(t,220,.6,{to:880,type:'sawtooth',vol:.04});[0,4,7,12].forEach((s,k)=>tone(t+.5+k*.07,784*Math.pow(2,s/12),.6,{type:'triangle',vol:.08}));}],
+      riser:['Anlauf + Knall',t=>{nz(t,.55,{vol:.1,f0:400,f1:6000,q:2,hold:.95,at:.4});kick(t+.55,.4);[0,4,7,12].forEach(s=>tone(t+.55,N2(60,s),1.2,{type:'triangle',vol:.05}));sparkles(t+.6,.5,10);}],
+      coin:['Münze',t=>{tone(t,N2(83,0),.08,{type:'square',vol:.06});tone(t+.08,N2(88,0),.4,{type:'square',vol:.06});[0,4,7].forEach((s,k)=>tone(t+.3+k*.05,N2(72,s),.5,{type:'triangle',vol:.06}));}],
+      bell:['Glocken',t=>{[0,4,7,12].forEach((s,k)=>bell(t+k*.09,N2(72,s),1.4,.06));}],
+      none:['– aus –',()=>{}]},
+    pop:{pop:['Plopp',t=>{tone(t,300,.12,{to:700,vol:.2});}],bubble:['Blase',t=>{bub(t,400,.14);bub(t+.06,700,.08);}],
+      click:['Klick',t=>{nz(t,.05,{vol:.15,f0:3000,type:'highpass',at:.002,hold:.1});tone(t,1200,.05,{vol:.06,at:.002});}],
+      chip:['8-Bit',t=>{tone(t,N2(79,0),.05,{type:'square',vol:.05});tone(t+.05,N2(91,0),.1,{type:'square',vol:.05});}],
+      none:['– aus –',()=>{}]},
+    liquid:{blubb:['Blubbern',(t,o)=>{const m=o.m,f=o.f;for(let k=0;k<4;k++)plop(t+k*m/4,180-k*20,.09);   // zerfließen
+        nz(t+m*.6,f+.2,{vol:.025,f0:400,f1:1800,type:'lowpass',hold:.8,at:.2});                               // Strömen
+        const n=Math.round(f*16);for(let k=0;k<n;k++){const p=k/n;bub(t+m+p*f+Math.random()*.05,280+p*700+Math.random()*180,.06+.03*Math.random());}   // Blasen steigen mit nach oben
+        plop(t+m+f*.97,520,.1);}],
+      slime:['Schleim',(t,o)=>{const m=o.m,f=o.f,d=m+f,os=AC.createOscillator(),g=AC.createGain(),lf=AC.createOscillator(),lg=AC.createGain(),fl=AC.createBiquadFilter();
+        os.type='sawtooth';fl.type='lowpass';fl.Q.value=6;fl.frequency.setValueAtTime(300,t);fl.frequency.exponentialRampToValueAtTime(900,t+d);
+        os.frequency.setValueAtTime(140,t);os.frequency.exponentialRampToValueAtTime(70,t+m);os.frequency.exponentialRampToValueAtTime(260,t+d);
+        lf.frequency.value=7;lg.gain.value=18;lf.connect(lg);lg.connect(os.frequency);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.1);g.gain.setValueAtTime(.06,t+d*.85);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+        os.connect(fl);fl.connect(g);g.connect(out());os.start(t);lf.start(t);os.stop(t+d+.05);lf.stop(t+d+.05);
+        nz(t,d,{vol:.03,f0:250,f1:700,q:4,hold:.85});for(let k=0;k<6;k++)plop(t+m+k*f/6+Math.random()*.1,150+k*30,.07);plop(t+d-.08,300,.12);}],
+      water:['Wasser',(t,o)=>{const m=o.m,f=o.f,d=m+f;nz(t,d,{vol:.05,f0:700,f1:2500,q:.8,hold:.85,at:.25});nz(t,d,{vol:.02,f0:3000,f1:5000,type:'highpass',hold:.8,at:.3});
+        for(let k=0;k<Math.round(d*9);k++)bub(t+Math.random()*d,800+Math.random()*1400,.03);nz(t+d-.12,.35,{vol:.12,f0:1500,f1:600,q:.7,at:.01,hold:.1});plop(t+d-.1,400,.08);}],
+      magic:['Zauber',(t,o)=>{const m=o.m,f=o.f,d=m+f;tone(t,N2(60,0),m,{type:'triangle',vol:.05,to:N2(48,0)});
+        tone(t+m,N2(55,0),f,{type:'triangle',vol:.05,to:N2(84,0),at:.3});tone(t+m,N2(62,0),f,{vol:.03,to:N2(91,0),at:.3});sparkles(t+m,f,Math.round(f*14),.025);
+        [0,4,7,12].forEach((s,k)=>bell(t+d-.05+k*.05,N2(84,s),.9,.04));}],
+      none:['– aus –',()=>{}]},
+    fly:{whoosh:['Wusch',(t,o)=>{const d=o.d;nz(t,d,{vol:.09,f0:250,f1:2800,q:1.4,hold:.6,at:d*.4});tone(t+d-.05,600,.15,{to:300,vol:.06});}],
+      glitter:['Glitzer',(t,o)=>{const d=o.d;sparkles(t,d,Math.round(d*22),.03);nz(t,d,{vol:.03,f0:5000,type:'highpass',hold:.7,at:d*.3});[0,4,7,12].forEach((s,k)=>tone(t+d-.1+k*.04,N2(84,s),.4,{type:'triangle',vol:.04}));}],
+      chip:['8-Bit',(t,o)=>{const d=o.d,n=16;for(let k=0;k<n;k++)tone(t+k*d/n,N2(60,[0,4,7,12][k%4]+Math.floor(k/4)*5),d/n*.9,{type:'square',vol:.035});}],
+      none:['– aus –',()=>{}]},
+    finale:{chord:['Akkord',t=>{[523,659,784,1046].forEach((f,k)=>tone(t+k*.06,f,1.2,{type:'triangle',vol:.08}));}],
+      fanfare:['Fanfare',t=>{[[0,.12],[0,.12],[0,.12],[7,.5]].reduce((a,[s,d])=>{tone(a,N2(67,s),d,{type:'sawtooth',vol:.035,at:.01});tone(a,N2(55,s),d,{type:'square',vol:.02});return a+d+.02;},t);[0,4,7,12].forEach(s=>tone(t+.95,N2(60,s),1.3,{type:'triangle',vol:.05}));}],
+      glitter:['Glitzer',t=>{sparkles(t,1.2,26,.03);[0,4,7,12,16].forEach((s,k)=>bell(t+k*.08,N2(72,s),1.4,.045));}],
+      bell:['Glocken',t=>{[0,7,12,16].forEach((s,k)=>bell(t+k*.12,N2(60,s),2,.07));}],
+      none:['– aus –',()=>{}]}};
+  const SEV=[['reveal','Original erscheint'],['shiny','Shiny erscheint'],['custom','Custom erscheint'],['pop','Pixel-Station / Variante'],['liquid','Übergang Liquid'],['fly','Übergang Pixelwolke'],['finale','Überblick am Ende']];
+  const SPRE={retro:['🎮 Retro',{reveal:'chip',shiny:'chip',custom:'coin',pop:'chip',liquid:'blubb',fly:'chip',finale:'fanfare'}],
+    magic:['✨ Magisch',{reveal:'whoosh',shiny:'sparkle',custom:'magic',pop:'bubble',liquid:'magic',fly:'glitter',finale:'glitter'}],
+    soft:['🫧 Weich',{reveal:'soft',shiny:'harp',custom:'bell',pop:'bubble',liquid:'water',fly:'whoosh',finale:'bell'}],
+    punch:['💥 Druckvoll',{reveal:'drum',shiny:'chime',custom:'riser',pop:'click',liquid:'slime',fly:'whoosh',finale:'chord'}]};
+  const sv=k=>{const v=(S.sv||{})[k];return SND[k][v]?v:Object.keys(SND[k])[0];};
+  function playEv(k,o={},force){if(!S.sOn&&!force)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{})[k]??100)/100;g.connect(MG);BUS=g;
+    try{SND[k][sv(k)][1](c.currentTime+.02,o);}catch(e){console.error(e);}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},((o.d||((o.m||0)+(o.f||0))||0)+3)*1000);}
+  const snd=(k,o)=>playEv(k,o);
+  /* Hintergrundmusik: läuft vom ersten Schritt bis kurz nach dem Überblick (Schleife, im Takt vorausgeplant) */
+  const BGM={off:['– aus –'],pad:['Klangteppich',76],lofi:['Lo-Fi Beat',82],chip:['8-Bit Loop',120],box:['Spieluhr',92],epic:['Episch',100]};
+  const PROG=[[60,64,67,72],[55,59,62,67],[57,60,64,69],[53,57,60,65]];   // C – G – a – F
+  let BG=null;
+  function bgBar(type,t,bar,beat,g){const ch=PROG[bar%4],b=beat;
+    if(type==='pad'){ch.forEach((n,i)=>{tone(t,N2(n,0),b*4.2,{type:i?'sine':'triangle',vol:.035,at:b*1.2,dest:g});});tone(t,N2(ch[0]-24,0),b*4,{vol:.05,at:.3,dest:g});}
+    if(type==='lofi'){for(let q=0;q<4;q++){const tq=t+q*b;if(q===0||q===2.5)kick(tq,.25,g);if(q===2)kick(tq+b*.5,.18,g);
+        if(q===1||q===3)nz(tq,.16,{vol:.07,f0:1800,q:.8,at:.003,hold:.1,dest:g});for(let e=0;e<2;e++)nz(tq+e*b/2+(e?b*.06:0),.05,{vol:.025,f0:7000,type:'highpass',at:.002,hold:.1,dest:g});}
+      ch.forEach(n=>{tone(t+.02,N2(n,-12),b*3.5,{vol:.03,at:.02,dest:g});tone(t+.02,N2(n,0),b*1.5,{vol:.008,at:.02,dest:g});});tone(t,N2(ch[0]-24,0),b*2,{type:'triangle',vol:.06,dest:g});tone(t+b*2,N2(ch[2]-24,0),b*2,{type:'triangle',vol:.05,dest:g});}
+    if(type==='chip'){for(let k=0;k<16;k++)tone(t+k*b/4,N2(ch[k%4],12),b/4*.8,{type:'square',vol:.018,at:.003,dest:g});
+      for(let q=0;q<4;q++){tone(t+q*b,N2(ch[0]-12,q%2?7:0),b*.45,{type:'triangle',vol:.06,at:.003,dest:g});if(q%2)nz(t+q*b,.06,{vol:.04,f0:5000,type:'highpass',at:.002,hold:.1,dest:g});}}
+    if(type==='box'){const mel=[[2,0],[1,.5],[3,1],[2,1.5],[1,2],[0,2.5],[2,3]];mel.forEach(([i,p],k)=>{if((bar+k)%5===4)return;bell(t+p*b,N2(ch[i],12),1.2,.03);});
+      bell(t,N2(ch[0],-12),2,.02);}
+    if(type==='epic'){for(let q=0;q<4;q++){kick(t+q*b,q%2?.15:.3,g);if(q%2)nz(t+q*b,.25,{vol:.06,f0:1200,q:.6,at:.003,hold:.15,dest:g});}
+      ch.forEach(n=>{tone(t,N2(n,-12),b*4,{type:'sawtooth',vol:.012,at:b*.6,dest:g});});[0,1,2,3].forEach(q=>tone(t+q*b,N2(ch[0]-24,0),b*.9,{type:'triangle',vol:.06,dest:g}));
+      if(bar%2===1)[0,.5,.75].forEach((p,k)=>tone(t+(3+p)*b,N2(ch[k%3]+12,0),b*.25,{type:'square',vol:.02,dest:g}));}}
+  function bgStart(force){bgStop(0);const type=S.bg||'off';if(type==='off'||(!S.sOn&&!force))return;const c=au();if(!c)return;
+    const g=AC.createGain();g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(Math.max(.0001,(S.bgV??40)/100),c.currentTime+.8);g.connect(MG);
+    const beat=60/BGM[type][1],B={g,type,beat,next:c.currentTime+.05,bar:0,iv:null};
+    B.iv=setInterval(()=>{if(!AC)return;while(B.next<AC.currentTime+.35){BUS=g;try{bgBar(type,B.next,B.bar,beat,g);}catch(e){}BUS=null;B.next+=beat*4;B.bar++;}},60);BG=B;}
+  function bgStop(fade=1.2){const B=BG;BG=null;if(!B)return;clearInterval(B.iv);if(!AC)return;const t=AC.currentTime;
+    try{B.g.gain.cancelScheduledValues(t);B.g.gain.setValueAtTime(Math.max(.0001,B.g.gain.value),t);B.g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.03,fade));}catch(e){}
+    setTimeout(()=>{try{B.g.disconnect();}catch(e){}},(fade+4)*1000);}
+  const bgEnd=()=>{const B=BG;setTimeout(()=>{if(BG===B)bgStop(2.2);},2600);};   // nach dem Überblick sanft ausklingen
+  const bgVol=()=>{if(BG&&AC){BG.g.gain.cancelScheduledValues(AC.currentTime);BG.g.gain.setValueAtTime(Math.max(.0001,(S.bgV??40)/100),AC.currentTime);}};
+
+  /* ---------- Effekte ---------- */
+  const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  const tween=(ms,fn)=>new Promise(res=>{const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms);fn(k);if(k<1)requestAnimationFrame(f);else res();})(t0);});
+  function pop(el){el.classList.remove('hbw-pop');void el.offsetWidth;el.classList.add('hbw-pop');}
+  function sparkle(n=26){spark.innerHTML='';for(let i=0;i<n;i++){const s=document.createElement('i'),a=Math.random()*Math.PI*2,r=30+Math.random()*28;
+      s.style.cssText=`--x:${Math.cos(a)*r}%;--y:${Math.sin(a)*r}%;--d:${(Math.random()*.25).toFixed(2)}s;--s:${(.5+Math.random()*.9).toFixed(2)}`;spark.appendChild(s);}
+    spark.classList.remove('go');void spark.offsetWidth;spark.classList.add('go');}
+  async function pixIn(s,r,ms){show(s,r);s.alpha=1;await tween(ms,k=>{s.block=1+38*(1-ease(k));s.dirty=true;});s.block=1;s.dirty=true;}
+  async function pixSwap(s,r,ms){await tween(ms/2,k=>{s.block=1+30*ease(k);s.dirty=true;});show(s,r);await tween(ms/2,k=>{s.block=1+30*(1-ease(k));s.dirty=true;});s.block=1;s.dirty=true;}
+  function setLab(t,cls){labEl.className='cs-lab hbw-t '+(cls||'');labEl.innerHTML='<span class="in">'+t+'</span>';labEl.style.visibility=t?'visible':'hidden';if(t)pop(labEl.firstChild);}
+
+  /* ---------- Bedienung ---------- */
+  T.group('Pokémon',`<div class="bar"><input id="shiny-q" list="hbwNames" placeholder="Name oder Nummer" style="flex:1;min-width:140px"><button class="pri" id="shiny-load">Laden</button><button id="shiny-rand">🎲 Zufall</button></div>
+    <div class="bar" hidden><span class="seg" id="shiny-src"><button data-s="art">Artwork</button><button data-s="3d">3D animiert</button><button data-s="px">Pixel (Gen 5)</button></span></div>
+    <p class="hint" id="shiny-srcHint"></p>
+    <div class="cs-pre"><b>Vorbereitete Pokémon</b><div id="shiny-preList"></div>
+      <div class="bar"><button id="shiny-exp">⇪ Exportieren</button><button id="shiny-imp">⇩ Übernehmen</button><input type="file" id="shiny-file" accept=".json,application/json" hidden></div><p class="hint" id="shiny-preMsg">Jedes Pokémon merkt sich seine Varianten automatisch. „Übernehmen“ führt zusammen (neuere Fassung gewinnt) – für den Austausch iPhone ↔ iPad.</p></div>`);
+  T.group('Varianten',`<div class="bar" id="shiny-vars"></div><div class="bar"><button id="shiny-vAdd">＋ Variante</button><button id="shiny-vDup">⧉ Kopieren</button><button id="shiny-vDel">✕ Löschen</button></div>
+    <div class="bar"><label><input type="checkbox" id="shiny-sep"> Artwork, Pixel &amp; 3D getrennt einfärben</label></div>
+    <p class="hint" id="shiny-sepHint"></p>`);
+  T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Karte antippen = auf der Bühne bearbeiten.</p>
+    <div class="cs-cards" id="shiny-cards">${[['art','Custom · Artwork'],['px','Custom · Pixel'],['3d','Custom · 3D']].map(([k,n])=>`<button class="cs-card" data-s="${k}"><canvas width="240" height="240"></canvas><b>${n}</b><small></small>${k==='px'?'<span class="cs-alt" id="shiny-alt">⇄ Ausweichen</span>':''}</button>`).join('')}</div>
+    <div class="cs-pxv" id="shiny-pxv" hidden><div class="cs-pxvH"><b>Pixel-Sprite wählen</b><button id="shiny-pxvX">✕</button></div>
+      <p class="hint" style="margin:0 0 6px">Bei schwierigen Animationen auf ein Standbild ausweichen. Danach werden die Flächen neu an diesem Sprite erkannt und mit seinem Shiny abgeglichen – Pixel-Farben starten wieder beim Original.</p><div class="cs-pxvG" id="shiny-pxvG"></div></div>
+    <div class="cs-edit"><div class="bar"><button class="pri" id="shiny-dH">🎲 Harmonisch</button><button id="shiny-dW">🎲 Bunt</button><button id="shiny-dR">↺ Original</button></div>
+    <p class="hint">Im Bild auf eine Stelle tippen = diese Fläche wählen · Bild gedrückt halten = Original vergleichen · 🔒 = bleibt beim Würfeln.</p>
+    <div id="shiny-sw" class="cs-sw"></div>
+    <div id="shiny-ed" class="cs-ed" hidden>
+      <div class="cs-edHead"><span class="a"></span>→<span class="b"></span><b id="shiny-edN"></b><button id="shiny-lock">🔓</button><button id="shiny-one">↺</button></div>
+      <div class="bar"><button id="shiny-split">✂ Stufen einzeln</button><button id="shiny-join">⛓ Mit anderer Fläche verbinden</button></div>
+      <div class="bar"><button id="shiny-cut">🪄 Stelle abtrennen</button></div>
+      <p class="hint" id="shiny-cutHint" hidden>Das Bild ist angehalten. Finger auf das Bild legen – die Lupe zeigt, wo du bist – und genau auf der Stelle loslassen, die eine eigene Fläche werden soll (z. B. die Flamme). Gleich gefärbte Stellen woanders bleiben, wo sie sind.</p>
+      <p class="hint" id="shiny-joinHint" hidden>Jetzt die Fläche antippen (im Bild oder unten), die dazugehören soll.</p>
+      <div class="cs-wheelW"><canvas id="shiny-wheel" width="520" height="520"></canvas></div>
+      <p class="hint" style="margin:0;text-align:center">Innen: Farbe (Mitte blass → außen kräftig) · Außenring: Helligkeit (dunkel → hell)</p>
+      <b class="cs-recT">Zuletzt verwendet</b><div class="cs-quick" id="shiny-recent"></div></div>
+    <div class="bar"><label><input type="checkbox" id="shiny-prot"> Kleine Details schützen (Augen, Pupillen, Glanzpunkte bleiben original)</label></div>
+    <p class="hint">Die Flächen entstehen aus dem Vergleich mit dem offiziellen Shiny: Was dort getrennt umgefärbt wurde, ist auch hier getrennt. Hell- und Schattenstufen einer Farbe sind eine Fläche – du stellst eine Farbe ein, die Abstufungen folgen automatisch.</p>
+    <div class="bar"><button id="shiny-kGo">↻ Flächen neu erkennen</button></div></div>`);
+  T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
+    <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
+    <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
+    <div class="bar" id="shiny-stnBar"><span>Stationen</span>${STN.map(([k,n])=>`<label><input type="checkbox" data-st="${k}"> ${n}</label>`).join('')}</div>
+    <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
+    <div class="bar" id="shiny-voteBar2"><label style="flex:1">Aufruf <input id="shiny-voteT" style="width:100%"></label></div>
+`);
+  T.group('Ton',`<div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton an</label><label style="flex:1">Gesamt <input type="range" id="shiny-vol" min="0" max="100" style="width:100%"></label></div>
+    <div class="bar"><span>Klangstil</span><span class="seg" id="shiny-spre">${Object.entries(SPRE).map(([k,[n]])=>`<button data-p="${k}">${n}</button>`).join('')}</span></div>
+    <p class="hint" style="margin:0 0 6px">Ein Stil setzt alle Klänge auf einmal – danach kannst du jeden einzeln ändern. ▶ spielt den Klang zur Probe.</p>
+    <div class="cs-snd" id="shiny-sndL">${SEV.map(([k,n])=>`<div class="cs-sndR" data-k="${k}"><b>${n}</b><select>${Object.entries(SND[k]).map(([v,[l]])=>`<option value="${v}">${l}</option>`).join('')}</select><input type="range" min="0" max="150" step="5"><button>▶</button></div>`).join('')}</div>
+    <div class="bar" style="margin-top:8px"><span>Hintergrundmusik</span><select id="shiny-bg">${Object.entries(BGM).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('')}</select><button id="shiny-bgT">▶ Probe</button></div>
+    <div class="bar"><label style="flex:1">Musik-Lautstärke <input type="range" id="shiny-bgV" min="0" max="100" style="width:100%"></label></div>
+    <p class="hint">Die Musik startet mit dem ersten Schritt und klingt nach dem Überblick sanft aus.</p>`);
+
+  /* Pokémon / Quelle */
+  async function go(id,o){if(!id){T.status('Pokémon nicht gefunden.');return;}if(T.busy)return;
+    try{await loadMon(id,o);}catch(e){T.status('Konnte '+HBW.nameOf(id)+' nicht laden.');return;}
+    $('q').value=HBW.nameOf(id);uiAll();T.reset();}
+  $('load').onclick=()=>go(HBW.idOf($('q').value));
+  $('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click();});
+  $('rand').onclick=()=>go(1+Math.floor(Math.random()*1025));
+  $('cards').querySelectorAll('.cs-card').forEach(b=>b.onclick=()=>{if(T.busy||b.disabled)return;if(S.src!==b.dataset.s){S.src=b.dataset.s;SEL=-1;save();uiAll();T.reset();}
+    const st=T.stage;if(st&&st.scrollIntoView)st.scrollIntoView({block:'start',behavior:'smooth'});});
+  $('src').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.src=b.dataset.s;save();uiAll();T.reset();});
+  function pxvUI(){const G=$('pxvG');if(!P){G.innerHTML='';return;}const id=P.id,cur=pxOpt(id)[0];
+    G.innerHTML=PXV.filter(o=>id<=o[3]).map(o=>{const u=sh=>HBW.SPR+'versions/'+o[4]+(sh?'shiny/':'')+id+'.'+o[5];
+      return`<button class="cs-pxvO${o[0]===cur?' on':''}" data-k="${o[0]}"><span><img src="${u(false)}" alt="" onerror="this.style.visibility='hidden'"><img src="${u(true)}" alt="" onerror="this.style.visibility='hidden'"></span><b>${o[1]}</b>${o[0]==='a'?'<small>Standard</small>':''}</button>`;}).join('');
+    G.querySelectorAll('.cs-pxvO').forEach(b=>b.onclick=()=>setPxv(b.dataset.k));}
+  async function setPxv(k){if(!P||T.busy)return;const id=P.id;if(pxOpt(id)[0]===k){$('pxv').hidden=true;return;}
+    S.pxv=S.pxv||{};S.pxv[id]=k;if(S.per[id])S.per[id].pv=k;save();
+    [...rendered.keys()].forEach(x=>{if(x.startsWith(id+'|px|'))rendered.delete(x);});
+    if(P.S)delete P.S.px;P.vars.forEach(v=>{if(v.ts)delete v.ts.px;if(v.locks)delete v.locks.px;});   // neues Bild → eigene Flächen, Pixel-Farben zurück aufs Original
+    $('pxv').hidden=true;S.src='px';SEL=-1;save();
+    try{T.status('Lade Pixel-Sprite ('+pxOpt(id)[2]+') …');await getPair(id,'px');if(own(V(),'px'))await ensureSrc('px',true);}catch(e){T.status('Dieses Sprite konnte nicht geladen werden.');}
+    perTouch();uiAll();thumbs('px');T.reset();}
+  $('alt').onclick=e=>{e.stopPropagation();if(T.busy||!P||P.id>649)return;const o=$('pxv');o.hidden=!o.hidden;if(!o.hidden){pxvUI();o.scrollIntoView({block:'nearest',behavior:'smooth'});}};
+  $('pxvX').onclick=()=>{$('pxv').hidden=true;};
+  /* Varianten */
+  function varsUI(){const c=$('vars');c.innerHTML='';if(!P)return;
+    P.vars.forEach((v,i)=>{const b=document.createElement('button');b.className='cs-var'+(i===P.cur?' on':'');b.textContent=v.n;b.onclick=()=>{P.cur=i;perTouch();uiAll();T.reset();};c.appendChild(b);});
+    const v=V(),src=srcOf(P.id),nm={art:'Artwork',px:'Pixel-Sprite','3d':'3D-Modell'}[src];$('sep').checked=!!v.sep;
+    $('sepHint').innerHTML=v.sep?`Du bearbeitest gerade <b>nur das ${nm}</b> – mit eigenen Flächen, erkannt am ${nm} selbst. Andere Quelle oben unter „Pokémon“ wählen, um sie einzeln einzufärben.`:'Jede Änderung gilt für Artwork, Pixel und 3D gleichzeitig.';
+    $('vAdd').disabled=P.vars.length>=4;$('vDup').disabled=P.vars.length>=4;$('vDel').disabled=P.vars.length<2;}
+  $('sep').onchange=()=>{const v=V();v.sep=$('sep').checked;if(v.sep){v.ts={};v.locks={};}else{delete v.ts;delete v.locks;}
+    SEL=-1;rendered.clear();perTouch();uiAll();T.reset();};
+  const relabel=()=>P.vars.forEach((v,i)=>v.n=LET[i]);
+  $('vAdd').onclick=()=>{if(!P||P.vars.length>=4)return;const v={n:'',t:[],lock:[],sep:V().sep!==false};dice(v,'harm');P.vars.push(v);relabel();P.cur=P.vars.length-1;perTouch();uiAll();T.reset();};
+  $('vDup').onclick=()=>{if(!P||P.vars.length>=4)return;const v=JSON.parse(JSON.stringify(V()));P.vars.push(v);relabel();P.cur=P.vars.length-1;perTouch();uiAll();T.reset();};
+  $('vDel').onclick=()=>{if(!P||P.vars.length<2)return;P.vars.splice(P.cur,1);relabel();P.cur=Math.max(0,P.cur-1);perTouch();uiAll();T.reset();};
+  /* Farben */
+  let SEL=-1;
+  const shades=(f,x)=>f.gi.map(i=>{const g=CG()[i];return g?css(x?applyX(x,g.m):g.m):'#000';});
+  const grad=a=>a.length>1?`linear-gradient(180deg,${a.slice().reverse().join(',')})`:a[0];
+  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;const v=ED(),tot=P.F.reduce((a,g)=>a+g.n,0);
+    P.F.forEach((g,i)=>{const x=xform(g,v.t[i]),b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');
+      b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${g.gi.length>1?g.gi.length+' Stufen · ':''}${Math.round(g.n/tot*100)}%</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
+    edUI();}
+  function edUI(){const e=$('ed');if(!P||SEL<0||SEL>=P.F.length){e.hidden=true;hlOff();return;}e.hidden=false;const v=ED(),g=P.F[SEL],t=v.t[SEL]||g.m,[L,C,h]=lch(t);
+    e.querySelector('.a').style.background=grad(shades(g));e.querySelector('.b').style.background=grad(shades(g,xform(g,v.t[SEL])));$('edN').textContent='Fläche '+(SEL+1);
+    $('split').hidden=g.gi.length<2;$('split').textContent='✂ '+g.gi.length+' Stufen einzeln';
+    WH.cur=[L,C,h];wheelDraw();$('lock').textContent=v.lock[SEL]?'🔒':'🔓';$('lock').classList.toggle('on',!!v.lock[SEL]);
+}
+  function pick(i){if(JOIN){doJoin(i);return;}SEL=SEL===i?-1:i;swUI();if(SEL>=0)hlOn(SEL);}
+  let upT=0;function changed(){if(!P)return;swUI();clearTimeout(upT);upT=setTimeout(()=>{perTouch();if(T.stepIdx<0&&!T.busy)preview();thumbs(V().sep?srcOf(P.id):null);},60);}
+  /* ---------- Farbrad (ohne Schieberegler): Mitte blass → außen kräftig, rundherum der Farbton; äußerer Ring = Helligkeit ---------- */
+  const WH={c:null,x:null,L:-1,img:null,cur:[0.6,0.1,30]};const CMAX=0.3,WS=520,RD=192,RI=212,RO=252,A0=135,AS=270;
+  function wheelDraw(){const c=$('wheel');if(!c)return;const x=c.getContext('2d'),[L,C,h]=WH.cur;
+    if(Math.abs(WH.L-L)>0.004||!WH.img){const im=x.createImageData(WS,WS),d=im.data;
+      const MC=new Float32Array(361);for(let k=0;k<=360;k++)MC[k]=maxC(L,k);   // Farben außerhalb des darstellbaren Bereichs werden sanft begrenzt
+      for(let y=0;y<WS;y++)for(let xx=0;xx<WS;xx++){const dx=xx-WS/2,dy=y-WS/2,r=Math.hypot(dx,dy),p=(y*WS+xx)*4;
+        if(r<=RD){const hh=(Math.atan2(-dy,dx)*180/Math.PI+360)%360,cc=Math.min(r/RD*CMAX,MC[Math.round(hh)]),o=rgb(...fromLch(L,cc,hh));d[p]=o[0];d[p+1]=o[1];d[p+2]=o[2];d[p+3]=r>RD-1.5?Math.round((RD-r)/1.5*255):255;}}
+      WH.img=im;WH.L=L;}
+    x.clearRect(0,0,WS,WS);x.putImageData(WH.img,0,0);
+    // Helligkeits-Ring (dunkel → hell, im Uhrzeigersinn)
+    for(let k=0;k<90;k++){const a0=(A0+k/90*AS)*Math.PI/180,a1=(A0+(k+1.2)/90*AS)*Math.PI/180;x.beginPath();x.arc(WS/2,WS/2,(RI+RO)/2,a0,a1);x.lineWidth=RO-RI;
+      x.strokeStyle=css(fromLch(0.1+k/89*0.88,Math.min(C,0.12),h));x.stroke();}
+    const ring=(px,py,col)=>{x.beginPath();x.arc(px,py,17,0,Math.PI*2);x.fillStyle=col;x.fill();x.lineWidth=5;x.strokeStyle='#fff';x.stroke();x.lineWidth=2;x.strokeStyle='#111';x.stroke();};
+    const rr=Math.min(1,C/CMAX)*RD,ha=h*Math.PI/180;ring(WS/2+Math.cos(ha)*rr,WS/2-Math.sin(ha)*rr,css(WH.cur.length?fromLch(L,C,h):[0,0,0]));
+    const la=(A0+(L-0.1)/0.88*AS)*Math.PI/180;ring(WS/2+Math.cos(la)*(RI+RO)/2,WS/2+Math.sin(la)*(RI+RO)/2,css(fromLch(L,0,0)));}
+  function wheelSet(e,zone){const c=$('wheel'),b=c.getBoundingClientRect(),k=WS/b.width,dx=(e.clientX-b.left)*k-WS/2,dy=(e.clientY-b.top)*k-WS/2;let[L,C,h]=WH.cur;
+    if(zone==='d'){C=Math.min(1,Math.hypot(dx,dy)/RD)*CMAX;h=(Math.atan2(-dy,dx)*180/Math.PI+360)%360;}
+    else{let a=(Math.atan2(dy,dx)*180/Math.PI-A0+720)%360;if(a>AS)a=a>AS+(360-AS)/2?0:AS;L=0.1+a/AS*0.88;}
+    WH.cur=[L,C,h];if(SEL>=0){ED().t[SEL]=fromLch(L,Math.min(C,maxC(L,h)),h);changed();}wheelDraw();}
+  {const c=$('wheel');let zone=null;
+    c.addEventListener('pointerdown',e=>{if(SEL<0)return;const b=c.getBoundingClientRect(),k=WS/b.width,r=Math.hypot((e.clientX-b.left)*k-WS/2,(e.clientY-b.top)*k-WS/2);
+      zone=r<=RD+10?'d':r<=RO+14?'r':null;if(!zone)return;e.preventDefault();c.setPointerCapture(e.pointerId);wheelSet(e,zone);});
+    c.addEventListener('pointermove',e=>{if(zone)wheelSet(e,zone);});
+    const end=()=>{if(zone&&SEL>=0)recentAdd(ED().t[SEL]);zone=null;};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);}
+  // Zuletzt verwendete Farben
+  if(!S.recent||!S.recent.length)S.recent=[[0,25],[0,60],[0,100],[0,150],[0,200],[0,255],[0,290],[0,330]].map(([,h])=>fromLch(0.68,0.15,h)).concat([fromLch(.95,.01,90),fromLch(.22,.01,270),fromLch(.78,.13,90)]);
+  function recentAdd(t){if(!t)return;const r=t.map(v=>+v.toFixed(4));S.recent=[r,...S.recent.filter(q=>dist(q,r)>0.0004)].slice(0,16);save();recentUI();}
+  function recentUI(){const el=$('recent');if(!el)return;el.innerHTML=S.recent.map((t,i)=>`<button data-i="${i}" style="background:${css(t)}"></button>`).join('');
+    el.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(SEL<0)return;const t=S.recent[+b.dataset.i];ED().t[SEL]=t.slice();WH.cur=lch(t);wheelDraw();changed();recentAdd(t);});}
+  // Flächen trennen / verbinden (Rezepte aller Varianten werden mitgeführt)
+  function remap(newF,from){   // from: für jede neue Fläche die alte Flächennummer, deren Farbe sie übernimmt
+    // betrifft NUR die Quelle, die gerade bearbeitet wird: Artwork (bzw. alle, wenn verknüpft) oder bei „getrennt“ nur Pixel bzw. nur 3D
+    const src=srcOf(P.id),own=V().sep&&src!=='art',old=P.F;P.F=surfInfo(CG(),newF);const NF=P.F;
+    const mp=tt=>NF.map(f=>{const o=from(f);const x=o<0||!tt?null:xform(old[o],tt[o]);return x?applyX(x,f.m):null;}),ml=ll=>NF.map(f=>{const o=from(f);return o<0||!ll?false:!!ll[o];});
+    P.vars.forEach(v=>{if(own){if(!v.sep)return;v.ts=v.ts||{};v.locks=v.locks||{};if(v.ts[src])v.ts[src]=mp(v.ts[src]);if(v.locks[src])v.locks[src]=ml(v.locks[src]);}
+      else{v.t=mp(v.t);v.lock=ml(v.lock);}});
+    rendered.clear();perTouch();}
+  $('split').onclick=()=>{if(SEL<0)return;const f=P.F[SEL],keep=P.F.filter(x=>x!==f).map(x=>x.gi);const oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));
+    remap([...keep,...f.gi.map(g=>[g])],nf=>oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(x=>x.gi[0]===f.gi[0]);swUI();if(SEL>=0)hlOn(SEL);};
+  let CUT=false;function setCut(on){CUT=on;$('cutHint').hidden=!on;$('cut').classList.toggle('on',on);MAIN.freeze=on;main.classList.toggle('cutting',on);if(!on)loupe.style.display='none';}
+  $('cut').onclick=()=>setCut(!CUT);
+  // Lupe: zeigt beim Halten vergrößert, wo der Finger gerade ist – loslassen an der richtigen Stelle
+  const loupe=document.createElement('canvas');loupe.className='cs-loupe';loupe.width=loupe.height=240;T.layer.appendChild(loupe);
+  function loupeAt(e){const rc=cv.getBoundingClientRect(),k=cv.width/rc.width,px=(e.clientX-rc.left)*k,py=(e.clientY-rc.top)*k,lr=T.layer.getBoundingClientRect();
+    const x=loupe.getContext("2d"),Z=3,sz=240/Z;x.clearRect(0,0,240,240);x.fillStyle='#15171c';x.fillRect(0,0,240,240);x.imageSmoothingEnabled=false;
+    x.drawImage(cv,px-sz/2,py-sz/2,sz,sz,0,0,240,240);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(120-Z*1.5,120-Z*1.5,Z*3,Z*3);x.strokeStyle='#111';x.lineWidth=1;x.strokeRect(120-Z*1.5-2,120-Z*1.5-2,Z*3+4,Z*3+4);
+    loupe.style.display='block';loupe.style.left=(e.clientX-lr.left-60)+'px';loupe.style.top=(e.clientY-lr.top-150)+'px';}
+  main.addEventListener('pointermove',e=>{if(CUT&&loupe.style.display==='block')loupeAt(e);});
+  function doCut(res,m,j){setCut(false);const G0=CG(),gi=res.G[j];if(gi<0||!G0[gi])return;
+    const W=m.W,H=m.H,mem=[j],seen=new Uint8Array(W*H);seen[j]=1;let sx=0,sy=0,x0=W,y0=H,x1=0,y1=0;
+    for(let i=0;i<res.G.length;i++)if(res.G[i]>=0){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W,y=(i/W)|0;sx+=x;sy+=y;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;if(!seen[k]&&res.G[k]===gi){seen[k]=1;mem.push(k);}}}
+    const nb=new Map(),ms=new Set(mem);mem.forEach(i=>{const x=i%W,y=(i/W)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;if(ms.has(k))continue;const gk=res.G[k];if(gk>=0&&gk!==gi)nb.set(gk,(nb.get(gk)||0)+1);}});
+    const nbs=[...nb.entries()].sort((a,b)=>b[1]-a[1]),anc=nbs.filter(([g,c])=>c>=nbs[0][1]*0.35).map(([g])=>g).slice(0,3);
+    const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),cx=(sx/mem.length-x0)/bw,cy=(sy/mem.length-y0)/bh;let rr=0;mem.forEach(i=>{rr=Math.max(rr,Math.hypot((i%W-x0)/bw-cx,((i/W|0)-y0)/bh-cy));});
+    const parent=G0[gi].reg?G0[gi].reg.p:gi,ng=Object.assign({},G0[parent],{reg:{p:parent,a:nbs.length?anc:null,c:[+cx.toFixed(3),+cy.toFixed(3)],r:+Math.min(0.3,rr*1.35+0.03).toFixed(3)},n:Math.max(1,Math.round(mem.length))});
+    delete ng.sp;G0.push(ng);const ni=G0.length-1,oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));const src=oldIdx.get(gi);
+    remap([...P.F.map(f=>f.gi),[ni]],nf=>nf.gi[0]===ni?src:oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(f=>f.gi.includes(ni));uiAll();T.reset();
+    T.status('Stelle abgetrennt – sie ist jetzt eine eigene Fläche.');}
+  let JOIN=false;$('join').onclick=()=>{if(SEL<0)return;JOIN=!JOIN;$('joinHint').hidden=!JOIN;$('join').classList.toggle('on',JOIN);};
+  function doJoin(i){JOIN=false;$('joinHint').hidden=true;$('join').classList.remove('on');if(i===SEL||i<0)return;const a=P.F[SEL],b=P.F[i];const oldIdx=new Map();P.F.forEach((x,k)=>x.gi.forEach(g=>oldIdx.set(g,k)));
+    const keepA=SEL;remap([...P.F.filter(x=>x!==a&&x!==b).map(x=>x.gi),[...a.gi,...b.gi]],nf=>nf.gi.includes(a.gi[0])?keepA:oldIdx.get(nf.gi[0]));
+    SEL=P.F.findIndex(x=>x.gi.includes(a.gi[0]));swUI();hlOn(SEL);}
+  $('lock').onclick=()=>{const l=ED().lock;l[SEL]=!l[SEL];changed();};
+  $('one').onclick=()=>{ED().t[SEL]=null;changed();};
+  $('dH').onclick=()=>{if(!P)return;dice(ED(),'harm');changed();};
+  $('dW').onclick=()=>{if(!P)return;dice(ED(),'wild');changed();};
+  $('dR').onclick=()=>{if(!P)return;const v=ED();P.F.forEach((g,i)=>{if(!v.lock[i])v.t[i]=null;});changed();};
+  $('prot').onchange=()=>{S.prot=$('prot').checked;save();if(!T.busy)T.reset();};
+  // Flächen neu erkennen = automatische Einteilung wiederherstellen – nur für die Quelle, die gerade bearbeitet wird; Farben bleiben so gut wie möglich erhalten
+  $('kGo').onclick=async()=>{if(!P||T.busy)return;SEL=-1;const src=srcOf(P.id);
+    if(own(V(),src)){T.status('Erkenne Flächen am '+({px:'Pixel-Sprite','3d':'3D-Modell'}[src])+' …');await ensureSrc(src,true);   // nur diese Quelle: neue Gruppen am eigenen Bild, Farben dieser Quelle zurück auf Original
+      P.vars.forEach(v=>{if(own(v,src)){v.ts=v.ts||{};v.locks=v.locks||{};v.ts[src]=[];v.locks[src]=[];}});rendered.clear();perTouch();uiAll();T.reset();return;}
+    // Artwork (bzw. alles, wenn verknüpft): neu am Artwork erkennen, Artwork-Farben zurück auf Original
+    T.status('Erkenne Flächen am Artwork …');const art=await getPair(P.id,'art'),dA=detectArt(art,P.id);P.g=dA.g;P.Fa=surfInfo(dA.g,dA.F);P.FA=dA.F.map(x=>x.slice());
+    P.vars.forEach(v=>{v.t=[];v.lock=[];if(!v.sep){delete v.ts;delete v.locks;}});rendered.clear();perTouch();uiAll();T.reset();};
+  /* Short */
+  $('stnBar').querySelectorAll('input').forEach(c=>c.onchange=()=>{S.stn=S.stn||{};S.stn[c.dataset.st]=c.checked;
+    if(!STN.some(([k])=>stOn(k))){S.stn[c.dataset.st]=true;c.checked=true;}save();if(!T.busy)T.reset();});
+  $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
+  $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.mode=b.dataset.m;save();uiAll();T.reset();});
+  $('title').oninput=()=>{S.title=$('title').value;save();setTitle();};
+  $('voteT').oninput=()=>{S.vote=$('voteT').value;save();};
+  $('showOrig').onchange=()=>{S.showOrig=$('showOrig').checked;save();T.reset();};
+  $('sOn').onchange=()=>{S.sOn=$('sOn').checked;save();if(S.sOn)au();else bgStop(.3);};
+  $('vol').oninput=()=>{S.vol=+$('vol').value;save();if(MG)MG.gain.value=S.vol/100;};
+  function sndUI(){$('spre').querySelectorAll('button').forEach(b=>{const p=SPRE[b.dataset.p][1];b.classList.toggle('on',SEV.every(([k])=>sv(k)===p[k]));});
+    $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k;r.querySelector('select').value=sv(k);r.querySelector('input').value=(S.sl||{})[k]??100;
+      r.hidden=(k==='liquid'&&S.trans==='cloud')||(k==='fly'&&S.trans!=='cloud');});
+    $('bg').value=S.bg||'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}
+  $('spre').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.sv=Object.assign({},SPRE[b.dataset.p][1]);save();sndUI();playEv('reveal',{},true);});
+  $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k,o=k==='liquid'?{m:.55,f:1.9}:k==='fly'?{d:1.73}:{};
+    r.querySelector('select').onchange=e=>{S.sv=Object.assign({},S.sv);S.sv[k]=e.target.value;save();sndUI();playEv(k,o,true);};
+    r.querySelector('input').oninput=e=>{S.sl=Object.assign({},S.sl);S.sl[k]=+e.target.value;save();};
+    r.querySelector('input').onchange=()=>playEv(k,o,true);
+    r.querySelector('button').onclick=()=>playEv(k,o,true);});
+  $('bg').onchange=()=>{S.bg=$('bg').value;save();if(BG&&BG.test){bgStart(true);if(BG)BG.test=1;}sndUI();};
+  $('bgV').oninput=()=>{S.bgV=+$('bgV').value;save();bgVol();};
+  $('bgT').onclick=()=>{if(BG&&BG.test)bgStop(.5);else{bgStart(true);if(BG){BG.test=1;const B=BG;setTimeout(()=>{if(BG===B){bgStop(1.5);sndUI();}},12000);}}sndUI();};
+  function uiAll(){$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
+    $('cards').querySelectorAll('.cs-card').forEach(b=>{const k=b.dataset.s,na=k==='px'&&P&&P.id>649;b.disabled=na;b.classList.toggle('on',k===S.src&&!na||(na&&false));
+      b.querySelector('small').textContent=na?'gibt es nur bis Gen 5':k==='art'?'offizielles Artwork':k==='px'?(P?pxOpt(P.id)[2]:'Schwarz & Weiß'):'';
+      if(k==='3d'&&P)srcInfo(P.id,'3d').then(i=>{b.querySelector('small').textContent=i.game;});});
+    {const a=$('alt');if(a)a.hidden=!P||P.id>649;if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
+    if(P&&P.id>649&&S.src==='px')$('cards').querySelector('[data-s="3d"]').classList.add('on');
+    $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
+    if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
+    $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
+    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=$('stnBar').hidden=S.mode!=='reveal';$('stnBar').querySelectorAll('input').forEach(c=>c.checked=stOn(c.dataset.st));$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
+    $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
+    varsUI();swUI();preUI();recentUI();}
+  /* Presets */
+  function preUI(){const L=$('preList');const ids=Object.keys(S.per).map(Number).sort((a,b)=>(S.per[a].t0||0)-(S.per[b].t0||0));
+    if(!ids.length){L.innerHTML='<p class="hint" style="margin:4px 0">Noch keine.</p>';return;}
+    L.innerHTML=ids.map(id=>`<div class="cs-preI${P&&P.id===id?' cur':''}" data-id="${id}"><img src="${HBW.SPR+id}.png" alt=""><span><b>${HBW.esc(HBW.nameOf(id))}</b><small>${(S.per[id].vars||[]).length} Variante(n)</small></span><button class="x">✕</button></div>`).join('');
+    L.querySelectorAll('.cs-preI').forEach(el=>{const id=+el.dataset.id;el.onclick=e=>{const x=e.target.closest('.x');
+      if(x){if(x.classList.contains('sure')){delete S.per[id];save();preUI();}else{x.classList.add('sure');x.textContent='Löschen?';setTimeout(()=>{x.classList.remove('sure');x.textContent='✕';},2500);}return;}
+      if(!P||id!==P.id)go(id);};});}
+  $('exp').onclick=()=>{const d=new Date(),ds=d.toISOString().slice(0,10),txt=JSON.stringify({app:'handlebart',kind:'custom-shiny',version:1,per:S.per});
+    if(typeof hbSaveFile==='function')hbSaveFile('custom-shiny-'+ds+'.json',txt);$('preMsg').textContent=Object.keys(S.per).length+' Pokémon exportiert.';};
+  $('imp').onclick=()=>$('file').click();
+  $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!j||j.kind!=='custom-shiny'){$('preMsg').textContent='Keine Custom-Shiny-Datei.';return;}
+    let n=0,u=0,k=0;Object.keys(j.per).forEach(id=>{const a=j.per[id],b=S.per[id],w=o=>o.t||o.t0||0;if(b&&w(b)>=w(a)){k++;return;}b?u++:n++;S.per[id]=a;});save();preUI();
+    $('preMsg').textContent=`Übernommen: ${n} neu, ${u} aktualisiert, ${k} unverändert.`;if(P&&S.per[P.id])go(P.id);}).catch(()=>{$('preMsg').textContent='Datei konnte nicht gelesen werden.';});};
+
+  /* ---------- Antippen / Vergleichen auf der Bühne ---------- */
+  let hlTimer=0;
+  // Gruppen/Details für das gerade sichtbare Einzelbild (für Aufleuchten und Antippen)
+  async function classify(){const src=srcOf(P.id),pr=await getPair(P.id,src),fi=MAIN.fi%pr.n.frames.length;
+    return{pr,m:pr.n,res:process(pr.n.frames[fi].img,pr.pair?pr.s.frames[fi].img:null,PS(V(),src),null,popts(src,pr))};}
+  function hlLive(r,par){const L=r.live,c=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,par);if(!c)return;const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);
+    const{dx,dy,sc}=MAIN.box;x.drawImage(c,r.bx,r.by,r.bw,r.bh,dx,dy,r.bw*sc,r.bh*sc);hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
+  async function hlOn(i){if(!P||T.stepIdx>=0)return;if(!MAIN.r||!MAIN.box)return;
+    if(MAIN.r.live){const r=MAIN.r;hlLive(r,liveParams(r.pr,null,i));return;}
+    const{m,res}=await classify(),c=hl,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+    const mk=new ImageData(m.W,m.H),o=mk.data;let hit=0;
+    const set=new Set(P.F[i]?P.F[i].gi:[]);for(let j=0;j<res.G.length;j++){if(!set.has(res.G[j]))continue;const p=j*4;if(res.det[j]){o[p]=255;o[p+1]=80;o[p+2]=80;o[p+3]=150;}else{o[p]=o[p+1]=o[p+2]=255;o[p+3]=230;hit++;}}
+    const t=tmp(m.W,m.H);t.x.clearRect(0,0,m.W,m.H);t.x.putImageData(mk,0,0);const{dx,dy,sc}=MAIN.box;x.imageSmoothingEnabled=false;x.drawImage(t.c,m.bx,m.by,m.bw,m.bh,dx,dy,m.bw*sc,m.bh*sc);
+    hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
+  function hlDet(res,m,j0){const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);const mk=new ImageData(m.W,m.H),o=mk.data;
+    for(let j=0;j<res.det.length;j++)if(res.det[j]){const p=j*4;o[p]=255;o[p+1]=80;o[p+2]=80;o[p+3]=220;}
+    const t=tmp(m.W,m.H);t.x.clearRect(0,0,m.W,m.H);t.x.putImageData(mk,0,0);const{dx,dy,sc}=MAIN.box;x.imageSmoothingEnabled=false;x.drawImage(t.c,m.bx,m.by,m.bw,m.bh,dx,dy,m.bw*sc,m.bh*sc);
+    hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
+  function hlOff(){hl.classList.remove('go');}
+  let pressT=0,pressed=false;
+  main.addEventListener('pointerdown',e=>{if(!P||T.busy||T.stepIdx>=0)return;pressed=false;clearTimeout(pressT);if(CUT){try{main.setPointerCapture(e.pointerId);}catch(x){}loupeAt(e);return;}
+    pressT=setTimeout(async()=>{pressed=true;const r=await render(P.id,srcOf(P.id),'orig');MAIN.r=r;MAIN.dirty=true;setLab('Original','o');},280);});
+  const up=async e=>{if(!P||T.busy||T.stepIdx>=0)return;clearTimeout(pressT);
+    if(pressed){pressed=false;preview();return;}
+    // kurzer Tipp: Farbgruppe an dieser Stelle
+    const r=MAIN.r,b=MAIN.box;if(!r||!b)return;const rc=cv.getBoundingClientRect(),k=cv.width/rc.width;
+    const px=Math.floor(((e.clientX-rc.left)*k-b.dx)/b.sc+r.bx),py=Math.floor(((e.clientY-rc.top)*k-b.dy)/b.sc+r.by);
+    if(r.live){const L=r.live,pr=r.pr;if(px<0||py<0||px>=r.W||py>=r.H||L.n.k<0)return;const d=L.n.fx.getImageData(px,py,1,1).data;if(d[3]<40){SEL=-1;swUI();return;}
+      const e=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,nl=lab(d[0],d[1],d[2]),sl=e&&e[3]>25?lab(e[0],e[1],e[2]):null;
+      let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(f=>f.gi.includes(gi));
+      if(S.prot!==false&&liveProt(pr,PS(V(),srcOf(P.id))).has(fi)){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlLive(r,liveParams(pr,null,fi));return;}
+      if(CUT){setCut(false);T.status('Beim 3D-Modell geht „Stelle abtrennen“ nicht (es bewegt sich zu stark) – dort trennt die Erkennung schon sauber.');return;}
+      if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);return;}
+    const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
+    const j=py*m.W+px;if(res.G[j]<0){SEL=-1;swUI();return;}
+    if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlDet(res,m,j);return;}
+    if(CUT){doCut(res,m,j);return;}
+    const fi=P.F.findIndex(f=>f.gi.includes(res.G[j]));if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);
+    const ctrl=$('ed');if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{loupe.style.display='none';clearTimeout(pressT);if(pressed){pressed=false;preview();}});
+
+  /* ---------- Vorschaubilder der Karten (zeigen die Custom-Fassung jeder Quelle) ---------- */
+  const thumbBusy={};
+  async function thumb(src){if(!P||thumbBusy[src])return;const b=$('cards').querySelector(`[data-s="${src}"]`),c=b&&b.querySelector('canvas');if(!c||b.disabled)return;
+    thumbBusy[src]=1;try{const r=await render(P.id,src,'custom',V());let im;
+      if(r.live){const L=r.live;if(L.n.k<0&&!L.busy){L.busy=true;try{await Promise.all([L.n.step(),L.s?L.s.step():null]);}finally{L.busy=false;}}
+        if(L.n.k<0)return;im=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.par);}
+      else{im=r.frames[0];if(im instanceof ImageData){const t=tmp3(im.width,im.height);t.x.putImageData(im,0,0);im=t.c;}}
+      if(!im)return;const x=c.getContext('2d'),sc=Math.min(c.width*0.9/r.bw,c.height*0.9/r.bh);x.clearRect(0,0,c.width,c.height);x.imageSmoothingEnabled=!r.px;
+      x.drawImage(im,r.bx,r.by,r.bw,r.bh,(c.width-r.bw*sc)/2,(c.height-r.bh*sc)/2,r.bw*sc,r.bh*sc);}catch(e){}finally{thumbBusy[src]=0;}}
+  let thT=0;function thumbs(only){clearTimeout(thT);thT=setTimeout(()=>{(only?[only]:['art','px','3d']).forEach(k=>thumb(k));},only?350:50);}
+  /* ---------- Titel / Vorschau ---------- */
+  function setTitle(){if(!P){ttl.style.visibility='hidden';return;}ttl.style.visibility='visible';
+    ttl.querySelector('.n').textContent=(S.title||'').trim()||HBW.nameOf(P.id);ttl.querySelector('.s').textContent=S.mode==='vote'?'Welches Custom-Shiny?':'Custom-Shiny';}
+  async function preview(){if(!P)return;const r=await render(P.id,srcOf(P.id),'custom',V());show(MAIN,r);MAIN.block=1;MAIN.black=false;MAIN.alpha=1;
+    setLab('Variante '+V().n,'c');}
+
+  /* ---------- Reise: Original-Artwork → (Pixelwolke) → Shiny-Artwork → Custom-Pixel → Custom-3D, von unten nach oben wie in der Zeitreise ---------- */
+  T.layer.insertAdjacentHTML('beforeend','<canvas class="cs-world"></canvas>');
+  const wcv=T.layer.querySelector('.cs-world'),wx=wcv.getContext('2d');
+  const NS=700,SP=470,ND=300;   // Bildauflösung je Station / Abstand / Durchmesser (Welt-Einheiten)
+  const J={on:false,nodes:[],camY:0,fit:0,lines:[],parts:null,labs:0};
+  function jView(){const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',sz=sh?Math.min(W*0.86,H*0.48):Math.min(H*0.66,W*0.42);
+    const n=J.nodes.length,totalH=(n-1)*SP+ND+170,zF=sz*0.86/ND,zA=Math.min(H*(sh?0.76:0.8)/totalH,W*(sh?0.8:0.9)/(ND*1.3));
+    const cxs=sh?W*0.46:W/2,cyF=sh?H*0.47:H*0.48,cyA=sh?H*0.56:H*0.56,midY=-(n-1)*SP/2+50;
+    const f=J.fit,z=zF+(zA-zF)*f,cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f;return{W,H,z,cx:cxs,cy,camY};}
+  const NPOOL=[];function nodeCanvas(i){if(!NPOOL[i]){NPOOL[i]=document.createElement('canvas');NPOOL[i].width=NPOOL[i].height=NS;}const c=NPOOL[i];c.getContext('2d').clearRect(0,0,NS,NS);return c;}
+  function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=nodeCanvas(i);const s=slot(c);s.circ=true;slots.add(s);
+      return Object.assign({i,s,y:-i*SP,vis:0,ring:0},o);});J.lines=[];J.parts=null;J.labs=0;J.camY=0;J.fit=0;}
+  function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY}=jView(),d=Math.min(devicePixelRatio||1,2);
+    if(wcv.width!==Math.round(W*d)||wcv.height!==Math.round(H*d)){wcv.width=Math.round(W*d);wcv.height=Math.round(H*d);}
+    const X=x=>cx+x*z,Y=y=>cy+(y-camY)*z;wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,W,H);
+    // Verbindungslinien
+    wx.lineCap='round';J.lines.forEach(l=>{const a=J.nodes[l.a],b=J.nodes[l.b],y0=a.y-ND*0.53,y1=b.y+ND*0.53,yy=y0+(y1-y0)*l.p;
+      wx.strokeStyle='rgba(255,255,255,.55)';wx.lineWidth=Math.max(2,7*z);wx.setLineDash([]);wx.beginPath();wx.moveTo(X(0),Y(y0));wx.lineTo(X(0),Y(yy));wx.stroke();});
+    // Stationen
+    J.nodes.forEach(n=>{const r=ND*0.53*z,sx=X(0),sy=Y(n.y);if(n.ring>0){
+        const g=wx.createRadialGradient(sx,sy,0,sx,sy,r);g.addColorStop(0,n.col+'40');g.addColorStop(0.7,n.col+'14');g.addColorStop(1,n.col+'00');
+        wx.globalAlpha=n.ring;wx.fillStyle=g;wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.fill();wx.lineWidth=Math.max(2,6*z);wx.strokeStyle=n.col;wx.globalAlpha=n.ring*0.85;wx.stroke();wx.globalAlpha=1;}
+      if(n.vis>0){wx.save();if(n.fill){const f=n.fill;wx.beginPath();wx.moveTo(sx-ND*z,Y(n.y+ND));   // Füllstand mit Welle
+          for(let k=0;k<=24;k++){const xw=-ND*0.6+k/24*ND*1.2;wx.lineTo(X(xw),Y(f.y+Math.sin(xw*0.05+(f.t||0)*7)*f.w));}wx.lineTo(sx+ND*z,Y(n.y+ND));wx.closePath();wx.clip();}
+        wx.globalAlpha=n.vis;wx.imageSmoothingEnabled=true;wx.drawImage(n.s.c,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.restore();wx.globalAlpha=1;}
+      if(J.labs>0){const fs=Math.max(14,58*z);wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;wx.textAlign='center';wx.textBaseline='top';wx.globalAlpha=J.labs;
+        wx.lineJoin='round';wx.lineWidth=fs*0.16;wx.strokeStyle='#111';wx.strokeText(n.name,sx,sy+r+4*z);wx.fillStyle=n.col;wx.fillText(n.name,sx,sy+r+4*z);wx.globalAlpha=1;}});
+    if(J.liq)liqDraw(J.liq,X,Y,z,W,H);
+    // Pixelwolke
+    const P2=J.parts;if(P2){const s=Math.max(1,P2.cs*z*1.08);for(let i=0;i<P2.n;i++){const a=P2.a[i];if(a<=0.01)continue;wx.globalAlpha=a;
+      wx.fillStyle=`rgb(${P2.r[i]|0},${P2.g[i]|0},${P2.b[i]|0})`;wx.fillRect(X(P2.x[i])-s/2,Y(P2.y[i])-s/2,s,s);}wx.globalAlpha=1;}}
+  // Bild einer Station in Pixel-Zellen zerlegen (so, wie es gerade sichtbar ist – inklusive Custom-Farben)
+  const SMP=document.createElement('canvas'),SMX=SMP.getContext('2d',{willReadFrequently:true});
+  function jSample(n,G=46){draw(n.s);const r=n.s.r,b=n.s.box;if(!r||!b)return{cells:[],cs:1};const w=r.bw*b.sc,h=r.bh*b.sc,cell=Math.max(w,h)/G,cols=Math.max(1,Math.ceil(w/cell)),rows=Math.max(1,Math.ceil(h/cell));
+    SMP.width=cols;SMP.height=rows;SMX.clearRect(0,0,cols,rows);SMX.imageSmoothingEnabled=true;SMX.imageSmoothingQuality='high';SMX.drawImage(n.s.c,b.dx,b.dy,cols*cell,rows*cell,0,0,cols,rows);
+    const dd=SMX.getImageData(0,0,cols,rows).data,k=ND/NS,cells=[];
+    for(let v=0;v<rows;v++)for(let u=0;u<cols;u++){const p=(v*cols+u)*4;if(dd[p+3]<110)continue;const a=dd[p+3]/255;
+      cells.push({u:u/cols,v:v/rows,x:(b.dx+(u+.5)*cell-NS/2)*k,y:n.y+(b.dy+(v+.5)*cell-NS/2)*k,c:[dd[p]/a,dd[p+1]/a,dd[p+2]/a]});}
+    return{cells,cs:cell*k};}
+  async function jShow(n,ms){n.s.block=1;n.vis=0;n.ring=0;n.s.dirty=true;await tween(ms,k=>{n.vis=Math.min(1,k*1.6);n.ring=ease(k);n.s.block=1+34*(1-ease(k));n.s.dirty=true;});n.s.block=1;n.s.dirty=true;}
+  async function jLeg(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
+    // 1) Start: Bild verpixelt sich und zerfällt in die Wolke
+    const S0=jSample(a);b.s.dirty=true;draw(b.s);const S1=jSample(b);
+    const src=S0.cells.slice().sort((p,q)=>p.v-q.v||p.u-q.u),tgt=S1.cells.slice().sort((p,q)=>p.v-q.v||p.u-q.u),nt=tgt.length,ns=Math.max(1,src.length);
+    const Pp={n:nt,cs:S1.cs,x:new Float32Array(nt),y:new Float32Array(nt),r:new Float32Array(nt),g:new Float32Array(nt),b:new Float32Array(nt),a:new Float32Array(nt)};
+    const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c};
+      return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,dl:Math.random()*0.28,sw:(Math.random()-.5)*ND*1.1,cs0:S0.cs};});
+    const put=(j,x,y,c,al)=>{Pp.x[j]=x;Pp.y[j]=y;Pp.r[j]=c[0];Pp.g[j]=c[1];Pp.b[j]=c[2];Pp.a[j]=al;};
+    st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.parts=Pp;
+    await tween(420,k=>{a.s.block=1+(NS/46)*ease(k)*0.5;a.s.dirty=true;st.forEach((q,j)=>Pp.a[j]=ease(k));if(k>0.6)a.vis=1-(k-0.6)/0.4;});a.vis=0;a.s.block=1;
+    // 2) Flug: Farbe wechselt unterwegs, Kamera fährt mit, Linie wächst
+    snd('fly',{d:1.73});const line={a:ai,b:bi,p:0};J.lines.push(line);const y0=J.camY;
+    await tween(1250,k=>{J.camY=y0+(b.y-y0)*ease(k);line.p=ease(Math.min(1,k*1.15));
+      st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/(1-0.28))),e=ease(t),mx=(q.x0+q.x1)/2+q.sw,my=(q.y0+q.y1)/2;
+        const x=(1-e)*(1-e)*q.x0+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*q.y0+2*(1-e)*e*my+e*e*q.y1,cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
+    // 3) Landen: Wolke wird zum Bild
+    b.s.block=NS/46*0.5;b.vis=1;b.s.dirty=true;
+    await tween(480,k=>{b.ring=ease(k);b.s.block=1+(NS/46*0.5-1)*(1-ease(k));b.s.dirty=true;for(let j=0;j<nt;j++)Pp.a[j]=1-ease(k);});b.s.block=1;b.s.dirty=true;J.parts=null;}
+  /* ---------- Liquid-Übergang: Bild schmilzt zur Farbpfütze, fließt als marmorierte Farbstränge (einer je Farbton) nach oben,
+     wechselt unterwegs die Farbe und füllt die nächste Station von unten wie ein Füllstand. ---------- */
+  const LQ=document.createElement('canvas'),LQX=LQ.getContext('2d',{willReadFrequently:true}),LC=document.createElement('canvas'),LCX=LC.getContext('2d',{willReadFrequently:true}),LS=document.createElement('canvas'),LSX=LS.getContext('2d');
+  const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+    g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.45,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return c;})();
+  function liqDraw(L,X,Y,z,W,H){const q=0.4,w=Math.max(8,Math.round(W*q)),h=Math.max(8,Math.round(H*q));
+    const sw=Math.max(4,Math.round(w/2)),sh=Math.max(4,Math.round(h/2));
+    if(LQ.width!==w||LQ.height!==h){LQ.width=LC.width=w;LQ.height=LC.height=h;}if(LS.width!==sw||LS.height!==sh){LS.width=sw;LS.height=sh;}
+    LQX.clearRect(0,0,w,h);LSX.clearRect(0,0,sw,sh);const rr=L.rad*z*q;
+    for(let i=0;i<L.n;i++){if(L.a[i]<=0.02)continue;const sx=X(L.x[i])*q,sy=Y(L.y[i])*q;if(sx<-rr*4||sy<-rr*4||sx>w+rr*4||sy>h+rr*4)continue;
+      const r2=rr*(L.sc?L.sc[i]:1);LQX.globalAlpha=L.a[i];LQX.drawImage(BLOB,sx-r2*3.2,sy-r2*3.2,r2*6.4,r2*6.4);
+      LSX.fillStyle=`rgb(${L.r[i]|0},${L.g[i]|0},${L.b[i]|0})`;LSX.beginPath();LSX.arc(sx/2,sy/2,Math.max(1,rr*1.6/2),0,Math.PI*2);LSX.fill();}
+    // Farben weich ineinander laufen lassen (kleine Farbebene, weich hochskaliert = marmoriert statt Konfetti)
+    LCX.clearRect(0,0,w,h);LCX.imageSmoothingEnabled=true;LCX.imageSmoothingQuality='high';LCX.drawImage(LS,0,0,sw,sh,0,0,w,h);
+    const A=LQX.getImageData(0,0,w,h),C=LCX.getImageData(0,0,w,h),a=A.data,c=C.data,T=0.5*255;
+    let lr=0,lg=0,lb=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=(y*w+x)*4,v=a[p+3];
+      if(v<T){a[p+3]=0;continue;}
+      if(c[p+3]>60){lr=c[p];lg=c[p+1];lb=c[p+2];}   // getImageData liefert schon nicht-vormultiplizierte Farben (vorher fälschlich nochmal geteilt → weiße Flecken)
+      // Glanz: Helligkeitsgefälle des Feldes von oben links → Lichtkante; Rand leicht abgedunkelt
+      const up=y>2&&x>2?a[p-(w+1)*12+3]:0,dn=y<h-3&&x<w-3?a[p+(w+1)*12+3]:0,edge=Math.min(1,(v-T)/(255*0.25)),sh=Math.max(0,(dn-up)/255-0.15)*0.5*edge,dk=0.8+0.2*edge;
+      a[p]=Math.min(255,lr*dk+255*sh);a[p+1]=Math.min(255,lg*dk+255*sh);a[p+2]=Math.min(255,lb*dk+255*sh);a[p+3]=255*Math.min(1,edge*1.6);}
+    LQX.putImageData(A,0,0);wx.imageSmoothingEnabled=true;wx.drawImage(LQ,0,0,w,h,0,0,W,H);}
+  async function jLiquid(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
+    const S0=jSample(a,38);b.s.dirty=true;draw(b.s);const S1=jSample(b,38);
+    // oben im alten Bild fließt zuerst los und landet zuerst unten im neuen → das neue Bild füllt sich von unten
+    const src=S0.cells.slice().sort((p,q)=>p.y-q.y),tgt=S1.cells.slice().sort((p,q)=>q.y-p.y),nt=tgt.length,ns=Math.max(1,src.length);
+    const Lq={n:nt,rad:S1.cs*0.6,sc:new Float32Array(nt).fill(1),x:new Float32Array(nt),y:new Float32Array(nt),r:new Float32Array(nt),g:new Float32Array(nt),b:new Float32Array(nt),a:new Float32Array(nt)};
+    const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c};
+      return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,ph:Math.random()*6.28,dl:j/nt*0.42+Math.random()*0.02,sw:(Math.random()-.5)};});
+    const put=(j,x,y,c,al)=>{Lq.x[j]=x;Lq.y[j]=y;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
+    st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;snd('liquid',{m:.55,f:1.9});
+    // 1) Verflüssigen: das Bild wird an Ort und Stelle zu glänzender Farbe, wabbelt und sackt leicht
+    await tween(550,k=>{a.vis=Math.max(0,1-k*2.5);const tt=performance.now()/1000;
+      st.forEach((q,j)=>put(j,q.x0+Math.sin(tt*7+q.ph)*ND*0.012*k,q.y0+ND*0.03*k*k+Math.cos(tt*6+q.ph)*ND*0.01*k,q.c0,Math.min(1,k*3)));});a.vis=0;
+    // 2) Fließen: jede Farbe fließt direkt in den nächsten Kreis, als zusammenhängender Strom; Farbe wechselt unterwegs
+    const line={a:ai,b:bi,p:0};J.lines.push(line);const y0=J.camY,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=1900,FL=0.5;
+    b.vis=1;b.fill={y:bot+ND*0.05,w:0};b.s.dirty=true;
+    await tween(DUR,k=>{const tt=performance.now()/1000;J.camY=y0+(b.y-y0)*ease(Math.min(1,k*1.15));line.p=ease(Math.min(1,k*1.4));
+      const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);
+      st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/FL)),e=ease(t);
+        if(t>=1){Lq.sc[j]=1;const al=q.y1>lv+ND*0.02?Math.max(0,1-(q.y1-lv)/(ND*0.1)):1;put(j,q.x1+Math.sin(tt*6+q.ph)*ND*0.006,Math.max(q.y1,lv),q.c1,al);return;}
+        const sx=q.x0+Math.sin(tt*7+q.ph)*ND*0.012,sy=q.y0+ND*0.03;   // Startpunkt (noch wabbelnd)
+        const wv=Math.sin(tt*2.2+(sy+q.y1)*0.004)*ND*0.08,mx=wv+q.sw*ND*0.07,my=(sy+q.y1)/2;Lq.sc[j]=1+0.9*Math.sin(e*Math.PI);   // gemeinsamer Schwung, kaum Streuung
+        const x=(1-e)*(1-e)*sx+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*sy+2*(1-e)*e*my+e*e*Math.max(q.y1,lv),cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
+    // 3) Rest der Farbe zieht ins Bild ein
+    await tween(260,k=>{for(let j=0;j<nt;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});
+    b.fill=null;b.ring=1;J.liq=null;}
+  async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
+    const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
+    if(instant){go(1);return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});}
+  function jClear(){J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
+  async function jNodes(){const id=P.id,v=V(),L=[];
+    if(stOn('orig'))L.push({name:'Original',col:'#ffffff',cls:'o',r:await render(id,'art','orig')});
+    const sh=stOn('shiny')?await render(id,'art','shiny').catch(()=>null):null;if(sh)L.push({name:'Shiny',col:'#fdd835',cls:'s',r:sh,snd:'shiny'});
+    if(stOn('art')){const ca=await render(id,'art','custom',v).catch(()=>null);if(ca)L.push({name:'Custom · Artwork',col:'#d9b8ff',cls:'c',r:ca,snd:'custom'});}
+    if(id<=649&&stOn('px')){const px=await render(id,'px','custom',v).catch(()=>null);if(px)L.push({name:'Custom · Pixel',col:'#d9b8ff',cls:'c',r:px,snd:'pop'});}
+    const d3=stOn('3d')?await render(id,'3d','custom',v).catch(()=>null):null;if(d3)L.push({name:'Custom · 3D',col:'#d9b8ff',cls:'c',r:d3,snd:'custom'});
+    return L;}
+
+  /* ---------- Ablauf ---------- */
+  let STEPS=[],FIN=[];
+  function steps(){if(!P)return[];const st=[];
+    if(S.mode==='reveal'){if(!J.nodes.length)return st;st.push({a:'j0',l:J.nodes[0].name});for(let i=1;i<J.nodes.length;i++)st.push({a:'jl',to:i,l:'→ '+J.nodes[i].name});if(J.nodes.length>1)st.push({a:'jfin',l:'Überblick'});}
+    else{if(S.showOrig)st.push({a:'orig',l:'Original'});P.vars.forEach((v,i)=>st.push({a:'var',v:i,l:'Variante '+v.n}));st.push({a:'fin',l:'Abstimmung'});}
+    return st;}
+  async function preload(){const src=srcOf(P.id);const jobs=[render(P.id,src,'orig'),render(P.id,src,'shiny').catch(()=>null)];P.vars.forEach(v=>jobs.push(render(P.id,src,'custom',v)));await Promise.all(jobs);
+    jClear();if(S.mode==='reveal'){jBuild(await jNodes());}}
+  function clearStage(){grid.innerHTML='';grid.className='cs-grid';FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];vote.style.visibility='hidden';main.classList.remove('gone');
+    spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
+  async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
+    if(i===0)bgStart();
+    if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;});J.camY=0;J.fit=0;J.labs=0;J.lines=[];
+      const n0=J.nodes[0];snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);return;}
+    if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
+      setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);return;}
+    if(s.a==='jfin'){await jFinale(false);return;}
+    if(s.a==='orig'){const r=await render(P.id,src,'orig');snd('reveal');setLab('Original','o');await pixIn(MAIN,r,700);}
+    else if(s.a==='shiny'){const r=await render(P.id,src,'shiny').catch(()=>null);if(!r){setLab('Kein Shiny-Bild','s');return;}
+      snd('shiny');sparkle();await pixSwap(MAIN,r,600);setLab('Shiny <span class="st">✦</span>','s');}
+    else if(s.a==='custom'||s.a==='var'){const v=P.vars[s.v],r=await render(P.id,src,'custom',v);
+      if(s.a==='custom'){MAIN.black=true;qm.classList.add('on');setLab('Custom?','c');await pixSwap(MAIN,r,500);await HBW.sleep(450);
+        snd('custom');sparkle(34);qm.classList.remove('on');MAIN.black=false;MAIN.dirty=true;MAIN.block=24;await tween(520,k=>{MAIN.block=1+23*(1-ease(k));MAIN.dirty=true;});MAIN.block=1;setLab('Custom-Shiny','c');}
+      else{snd('pop');sparkle(18);if(MAIN.r)await pixSwap(MAIN,r,560);else await pixIn(MAIN,r,700);setLab('<span class="lt">'+v.n+'</span>','v');}}
+    else if(s.a==='fin')await finale(false);}
+  async function finale(instant){const src=srcOf(P.id),items=[];
+    if(S.mode==='reveal')items.push(['orig',null,'Original','o'],['shiny',null,'Shiny','s'],['custom',P.vars[P.cur],'Custom','c']);
+    else{P.vars.forEach(v=>items.push(['custom',v,v.n,'v']));}
+    FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];grid.innerHTML='';
+    const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',n=items.length,d=Math.min(devicePixelRatio||1,2);
+    let cols,rows;if(S.mode==='reveal'){cols=sh?1:3;rows=sh?3:1;}else{cols=n<=2?(sh?1:2):2;rows=Math.ceil(n/cols);if(!sh&&n>2){cols=n;rows=1;}}
+    const top=sh?H*0.17:H*0.2,bot=sh?(S.mode==='vote'?H*0.8:H*0.9):(S.mode==='vote'?H*0.82:H*0.92),cellH=(bot-top)/rows,cellW=W*(sh?0.9:0.94)/cols,sz=Math.min(cellW*0.86,cellH*0.78);
+    grid.className='cs-grid on '+(S.mode==='vote'?'vote':'reveal');
+    if(!instant){main.classList.add('gone');labEl.style.visibility='hidden';await HBW.sleep(260);}else{main.classList.add('gone');labEl.style.visibility='hidden';}
+    for(let k=0;k<n;k++){const[role,v,name,cls]=items[k],r=await render(P.id,src,role,v).catch(()=>null);if(!r)continue;
+      const c=document.createElement('div');c.className='cs-cell '+cls;let cx=(sh?W*0.46:W/2)+(k%cols-(cols-1)/2)*cellW,cy=top+cellH*(Math.floor(k/cols)+.45),z=sz;
+      if(sh&&S.mode==='reveal'){   // Shorts: Original + Shiny klein oben nebeneinander, Custom groß darunter
+        if(k<2){z=W*0.4;cx=W*0.46+(k?1:-1)*W*0.21;cy=H*0.29;}else{z=Math.min(W*0.8,H*0.42);cx=W*0.46;cy=H*0.6;}}
+      Object.assign(c.style,{left:(cx-z/2)+'px',top:(cy-z/2)+'px',width:z+'px',height:z+'px'});
+      c.innerHTML=`<canvas width="${Math.round(z*d)}" height="${Math.round(z*d)}"></canvas><div class="cl hbw-t" style="font-size:${Math.round(Math.max(14,(sh&&S.mode==='reveal'?W*0.06:z*(cls==='v'?.2:.13))))}px"><span class="in">${HBW.esc(name)}</span></div>`;
+      grid.appendChild(c);const sl=slot(c.querySelector('canvas'));FIN.push(sl);slots.add(sl);show(sl,r);
+      if(!instant){snd('pop');pop(c.firstChild);pop(c.lastChild.firstChild||c.lastChild);await HBW.sleep(230);}}
+    if(S.mode==='vote'){vote.textContent=S.vote||'';vote.style.visibility=S.vote?'visible':'hidden';if(!instant&&S.vote)pop(vote);}
+    if(!instant){snd('finale');bgEnd();}}
+  T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return 720;if(s.a==='jl')return S.trans==='cloud'?2200:2750;if(s.a==='jfin')return 1150;return s.a==='orig'?750:s.a==='shiny'?650:s.a==='custom'?1600:s.a==='var'?650:260+(S.mode==='vote'?P.vars.length:3)*230+300;},
+    reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
+      if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
+      T.status('Bereite Bilder vor …');
+      try{await preload();STEPS=steps();swUI();thumbs();T.status(`${HBW.nameOf(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);}catch(e){T.status('Bild konnte nicht geladen werden.');}
+      await preview();},
+    run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
+  let started=false;
+  T.onActive(async on=>{if(!on)return;layout();if(!started){started=true;await HBW.names().catch(()=>{});try{await loadMon(S.id||6);}catch(e){}$('q').value=P?HBW.nameOf(P.id):'';uiAll();}T.reset();});
+  T.onFormat(()=>{if(started&&!T.busy)requestAnimationFrame(()=>T.reset());});
+})();

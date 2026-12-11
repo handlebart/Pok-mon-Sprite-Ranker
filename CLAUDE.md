@@ -1,0 +1,214 @@
+# handlebart – Pokémon-Tool-Hub
+
+Stand: 11.12.2026 · letzte ausgelieferte Version: **502** (aus dem Browser-Chat übernommen)
+
+## 1. Was ist handlebart?
+
+**handlebart** ist ein deutschsprachiger YouTube-Kanal über Pokémon.
+
+Kernformat sind **Themen-Teams**, Reihe „Pokémon-Team aber NUR …“:
+- Zu einem Thema (Asterix, Entenhausen, Skyrim …) wird ein ganzer Kader von Pokémon aufgestellt.
+- Daraus entsteht ein Team, mit allen Verbindungen und Auswahlkriterien.
+
+Daneben laufen:
+- Shorts, darunter „Wie viele Runden überlebst du?“ und Custom-Shiny-Shorts.
+- Long-Format-Videos (10–20 Min).
+
+Wichtig für die Arbeit an den Tools:
+
+- **Nur iPhone und iPad, kein Computer.** Alles muss in Safari auf iOS laufen. Der Nutzer nimmt die Bühne per Bildschirmaufnahme auf und schneidet in CapCut.
+- **Sprache:** Nutzer und Oberfläche sind deutsch. Es gelten immer die **deutschen Pokémon-Namen** (Glurak, Gengar, Bisaflor …).
+- **Hosting:** GitHub Pages, Repo `handlebart/pok-mon-sprite-ranker`. Der Hub läuft dort als **eine einzige `index.html`** und wird als Home-Bildschirm-Web-App „handlebart“ genutzt.
+- **Versionsnummern laufen fortlaufend** über alle Tool-HTMLs seit Beginn, das Archiv eingeschlossen. Die Nummer steht in `<div id="verTag">Version N</div>`. Die nächste Version ist **503**.
+- **Kommunikation:** kurz und konkret, ohne Ausschweifen. Widerspruch ist erwünscht, wo er hilft.
+
+## 2. Aufbau und Build
+
+Im Repo-Hauptordner liegt die **gebaute** `index.html` (das ist, was GitHub Pages ausliefert). Die Quellen liegen in `quellen/`:
+
+```
+quellen/build.py           # baut die index.html: Basis + HBW-Tools (CSS/JS werden eingesetzt)
+quellen/index413.html      # Basis-Hub (Version 413): Startseite, Tool-Menü, Ringe, Auslese, Region, Archiv – handgeschrieben, alles in einer Datei
+quellen/hbw/base.js/.css   # HBW-Framework für neuere Short-Tools (HBW.create, T.flow, T.group, T.$, Speichern/Laden)
+quellen/hbw/zremb.js       # eingebettete Daten für die Sprite-Zeitreise
+quellen/hbw/zr.*           # Sprite-Zeitreise
+quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
+quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
+quellen/hbw/cs.*           # Custom-Shiny
+quellen/hbw/zrcard.py, cscard.py   # Menükarten mit SVG-Icon für das Hauptmenü
+quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
+```
+
+**Versionsnummer: bei JEDER ausgelieferten Änderung um genau 1 erhöhen.** Der Nutzer sieht daran in der App, wie oft schon geändert wurde. Die aktuelle Nummer steht in `index.html` in `<div id="verTag">Version N</div>`.
+
+**Bauen** (im Ordner `quellen/`, N = neue Versionsnummer):
+```
+python3 build.py index413.html ../index.html zr zl gv cs
+sed -i 's#<div id="verTag">Version 414</div>#<div id="verTag">Version N</div>#' ../index.html
+```
+`build.py` zählt die Version der Basis nur um eins hoch (413 → 414). Deshalb wird die echte Nummer danach mit `sed` gesetzt. Kontrolle: Mit N=502 entsteht aus den Quellen von v502 eine byte-identische `index.html`.
+
+**Testen** (im Ordner `quellen/`):
+```
+python3 build.py index413.html out.html zr zl gv cs
+cd test && python3 cs15.py            # weitere: kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
+```
+- Die Tests lesen `quellen/out.html` (änderbar über `HB_OUT`) und legen Screenshots in `test/shots/` ab (`HB_SHOTS`).
+- Python-Playwright nötig (`pip install playwright`). In der Claude-Code-Umgebung wird das vorinstallierte Chromium unter `/opt/pw-browsers/chromium` genutzt (änderbar über `HB_CHROMIUM`), kein `playwright install`.
+- `cut4.py` braucht einen vorübergehenden Test-Hook (`window.__cutq`) in `cs.js`, siehe unten.
+- Getestet wird nur in Chromium. Der Nutzer prüft am Ende selbst auf iPhone/iPad (Safari).
+
+**Weitere Hinweise:**
+- Ein HBW-Tool mit `menu:true` bekommt eine eigene Karte im Hauptmenü. Ohne `menu:true` landet es in der „🔧 Werkstatt“, dem Bereich für Tools in Arbeit.
+- Jedes Tool speichert seinen Stand in `localStorage` unter `hbw-<key>`. Die Custom-Shiny-Presets liegen in `hbw-shiny`.
+- **Keine Presets verlieren.** Der Nutzer fürchtet, durch Speicherüberlauf Presets zu verlieren. Speicher am iPhone deshalb sparsam nutzen.
+- **Test-Hooks:** Hooks nur vorübergehend in `cs.js` einsetzen und nur in eine Test-Ausgabe (`out.html`) bauen, danach die saubere Datei wiederherstellen (`git checkout quellen/hbw/cs.js`). Hooks nie mit `sed` einsetzen, wenn sie `&` enthalten.
+
+## 3. Die Tools
+
+**Im Hauptmenü** (ältere Tools liegen in `index413.html`):
+- **Pokémon-Ringe:**
+  - Hauptwerkzeug für die Long-Format-Themen-Teams: Mittelkreis, vier farbige Ringe, Teamer und Steckbrief-Ansicht.
+  - Video 16:9 und Shorts 9:16, mit einem Aufnahme-Modus (Bühne fest, Bedienung scrollt darunter).
+- **Pokémon-Auslese:** für das Short-Format „Wie viele Runden überlebst du?“. Pro Runde fliegen Pokémon raus, Farben Rot → Orange → Gelb → Grün. Dazu kommt ein Voiceover.
+- **Pokémon-Region:** spielweltartige Alpen-Karte mit Routen. Als Nächstes geplant: Island.
+- **Sprite-Zeitreise** (HBW, `zr`):
+  - Ein Pokémon durch alle Generationen.
+  - Gen 9 nutzt standardmäßig das Archiv-Modell.
+  - Spiele, die immer zusammenhängen: Schwarz/Weiß mit S/W 2, sowie ΩR/αS und Sonne/Mond/USUM mit X/Y.
+- **Custom-Shiny** (HBW, `cs`): siehe Abschnitt 4. Am 09.12.2026 aus der Werkstatt ins Hauptmenü geholt.
+
+**In der Werkstatt:**
+- Pokémon in Zahlen (`zl`).
+- Größenvergleich (`gv`), mit absurden selbst gewählten Vergleichen wie Glurak gegen Cent-Stücke.
+
+**Archiv:** Alte Tools sind über ein kleines „Archiv“ erreichbar. Das Hauptmenü wird per Tipp-Code entsperrt.
+
+## 4. Custom-Shiny im Detail (zuletzt bearbeitet)
+
+### Zweck
+Eigene Shiny-Farben für ein Pokémon auf drei Quellen:
+- offizielles Artwork
+- Pixel-Sprite
+- neuestes 3D-Modell, z. B. Champions
+
+Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
+
+> Original → Shiny → Custom·Artwork → Custom·Pixel → Custom·3D → Überblick
+
+- Welche Stationen vorkommen, wählt man per Häkchen.
+- Übergang: **Liquid** oder **Pixelwolke**, umschaltbar.
+- Bedienung über Karten (Artwork / Pixel / 3D mit Vorschaubild). Antippen legt die Quelle auf die Bühne, der Bearbeitungsbereich erscheint darunter.
+- Farbwahl über ein großes Farbrad mit zuletzt benutzten Farben.
+
+### Farbmodell
+- Die Farben werden in OKLab/OKLCH berechnet.
+- Jede Fläche bekommt eine eigene Umrechnung. Der Farbton wird zum Ziel gezogen, die Abweichung einzelner Pixel ist auf ±15° gedämpft.
+- Die Sättigung wird gestaucht (`TC·rel^0.7`), die Helligkeit verschoben.
+- Farblose Flächen werden über eine Verschiebung eingefärbt.
+
+### Flächen-Erkennung
+- **Merkmale:** Erkannt wird nach einem lichtunabhängigen Merkmalsvektor (`feat`, 7 Werte). Darin stecken Farbton normal, Farbton Shiny, Sättigungs- und Helligkeitsverhältnis Normal↔Shiny sowie die Helligkeit nur bei farblosen Tönen. So zerfällt ein Körper nicht in Licht und Schatten, und der **Abgleich mit dem Shiny** trennt die Teile.
+- **Gruppen:** k-means (`clustersF`) über Stichproben aus bis zu 24 Frames, mit **16 Gruppen**. Das ist die Höchstzahl, weil der 3D-Shader nicht mehr verarbeitet.
+- **Ausreißer-Durchgang:** Pixel, die schlecht zu ihrer Gruppe passen, bekommen eine eigene Gruppe, z. B. Lugias Rückenflossen.
+- **Flächen:** `surfacesF` fasst ähnliche Gruppen zu Flächen zusammen. Die Zahl der Flächen ergibt sich dadurch von selbst, es gibt keine feste Grenze.
+- **Helle, fast farblose Töne** werden zusammengefasst, wenn sie im Shiny dasselbe tun (seit v500, Fix für Lugias weiße Pixel-Schnipsel). Diese Regel gilt nur für helle Töne (L > 0,72). Sonst ketten sich über die Zusammenfassung Grau und Schwarz zusammen, und bei Gengar wurde alles eine Fläche.
+- **„🪄 Stelle abtrennen“** (Artwork und Pixel):
+  - Halten friert die Animation ein und zeigt eine Lupe, Loslassen schneidet die Stelle ab.
+  - Die abgetrennte Stelle wird über die Frames verfolgt: über die Nachbarflächen (Anteil ≥ 40 %) und die Position.
+
+### Jede Quelle für sich
+- „Getrennt einfärben“ ist Standard.
+- Artwork, Pixel und 3D haben jeweils eigene Gruppen, eigene Flächen, eigene Farben und eigene Sperren. Daten: `P.g/P.Fa/P.FA` für das Artwork, `P.S[src]` für Pixel und 3D.
+- „Flächen neu erkennen“ wirkt nur auf die aktuelle Quelle und setzt deren Farben zurück.
+- **Nie Farben einer Quelle in eine andere übernehmen.** Der Knopf „Farben vom Artwork übernehmen“ wurde bewusst entfernt.
+
+### 3D
+- Das neueste Modell (`newest3d`) wird geladen. Die Einzelbilder bleiben als WebP gespeichert und werden erst beim Abspielen entschlüsselt, mit 5 Bildern Vorlauf.
+- Das Einfärben macht WebGL live pro Pixel. Ergebnis: rund 27 fps bei voller Schärfe, ohne den Speicher zu sprengen.
+
+### Pixel
+- Pixel-Sprites gibt es nur bis Gen 5 (#649). Ab Gen 6 wird das 3D-Modell gezeigt.
+- Seit v499 gibt es auf der Pixel-Karte **„⇄ Ausweichen“**:
+  - Statt des animierten Gen-5-Sprites lässt sich ein **Standbild** wählen: Gen 5 still, Platin, HGSS, D/P, Smaragd, FR/BG oder Kristall. Angezeigt wird nur, was es für das jeweilige Pokémon gibt.
+  - Die Wahl wird pro Pokémon gespeichert (`S.pxv` und `per[id].pv`), auch beim Export.
+  - Danach erkennt das Tool die Flächen am gewählten Bild neu.
+- Seit v501 werden Pixel-**Standbilder** im Kreis nach ihrem weitesten sichtbaren Punkt eingepasst (`rad`), nicht nach dem umgebenden Rechteck. Vorher ragten sie aus dem Kreis.
+
+### Ton (v502, neu)
+- Eigene Gruppe „Ton“ mit sieben Ereignissen: Original, Shiny, Custom, Pixel-Station/Variante, Liquid, Pixelwolke, Überblick.
+- Jedes Ereignis hat 3–4 Klänge plus „aus“, eine eigene Lautstärke und ▶ zum Probehören.
+- **Klangstile** setzen alle Klänge auf einmal: Retro, Magisch, Weich, Druckvoll.
+- **Hintergrundmusik:** Klangteppich, Lo-Fi, 8-Bit, Spieluhr oder Episch.
+  - Sie startet mit dem ersten Schritt und klingt nach dem Überblick aus.
+- Alles wird live mit WebAudio erzeugt, es gibt keine Audiodateien.
+- Die Klänge der Übergänge sind so lang wie die Animation. Liquid: 0,55 s Zerfließen plus 1,9 s Fließen. Pixelwolke: etwa 1,73 s.
+
+## 5. Zuletzt geändert (v497–v502)
+
+- **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
+- **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
+- **v499:** Pixel „⇄ Ausweichen“ auf Standbilder aus Gen 2–5.
+- **v500:** Helle, fast farblose Töne werden zu einer Fläche zusammengefasst. Das behebt die weißen Pixel-Schnipsel bei Lugia.
+  - Wer Lugia schon gespeichert hat, muss beim Pixel-Sprite und beim Artwork einmal „Flächen neu erkennen“ drücken.
+- **v501:** Pixel-Standbilder passen in den Kreis.
+- **v502:** komplette Ton-Kulisse neu, siehe oben.
+
+## 6. Entscheidungen und Gründe
+
+**Erkennung**
+- **Erkennen über Merkmale statt reiner Farbe.** Licht und Schatten auf derselben Fläche dürfen nicht getrennt werden, echte Teile wie die Flamme und der Bauch schon. Der Shiny-Abgleich liefert dafür die Information.
+- **Bis zu 16 Gruppen.** Grund ist die Grenze im 3D-Shader. Die Zahl der Flächen ist trotzdem frei. Der Nutzer fragte ausdrücklich, warum es überhaupt eine feste Grenze gibt.
+
+**Quellen**
+- **Jede Quelle eigenständig.** Der Nutzer bearbeitet hauptsächlich das Artwork. Übernommene Farben führten zu Fehlern in anderen Quellen, und im Short sollen die Customs ruhig unterschiedlich aussehen.
+- **3D immer das neueste Modell in voller Auflösung.** Die Frames werden erst beim Abspielen entschlüsselt, damit der Speicher reicht. Live-Einfärben per WebGL verhindert ein unscharfes oder ruckeliges Bild.
+
+**Pixel-Sprite**
+- **Problem:** Das animierte Pixel-Sprite lässt sich oft schwer sauber einfärben. Der Zeichner nutzt dieselbe Palettenfarbe für verschiedene Teile, bei Glurak etwa für Flamme und Bauch. Weil das Shiny nur die Palette tauscht, gibt es keine Information, um die Teile zu trennen.
+- **Lösung:** Deshalb gibt es „Stelle abtrennen“ und das Ausweichen auf Standbilder. Auf einem Standbild bleibt ein Schnitt einfach dort, wo man ihn setzt.
+
+**Übergänge und Bedienung**
+- **Liquid:**
+  - Das Bild verflüssigt sich an Ort und Stelle und fließt direkt in den nächsten Kreis.
+  - Kein Kriechen, keine „Raupe“, keine Pfütze: Das hat der Nutzer ausdrücklich abgelehnt.
+  - Die Pixelwolke bleibt als Alternative.
+- **Custom-Shiny ist raus aus der Werkstatt** und hat eine eigene View mit Icon: Pokéball mit fließender Farbe, Pinsel und Funkeln.
+
+**Technik**
+- **Safari-Eigenheiten:**
+  - Frames liegen als eigene Canvases vor, sonst zeigt Safari beim Umweg über eine gemeinsame Hilfsfläche alte Bilder.
+  - Die Canvases der Stationen werden wiederverwendet, um den Canvas-Speicher von iOS zu schonen.
+  - `getImageData` nicht nochmal „ent-multiplizieren“, das verursachte weiße Flecken im Liquid.
+
+## 7. Offen / Ideen / Baustellen
+
+**Custom-Shiny**
+- Der neue Ton (v502) ist noch nicht vom Nutzer gehört. Rückmeldung abwarten und Klänge oder Musik nachschärfen.
+- Feedback zu v499–v501 abwarten: Ausweichen, Lugia-Fix, Kreisgröße.
+- Pixel-Animationen bleiben je nach Pokémon schwierig. Die Verfolgung einer abgetrennten Stelle über Frames mit Verformung ist noch nicht perfekt.
+- Gespeicherte Flächen aus älteren Versionen werden nicht automatisch neu erkannt. Möglicher Ausbau: Migration oder ein Hinweis im Tool.
+- „Flächen neu erkennen“ beim Artwork: Der Nutzer meldete, es passiere nichts. In Tests funktionierte es. Falls es wieder auftaucht, ein deutliches Feedback nach dem Neu-Erkennen einbauen.
+
+**Weitere Tools**
+- Werkstatt-Tools sind noch nicht fertig: Pokémon in Zahlen, Größenvergleich. Größenvergleich mit Waage, auf der ein Pokémon gegen viele leichte Pokémon steht.
+- Die Tool-Idee „Nahrungskette“ ist noch nicht gebaut. Die Stammbaum-Idee ist verworfen, weil sie am Ende doch ein Themen-Team ist.
+- Ringe-Tool:
+  - Voiceover-synchroner Ablauf: Zeiten mitklopfen, einzeln verschieben, als Preset abspielen.
+  - Zoom auf ein Pokémon mit Steckbrief-Übergang.
+  - Schärfere Aufnahme beim Vergrößern.
+- Region-Tool: Routen Schritt für Schritt, als nächste Region Island.
+
+**Kanal-Ideen (keine Tools)**
+- Solo-Variante des PokeQuiz „Kannst du dieses Team bauen?“.
+- Format „Familien-Duell“: raten, was Leuten zuerst zu einem Pokémon einfällt. Dafür fehlen bisher die Daten.
+- Ein neues Long-Format parallel zu den Themen-Teams wird gesucht.
+
+## 8. Bekannte Schwachstellen (Analyse in Claude Code, 11.12.2026)
+
+- **Sicherung unvollständig:** „Alles exportieren“ sichert nur `localStorage`. Voiceovers und Bilder in IndexedDB (`pring-vo`, `auslese-vo`) fehlen, obwohl der Hinweistext „alle Daten“ verspricht.
+- **Kein `navigator.storage.persist()`:** Safari darf Daten nicht genutzter Seiten löschen.
+- **Archiv-Passwort steht im Klartext im Code** (öffentlich lesbar, falls das Repo öffentlich ist).
+- **Pokémon-Region** steckt als Base64-kodierte eigene HTML-Seite in `index413.html` (`REGION_SRC`) und läuft in einem iframe. Grund: globale Namen, eigenes CSS für `html/body` und Klassen-Kollisionen (`app`, `bar`, `grp`, `hint`, `pri`, `wide`). Im Code werden 34 Funktionen nachträglich überschrieben (z. B. `presNext` 6×). Ein Umbau zum normalen Tool ist möglich (IDs mit Vorsilbe, CSS unter `#regionView`, Code kapseln, `body.rec/presenting` auf die View verlegen, An-/Abmelde-Signal).
+- **Doppelungen:** Das Laden der deutschen Namen ist 4× fast gleich implementiert. Mehrere Bilder liegen mehrfach als Base64 in der Datei (ca. 370 KB).
+- Viele leere `catch(e){}` verschlucken Fehler.

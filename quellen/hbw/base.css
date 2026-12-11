@@ -1,0 +1,61 @@
+
+/* ===================== WERKSTATT (Tools in Arbeit) ===================== */
+#werkstatt{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:-1vh}
+#werkstatt[hidden]{display:none}
+#werkstatt .wsLabel{font:800 12px system-ui,-apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.45)}
+#werkstatt .wsList{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#werkstatt .wsBtn{font:700 14px system-ui,-apple-system,sans-serif;color:#eceef2;background:rgba(29,31,37,.85);border:1px dashed rgba(255,255,255,.28);border-radius:999px;padding:8px 14px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:background .15s,border-color .15s,transform .1s}
+#werkstatt .wsBtn:hover{background:#2a2d36;border-color:rgba(255,255,255,.5)}
+#werkstatt .wsBtn:active{transform:scale(.96)}
+#werkstatt .wsBtn i{font-style:normal;font-size:11px;color:#fdd835;border:1px solid rgba(253,216,53,.45);border-radius:999px;padding:1px 6px;letter-spacing:.04em}
+
+/* ===================== Gemeinsame Basis der Werkstatt-Tools ===================== */
+.hbw-view{position:fixed;inset:0;background:#15171c;overflow:hidden}
+.hbw-view .menu-back-button{z-index:61}
+.hbw-root{position:absolute;inset:0;display:flex;gap:16px;padding:64px 12px 12px;box-sizing:border-box;overflow:hidden;overscroll-behavior:none}
+.hbw-root.portrait{flex-direction:column;gap:10px}
+.hbw-stageWrap{flex:0 0 auto;display:flex;justify-content:center;align-items:flex-start;padding:16px}
+.hbw-stage{position:relative;overflow:hidden;background:#26272c;container-type:size;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  box-shadow:0 0 0 14px #0b0c0f,0 0 0 16px rgba(255,255,255,.10),0 24px 60px rgba(0,0,0,.6)}
+.hbw-bgHost{position:absolute;inset:0;overflow:hidden}
+.hbw-bg{position:absolute;inset:0}
+.hbw-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 38%,rgba(0,0,0,.5) 100%)}
+.hbw-layer{position:absolute;inset:0}
+.hbw-safe{position:absolute;inset:0;pointer-events:none;z-index:50}
+.hbw-safe[hidden]{display:none}
+.hbw-safe div{position:absolute;background:rgba(0,0,0,.45);color:#fff;font:600 11px system-ui;display:flex;align-items:center;justify-content:center;text-align:center;border:1px dashed rgba(255,255,255,.7)}
+.hbw-ctrl{flex:1 1 auto;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 4px 40px}
+.hbw-ctrl .grp{background:rgba(29,31,37,.92);border:1px solid #2c303a;border-radius:18px;padding:12px 14px;margin:0 0 12px;box-shadow:0 10px 26px rgba(0,0,0,.28);position:relative;overflow:hidden}
+.hbw-ctrl .grp::before{content:'';position:absolute;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,#e53935,#fb8c00,#fdd835,#43a047);opacity:.9}
+.hbw-ctrl h2{margin:2px 0 8px;font:900 15px system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.hbw-ctrl .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.hbw-ctrl .hint{color:#a9adb8;font-size:13px;margin:6px 0}
+.hbw-ctrl label{color:#d6d9e0}
+.hbw-ctrl button{font:inherit;background:#2a2d36;color:#eceef2;border:1px solid #3a3f4c;border-radius:12px;padding:8px 14px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.hbw-ctrl button:hover:not(:disabled){background:#343843;border-color:#555b6b}
+.hbw-ctrl button:active:not(:disabled){transform:scale(.97)}
+.hbw-ctrl button:disabled{opacity:.45;cursor:default}
+.hbw-ctrl button.pri{background:linear-gradient(135deg,#e53935,#fb8c00);border-color:transparent;color:#fff;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.hbw-ctrl button.big{font-size:17px;padding:12px 22px;border-radius:14px}
+.hbw-ctrl button.on{background:#3a6df0;border-color:#3a6df0;color:#fff}
+.hbw-ctrl select,.hbw-ctrl input[type=text],.hbw-ctrl input[type=number]{font:inherit;background:#14161b;color:#eceef2;border:1px solid #3a3f4c;border-radius:12px;padding:8px 12px;min-width:0}
+.hbw-ctrl input[type=number]{width:76px}
+.hbw-ctrl input[type=text]{box-sizing:border-box}
+.hbw-ctrl input:focus,.hbw-ctrl select:focus{outline:none;border-color:#fb8c00;box-shadow:0 0 0 3px rgba(251,140,0,.25)}
+.hbw-ctrl input[type=checkbox],.hbw-ctrl input[type=range]{accent-color:#fb8c00}
+.hbw-ctrl input[type=checkbox]{width:17px;height:17px;vertical-align:-3px}
+.hbw-ctrl .seg{display:inline-flex;border:1px solid #3a3f4c;border-radius:12px;overflow:hidden}
+.hbw-ctrl .seg button{border:0;border-radius:0;background:#14161b}
+.hbw-ctrl .seg button.on{background:#3a6df0}
+.hbw-ctrl .status{color:#ffd08a;font-size:13px;min-height:1.2em;margin:6px 0 0}
+.hbw-ctrl .wsTag{display:inline-block;font:700 11px system-ui;color:#fdd835;border:1px solid rgba(253,216,53,.45);border-radius:999px;padding:2px 8px;margin-left:6px;letter-spacing:.04em;vertical-align:2px}
+
+/* Schrift auf der Bühne: weiß mit schwarzer Kontur (wie Thumbnails / Auslese) */
+.hbw-t{color:#fff;font-family:'Lilita One',system-ui,sans-serif;line-height:1.02;white-space:nowrap;
+  text-shadow:.06em 0 0 #111,-.06em 0 0 #111,0 .06em 0 #111,0 -.06em 0 #111,.042em .042em 0 #111,-.042em .042em 0 #111,.042em -.042em 0 #111,-.042em -.042em 0 #111,
+    .055em .023em 0 #111,-.055em .023em 0 #111,.055em -.023em 0 #111,-.055em -.023em 0 #111,.023em .055em 0 #111,-.023em .055em 0 #111,.023em -.055em 0 #111,-.023em -.055em 0 #111,0 .1em .08em rgba(0,0,0,.45)}
+.hbw-pop{animation:hbwPop .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes hbwPop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+.hbw-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40}
+.hbw-flash.go{animation:hbwFlash .5s ease-out}
+@keyframes hbwFlash{0%{opacity:0}15%{opacity:.85}100%{opacity:0}}

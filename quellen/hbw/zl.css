@@ -1,0 +1,41 @@
+
+/* ===== Pokémon in Zahlen ===== */
+#zahlenView .zl-title{position:absolute;left:0;right:0;text-align:center;z-index:3;white-space:normal;padding:0 6%}
+#zahlenView .zl-count{position:absolute;z-index:3;text-align:center}
+#zahlenView .zl-count .s{display:block;color:#fdd835;font-size:.42em;margin-top:.08em}
+#zahlenView .zl-box{position:absolute;z-index:2}
+/* Balkenrennen */
+#zahlenView .zl-row{position:absolute;left:0;right:0;transition:transform .7s cubic-bezier(.3,.9,.3,1),opacity .4s}
+#zahlenView .zl-bar{position:absolute;left:0;top:8%;bottom:8%;border-radius:999px;min-width:3%;background:var(--c);box-shadow:inset 0 -.4cqmin 0 rgba(0,0,0,.25),0 0 0 .35cqmin rgba(0,0,0,.6);
+  transition:width .7s cubic-bezier(.3,.9,.3,1)}
+#zahlenView .zl-lab{position:absolute;left:1.6%;top:50%;transform:translateY(-50%);z-index:1}
+#zahlenView .zl-val{position:absolute;top:50%;transform:translateY(-50%);transition:left .7s cubic-bezier(.3,.9,.3,1);margin-left:1.2%}
+#zahlenView .zl-row.win .zl-bar{animation:zlWin 1s ease-in-out 2}
+@keyframes zlWin{50%{box-shadow:inset 0 -.4cqmin 0 rgba(0,0,0,.25),0 0 0 .35cqmin #fff,0 0 4cqmin rgba(255,255,255,.8)}}
+/* Rangliste */
+#zahlenView .zl-rk{position:absolute;left:0;right:0;display:flex;align-items:center;gap:2.5%;opacity:.35;transition:opacity .3s}
+#zahlenView .zl-rk.on{opacity:1}
+#zahlenView .zl-rk .n{flex:0 0 auto;aspect-ratio:1;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--c);box-shadow:0 0 0 .4cqmin #111}
+#zahlenView .zl-rk .im{flex:0 0 auto;aspect-ratio:1;height:100%;position:relative}
+#zahlenView .zl-rk .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .6cqmin .6cqmin rgba(0,0,0,.45))}
+#zahlenView .zl-rk .nm{flex:1;overflow:hidden;text-overflow:ellipsis}
+#zahlenView .zl-rk .vl{flex:0 0 auto;color:#fdd835}
+#zahlenView .zl-rk.top{animation:zlTop .8s cubic-bezier(.3,1.6,.5,1)}
+@keyframes zlTop{0%{transform:scale(.7);opacity:0}100%{transform:none;opacity:1}}
+/* Mosaik */
+#zahlenView .zl-tile{position:absolute;left:0;top:0;transition:transform 1.1s cubic-bezier(.45,0,.2,1),opacity .35s}
+#zahlenView .zl-tile img{width:100%;height:100%;display:block;image-rendering:pixelated;transform:scale(1.55)}
+#zahlenView .zl-tile.h{opacity:0}
+#zahlenView .zl-glab{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .4s}
+/* 9:16 */
+#zahlenView .hbw-stage.s .zl-title{top:14cqh;font-size:7cqw}
+#zahlenView .hbw-stage.s .zl-count{left:0;width:88cqw;top:24.5cqh;font-size:9cqw}
+#zahlenView .hbw-stage.s .zl-box.race{left:6cqw;width:72cqw;top:35cqh;height:44cqh}
+#zahlenView .hbw-stage.s .zl-box.rank{left:6cqw;width:74cqw;top:25cqh;height:55cqh}
+#zahlenView .hbw-stage.s .zl-box.mosaic{left:5cqw;width:76cqw;top:26cqh;height:54cqh}
+/* 16:9 */
+#zahlenView .hbw-stage.v .zl-title{top:5cqh;font-size:4.2cqw;left:4cqw;right:28cqw;text-align:left;padding:0}
+#zahlenView .hbw-stage.v .zl-count{right:4cqw;width:24cqw;top:5cqh;font-size:5cqw;text-align:right}
+#zahlenView .hbw-stage.v .zl-box.race{left:4cqw;width:84cqw;top:22cqh;height:72cqh}
+#zahlenView .hbw-stage.v .zl-box.rank{left:18cqw;width:64cqw;top:20cqh;height:76cqh}
+#zahlenView .hbw-stage.v .zl-box.mosaic{left:3cqw;width:94cqw;top:20cqh;height:76cqh}
