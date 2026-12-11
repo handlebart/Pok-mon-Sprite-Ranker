@@ -1549,7 +1549,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 512</div>
+  <div id="verTag">Version 513</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -8023,19 +8023,35 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
   }
 
   /* ---------- Zustand ---------- */
-  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{},look:'stack',dir:'h',fx:'pixel',alt:true};
+  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{},look:'stack',dir:'h',fx:'pixel',alt:true,sess:null};
   let S=T.load(DEF);S.en=Object.assign({},DEF.en,S.en);S.lay=Object.assign({shorts:{},video:{}},S.lay);S.layT=S.layT||{};
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
   let run=false,t0=0,act=null;          // Dreh: läuft? Startzeit, aktives Feld
   let vplay=false,vt=0,vlast=0;         // Fertigstellen ohne Video: eigene Uhr
   let big=false,started=false;
 
+  /* ---------- Sitzung: an einem Drehtag keine Vorgabe doppelt (z. B. zweimal Anfangsbuchstabe O),
+     und Kategorien, die schon oft dran waren, kommen seltener. Neue Sitzung automatisch nach 12 h Pause. ---------- */
+  const SESS_GAP=12*3600e3;
+  function sess(){const z=S.sess;if(!z||Date.now()-z.t>SESS_GAP)return{t:Date.now(),n:0,used:[],kc:{}};return z;}
+  function sigs(sp){switch(sp.k){
+    case'letter':return['L'+sp.l];case'primaryType':case'secondaryType':case'monoType':return[sp.k+sp.t];case'color':return['C'+sp.c];
+    case'forms':return['F'+sp.n];case'effect':return['E'+sp.a+sp.m];case'dual':return['D'+[sp.a,sp.b].sort().join()];case'gen':return['G'+sp.g];case'evo':return['V'+sp.m];
+    case'dex':return['X'+Math.floor(sp.a/60)];case'cmpH':case'cmpW':return['R'+sp.lo,'R'+sp.hi];case'same':return['R'+sp.r,'S'+BY.get(sp.r).t.slice().sort().join()];
+    case'stat':return['R'+sp.r];case'height':return['H'+Math.round(sp.min*2)];case'weight':return['W'+Math.round(sp.min/20)];case'bst':return['B'+Math.round(sp.min/40)];}
+    return[];}
+  const fresh=(sp,usedS)=>sigs(sp).every(x=>!usedS.has(x));
+  function pickKind(kinds,kc){   // seltener genutzte Kategorien bevorzugen
+    const w=kinds.map(k=>1/(1+1.5*(kc[k.k]||0))),sum=w.reduce((a,b)=>a+b,0);let r=Math.random()*sum;
+    for(let i=0;i<kinds.length;i++){r-=w[i];if(r<=0)return kinds[i];}return kinds[kinds.length-1];}
   function newChallenge(){
     const kinds=KINDS.filter(x=>S.en[x.k]);
     if(kinds.length<N){T.status('Bitte mindestens 6 Kategorien aktivieren.');return false;}
+    const z=sess(),usedS=new Set(z.used);
     const ch=[],used=new Set();
     for(let a=0;a<1500&&ch.length<N;a++){
-      const kd=rnd(kinds);if(used.has(kd.k))continue;const sp=kd.make();if(!sp)continue;
+      const kd=pickKind(kinds,z.kc);if(used.has(kd.k))continue;const sp=kd.make();if(!sp)continue;
+      if(a<1100&&!fresh(sp,usedS))continue;
       const n=cat(sp).matches.length;if(n<3||n>450)continue;used.add(kd.k);ch.push(sp);
     }
     if(ch.length<N){T.status('Konnte keine passende Challenge würfeln – mehr Kategorien aktivieren.');return false;}
@@ -8043,7 +8059,8 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
   }
   function reroll(i){
     const used=new Set(S.ch.map((c,j)=>j!==i&&c.k)),kinds=KINDS.filter(x=>S.en[x.k]&&!used.has(x.k));
-    for(let a=0;a<800;a++){const sp=rnd(kinds).make();if(!sp)continue;const n=cat(sp).matches.length;if(n>=3&&n<=450){S.ch[i]=sp;save();return;}}
+    const usedS=new Set(sess().used);
+    for(let a=0;a<800;a++){const sp=rnd(kinds).make();if(!sp)continue;if(a<600&&!fresh(sp,usedS))continue;const n=cat(sp).matches.length;if(n>=3&&n<=450){S.ch[i]=sp;save();return;}}
   }
 
   /* ---------- Ereignisse → Zustand eines Feldes zur Zeit t ---------- */
@@ -8118,7 +8135,7 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
   /* „Auch richtig“: 1–2 weitere passende Pokémon, fest pro Antwort (gleiche Auswahl beim Spulen) */
   function alts(c,id){const L=c.matches.filter(p=>p.id!==id);if(!L.length)return[];const i1=(id*31)%L.length;
     if(L.length<2)return[L[i1]];const i2=(i1+Math.floor(L.length/2))%L.length;return[L[i1],L[i2===i1?(i1+1)%L.length:i2]];}
-  const altHtml=al=>`<div class="kq-exc alt"><span class="kq-exl">Auch richtig</span><div class="kq-alts">${al.map(p=>`<div>${mini(p.id)}<b class="hbw-t">${esc(p.name)}</b></div>`).join('')}</div></div>`;
+  const altHtml=al=>`<div class="kq-exc alt"><span class="kq-exl">z. B. auch richtig</span><div class="kq-alts">${al.map(p=>`<div>${mini(p.id)}<b class="hbw-t">${esc(p.name)}</b></div>`).join('')}</div></div>`;
   const EXOK=800,EXLEN=2100;
 
   /* Flugziel des Pop-ins: genau der Kreis im Stapel (bzw. das Feld im Raster), in dem das Pokémon landet */
@@ -8227,7 +8244,8 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
     <p class="hint" id="kq-modeHint"></p>`);
 
   /* Dreh */
-  const gCh=T.group('Challenge',`<div class="bar"><button class="pri" id="kq-new">🎲 Neue Challenge</button></div><div id="kq-chList"></div>
+  const gCh=T.group('Challenge',`<div class="bar"><button class="pri" id="kq-new">🎲 Neue Challenge</button></div>
+    <div class="bar"><span class="hint" id="kq-sess" style="margin:0"></span><button id="kq-sessNew">↺ Neue Sitzung</button></div><div id="kq-chList"></div>
     <details class="kq-kinds"><summary>Kategorien auswählen</summary><div id="kq-kinds"></div><div class="bar"><button id="kq-kAll">alle an</button><button id="kq-kNone">alle aus</button></div></details>`);
   const gRun=T.group('Dreh',`<div class="bar"><button class="pri big" id="kq-start">● Start (Piepton)</button><button id="kq-undo">↶ Letzten Tipp zurück</button><span id="kq-clock" class="kq-clock"></span></div>
     <p class="hint">Kamera zuerst starten, dann „● Start“: Das Handy piept – an diesem Ton werden Video und Einblendungen später ausgerichtet. Handy dafür nah genug an die Kamera halten.</p>
@@ -8295,11 +8313,15 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
   function start(){
     if(!S.ch.length&&!newChallenge())return;
     if(S.ev.length&&!confirm('Neuer Durchgang? Der bisherige Ablauf wird ersetzt.'))return;
+    {const z=sess();S.ch.forEach(sp=>{z.used.push(...sigs(sp));z.kc[sp.k]=(z.kc[sp.k]||0)+1;});z.n++;z.t=Date.now();S.sess=z;sessUI();}
     ac();beep();S.ev=[];S.off=0;act=null;run=true;t0=performance.now();save();T.status('');runUI();opUI();chUI();loop();
     requestAnimationFrame(()=>gRun.scrollIntoView({behavior:'smooth',block:'start'}));
   }
   function stop(){run=false;act=null;save();runUI();opUI();chUI();evUI();T.status(S.ev.length?'Dreh beendet. Jetzt „⇪ Ablauf teilen“ und aufs iPad schicken.':'');}
   $('start').onclick=()=>run?stop():start();
+  function sessUI(){const z=sess();$('sess').textContent=z.n?`Sitzung: ${z.n} ${z.n===1?'Short':'Shorts'} gedreht – schon gestellte Vorgaben kommen heute nicht nochmal.`:'Sitzung: noch nichts gedreht. Gedrehte Vorgaben werden bis zum Ende des Drehtags nicht wiederholt.';}
+  $('sessNew').onclick=()=>{if(S.sess&&S.sess.n&&!confirm('Neue Sitzung starten? Dann dürfen alle Vorgaben wieder vorkommen.'))return;S.sess=null;save();sessUI();};
+  sessUI();
   function runUI(){$('start').textContent=run?'■ Dreh beenden':'● Start (Piepton)';$('start').classList.toggle('kq-recOn',run);$('undo').disabled=!S.ev.length;$('new').disabled=run;}
   function liveTick(t){const c=$('clock');const s=fmtT(t).replace(/,\d$/,'');if(c.textContent!==s)c.textContent='● '+s;}
   $('undo').onclick=()=>{const e=S.ev.pop();if(!e)return;act=e.a==='ans'?e.i:null;save();runUI();opUI();force=true;};
