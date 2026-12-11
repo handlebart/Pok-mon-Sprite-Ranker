@@ -1614,7 +1614,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 520</div>
+  <div id="verTag">Version 521</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7598,9 +7598,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   let SEL=-1;
   const shades=(f,x)=>f.gi.map(i=>{const g=CG()[i];return g?css(x?applyX(x,g.m):g.m):'#000';});
   const grad=a=>a.length>1?`linear-gradient(180deg,${a.slice().reverse().join(',')})`:a[0];
-  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;const v=ED(),tot=P.F.reduce((a,g)=>a+g.n,0);
+  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;const v=ED(),src=srcOf(P.id),cn=cntNow(src),nOf=(g,i)=>cn?cn[i]:g.n,tot=P.F.reduce((a,g,i)=>a+nOf(g,i),0)||1;
+    if(!cn)surfCounts(src).then(r=>{if(r&&cntNow(src))swUI();}).catch(()=>{});
     P.F.forEach((g,i)=>{const x=xform(g,v.t[i]),b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');
-      b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${g.gi.length>1?g.gi.length+' Stufen · ':''}${Math.round(g.n/tot*100)}%</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
+      b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${g.gi.length>1?g.gi.length+' Stufen · ':''}${Math.round(nOf(g,i)/tot*100)}%</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
     edUI();}
   function edUI(){const e=$('ed');if(!P||SEL<0||SEL>=P.F.length){e.hidden=true;hlOff();return;}e.hidden=false;const v=ED(),g=P.F[SEL],t=v.t[SEL]||g.m,[L,C,h]=lch(t);
     e.querySelector('.a').style.background=grad(shades(g));e.querySelector('.b').style.background=grad(shades(g,xform(g,v.t[SEL])));$('edN').textContent='Fläche '+(SEL+1);
@@ -7664,7 +7665,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const nb=new Map(),ms=new Set(mem);mem.forEach(i=>{const x=i%W,y=(i/W)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;if(ms.has(k))continue;const gk=res.G[k];if(gk>=0&&gk!==gi)nb.set(gk,(nb.get(gk)||0)+1);}});
     const nbs=[...nb.entries()].sort((a,b)=>b[1]-a[1]),anc=nbs.filter(([g,c])=>c>=nbs[0][1]*0.35).map(([g])=>g).slice(0,3);
     const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),cx=(sx/mem.length-x0)/bw,cy=(sy/mem.length-y0)/bh;let rr=0;mem.forEach(i=>{rr=Math.max(rr,Math.hypot((i%W-x0)/bw-cx,((i/W|0)-y0)/bh-cy));});
-    const parent=G0[gi].reg?G0[gi].reg.p:gi,ng=Object.assign({},G0[parent],{reg:{p:parent,a:nbs.length?anc:null,c:[+cx.toFixed(3),+cy.toFixed(3)],r:+Math.min(0.3,rr*1.35+0.03).toFixed(3)},n:Math.max(1,Math.round(mem.length))});
+    const parent=G0[gi].reg?G0[gi].reg.p:gi,ng=Object.assign({},G0[parent],{reg:{p:parent,a:nbs.length?anc:null,c:[+cx.toFixed(3),+cy.toFixed(3)],r:+Math.min(0.3,rr*1.35+0.03).toFixed(3)},n:Math.max(1,Math.round(mem.length*G0.reduce((a,x)=>a+x.n,0)/Math.max(1,res.G.reduce((a,x)=>a+(x>=0?1:0),0))))});G0[gi].n=Math.max(1,G0[gi].n-ng.n);
     delete ng.sp;G0.push(ng);const ni=G0.length-1,oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));const src=oldIdx.get(gi);
     remap([...P.F.map(f=>f.gi),[ni]],nf=>nf.gi[0]===ni?src:oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(f=>f.gi.includes(ni));uiAll();T.reset();
     T.status('Stelle abgetrennt – sie ist jetzt eine eigene Fläche.');}
@@ -7739,6 +7740,16 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   /* ---------- Antippen / Vergleichen auf der Bühne ---------- */
   let hlTimer=0;
   // Gruppen/Details für das gerade sichtbare Einzelbild (für Aufleuchten und Antippen)
+  /* Echte Flächenanteile: Pixel des Bildes zählen (statt g.n – das sind Stichproben-Zählungen der Erkennung; abgetrennte Stellen hatten dort
+     früher die volle Pixelzahl und wirkten dadurch viel zu groß). 3D live: keine Einzelbilder → null (dort gibt es kein Abtrennen, g.n passt). */
+  const CNT=new Map();
+  async function surfCounts(src){if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src);if(!F||!F.length)return null;
+    const key=P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi));if(CNT.has(key))return CNT.get(key);
+    const pr=await getPair(P.id,src),f0=pr&&pr.n&&pr.n.frames&&pr.n.frames[0];if(!f0||!f0.img)return null;
+    const res=process(f0.img,pr.pair&&pr.s.frames[0]?pr.s.frames[0].img:null,PS(v,src),null,popts(src,pr)),gs=new Map();F.forEach((f,i)=>f.gi.forEach(g=>gs.set(g,i)));
+    const c=new Array(F.length).fill(0);for(let i=0;i<res.G.length;i++){const g=res.G[i];if(g<0)continue;const k=gs.get(g);if(k!==undefined)c[k]++;}
+    if(CNT.size>20)CNT.clear();CNT.set(key,c);return c;}
+  const cntNow=src=>{if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src);return CNT.get(P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi)))||null;};
   async function classify(){const src=srcOf(P.id),pr=await getPair(P.id,src),fi=MAIN.fi%pr.n.frames.length;
     return{pr,m:pr.n,res:process(pr.n.frames[fi].img,pr.pair?pr.s.frames[fi].img:null,PS(V(),src),null,popts(src,pr))};}
   function hlLive(r,par){const L=r.live,c=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,par);if(!c)return;const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);
@@ -7852,10 +7863,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   // Pixel/3D haben eigene Flächen; dort gleich viele Kreise wie beim Artwork.
   function palSurf(n){if(!P||!n.src)return null;const v=V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
     const dark=f=>f.m[0]<0.27&&Math.hypot(f.m[1],f.m[2])<0.05;
-    const list=(FF0,G0)=>{const tot0=FF0.reduce((a,f)=>a+f.n,0)||1;const out=FF0.map((f,i)=>({f,i,s:f.n/tot0}));const ol=out.filter(o=>dark(o.f)&&o.s<0.15);
+    const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>dark(o.f)&&o.s<0.15);
       const tot=1-ol.reduce((a,o)=>a+o.s,0)||1;return out.filter(o=>!ol.includes(o)).map(o=>(o.s/=tot,o)).sort((a,b)=>b.s-a.s);};
-    const art=list(P.Fa,P.g),cnt=Math.max(1,Math.min(PAL.max,art.filter(o=>o.s>=PAL.min).length));
-    const L=list(F,G).slice(0,cnt),T0=n.role==='custom'?TT(v,src):null;
+    const art=list(P.Fa,n.cntA),cnt=Math.max(1,Math.min(PAL.max,art.filter(o=>o.s>=PAL.min).length));
+    const L=list(F,n.cnt).slice(0,cnt),T0=n.role==='custom'?TT(v,src):null;
     return L.map(({f,i,s:sh})=>{let c=f.m;
       if(n.role==='shiny'){let w=0;const a=[0,0,0];f.gi.forEach(k=>{const g=G[k];if(!g)return;const q=g.s||g.m;a[0]+=q[0]*g.n;a[1]+=q[1]*g.n;a[2]+=q[2]*g.n;w+=g.n;});if(w)c=a.map(x=>x/w);}
       else if(T0&&T0[i]){const x=xform(f,T0[i]);if(x)c=applyX(x,f.m);}
@@ -7988,7 +7999,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     else{if(S.showOrig)st.push({a:'orig',l:'Original'});P.vars.forEach((v,i)=>st.push({a:'var',v:i,l:'Variante '+v.n}));st.push({a:'fin',l:'Abstimmung'});}
     return st;}
   async function preload(){const src=srcOf(P.id);const jobs=[render(P.id,src,'orig'),render(P.id,src,'shiny').catch(()=>null)];P.vars.forEach(v=>jobs.push(render(P.id,src,'custom',v)));await Promise.all(jobs);
-    jClear();if(S.mode==='reveal'){jBuild(await jNodes());}}
+    jClear();if(S.mode==='reveal'){jBuild(await jNodes());if(S.pal){const cA=await surfCounts('art').catch(()=>null);for(const n of J.nodes){n.cntA=cA;n.cnt=n.src==='art'?cA:await surfCounts(n.src).catch(()=>null);}}}}
   function clearStage(){grid.innerHTML='';grid.className='cs-grid';FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];vote.style.visibility='hidden';main.classList.remove('gone');
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
