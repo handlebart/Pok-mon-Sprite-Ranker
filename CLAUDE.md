@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **515**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **517**
 
 ## 1. Was ist handlebart?
 
@@ -105,6 +105,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Übergang: **Liquid** oder **Pixelwolke**, umschaltbar.
 - Bedienung über Karten (Artwork / Pixel / 3D mit Vorschaubild). Antippen legt die Quelle auf die Bühne, der Bearbeitungsbereich erscheint darunter.
 - Farbwahl über ein großes Farbrad mit zuletzt benutzten Farben.
+- **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil (`palOf`: k-means in OKLab auf dem gezeichneten Stations-Bild, Licht/Schatten gleichen Farbtons zusammengelegt, schwarze Umrandung < 15 % zählt nicht, Anteile < 3 % fallen weg). Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. Test: `test/pal1.py [id]`.
 
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
@@ -185,7 +186,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v516)
+## 5. Zuletzt geändert (v497–v517)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -208,6 +209,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v514:** **Karten für gedrehte Abläufe** (`S.runs`): jeder Dreh wird beim Beenden automatisch eine Karte mit Team-Bild (Kreise wie im Stapel), Datum + Startzeit (zum Zuordnen der Handy-Aufnahme in Fotos) und Ergebnis. Antippen = laden; die geladene Karte (`S.cur`) wird bei jeder Änderung mitgespeichert. Umbenennen, Löschen. Export/Import trägt `id/at/name` mit, Import legt die Karte an bzw. aktualisiert sie. Alte benannte Speicherstände (`S.saved`) werden einmalig zu Karten.
 - **v515:** Kategorie-Quiz raus aus der Werkstatt: eigene Menü-Karte (`hbw/kqcard.py`, animiert: Stapel ploppt auf und zieht sich auseinander), `menu:true`. Hauptmenü hat jetzt 6 Karten (Querformat eine Reihe, Hochformat 3 + 3). Gruppe „🎞 Gedrehte Abläufe“ steht in Fertigstellen ganz oben (vor Video), im Dreh-Modus unter „Dreh“.
 - **v516:** Werkstatt ist jetzt ein kleines eigenes Icon unten rechts statt der Pillen unter den Karten; Antippen öffnet die Liste als Popup.
+- **v517:** Custom-Shiny: Farbanteile als Abzweigung an jeder Station (abschaltbar, siehe Abschnitt 4).
 
 ## 6. Entscheidungen und Gründe
 
