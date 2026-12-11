@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **524**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **525**
 
 ## 1. Was ist handlebart?
 
@@ -105,7 +105,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Übergang: **Liquid** oder **Pixelwolke**, umschaltbar.
 - Bedienung über Karten (Artwork / Pixel / 3D mit Vorschaubild). Antippen legt die Quelle auf die Bühne, der Bearbeitungsbereich erscheint darunter.
 - Farbwahl über ein großes Farbrad mit zuletzt benutzten Farben.
-- **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil. Seit v520 aus den **erkannten Farbflächen des Tools** (`palSurf`): Original, Shiny und Custom·Artwork zeigen dieselben Artwork-Flächen in gleicher Zahl, Größe und Reihenfolge, nur die Farbe wechselt (Original `f.m`, Shiny = Mittel der `g.s`, Custom = `applyX(xform(f,t),f.m)` wie im Farbfeld). Pixel/3D nehmen ihre eigenen Flächen, aber gleich viele Kreise wie das Artwork. Schwarze Umrandung < 15 % zählt nicht, Anzahl = Artwork-Flächen ≥ 3 %, höchstens 5. Anteile seit v521 aus **echten Pixeln** (`surfCounts(src)`: Bild 1 der Quelle klassifizieren und je Fläche zählen, gecacht; 3D live hat keine Einzelbilder → `g.n`). Seit v523 beim **Liquid**-Übergang: ca. 25 % zusätzliche Farbtropfen spalten sich vom Strom ab und fließen in die Kreise der nächsten Station (Menge je Kreis ∝ Kreisfläche, Zielfarbe = Kreisfarbe; Tropfen mit `pal:1` in `jLiquid`), die Kreise wachsen dabei (`b.pk` folgt dem Fließen); `palGrow` überspringt danach. Seit v524 kommen diese Tropfen aus den **Kreisen der alten Station** (die zerfließen mit dem Bild), fließen erst in den Hauptstrom (Weg: 0–35 % zur Strommitte, mit dem Strom hoch, ab 62 % abzweigen) und gehen oben in die neuen Kreise – Wunsch des Nutzers: mit der Masse hochfließen statt getrennt. Nur wenn Farbanteile an sind; Pixelwolke unverändert. Test: `test/palliq.py`. Rückfall ohne Flächen: `palOf` (k-means auf dem gezeichneten Bild). Grund: Nutzer fand unterschiedliche Kreiszahlen pro Station komisch. Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. **Anordnung wählbar** (`S.palL`, seit v518): ┃ Gerade (Standard, Stiel neben der Station), ◜ Bogen (Kreise liegen außen am Ring, Station bleibt am größten), 🍇 Traube (dicht gepackt, hängt am kurzen Stiel), ⟋ Zweig (schräg nach rechts oben, Kreise abwechselnd links/rechts). `palLay` berechnet die Lage und verkleinert die Kreise, bis alles in `PAL.xm[mode]` (Breite) und `PAL.ym` (Höhe, damit nichts in die Nachbar-Station ragt) passt. Test: `test/pal1.py [id] [line|arc|grape|twig]`.
+- **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil. Seit v520 aus den **erkannten Farbflächen des Tools** (`palSurf`): Original, Shiny und Custom·Artwork zeigen dieselben Artwork-Flächen in gleicher Zahl, Größe und Reihenfolge, nur die Farbe wechselt (Original `f.m`, Shiny = Mittel der `g.s`, Custom = `applyX(xform(f,t),f.m)` wie im Farbfeld). Seit v525 zeigt **jede Station alle eigenen Farbflächen** ihrer Quelle (Pixel/3D also eigene Anzahl; vorher bestimmte das Artwork die Anzahl für alle – Nutzer: „ergibt keinen Sinn“). Weggelassen werden nur Schwarz/Dunkelgrau unter 3 % (= Linien) und Reste unter 0,4 %; höchstens 16. Anteile seit v521 aus **echten Pixeln** (`surfCounts(src)`: Bild 1 der Quelle klassifizieren und je Fläche zählen, gecacht; 3D live hat keine Einzelbilder → `g.n`). Seit v523 beim **Liquid**-Übergang: ca. 25 % zusätzliche Farbtropfen spalten sich vom Strom ab und fließen in die Kreise der nächsten Station (Menge je Kreis ∝ Kreisfläche, Zielfarbe = Kreisfarbe; Tropfen mit `pal:1` in `jLiquid`), die Kreise wachsen dabei (`b.pk` folgt dem Fließen); `palGrow` überspringt danach. Seit v524 kommen diese Tropfen aus den **Kreisen der alten Station** (die zerfließen mit dem Bild), fließen erst in den Hauptstrom (Weg: 0–35 % zur Strommitte, mit dem Strom hoch, ab 62 % abzweigen) und gehen oben in die neuen Kreise – Wunsch des Nutzers: mit der Masse hochfließen statt getrennt. Nur wenn Farbanteile an sind; Pixelwolke unverändert. Test: `test/palliq.py`. Rückfall ohne Flächen: `palOf` (k-means auf dem gezeichneten Bild). Grund: Nutzer fand unterschiedliche Kreiszahlen pro Station komisch. Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. **Anordnung wählbar** (`S.palL`, seit v518): ┃ Gerade (Standard, Stiel neben der Station), ◜ Bogen (Kreise liegen außen am Ring, Station bleibt am größten), 🍇 Traube (dicht gepackt, hängt am kurzen Stiel), ⟋ Zweig (schräg nach rechts oben, Kreise abwechselnd links/rechts). `palLay` berechnet die Lage und verkleinert die Kreise, bis alles in `PAL.xm[mode]` (Breite) und `PAL.ym` (Höhe, damit nichts in die Nachbar-Station ragt) passt. Test: `test/pal1.py [id] [line|arc|grape|twig]`.
 
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
@@ -188,7 +188,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v524)
+## 5. Zuletzt geändert (v497–v525)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -219,6 +219,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v522:** Hauptmenü: „Version“ und „Archiv“ wurden am iPhone von den runden Bildschirmecken abgeschnitten → weiter nach innen/oben (≥ 28 px seitlich, ≥ 24 px bzw. Safe-Area unten); Sicherung und Werkstatt-Icon rücken mit.
 - **v523:** Farbanteile + Liquid: ein Teil der Farbe spaltet sich ab und fließt in die Farbkreise der nächsten Station.
 - **v524:** Farbkreise zerfließen beim Liquid-Übergang mit, schließen sich dem Hauptstrom an und zweigen oben wieder in die neuen Kreise ab.
+- **v525:** Farbanteile: jede Station zeigt alle ihre eigenen Farben; nur Schwarz unter 3 % (Linien) fällt weg.
 
 ## 6. Entscheidungen und Gründe
 

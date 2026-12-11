@@ -1010,10 +1010,10 @@
   // Pixel/3D haben eigene Flächen; dort gleich viele Kreise wie beim Artwork.
   function palSurf(n){if(!P||!n.src)return null;const v=V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
     const dark=f=>f.m[0]<0.27&&Math.hypot(f.m[1],f.m[2])<0.05;
-    const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>dark(o.f)&&o.s<0.15);
+    const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>(dark(o.f)&&o.s<0.03)||o.s<0.004);   // Schwarz unter 3 % = vermutlich Linien; winzige Reste (< 0,4 %) wären unsichtbar
       const tot=1-ol.reduce((a,o)=>a+o.s,0)||1;return out.filter(o=>!ol.includes(o)).map(o=>(o.s/=tot,o)).sort((a,b)=>b.s-a.s);};
-    const art=list(P.Fa,n.cntA),cnt=Math.max(1,Math.min(PAL.max,art.filter(o=>o.s>=PAL.min).length));
-    const L=list(F,n.cnt).slice(0,cnt),T0=n.role==='custom'?TT(v,src):null;
+    const L=list(F,n.cnt).slice(0,16),   // jede Quelle zeigt alle ihre eigenen Farbflächen
+T0=n.role==='custom'?TT(v,src):null;
     return L.map(({f,i,s:sh})=>{let c=f.m;
       if(n.role==='shiny'){let w=0;const a=[0,0,0];f.gi.forEach(k=>{const g=G[k];if(!g)return;const q=g.s||g.m;a[0]+=q[0]*g.n;a[1]+=q[1]*g.n;a[2]+=q[2]*g.n;w+=g.n;});if(w)c=a.map(x=>x/w);}
       else if(T0&&T0[i]){const x=xform(f,T0[i]);if(x)c=applyX(x,f.m);}
