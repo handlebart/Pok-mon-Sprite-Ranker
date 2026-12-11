@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **517**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **518**
 
 ## 1. Was ist handlebart?
 
@@ -105,7 +105,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Übergang: **Liquid** oder **Pixelwolke**, umschaltbar.
 - Bedienung über Karten (Artwork / Pixel / 3D mit Vorschaubild). Antippen legt die Quelle auf die Bühne, der Bearbeitungsbereich erscheint darunter.
 - Farbwahl über ein großes Farbrad mit zuletzt benutzten Farben.
-- **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil (`palOf`: k-means in OKLab auf dem gezeichneten Stations-Bild, Licht/Schatten gleichen Farbtons zusammengelegt, schwarze Umrandung < 15 % zählt nicht, Anteile < 3 % fallen weg). Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. Test: `test/pal1.py [id]`.
+- **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil (`palOf`: k-means in OKLab auf dem gezeichneten Stations-Bild, Licht/Schatten gleichen Farbtons zusammengelegt, schwarze Umrandung < 15 % zählt nicht, Anteile < 3 % fallen weg). Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. **Anordnung wählbar** (`S.palL`, seit v518): ┃ Gerade (Standard, Stiel neben der Station), ◜ Bogen (Kreise liegen außen am Ring, Station bleibt am größten), 🍇 Traube (dicht gepackt, hängt am kurzen Stiel), ⟋ Zweig (schräg nach rechts oben, Kreise abwechselnd links/rechts). `palLay` berechnet die Lage und verkleinert die Kreise, bis alles in `PAL.xm[mode]` (Breite) und `PAL.ym` (Höhe, damit nichts in die Nachbar-Station ragt) passt. Test: `test/pal1.py [id] [line|arc|grape|twig]`.
 
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
@@ -186,7 +186,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v517)
+## 5. Zuletzt geändert (v497–v518)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -210,6 +210,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v515:** Kategorie-Quiz raus aus der Werkstatt: eigene Menü-Karte (`hbw/kqcard.py`, animiert: Stapel ploppt auf und zieht sich auseinander), `menu:true`. Hauptmenü hat jetzt 6 Karten (Querformat eine Reihe, Hochformat 3 + 3). Gruppe „🎞 Gedrehte Abläufe“ steht in Fertigstellen ganz oben (vor Video), im Dreh-Modus unter „Dreh“.
 - **v516:** Werkstatt ist jetzt ein kleines eigenes Icon unten rechts statt der Pillen unter den Karten; Antippen öffnet die Liste als Popup.
 - **v517:** Custom-Shiny: Farbanteile als Abzweigung an jeder Station (abschaltbar, siehe Abschnitt 4).
+- **v518:** Farbanteile: vier Anordnungen zur Auswahl (Gerade, Bogen, Traube, Zweig).
 
 ## 6. Entscheidungen und Gründe
 

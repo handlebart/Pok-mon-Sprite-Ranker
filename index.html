@@ -1614,7 +1614,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 517</div>
+  <div id="verTag">Version 518</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7542,7 +7542,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
     <div class="bar" id="shiny-stnBar"><span>Stationen</span>${STN.map(([k,n])=>`<label><input type="checkbox" data-st="${k}"> ${n}</label>`).join('')}</div>
-    <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label></div>
+    <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
     <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
     <div class="bar" id="shiny-voteBar2"><label style="flex:1">Aufruf <input id="shiny-voteT" style="width:100%"></label></div>
 `);
@@ -7683,6 +7683,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   /* Short */
   $('stnBar').querySelectorAll('input').forEach(c=>c.onchange=()=>{S.stn=S.stn||{};S.stn[c.dataset.st]=c.checked;
     if(!STN.some(([k])=>stOn(k))){S.stn[c.dataset.st]=true;c.checked=true;}save();if(!T.busy)T.reset();});
+  $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
   $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.mode=b.dataset.m;save();uiAll();T.reset();});
@@ -7713,7 +7714,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
-    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=$('stnBar').hidden=$('palBar').hidden=S.mode!=='reveal';$('pal').checked=!!S.pal;$('stnBar').querySelectorAll('input').forEach(c=>c.checked=stOn(c.dataset.st));$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
+    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=$('stnBar').hidden=$('palBar').hidden=S.mode!=='reveal';$('pal').checked=!!S.pal;$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));$('stnBar').querySelectorAll('input').forEach(c=>c.checked=stOn(c.dataset.st));$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
@@ -7795,8 +7796,8 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function jView(){const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',sz=sh?Math.min(W*0.86,H*0.48):Math.min(H*0.66,W*0.42);
     const n=J.nodes.length,totalH=(n-1)*SP+ND+170,zF=sz*0.86/ND,zA=Math.min(H*(sh?0.76:0.8)/totalH,W*(sh?0.8:0.9)/(ND*1.3));
     let cxs=sh?W*0.46:W/2;const cyF=sh?H*0.47:H*0.48,cyA=sh?H*0.56:H*0.56,midY=-(n-1)*SP/2+50;
-    let zf=zF,za=zA;if(S.pal){zf=Math.min(zF,W*0.92/(PAL.span*ND));za=Math.min(zA,W*0.9/(PAL.span*ND));}   // Farbanteile: Platz rechts schaffen
-    const f=J.fit,z=zf+(za-zf)*f;if(S.pal)cxs=W/2-PAL.off*ND*z;
+    let zf=zF,za=zA;if(S.pal){const sp=0.53+PAL.xm[palL()];zf=Math.min(zF,W*0.92/(sp*ND));za=Math.min(zA,W*0.9/(sp*ND));}   // Farbanteile: Platz rechts schaffen
+    const f=J.fit,z=zf+(za-zf)*f;if(S.pal)cxs=W/2-(PAL.xm[palL()]-0.53)/2*ND*z;
     const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f;return{W,H,z,cx:cxs,cy,camY};}
   const NPOOL=[];function nodeCanvas(i){if(!NPOOL[i]){NPOOL[i]=document.createElement('canvas');NPOOL[i].width=NPOOL[i].height=NS;}const c=NPOOL[i];c.getContext('2d').clearRect(0,0,NS,NS);return c;}
   function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=nodeCanvas(i);const s=slot(c);s.circ=true;slots.add(s);
@@ -7823,7 +7824,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     const P2=J.parts;if(P2){const s=Math.max(1,P2.cs*z*1.08);for(let i=0;i<P2.n;i++){const a=P2.a[i];if(a<=0.01)continue;wx.globalAlpha=a;
       wx.fillStyle=`rgb(${P2.r[i]|0},${P2.g[i]|0},${P2.b[i]|0})`;wx.fillRect(X(P2.x[i])-s/2,Y(P2.y[i])-s/2,s,s);}wx.globalAlpha=1;}}
   /* ---------- Farbanteile: Ast rechts neben der Station, Kreise = Farben des Bildes, Kreisfläche ∝ Flächenanteil ---------- */
-  const PAL={span:1.55,off:0.24,stem:0.8,rm:0.22,max:5,min:0.03},PLC=document.createElement('canvas'),PLX=PLC.getContext('2d',{willReadFrequently:true});
+  const PAL={xm:{line:1.02,arc:0.9,grape:0.95,twig:1.02},ym:0.9,rm:0.22,max:5,min:0.03},palL=()=>PAL.xm[S.palL]?S.palL:'line',PLC=document.createElement('canvas'),PLX=PLC.getContext('2d',{willReadFrequently:true});
   function palOf(n){const G=72;PLC.width=PLC.height=G;PLX.clearRect(0,0,G,G);PLX.imageSmoothingEnabled=true;PLX.imageSmoothingQuality='high';
     draw(n.s);PLX.drawImage(n.s.c,0,0,NS,NS,0,0,G,G);const d=PLX.getImageData(0,0,G,G).data,px=[];
     for(let i=0;i<d.length;i+=4)if(d[i+3]>200)px.push(lab(d[i],d[i+1],d[i+2]));if(px.length<20)return[];
@@ -7842,17 +7843,39 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     let tot=px.length;const outl=L.filter(o=>o.c[0]<0.27&&Math.hypot(o.c[1],o.c[2])<0.05&&o.n/tot<0.15);   // schwarze Umrandung zählt nicht mit
     outl.forEach(o=>{tot-=o.n;});L=L.filter(o=>!outl.includes(o));
     return L.map(o=>({col:css(o.c),s:o.n/tot})).filter(o=>o.s>=PAL.min).sort((a,b)=>b.s-a.s).slice(0,PAL.max);}
-  function palGrow(n){if(!S.pal||!n)return;try{n.pal=palOf(n);}catch(e){n.pal=[];}n.pk=0;if(!n.pal.length)return;tween(300+n.pal.length*170,k=>{n.pk=k;});}
+  function palGrow(n){if(!S.pal||!n)return;try{n.pal=palOf(n);}catch(e){n.pal=[];}n.pk=0;n.pl=null;if(!n.pal.length)return;tween(300+n.pal.length*170,k=>{n.pk=k;});}
+  // Anordnung der Kreise (Welt-Einheiten, Station in 0/0): Kreise {x,y,r} + Linien (Ast); erst wächst der Ast, dann ploppen die Kreise
+  function palLay(P2,mode){const R0=ND*0.53,gap=0.035*ND;
+    for(let sc=1,tries=0;;sc*=0.9,tries++){const rs=P2.map(o=>PAL.rm*ND*sc*Math.sqrt(o.s)),pts=[],lines=[];
+      if(mode==='arc'){const Rb=R0+0.05*ND;let tot=0;const an=rs.map(r=>{const a=2*Math.asin(Math.min(1,(r+gap/2)/(Rb+r)));tot+=a;return a;});
+        let th=-tot/2;rs.forEach((r,i)=>{const t=th+an[i]/2;th+=an[i];pts.push({x:(Rb+r)*Math.cos(t),y:(Rb+r)*Math.sin(t),r});});
+        const t0=-tot/2+an[0]/2,t1=tot/2-an[an.length-1]/2,arc=[];for(let k=0;k<=24;k++){const t=t0+(t1-t0)*k/24;arc.push([Rb*Math.cos(t),Rb*Math.sin(t)]);}
+        lines.push([[R0,0],[Rb,0]],arc);}
+      else if(mode==='grape'){const Ax=R0+0.04*ND+rs[0],A=[Ax,0],tgt=[Ax-rs[0]*0.2,rs[0]*0.3],g2=0.012*ND;pts.push({x:Ax,y:0,r:rs[0]});
+        for(let i=1;i<rs.length;i++){const r=rs[i];let best=null,bs=1e9;
+          pts.forEach(q=>{for(let k=0;k<36;k++){const t=k/36*Math.PI*2,x=q.x+(q.r+r+g2)*Math.cos(t),y=q.y+(q.r+r+g2)*Math.sin(t);
+            if(Math.hypot(x,y)<R0+r+0.03*ND)continue;if(pts.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+g2-0.5))continue;
+            const d2=Math.hypot(x-tgt[0],y-tgt[1]);if(d2<bs){bs=d2;best={x,y,r};}}});
+          pts.push(best||{x:Ax,y:0,r});}
+        lines.push([[R0,0],[Ax-rs[0],0]]);pts.slice(1).forEach(q=>lines.push([A,[q.x,q.y]]));}
+      else if(mode==='twig'){const ph=-40*Math.PI/180,d=[Math.cos(ph),Math.sin(ph)],nm=[-Math.sin(ph),Math.cos(ph)],S0=[R0*d[0],R0*d[1]];let a=0.04*ND,last=0;
+        rs.forEach((r,i)=>{const sd=i%2?-1:1,off=r+0.02*ND;for(let g=0;g<2000;g++,a+=2){const x=S0[0]+d[0]*a+nm[0]*sd*off,y=S0[1]+d[1]*a+nm[1]*sd*off;
+            if(Math.hypot(x,y)<R0+r+gap)continue;if(pts.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+gap))continue;pts.push({x,y,r,ax:S0[0]+d[0]*a,ay:S0[1]+d[1]*a});last=a;break;}});
+        lines.push([S0,[S0[0]+d[0]*(last+0.05*ND),S0[1]+d[1]*(last+0.05*ND)]]);pts.forEach(q=>lines.push([[q.ax,q.ay],[q.x,q.y]]));}
+      else{const sx=0.8*ND,tot=rs.reduce((a,r)=>a+2*r,0)+gap*(rs.length-1);let y=-tot/2;rs.forEach(r=>{pts.push({x:sx,y:y+r,r});y+=2*r+gap;});
+        lines.push([[R0,0],[sx,0]],[[sx,pts[0].y],[sx,pts[pts.length-1].y]]);}
+      const xm=Math.max(...pts.map(q=>q.x+q.r)),ym=Math.max(...pts.map(q=>Math.abs(q.y)+q.r));
+      if((xm<=PAL.xm[mode]*ND&&ym<=PAL.ym*ND)||tries>12)return{pts,lines};}}
   function palDraw(n,X,Y,z){const P2=n.pal,k=n.pk||0;if(!P2||!P2.length||k<=0)return;const al=Math.min(1,n.vis);if(al<=0.01)return;
-    const rm=PAL.rm*ND,gap=0.035*ND,rs=P2.map(o=>rm*Math.sqrt(o.s)),tot=rs.reduce((a,r)=>a+2*r,0)+gap*(rs.length-1),x0=ND*0.53,sx=PAL.stem*ND;
-    let y=n.y-tot/2;const ys=rs.map(r=>{const c=y+r;y+=2*r+gap;return c;});
-    const ka=Math.min(1,k*3.2);wx.save();wx.globalAlpha=al;wx.lineCap='round';wx.strokeStyle=n.col;wx.lineWidth=Math.max(1.5,5*z);wx.globalAlpha=al*0.8;
-    // Ast: kurz aus der Station heraus, dann Stiel entlang der Kreise
-    const e1=Math.min(1,ka*2),e2=Math.max(0,ka*2-1);wx.beginPath();wx.moveTo(X(x0),Y(n.y));wx.lineTo(X(x0+(sx-x0)*e1),Y(n.y));wx.stroke();
-    if(e2>0){const ya=ys[0],yb=ys[ys.length-1];wx.beginPath();wx.moveTo(X(sx),Y(n.y+(ya-n.y)*e2));wx.lineTo(X(sx),Y(n.y+(yb-n.y)*e2));wx.stroke();}
+    const mode=palL();if(!n.pl||n.pl.mode!==mode){n.pl=palLay(P2,mode);n.pl.mode=mode;}const{pts,lines}=n.pl;
+    const ka=Math.min(1,k*3.2),seg=lines.map(l=>{let s2=0;for(let i=1;i<l.length;i++)s2+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);return s2;}),tl=seg.reduce((a,b)=>a+b,0)||1;
+    wx.save();wx.lineCap='round';wx.lineJoin='round';wx.strokeStyle=n.col;wx.lineWidth=Math.max(1.5,5*z);wx.globalAlpha=al*0.8;
+    let left=ka*tl;lines.forEach((l,j)=>{if(left<=0)return;let rem=Math.min(seg[j],left);left-=seg[j];wx.beginPath();wx.moveTo(X(l[0][0]),Y(n.y+l[0][1]));
+      for(let i=1;i<l.length&&rem>0;i++){const sl=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]),t=Math.min(1,rem/(sl||1));rem-=sl;
+        wx.lineTo(X(l[i-1][0]+(l[i][0]-l[i-1][0])*t),Y(n.y+l[i-1][1]+(l[i][1]-l[i-1][1])*t));}wx.stroke();});
     wx.globalAlpha=al;
-    P2.forEach((o,i)=>{const t0=0.25+i*0.6/P2.length,q=Math.max(0,Math.min(1,(k-t0)/0.25));if(q<=0)return;const sc=q<1?1+0.25*Math.sin(q*Math.PI)*(1-q*0.4):1,r=rs[i]*z*Math.min(1,q*1.3)*sc;
-      wx.beginPath();wx.arc(X(sx),Y(ys[i]),Math.max(1,r),0,Math.PI*2);wx.fillStyle=o.col;wx.fill();wx.lineWidth=Math.max(1.5,4.5*z);wx.strokeStyle='#111';wx.stroke();});
+    pts.forEach((o,i)=>{const t0=0.25+i*0.6/pts.length,q=Math.max(0,Math.min(1,(k-t0)/0.25));if(q<=0)return;const sc=q<1?1+0.25*Math.sin(q*Math.PI)*(1-q*0.4):1,r=o.r*z*Math.min(1,q*1.3)*sc;
+      wx.beginPath();wx.arc(X(o.x),Y(n.y+o.y),Math.max(1,r),0,Math.PI*2);wx.fillStyle=P2[i].col;wx.fill();wx.lineWidth=Math.max(1.5,4.5*z);wx.strokeStyle='#111';wx.stroke();});
     wx.restore();}
   // Bild einer Station in Pixel-Zellen zerlegen (so, wie es gerade sichtbar ist – inklusive Custom-Farben)
   const SMP=document.createElement('canvas'),SMX=SMP.getContext('2d',{willReadFrequently:true});
