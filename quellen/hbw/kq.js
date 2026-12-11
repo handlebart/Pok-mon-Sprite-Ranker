@@ -120,7 +120,7 @@
   }
 
   /* ---------- Zustand ---------- */
-  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{}};
+  const DEF={mode:'live',en:Object.fromEntries(KINDS.map(x=>[x.k,!!x.on])),ch:[],ev:[],off:0,hook:'SCHAFFST DU 6/6?',res:true,snd:true,sndLive:false,vol:70,saved:{},showStage:null,ex:true,lay:{shorts:{},video:{}},layT:{},look:'stack',dir:'h'};
   let S=T.load(DEF);S.en=Object.assign({},DEF.en,S.en);S.lay=Object.assign({shorts:{},video:{}},S.lay);S.layT=S.layT||{};
   const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
   let run=false,t0=0,act=null;          // Dreh: läuft? Startzeit, aktives Feld
@@ -174,9 +174,9 @@
   const vid=document.createElement('video');vid.className='kq-vid';vid.playsInline=true;vid.setAttribute('playsinline','');vid.preload='auto';vid.hidden=true;
   T.stage.insertBefore(vid,T.layer);
   T.layer.innerHTML=`<div class="kq-panel" data-l="panel">${Array.from({length:N},(_,i)=>`<div class="kq-cell" data-i="${i}"></div>`).join('')}</div>
-    <div class="kq-count hbw-t" data-l="count"></div><div class="kq-ban" data-l="ban"></div><div class="kq-pop" data-l="pop"></div><div class="kq-exb" data-l="ex"></div><div class="kq-hook hbw-t" data-l="hook"></div>`;
+    <div class="kq-count hbw-t" data-l="count"></div><div class="kq-ban" data-l="ban"></div><div class="kq-pop" data-l="pop"></div><div class="kq-exb" data-l="ex"></div><div class="kq-stack" data-l="stack"></div><div class="kq-hook hbw-t" data-l="hook"></div>`;
   const EL={cells:[...T.layer.querySelectorAll('.kq-cell')],count:T.layer.querySelector('.kq-count'),ban:T.layer.querySelector('.kq-ban'),
-    pop:T.layer.querySelector('.kq-pop'),ex:T.layer.querySelector('.kq-exb'),hook:T.layer.querySelector('.kq-hook'),panel:T.layer.querySelector('.kq-panel')};
+    pop:T.layer.querySelector('.kq-pop'),ex:T.layer.querySelector('.kq-exb'),stack:T.layer.querySelector('.kq-stack'),hook:T.layer.querySelector('.kq-hook'),panel:T.layer.querySelector('.kq-panel')};
   const EXIN=500;   // „z. B.“ erscheint 0,5 s nach einer falschen Antwort
   const BALL=`<svg class="kq-ball" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#111" stroke-width="3"/><path d="M2 20a18 18 0 0 1 36 0z" fill="#e53935" stroke="#111" stroke-width="3"/><circle cx="20" cy="20" r="6" fill="#fff" stroke="#111" stroke-width="3"/></svg>`;
   let force=false;
@@ -197,7 +197,7 @@
   const exHtml=ex=>`<div class="kq-exc"><span class="kq-exl">z. B.</span>${mini(ex.id)}<b class="hbw-t">${esc(ex.name)}</b></div>`;
 
   function render(t,live){
-    if(!S.ch.length){for(const k of['count','ban','pop','ex','hook'])put(EL[k],'',' ',0,t);EL.cells.forEach(c=>put(c,'e','<span class="kq-q hbw-t">?</span>',0,t));return;}
+    if(!S.ch.length){for(const k of['count','ban','pop','ex','hook','stack'])put(EL[k],'',' ',0,t);EL.cells.forEach(c=>put(c,'e','<span class="kq-q hbw-t">?</span>',0,t));return;}
     let correct=0,done=0,firstRev=Infinity,lastLand=-1,cur=null,popI=null;
     const B=[];
     for(let i=0;i<N;i++){const b=boxAt(i,t);B.push(b);
@@ -217,6 +217,13 @@
     const all=done===N&&t>=lastLand;
     put(EL.count,'c'+correct+(all?'a':''),`<span class="kq-cn${all&&correct===N?' win':''}">${correct}/${N}</span>${BALL}`,correct?Math.max(...B.filter(b=>b.a&&b.a.ok&&t>=b.a.t+LAND).map(b=>b.a.t+LAND)):0,t);
     EL.count.classList.toggle('win',all&&correct===N);
+    // Stapel: jede beantwortete Kategorie landet als Kreis oben links, am Ende zieht er sich zur Team-Reihe auseinander
+    if(S.look==='stack'){
+      const items=B.filter(b=>b.a&&t>=b.a.t+LAND).sort((x,y)=>x.a.t-y.a.t),end=all&&t>=lastLand+400,last=items.length?items[items.length-1].a.t+LAND:0;
+      const key='s'+S.dir+items.map(b=>b.a.id+(b.a.ok?'o':'x')).join(',')+(end?'E':'')+correct;
+      const h=items.map((b,j)=>`<div class="kq-sc${b.a.ok?'':' no'}${!end&&j===items.length-1?' nw':''}" style="--i:${j}">${b.a.id?`<img src="${ART(b.a.id)}" alt="">`:''}${b.a.ok?'':'<span class="x hbw-t">✗</span>'}</div>`).join('');
+      put(EL.stack,key,h+`<span class="kq-scn hbw-t${end&&correct===N?' win':''}">${correct}/${N}</span>`,end?lastLand+400:last,t);
+      EL.stack.className='kq-stack '+S.dir+(end?' end':'');}
     // Banner mit der Kategorie
     const bi=cur!==null?cur:(()=>{let j=null;B.forEach((b,i)=>{if(b.a&&t<b.a.t+BANOUT&&(j===null||b.a.t>B[j].a.t))j=i;});return j;})();
     if(bi!==null){const b=B[bi],out=!!b.a;put(EL.ban,'b'+bi+(out?'o':''),banHtml(bi,out),out?b.a.t:b.r.t,t);}
@@ -288,6 +295,8 @@
     <p class="hint">Video an die Stelle spulen, an der der Piepton zu hören ist, dann „Ist hier“. Ab da laufen alle Einblendungen synchron.</p>`);
   const gFine=T.group('Feinschliff',`<p class="hint">Jede Einblendung einzeln verschieben. „⤓ hier“ setzt sie auf die aktuelle Videostelle – z. B. genau, wenn du das Pokémon aussprichst. Zeile antippen = dorthin spulen.</p><div id="kq-evList"></div>`);
   const gShow=T.group('Einblendungen',`<div class="bar"><label>Einstieg <input type="text" id="kq-hook" placeholder="leer = keiner" style="width:220px"></label></div>
+    <div class="bar">Darstellung <span class="seg" id="kq-look"><button data-v="stack">Stapel</button><button data-v="grid">Raster</button></span>
+      <span id="kq-dirW">Richtung <span class="seg" id="kq-dir"><button data-v="h">waagrecht</button><button data-v="v">senkrecht</button></span></span></div>
     <div class="bar"><label><input type="checkbox" id="kq-res"> Ergebnis am Ende</label><label><input type="checkbox" id="kq-snd"> Klänge</label><label>Lautstärke <input type="range" id="kq-vol" min="0" max="100"></label></div>`);
   const gArr=T.group('Anordnen',`<div class="bar"><button class="pri" id="kq-arr">✥ Anordnen</button><label><input type="checkbox" id="kq-ex"> „z. B.“ bei Falsch zeigen</label></div>
     <div id="kq-arrBox" hidden>
@@ -429,6 +438,11 @@
   $('snd').checked=S.snd;$('snd').onchange=()=>{S.snd=$('snd').checked;save();};
   $('vol').value=S.vol;$('vol').oninput=()=>{S.vol=+$('vol').value;save();};
   $('sndLive').checked=!!S.sndLive;
+  function lookUI(){$('look').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.look));
+    $('dir').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.dir));$('dirW').hidden=S.look!=='stack';}
+  $('look').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.look=b.dataset.v;save();lookUI();applyLay();if(arr){if(EL[sel].classList.contains('kq-off'))sel=S.look==='stack'?'stack':'panel';selUI();}force=true;});
+  $('dir').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.dir=b.dataset.v;save();lookUI();force=true;});
+  lookUI();
   /* Großansicht für die Aufnahme */
   function setBig(on){if(on&&arr)setArr(false);big=on;view.classList.toggle('kq-big',big);T.fit();}
   $('big').onclick=()=>setBig(true);$('fExit').onclick=()=>setBig(false);
@@ -437,13 +451,14 @@
     T.stage.style.width=Math.round(w)+'px';T.stage.style.height=Math.round(h)+'px';});
 
   /* Anordnen: Position und Größe je Element und Format */
-  const LK=['panel','count','ban','pop','ex','hook'],LN={panel:'Raster',count:'Zähler',ban:'Kategorie',pop:'Pokémon',ex:'z. B.',hook:'Text'};
+  const LK=['panel','count','stack','ban','pop','ex','hook'],LN={panel:'Raster',count:'Zähler',stack:'Stapel',ban:'Kategorie',pop:'Pokémon',ex:'z. B.',hook:'Text'};
   const lay=()=>S.lay[T.fmt==='shorts'?'shorts':'video'];
   const layGet=k=>{const L=lay();return L[k]||(L[k]={x:0,y:0,s:1});};
   const r1=v=>Math.round(v*10)/10;
   function applyLay(){const L=lay();LK.forEach(k=>{const v=L[k]||{},e=EL[k];
       e.style.translate=(v.x||v.y)?`${v.x||0}cqw ${v.y||0}cqh`:'';e.style.scale=v.s&&v.s!==1?String(v.s):'';});
-    EL.ex.classList.toggle('kq-off',!S.ex);}
+    EL.ex.classList.toggle('kq-off',!S.ex);
+    const st=S.look==='stack';EL.panel.classList.toggle('kq-off',st);EL.count.classList.toggle('kq-off',st);EL.stack.classList.toggle('kq-off',!st);}
   function cleanLay(d){const o={shorts:{},video:{}};
     for(const f of['shorts','video'])for(const k of LK){const v=d&&d[f]&&d[f][k];
       if(v&&typeof v==='object')o[f][k]={x:Math.max(-100,Math.min(100,+v.x||0)),y:Math.max(-100,Math.min(100,+v.y||0)),s:Math.max(.5,Math.min(1.6,+v.s||1))};}
@@ -464,7 +479,7 @@
     force=false;
   }
   function selUI(){
-    $('arrSel').innerHTML=LK.filter(k=>k!=='ex'||S.ex).map(k=>`<button data-k="${k}" class="${k===sel?'on':''}">${LN[k]}</button>`).join('');
+    $('arrSel').innerHTML=LK.filter(k=>!EL[k].classList.contains('kq-off')).map(k=>`<button data-k="${k}" class="${k===sel?'on':''}">${LN[k]}</button>`).join('');
     $('arrSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=b.dataset.k;selUI();});
     LK.forEach(k=>EL[k].classList.toggle('kq-sel',arr&&k===sel));
     const v=layGet(sel);$('arrS').value=Math.round((v.s||1)*100);$('arrSv').textContent=Math.round((v.s||1)*100)+' %';

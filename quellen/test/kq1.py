@@ -56,14 +56,14 @@ async def main():
         # Anordnen: Raster nach unten ziehen, „z. B.“ verkleinern
         await pg.click('#kq-arr')
         await pg.wait_for_timeout(300)
-        bb = await (await pg.query_selector('#kqView .kq-panel')).bounding_box()
+        bb = await (await pg.query_selector('#kqView .kq-stack')).bounding_box()
         await pg.mouse.move(bb['x'] + 30, bb['y'] + 30); await pg.mouse.down()
         for k in range(1, 11):
             await pg.mouse.move(bb['x'] + 30, bb['y'] + 30 + 12 * k)
         await pg.mouse.up()
         await pg.click('#kq-arrSel [data-k="ex"]')
         await pg.eval_on_selector('#kq-arrS', 'e=>{e.value=70;e.dispatchEvent(new Event("input"))}')
-        tr = await pg.eval_on_selector('#kqView .kq-panel', 'e=>e.style.translate')
+        tr = await pg.eval_on_selector('#kqView .kq-stack', 'e=>e.style.translate')
         sc = await pg.eval_on_selector('#kqView .kq-exb', 'e=>e.style.scale')
         print('Anordnen:', tr, sc)
         assert tr.startswith('0cqw') and 'cqh' in tr and sc == '0.7', 'Anordnen wirkt nicht'
@@ -71,10 +71,20 @@ async def main():
         async with pg.expect_download() as dl:
             await pg.click('#kq-exp')
         d = json.loads(open(await (await dl.value).path()).read())
-        assert d['lay']['shorts']['panel']['y'] > 0 and d['lay']['shorts']['ex']['s'] == 0.7, 'Anordnung nicht im Ablauf'
+        assert d['lay']['shorts']['stack']['y'] > 0 and d['lay']['shorts']['ex']['s'] == 0.7, 'Anordnung nicht im Ablauf'
         await pg.click('#kq-arr')
         await pg.click('[data-go="3"]'); await pg.click('#kq-play'); await pg.wait_for_timeout(1900); await pg.click('#kq-play')
         await stage.screenshot(path=os.path.join(SHOTS, 'kq_wrong_moved.png'))
+        # Stapel: Ende (auseinandergezogen), waagrecht und senkrecht
+        await pg.eval_on_selector('#kq-scrub', 'e=>{e.value=1000;e.dispatchEvent(new Event("input"))}')
+        await pg.wait_for_timeout(400)
+        sc = await pg.eval_on_selector_all('#kqView .kq-stack .kq-sc', 'e=>e.length')
+        print('Stapel-Kreise:', sc)
+        assert sc == 6, 'Stapel unvollständig'
+        await stage.screenshot(path=os.path.join(SHOTS, 'kq_end.png'))
+        await pg.click('#kq-dir [data-v="v"]'); await pg.wait_for_timeout(400)
+        await stage.screenshot(path=os.path.join(SHOTS, 'kq_end_v.png'))
+        await pg.click('#kq-dir [data-v="h"]')
         assert not e, e
         assert not e
         await b.close()
