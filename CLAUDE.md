@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **529**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **530**
 
 ## 1. Was ist handlebart?
 
@@ -120,7 +120,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Speicher: Grund-Reihenfolge + an/aus für alle Pokémon in `S.stnOrd`/`S.stn`; enthält die Liste Form-Stationen, wird sie pro Pokémon in `S.stl[id]` abgelegt (`stlGet`/`stlSave`).
 - Form-Stationen nutzen das **eigene Preset der Form** (`buildP(id)` aus `S.per[id]`, sonst frische Erkennung; `withP(Q,fn)` tauscht `P` kurz, auch für `palSurf`/`surfCounts`). Ohne Preset bleibt die Form original → Hinweis „⚠ Noch ohne eigene Farben: …“ im Status.
 - Test: `test/stl1.py`.
-- **Seit v529 frei:** „＋ Station“ = Pokémon/Form + Rolle·Quelle (Custom/Original/Shiny × Artwork/Pixel/3D, Pixel nur ≤ #649) + Farbvariante (A–D, nur wenn das Ziel mehrere hat). So gehen z. B. 2× Artwork (Variante A und B) + 1× 3D oder 3× Pixel. Gleiche Quelle mit verschiedenen Farben braucht vorher eine weitere Variante unter „Varianten“ (Farben je Variante und Quelle getrennt). Verschiedene Pixel-Spiele-Sprites mit je eigenen Farben gehen **nicht** (Pixel-Flächen hängen am einen gewählten Sprite) – wäre ein größerer Umbau.
+- **Seit v529 frei:** „＋ Station“ = Pokémon/Form + Rolle·Quelle (Custom/Original/Shiny × Artwork/Pixel/3D, Pixel nur ≤ #649) + Farbvariante (A–D, nur wenn das Ziel mehrere hat). So gehen z. B. 2× Artwork (Variante A und B) + 1× 3D oder 3× Pixel. Gleiche Quelle mit verschiedenen Farben braucht vorher eine weitere Variante unter „Varianten“ (Farben je Variante und Quelle getrennt). Seit v530 auch verschiedene Pixel-Sprites (z. B. Kristall + Platin + Gen 5) mit je eigenen Farben, siehe Pixel.
 - Eintrag: Grund-Station `{k,on}` oder frei `{f?,r,s,v?,on}`, beide optional `v` (Variante, Knopf A/B in der Zeile schaltet durch; blass = folgt der gerade bearbeiteten Variante) und `side`. `norm(o)` → `{f,r,s,v}`. Per-Pokémon-Liste, sobald ein Eintrag frei ist oder `v`/`side` hat.
 - **↱ Abzweig** (`side`): Station hängt rechts neben dem Hauptast; Weg: vorige Station → geschwungen nach rechts oben → Abzweig → geschwungen hoch zur nächsten Station am Hauptast; der Hauptast dazwischen wird blasser mitgezeichnet (`tr`). Mehrere Abzweige hintereinander bilden eine Kette rechts. `jPlace` (Lage, `x` je Station; mit Farbanteilen weiter rechts, damit die Kreise Platz haben), `jPath` (Bézier-Linienzug), `jLine`. Kamera folgt jetzt auch seitlich (`J.camX`), Überblick passt Breite und Höhe ein. Bühnen-Name bei Formen kurz (`stStage`).
 - Test: `test/stl2.py [pal 0|1] [liquid|cloud]`.
@@ -159,6 +159,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Statt des animierten Gen-5-Sprites lässt sich ein **Standbild** wählen: Gen 5 still, Platin, HGSS, D/P, Smaragd, FR/BG oder Kristall. Angezeigt wird nur, was es für das jeweilige Pokémon gibt.
   - Die Wahl wird pro Pokémon gespeichert (`S.pxv` und `per[id].pv`), auch beim Export.
   - Danach erkennt das Tool die Flächen am gewählten Bild neu.
+  - **Seit v530 behält jedes Sprite seine Flächen und Farben.** `'px'` ist immer das gerade gewählte Sprite (wird bearbeitet); beim Wechsel per ⇄ wandert es nach `P.S['px:<k>']` bzw. `v.ts/v.locks['px:<k>']`, das neue wird von dort zurückgeholt (sonst frisch erkannt). Vorher wurde beim Wechsel alles gelöscht (Nutzer: „jedes wird doch für sich erkannt“ – stimmte, lag nur am einen Speicherplatz). Helfer `pxK`, `isPx`, `pxO(id,src)`; `srcInfo`/`getPair`/`render` verstehen `'px:<k>'`.
+  - Stationen: freie Pixel-Station trägt `pv` (Sprite); `norm` macht daraus `'px'` (wenn gerade gewählt) oder `'px:<k>'`. Noch nicht eingefärbtes Sprite → Hinweis im Status. Test: `test/px3.py`.
 - Seit v501 werden Pixel-**Standbilder** im Kreis nach ihrem weitesten sichtbaren Punkt eingepasst (`rad`), nicht nach dem umgebenden Rechteck. Vorher ragten sie aus dem Kreis.
 
 ### Ton (v502, neu)
@@ -206,7 +208,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v529)
+## 5. Zuletzt geändert (v497–v530)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -242,6 +244,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v527:** Custom-Shiny: Sonderformen (Mega, Regionalformen, Gigadynamax, andere Formen) einfärbbar, Auswahl „Form“ unter der Suche.
 - **v528:** Custom-Shiny: Stationen als Liste mit Drag & Drop; zusätzliche Form-Stationen (z. B. Alola-Knogga im Knogga-Short), frei wählbar Artwork/3D/Original/Shiny.
 - **v529:** Custom-Shiny: Stationen frei hinzufügen (Quelle + Farbvariante, auch mehrfach) und als Abzweig rechts anbinden (↱).
+- **v530:** Custom-Shiny: jedes Pixel-Sprite (Gen 2–5) behält eigene Flächen und Farben; mehrere Sprites als Stationen in einem Short.
 
 ## 6. Entscheidungen und Gründe
 
