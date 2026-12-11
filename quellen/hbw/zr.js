@@ -47,7 +47,7 @@
   const MAIN=new Set(['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet']);
   const DEF_ON=['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet'];
   let S=T.load({id:6,q:'',shiny:false,anim:true,view:'std',loop:false,intro:true,forms:{},link:{},sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  const save=()=>T.saveOwn(S);
   S.adj=S.adj||{};
   const adjKey=e=>S.id+'/'+e.k,ADJ=e=>e&&S.adj[adjKey(e)]||null;
   let SP=null,AV=[],cur=null;   // Sprites des Pokémon, verfügbare Stationen, aktuell gezeigter Eintrag

@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **518**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **519**
 
 ## 1. Was ist handlebart?
 
@@ -64,7 +64,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 
 **Weitere Hinweise:**
 - Ein HBW-Tool mit `menu:true` bekommt eine eigene Karte im Hauptmenü. Ohne `menu:true` landet es in der Werkstatt, dem Bereich für Tools in Arbeit: ein kleines Icon unten rechts (über „Archiv“, Schraubenschlüssel + Schraubenzieher vor drehendem Zahnrad, Regenbogen-Rand wie die Karten). Antippen klappt die Liste nach oben auf; Tippen daneben schließt sie. Markup + Klapp-Script in `build.py`, Stil in `base.css` (`#werkstatt`, `#wsIcon`, `.wsPop`).
-- Jedes Tool speichert seinen Stand in `localStorage` unter `hbw-<key>`. Die Custom-Shiny-Presets liegen in `hbw-shiny`.
+- Jedes Tool speichert seinen Stand in `localStorage` unter `hbw-<key>`. **Dasselbe Objekt nutzt auch das Grundgerüst** (`fmt`, `bg` = Bühnen-Hintergrund, `safe`, `autoSec`, `clips`, `target`). Tools speichern deshalb mit `T.saveOwn(S)`, das diese Schlüssel auslässt, und dürfen keinen eigenen Wert mit diesen Namen anlegen (v519: Custom-Shiny-Musik hieß `bg` → Fehler „BGM[type][1]“, jetzt `S.bgm`). Die Custom-Shiny-Presets liegen in `hbw-shiny`.
 - **Keine Presets verlieren.** Der Nutzer fürchtet, durch Speicherüberlauf Presets zu verlieren. Speicher am iPhone deshalb sparsam nutzen.
 - **Test-Hooks:** Hooks nur vorübergehend in `cs.js` einsetzen und nur in eine Test-Ausgabe (`out.html`) bauen, danach die saubere Datei wiederherstellen (`git checkout quellen/hbw/cs.js`). Hooks nie mit `sed` einsetzen, wenn sie `&` enthalten.
 
@@ -186,7 +186,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v518)
+## 5. Zuletzt geändert (v497–v519)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -211,6 +211,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v516:** Werkstatt ist jetzt ein kleines eigenes Icon unten rechts statt der Pillen unter den Karten; Antippen öffnet die Liste als Popup.
 - **v517:** Custom-Shiny: Farbanteile als Abzweigung an jeder Station (abschaltbar, siehe Abschnitt 4).
 - **v518:** Farbanteile: vier Anordnungen zur Auswahl (Gerade, Bogen, Traube, Zweig).
+- **v519:** Fix: Custom-Shiny-Musik und Bühnen-Hintergrund überschrieben sich gegenseitig (gleicher Name `bg`) → Fehlermeldung „BGM[type][1]“. Musik heißt jetzt `bgm` (alter Wert wird übernommen), Tools speichern Grundgerüst-Werte nicht mehr mit (`T.saveOwn`). Test: `test/bgm1.py`.
 
 ## 6. Entscheidungen und Gründe
 

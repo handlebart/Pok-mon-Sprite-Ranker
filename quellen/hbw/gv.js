@@ -39,7 +39,7 @@
   ].map(a=>({k:a[0],n:a[1],pl:a[2],e:a[3],kg:a[4],m:a[5]}));
   let S=T.load({mode:'size',mons:[{id:6,h:17,w:905}],human:true,refs:{},cmp:[{t:'obj',k:'cent'}],custom:[],title:'',v2:0});
   if(!S.v2){S.v2=1;S.refs={};if(!S.cmp||!S.cmp.length)S.cmp=[{t:'obj',k:'cent'}];}
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  const save=()=>T.saveOwn(S);
   const m2=v=>v<0.01?HBW.num(v*1000,1)+' mm':v<1?HBW.num(v*100,v<.1?1:0)+' cm':HBW.num(v,v>=10?1:2)+' m';
   const kgTxt=v=>v<1?HBW.num(v*1000,v<.01?1:0)+' g':HBW.num(v,v<10?1:0)+' kg';
   const cnt=n=>n<10?HBW.num(n,Math.abs(n-Math.round(n))<.05?0:1):HBW.num(Math.round(n),0);

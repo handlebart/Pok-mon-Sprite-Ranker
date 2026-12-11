@@ -1614,7 +1614,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 518</div>
+  <div id="verTag">Version 519</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4685,13 +4685,16 @@ window.regionOpen=function(){
     const SK='hbw-'+key;
     T.load=def=>{try{return Object.assign({},def,JSON.parse(localStorage.getItem(SK)||'{}'));}catch(e){return Object.assign({},def);}};
     T.save=obj=>{try{localStorage.setItem(SK,JSON.stringify(obj));}catch(e){}};
+    // Werte, die das Grundgerüst selbst unter hbw-<key> speichert – Tools dürfen sie beim Speichern nicht mit alten Kopien überschreiben
+    const BASEK=['fmt','bg','safe','autoSec','clips','target'];
+    T.saveOwn=S=>{const c=T.load({});for(const k in S)if(!BASEK.includes(k))c[k]=S[k];T.save(c);};
     /* Gruppen in der Bedienung */
     T.group=(title,html)=>{const s=document.createElement('section');s.className='grp';s.innerHTML=(title?`<h2>${title}</h2>`:'')+html;T.ctrl.appendChild(s);return s;};
     T.group('',`<div class="bar"><b style="font:900 19px system-ui;color:#fff">${HBW.esc(o.title)}</b>${o.menu?"":"<span class=\"wsTag\">WERKSTATT</span>"}</div><p class="hint">${o.desc||''}</p><p class="status" id="${key}-status"></p>`);
     T.status=t=>{const s=T.$('status');if(s)s.textContent=t||'';};
 
     /* Format + Hintergrund */
-    const base=T.load({fmt:o.fmt||'shorts',bg:'loop',safe:false});
+    const base=T.load({fmt:o.fmt||'shorts',bg:'loop',safe:false});if(!['loop','still','dark'].includes(base.bg))base.bg='loop';   // früher konnte hier die Custom-Shiny-Musik landen
     T.fmt=base.fmt;
     const fg=T.group('Bühne',`<div class="bar"><span class="seg" id="${key}-fmt"><button data-f="shorts">Shorts 9:16</button><button data-f="video">Video 16:9</button></span>
       <label>Hintergrund <select id="${key}-bgSel"><option value="loop">Muster bewegt</option><option value="still">Muster still</option><option value="dark">Dunkel ohne Muster</option></select></label>
@@ -4979,7 +4982,7 @@ window.ZR_EMB={'6/scarlet-violet':'data:image/webp;base64,UklGRiQiCABXRUJQVlA4WA
   const MAIN=new Set(['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet']);
   const DEF_ON=['generation-i/red-blue','generation-ii/gold','generation-iii/ruby-sapphire','generation-iv/diamond-pearl','generation-v/black-white','generation-vi/x-y','generation-vii/sun-moon','generation-viii/sword-shield','generation-ix/scarlet-violet'];
   let S=T.load({id:6,q:'',shiny:false,anim:true,view:'std',loop:false,intro:true,forms:{},link:{},sel:{},com:{},same:{},trans:'pixel',dur:0.9,fam:true,h1:'{name}',h2:'im Wandel der Zeit'});
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  const save=()=>T.saveOwn(S);
   S.adj=S.adj||{};
   const adjKey=e=>S.id+'/'+e.k,ADJ=e=>e&&S.adj[adjKey(e)]||null;
   let SP=null,AV=[],cur=null;   // Sprites des Pokémon, verfügbare Stationen, aktuell gezeigter Eintrag
@@ -6360,7 +6363,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const STATS=[['w','Gewicht','kg'],['h','Größe','m'],['s0','KP',''],['s1','Angriff',''],['s2','Verteidigung',''],['s3','Sp.-Angriff',''],['s4','Sp.-Verteidigung',''],['s5','Initiative',''],['bst','Basiswertsumme','']];
   let DATA=null;
   let S=T.load({mode:'race',raceCat:'type1',raceTop:10,rankKey:'w',rankDir:'desc',rankN:10,mosKey:'color',gen:'all',leg:'all',type:'all',title:''});
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  const save=()=>T.saveOwn(S);
 
   /* ---------- Daten (einmal laden, dann im Browser) ---------- */
   const val=(p,k)=>k==='w'?p.w/10:k==='h'?p.h/10:k==='bst'?p.s.reduce((a,b)=>a+b,0):k[0]==='s'?p.s[+k[1]]:0;
@@ -6593,7 +6596,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   ].map(a=>({k:a[0],n:a[1],pl:a[2],e:a[3],kg:a[4],m:a[5]}));
   let S=T.load({mode:'size',mons:[{id:6,h:17,w:905}],human:true,refs:{},cmp:[{t:'obj',k:'cent'}],custom:[],title:'',v2:0});
   if(!S.v2){S.v2=1;S.refs={};if(!S.cmp||!S.cmp.length)S.cmp=[{t:'obj',k:'cent'}];}
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  const save=()=>T.saveOwn(S);
   const m2=v=>v<0.01?HBW.num(v*1000,1)+' mm':v<1?HBW.num(v*100,v<.1?1:0)+' cm':HBW.num(v,v>=10?1:2)+' m';
   const kgTxt=v=>v<1?HBW.num(v*1000,v<.01?1:0)+' g':HBW.num(v,v<10?1:0)+' kg';
   const cnt=n=>n<10?HBW.num(n,Math.abs(n-Math.round(n))<.05?0:1):HBW.num(Math.round(n),0);
@@ -6859,7 +6862,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const $=T.$;
   let S=T.load({id:6,src:'art',mode:'reveal',k:8,per:{},showOrig:true,sOn:true,vol:70,
     title:'',vote:'Welches gefällt dir am besten? Schreib den Buchstaben in die Kommentare!'});
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  // Musik hieß früher S.bg – derselbe Name wie der Bühnen-Hintergrund des Grundgerüsts; dadurch überschrieben sich beide (Fehler „BGM[type]“)
+  if(S.bgm===undefined){S.bgm=['pad','lofi','chip','box','epic'].includes(S.bg)?S.bg:'off';}
+  const save=()=>T.saveOwn(S);
 
   /* ---------- Farbmathematik (sRGB ↔ OKLab) ---------- */
   const LIN=new Float32Array(256);for(let i=0;i<256;i++){const c=i/255;LIN[i]=c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
@@ -7489,7 +7494,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     if(type==='epic'){for(let q=0;q<4;q++){kick(t+q*b,q%2?.15:.3,g);if(q%2)nz(t+q*b,.25,{vol:.06,f0:1200,q:.6,at:.003,hold:.15,dest:g});}
       ch.forEach(n=>{tone(t,N2(n,-12),b*4,{type:'sawtooth',vol:.012,at:b*.6,dest:g});});[0,1,2,3].forEach(q=>tone(t+q*b,N2(ch[0]-24,0),b*.9,{type:'triangle',vol:.06,dest:g}));
       if(bar%2===1)[0,.5,.75].forEach((p,k)=>tone(t+(3+p)*b,N2(ch[k%3]+12,0),b*.25,{type:'square',vol:.02,dest:g}));}}
-  function bgStart(force){bgStop(0);const type=S.bg||'off';if(type==='off'||(!S.sOn&&!force))return;const c=au();if(!c)return;
+  function bgStart(force){bgStop(0);const type=BGM[S.bgm]?S.bgm:'off';if(type==='off'||(!S.sOn&&!force))return;const c=au();if(!c)return;
     const g=AC.createGain();g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(Math.max(.0001,(S.bgV??40)/100),c.currentTime+.8);g.connect(MG);
     const beat=60/BGM[type][1],B={g,type,beat,next:c.currentTime+.05,bar:0,iv:null};
     B.iv=setInterval(()=>{if(!AC)return;while(B.next<AC.currentTime+.35){BUS=g;try{bgBar(type,B.next,B.bar,beat,g);}catch(e){}BUS=null;B.next+=beat*4;B.bar++;}},60);BG=B;}
@@ -7695,14 +7700,14 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function sndUI(){$('spre').querySelectorAll('button').forEach(b=>{const p=SPRE[b.dataset.p][1];b.classList.toggle('on',SEV.every(([k])=>sv(k)===p[k]));});
     $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k;r.querySelector('select').value=sv(k);r.querySelector('input').value=(S.sl||{})[k]??100;
       r.hidden=(k==='liquid'&&S.trans==='cloud')||(k==='fly'&&S.trans!=='cloud');});
-    $('bg').value=S.bg||'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}
+    $('bg').value=BGM[S.bgm]?S.bgm:'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}
   $('spre').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.sv=Object.assign({},SPRE[b.dataset.p][1]);save();sndUI();playEv('reveal',{},true);});
   $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k,o=k==='liquid'?{m:.55,f:1.9}:k==='fly'?{d:1.73}:{};
     r.querySelector('select').onchange=e=>{S.sv=Object.assign({},S.sv);S.sv[k]=e.target.value;save();sndUI();playEv(k,o,true);};
     r.querySelector('input').oninput=e=>{S.sl=Object.assign({},S.sl);S.sl[k]=+e.target.value;save();};
     r.querySelector('input').onchange=()=>playEv(k,o,true);
     r.querySelector('button').onclick=()=>playEv(k,o,true);});
-  $('bg').onchange=()=>{S.bg=$('bg').value;save();if(BG&&BG.test){bgStart(true);if(BG)BG.test=1;}sndUI();};
+  $('bg').onchange=()=>{S.bgm=$('bg').value;save();if(BG&&BG.test){bgStart(true);if(BG)BG.test=1;}sndUI();};
   $('bgV').oninput=()=>{S.bgV=+$('bgV').value;save();bgVol();};
   $('bgT').onclick=()=>{if(BG&&BG.test)bgStop(.5);else{bgStart(true);if(BG){BG.test=1;const B=BG;setTimeout(()=>{if(BG===B){bgStop(1.5);sndUI();}},12000);}}sndUI();};
   function uiAll(){$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));

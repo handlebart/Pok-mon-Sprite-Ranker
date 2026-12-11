@@ -99,13 +99,16 @@
     const SK='hbw-'+key;
     T.load=def=>{try{return Object.assign({},def,JSON.parse(localStorage.getItem(SK)||'{}'));}catch(e){return Object.assign({},def);}};
     T.save=obj=>{try{localStorage.setItem(SK,JSON.stringify(obj));}catch(e){}};
+    // Werte, die das Grundgerüst selbst unter hbw-<key> speichert – Tools dürfen sie beim Speichern nicht mit alten Kopien überschreiben
+    const BASEK=['fmt','bg','safe','autoSec','clips','target'];
+    T.saveOwn=S=>{const c=T.load({});for(const k in S)if(!BASEK.includes(k))c[k]=S[k];T.save(c);};
     /* Gruppen in der Bedienung */
     T.group=(title,html)=>{const s=document.createElement('section');s.className='grp';s.innerHTML=(title?`<h2>${title}</h2>`:'')+html;T.ctrl.appendChild(s);return s;};
     T.group('',`<div class="bar"><b style="font:900 19px system-ui;color:#fff">${HBW.esc(o.title)}</b>${o.menu?"":"<span class=\"wsTag\">WERKSTATT</span>"}</div><p class="hint">${o.desc||''}</p><p class="status" id="${key}-status"></p>`);
     T.status=t=>{const s=T.$('status');if(s)s.textContent=t||'';};
 
     /* Format + Hintergrund */
-    const base=T.load({fmt:o.fmt||'shorts',bg:'loop',safe:false});
+    const base=T.load({fmt:o.fmt||'shorts',bg:'loop',safe:false});if(!['loop','still','dark'].includes(base.bg))base.bg='loop';   // früher konnte hier die Custom-Shiny-Musik landen
     T.fmt=base.fmt;
     const fg=T.group('Bühne',`<div class="bar"><span class="seg" id="${key}-fmt"><button data-f="shorts">Shorts 9:16</button><button data-f="video">Video 16:9</button></span>
       <label>Hintergrund <select id="${key}-bgSel"><option value="loop">Muster bewegt</option><option value="still">Muster still</option><option value="dark">Dunkel ohne Muster</option></select></label>

@@ -9,7 +9,7 @@
   const STATS=[['w','Gewicht','kg'],['h','Größe','m'],['s0','KP',''],['s1','Angriff',''],['s2','Verteidigung',''],['s3','Sp.-Angriff',''],['s4','Sp.-Verteidigung',''],['s5','Initiative',''],['bst','Basiswertsumme','']];
   let DATA=null;
   let S=T.load({mode:'race',raceCat:'type1',raceTop:10,rankKey:'w',rankDir:'desc',rankN:10,mosKey:'color',gen:'all',leg:'all',type:'all',title:''});
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  const save=()=>T.saveOwn(S);
 
   /* ---------- Daten (einmal laden, dann im Browser) ---------- */
   const val=(p,k)=>k==='w'?p.w/10:k==='h'?p.h/10:k==='bst'?p.s.reduce((a,b)=>a+b,0):k[0]==='s'?p.s[+k[1]]:0;

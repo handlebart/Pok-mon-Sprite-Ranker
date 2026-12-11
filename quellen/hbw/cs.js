@@ -9,7 +9,9 @@
   const $=T.$;
   let S=T.load({id:6,src:'art',mode:'reveal',k:8,per:{},showOrig:true,sOn:true,vol:70,
     title:'',vote:'Welches gefällt dir am besten? Schreib den Buchstaben in die Kommentare!'});
-  const save=()=>{const c=T.load({});T.save(Object.assign(c,S));};
+  // Musik hieß früher S.bg – derselbe Name wie der Bühnen-Hintergrund des Grundgerüsts; dadurch überschrieben sich beide (Fehler „BGM[type]“)
+  if(S.bgm===undefined){S.bgm=['pad','lofi','chip','box','epic'].includes(S.bg)?S.bg:'off';}
+  const save=()=>T.saveOwn(S);
 
   /* ---------- Farbmathematik (sRGB ↔ OKLab) ---------- */
   const LIN=new Float32Array(256);for(let i=0;i<256;i++){const c=i/255;LIN[i]=c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
@@ -639,7 +641,7 @@
     if(type==='epic'){for(let q=0;q<4;q++){kick(t+q*b,q%2?.15:.3,g);if(q%2)nz(t+q*b,.25,{vol:.06,f0:1200,q:.6,at:.003,hold:.15,dest:g});}
       ch.forEach(n=>{tone(t,N2(n,-12),b*4,{type:'sawtooth',vol:.012,at:b*.6,dest:g});});[0,1,2,3].forEach(q=>tone(t+q*b,N2(ch[0]-24,0),b*.9,{type:'triangle',vol:.06,dest:g}));
       if(bar%2===1)[0,.5,.75].forEach((p,k)=>tone(t+(3+p)*b,N2(ch[k%3]+12,0),b*.25,{type:'square',vol:.02,dest:g}));}}
-  function bgStart(force){bgStop(0);const type=S.bg||'off';if(type==='off'||(!S.sOn&&!force))return;const c=au();if(!c)return;
+  function bgStart(force){bgStop(0);const type=BGM[S.bgm]?S.bgm:'off';if(type==='off'||(!S.sOn&&!force))return;const c=au();if(!c)return;
     const g=AC.createGain();g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(Math.max(.0001,(S.bgV??40)/100),c.currentTime+.8);g.connect(MG);
     const beat=60/BGM[type][1],B={g,type,beat,next:c.currentTime+.05,bar:0,iv:null};
     B.iv=setInterval(()=>{if(!AC)return;while(B.next<AC.currentTime+.35){BUS=g;try{bgBar(type,B.next,B.bar,beat,g);}catch(e){}BUS=null;B.next+=beat*4;B.bar++;}},60);BG=B;}
@@ -845,14 +847,14 @@
   function sndUI(){$('spre').querySelectorAll('button').forEach(b=>{const p=SPRE[b.dataset.p][1];b.classList.toggle('on',SEV.every(([k])=>sv(k)===p[k]));});
     $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k;r.querySelector('select').value=sv(k);r.querySelector('input').value=(S.sl||{})[k]??100;
       r.hidden=(k==='liquid'&&S.trans==='cloud')||(k==='fly'&&S.trans!=='cloud');});
-    $('bg').value=S.bg||'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}
+    $('bg').value=BGM[S.bgm]?S.bgm:'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}
   $('spre').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.sv=Object.assign({},SPRE[b.dataset.p][1]);save();sndUI();playEv('reveal',{},true);});
   $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k,o=k==='liquid'?{m:.55,f:1.9}:k==='fly'?{d:1.73}:{};
     r.querySelector('select').onchange=e=>{S.sv=Object.assign({},S.sv);S.sv[k]=e.target.value;save();sndUI();playEv(k,o,true);};
     r.querySelector('input').oninput=e=>{S.sl=Object.assign({},S.sl);S.sl[k]=+e.target.value;save();};
     r.querySelector('input').onchange=()=>playEv(k,o,true);
     r.querySelector('button').onclick=()=>playEv(k,o,true);});
-  $('bg').onchange=()=>{S.bg=$('bg').value;save();if(BG&&BG.test){bgStart(true);if(BG)BG.test=1;}sndUI();};
+  $('bg').onchange=()=>{S.bgm=$('bg').value;save();if(BG&&BG.test){bgStart(true);if(BG)BG.test=1;}sndUI();};
   $('bgV').oninput=()=>{S.bgV=+$('bgV').value;save();bgVol();};
   $('bgT').onclick=()=>{if(BG&&BG.test)bgStop(.5);else{bgStart(true);if(BG){BG.test=1;const B=BG;setTimeout(()=>{if(BG===B){bgStop(1.5);sndUI();}},12000);}}sndUI();};
   function uiAll(){$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
