@@ -4,7 +4,7 @@
    Das Rezept gilt für Artwork, animiertes 3D-Modell und Pixel-Sprite gleichermaßen.
    Rechnen in OKLab (wahrnehmungsgerecht): Licht & Schatten bleiben erhalten, Übergänge bleiben weich. */
 (function(){
-  const T=HBW.create({key:'shiny',title:'Custom-Shiny',icon:'✨',menu:true,autoSec:1.4,
+  const T=HBW.create({key:'shiny',title:'Custom-Shiny',icon:'✨',menu:true,autoSec:1.4,clip:true,
     desc:'Eigene Shiny-Farben für jedes Pokémon – auf Artwork, animiertem 3D-Modell und Pixel-Sprite. Für Shorts: Original → Shiny → Custom oder Abstimmung zwischen mehreren Varianten.'});
   const $=T.$;
   let S=T.load({id:6,src:'art',mode:'reveal',k:8,per:{},showOrig:true,sOn:true,vol:70,

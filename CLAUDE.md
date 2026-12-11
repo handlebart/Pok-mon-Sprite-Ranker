@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **506**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **507**
 
 ## 1. Was ist handlebart?
 
@@ -169,7 +169,19 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 **Offen:** auf iPhone/iPad testen (Piepton laut genug? Video-Wiedergabe großer Dateien, Bildschirmaufnahme-Qualität). Ideen: Countdown während des Überlegens, Solo-Variante „Kannst DU es?“, Piepton automatisch im Video finden.
 
-## 5. Zuletzt geändert (v497–v506)
+## 4c. Clip-Einstieg & Voiceover (HBW, seit v507)
+
+**Format des Nutzers:** Shorts beginnen mit ihm selbst vor der Kamera (Wiedererkennung), z. B. Custom-Shiny: „Welches Pokémon könnte eigentlich mal einen Shiny-Look vertragen? Heute schauen wir uns xy an“ (oder „ihr habt mir in den Kommentaren gesagt …“). Danach wechselt das Bild zur Bühne, **sein Ton läuft weiter** als Voiceover. Rohmaterial schneidet er vorher in CapCut, im Tool nur noch einbinden → **eine Bildschirmaufnahme = fertiges Short**.
+
+**Technik (`base.js`, `clipSetup`, aktiv mit `HBW.create({clip:true})` – Custom-Shiny und Zeitreise):**
+- `<video class="hbw-clip">` liegt über der Bühne (z-index 30, unter dem Blitz). Ab `sw` bekommt es `.off` (opacity 0), der Ton läuft weiter; ab `out` (optional) wieder sichtbar.
+- Schritt i startet, sobald `currentTime ≥ ts[i]` und der vorige Schritt fertig ist (`T.next`). Abspielen immer von vorn; `T.reset2()` läuft parallel zum Clip-Anfang (Kamera deckt ab). `play()` direkt im Tipp, wegen iOS.
+- **Mittippen:** 1. Tipp = Wechsel, dann je Schritt ein Tipp, danach optional „zurück zur Kamera“. Tippen auf Knopf oder Bühne. Feinschliff ±0,1/0,5 s; Warnung, wenn ein Schritt länger dauert als bis zum nächsten Tipp (`estimate`).
+- Wechsel: Schnitt / Blitz / Blende. Zeiten pro Clip-Dateiname in `hbw-<key>.clips` (max. 15). Video selbst wird nicht gespeichert.
+- **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
+- Test: `test/clip1.py <video.webm>`.
+
+## 5. Zuletzt geändert (v497–v507)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -182,6 +194,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v504:** Neues Werkstatt-Tool Kategorie-Quiz (siehe 4b).
 - **v505:** Kategorie-Quiz: „z. B.“ klein in der Ecke bei Falsch, Anordnen-Modus.
 - **v506:** `navigator.storage.persist()` beim Start; Status steht im Sicherungs-Fenster.
+- **v507:** Clip-Einstieg + Voiceover für Custom-Shiny und Sprite-Zeitreise (siehe 4c), Großansicht für die Aufnahme im HBW-Grundgerüst.
 
 ## 6. Entscheidungen und Gründe
 

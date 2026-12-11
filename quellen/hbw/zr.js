@@ -1,7 +1,7 @@
 
 /* ===================== SPRITE-ZEITREISE ===================== */
 (function(){
-  const T=HBW.create({key:'zeitreise',title:'Sprite-Zeitreise',icon:'🕹️',menu:true,autoSec:2.5,
+  const T=HBW.create({key:'zeitreise',title:'Sprite-Zeitreise',icon:'🕹️',menu:true,autoSec:2.5,clip:true,
     desc:'Ein Pokémon durch alle Spiel-Generationen: Sprite für Sprite mit Jahreszahl, Zeitleiste und Familienfoto am Ende.'});
   /* g = Ordner, ext = Endung, tr = transparente Variante vorhanden, ani = Datei selbst ist animiert, aniAlt = eigener animierter Ordner */
   const ST=[

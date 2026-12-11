@@ -128,6 +128,9 @@
     const rsCbs=[];T.onResize=cb=>rsCbs.push(cb);
     function fit(){
       if(!T.active)return;
+      if(T.big){const W=innerWidth-90,H=innerHeight-24;let w,h;
+        if(T.fmt==='shorts'){h=Math.min(H,W*16/9);w=h*9/16;}else{w=Math.min(W,H*16/9);h=w*9/16;}
+        T.stage.style.width=Math.round(w)+'px';T.stage.style.height=Math.round(h)+'px';rsCbs.forEach(cb=>cb());return;}
       const vw=T.root.clientWidth-24-32,vh=T.root.clientHeight-76-32,portrait=vw<vh*0.9;
       T.root.classList.toggle('portrait',portrait);
       let w,h;
@@ -147,13 +150,14 @@
         <div class="bar" id="${key}-durBar" hidden><label>Zieldauer <input type="number" id="${key}-target" min="0" max="600" step="1" placeholder="aus" style="width:70px"> s</label><span id="${key}-durInfo" style="font-size:13px;color:#cfd3dc"></span></div>
         <p class="hint" id="${key}-durHint" hidden>Mit Zieldauer stellt das Tool die Pause selbst so ein, dass das Short genau so lang wird (gemessen ab dem weißen Blitz). Feld leer lassen = Pause von Hand.</p>
         <p class="hint" id="${key}-stepInfo"></p><p class="hint">Tastatur: Pfeil rechts = Weiter. Automatisch abspielen: vorher die Bildschirmaufnahme starten – es gibt ein 3-2-1 und einen kurzen weißen Blitz als Startmarke für CapCut.</p>`);
-      {const sec2=T.$('next').closest('.grp');T.ctrl.insertBefore(sec2,T.ctrl.children[1]||null);}   // Ablauf direkt unter die Überschrift
+      const sec2=T.$('next').closest('.grp');T.ctrl.insertBefore(sec2,T.ctrl.children[1]||null);   // Ablauf direkt unter die Überschrift
       T.$('next').onclick=()=>T.next();T.$('reset').onclick=()=>T.reset();
       T.$('auto').onclick=()=>T.autoOn?(T.autoStop=true):T.autoPlay();
       T.$('autoSec').onchange=()=>{const c=T.load({});c.autoSec=+T.$('autoSec').value||0;T.save(c);T.updDur();};
       {const c=T.load({});if(c.target)T.$('target').value=c.target;}
       T.$('target').oninput=()=>{const c=T.load({});c.target=+T.$('target').value||0;T.save(c);T.updDur();};
       T.updFlow();
+      if(o.clip)clipSetup(sec2);
     };
     /* Gesamtdauer bei „Automatisch abspielen“ schätzen (ab dem weißen Blitz) – und auf Wunsch die Pause so setzen, dass die Zieldauer passt */
     T.updDur=function(){
@@ -209,6 +213,112 @@
     T.reset2=async()=>{while(T.busy)await HBW.sleep(20);T.busy=true;T.stepIdx=-1;try{await T.steps.reset();}catch(e){}T.busy=false;T.updFlow();};
     addEventListener('keydown',e=>{if(!T.active)return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
       if(e.key==='ArrowRight'){e.preventDefault();if(!T.autoOn)T.next();}});
+
+    /* ---------- Großansicht für die Bildschirmaufnahme ---------- */
+    const fl=document.createElement('div');fl.className='hbw-float';view.appendChild(fl);
+    T.setBig=on=>{T.big=!!on;view.classList.toggle('hbw-big',T.big);if(!T.big){T.stage.style.width=T.stage.style.height='';}fit();};
+
+    /* ---------- Clip: eigener Einstieg vor der Kamera + Voiceover aus demselben Video ----------
+       Das Video liegt über der Bühne. Ab „Wechsel“ wird es unsichtbar, sein Ton läuft weiter;
+       die Schritte des Ablaufs starten zu den getippten Zeiten. Optional am Ende zurück zur Kamera. */
+    function clipSetup(after){
+      const vid=document.createElement('video');vid.className='hbw-clip';vid.playsInline=true;vid.setAttribute('playsinline','');vid.preload='auto';vid.hidden=true;
+      T.stage.insertBefore(vid,view.querySelector('.hbw-flash'));
+      const g=T.group('🎬 Einstieg & Voiceover (Clip)',`
+        <div class="bar"><button class="pri" id="${key}-cLoad">🎞 Clip laden</button><input type="file" id="${key}-cFile" accept="video/*" hidden><button id="${key}-cDel" hidden>✕ Clip entfernen</button></div>
+        <p class="hint" id="${key}-cInfo">In CapCut geschnittenes Video mit dir vor der Kamera: erst dein Einstiegssatz, dann sprichst du einfach weiter. Das Tool zeigt am Anfang dich, wechselt dann zur Bühne – dein Ton läuft weiter.</p>
+        <div id="${key}-cBox" hidden>
+          <div class="bar"><button class="pri big" id="${key}-cTap">👆 Zeiten mittippen</button><button id="${key}-cPlay">▶ Probe</button><button id="${key}-cRec">⏺ Für Aufnahme (Vollbild)</button><span class="hbw-clock" id="${key}-cTime"></span></div>
+          <p class="hint" id="${key}-cTapHint" hidden></p>
+          <div class="bar">Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button></span></div>
+          <div id="${key}-cList"></div>
+          <p class="hint">Mittippen: Clip läuft von vorn. 1. Tipp = Wechsel zur Bühne, jeder weitere Tipp = nächster Schritt (z. B. genau, wenn du „Shiny“ sagst), ein Tipp nach dem letzten Schritt = zurück zur Kamera (optional). Getippt wird auf den großen Knopf oder direkt auf die Bühne. Danach unten fein verschieben. Die Zeiten werden pro Clip (Dateiname) gespeichert.</p>
+        </div>`);
+      after.after(g);
+      const $c=id=>T.$('c'+id);
+      const st=T.load({});const C=st.clips||{};let name='',D=null,P=null;
+      const n=()=>T.steps?T.steps.count():0;
+      const fmt=s=>{if(s==null)return'–';const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0').replace('.',',');};
+      const store=()=>{if(!name||!D)return;delete C[name];C[name]=D;const k=Object.keys(C);while(k.length>15)delete C[k.shift()];const c=T.load({});c.clips=C;T.save(c);};
+      function setCam(on){
+        const fx=(D&&D.fx)||'cut';vid.classList.toggle('fade',fx==='fade');
+        if(!on&&fx==='flash'&&!vid.classList.contains('off'))T.flash();
+        vid.classList.toggle('off',!on);}
+      function info(){
+        const has=!!vid.src;$c('Box').hidden=!has;$c('Del').hidden=!has;
+        if(has)$c('Info').textContent='Clip: '+name+(vid.duration?' · '+fmt(vid.duration):'');
+        if(D)$c('Fx').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(D.fx||'cut')));
+        $c('Tap').textContent=P&&P.mode==='tap'?tapLabel():'👆 Zeiten mittippen';
+        $c('Play').textContent=P&&P.mode!=='tap'?'■ Stopp':'▶ Probe';
+        fl.innerHTML=P?'<button data-f="stop">■</button><button data-f="x">✕</button>':'<button data-f="play">▶</button><button data-f="x">✕</button>';
+        fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')stop();else{stop();T.setBig(false);}});
+      }
+      function tapLabel(){const k=P.k,N=n();
+        if(k===0)return'👆 JETZT: Wechsel zur Bühne';if(k<=N)return'👆 JETZT: '+(T.steps.label(k-1)||('Schritt '+k));
+        if(k===N+1)return'👆 Zurück zur Kamera (oder ■ Fertig)';return'■ Fertig';}
+      function list(){
+        const L=$c('List');if(!D){L.innerHTML='';return;}const N=n();
+        const row=(lab,k,v,rm)=>`<div class="hbw-crow"><span>${lab}</span><b class="hbw-clock">${fmt(v)}</b>${v==null?'':[-.5,-.1,.1,.5].map(d=>`<button data-k="${k}" data-d="${d}">${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')}</button>`).join('')}${rm&&v!=null?`<button data-k="${k}" data-rm="1">✕</button>`:''}</div>`;
+        let h=row('Wechsel zur Bühne','sw',D.sw);
+        for(let i=0;i<N;i++){h+=row((i+1)+'. '+HBW.esc(T.steps.label(i)||''),i,D.ts[i]);
+          const est=T.steps.estimate?T.steps.estimate(i)/1000:0,nx=i+1<N?D.ts[i+1]:null;
+          if(est&&D.ts[i]!=null&&nx!=null&&nx-D.ts[i]<est-.05)h+=`<p class="hint" style="color:#ffd08a;margin:0 0 4px">⚠ Schritt ${i+1} dauert ca. ${HBW.num(est)} s – Schritt ${i+2} startet deshalb später als getippt.</p>`;}
+        h+=row('Zurück zur Kamera','out',D.out,true);
+        const miss=[...Array(N).keys()].filter(i=>D.ts[i]==null).length;
+        if(miss&&D.sw!=null)h+=`<p class="hint" style="color:#ffd08a">${miss} Schritt(e) noch ohne Zeit – die laufen dann nicht. Einfach neu mittippen.</p>`;
+        L.innerHTML=h;
+        L.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,d=+b.dataset.d;
+          const get=()=>k==='sw'?D.sw:k==='out'?D.out:D.ts[+k],set=v=>{v=Math.max(0,Math.round(v*10)/10);if(k==='sw')D.sw=v;else if(k==='out')D.out=v;else D.ts[+k]=v;};
+          set(get()+d);store();list();});
+        L.querySelectorAll('button[data-rm]').forEach(b=>b.onclick=()=>{D.out=null;store();list();});
+      }
+      function start(mode){
+        if(!vid.src)return;if(T.autoOn)T.autoStop=true;stop(true);
+        if(mode==='tap')D={fx:D.fx||'cut',sw:null,out:null,ts:[]};
+        vid.hidden=false;setCam(true);vid.classList.remove('fade');vid.classList.remove('off');
+        try{vid.currentTime=0;}catch(e){}
+        const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>T.status('Der Clip ließ sich nicht abspielen.'));
+        P={mode,ready:false,k:0,due:0};const me=P;
+        T.reset2().then(()=>{if(P===me)P.ready=true;});
+        $c('TapHint').hidden=mode!=='tap';$c('TapHint').textContent='Mittippen läuft – tippe auf den Knopf oder direkt auf die Bühne.';
+        if(mode==='tap')requestAnimationFrame(()=>$c('Tap').scrollIntoView({behavior:'smooth',block:'center'}));
+        info();requestAnimationFrame(tick);
+      }
+      function stop(silent){if(!P)return;const was=P.mode;P=null;vid.pause();$c('TapHint').hidden=true;if(!T.big)vid.hidden=true;
+        if(was==='tap'){store();list();if(!silent)T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}info();}
+      function tap(){if(!P||P.mode!=='tap')return;const t=+vid.currentTime.toFixed(2),N=n();
+        if(P.k===0){D.sw=t;setCam(false);}
+        else if(P.k<=N){D.ts[P.k-1]=t;P.due=P.k;}
+        else if(P.k===N+1){D.out=t;setCam(true);}
+        else{stop();return;}
+        P.k++;info();}
+      function tick(){
+        if(!P)return;const t=vid.currentTime,N=n();
+        if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==!vid.classList.contains('off'))setCam(cam);
+          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;P.due=i;}
+        if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();
+        const s=fmt(t)+' / '+fmt(vid.duration||0);if($c('Time').textContent!==s)$c('Time').textContent=s;
+        if(vid.ended){const was=P.mode;P=null;if(!T.big)vid.hidden=true;if(was==='tap'){store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
+        requestAnimationFrame(tick);
+      }
+      $c('Load').onclick=()=>$c('File').click();
+      $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true);
+        if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);name=f.name;
+        D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:'cut',sw:null,out:null,ts:[]};D.ts=D.ts||[];
+        vid.hidden=true;setCam(true);vid.onloadedmetadata=()=>{try{vid.currentTime=0.05;}catch(_){}info();};
+        T.status(C[name]?'Clip geladen – gespeicherte Zeiten übernommen.':'Clip geladen. Jetzt „Zeiten mittippen“.');info();list();};
+      $c('Del').onclick=()=>{stop(true);vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
+        $c('Info').textContent='Clip entfernt.';info();list();};
+      $c('Tap').onclick=()=>{if(P&&P.mode==='tap')tap();else start('tap');};
+      $c('Play').onclick=()=>{if(P&&P.mode!=='tap')stop();else start('play');};
+      $c('Rec').onclick=()=>{T.setBig(true);vid.hidden=false;setCam(true);try{vid.currentTime=0.05;}catch(e){}stop(true);info();
+        T.status('');};
+      $c('Fx').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!D)return;D.fx=b.dataset.x;store();info();});
+      T.stage.addEventListener('pointerdown',e=>{if(P&&P.mode==='tap'){e.preventDefault();tap();}});
+      T.onActive(on=>{if(!on){stop(true);if(T.big)T.setBig(false);}});
+      T.clipBusy=()=>!!P;
+      info();
+    }
 
     /* Werkstatt-Knopf + Ansicht */
     const wb=document.createElement('button');wb.className='wsBtn';wb.innerHTML=`${o.icon||'🔧'} ${HBW.esc(o.title)} <i>in Arbeit</i>`;
