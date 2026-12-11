@@ -41,6 +41,8 @@ quellen/test/              # Playwright-Tests (Python, Chromium), common.py leit
 
 **Versionsnummer: bei JEDER ausgelieferten Änderung um genau 1 erhöhen.** Der Nutzer sieht daran in der App, wie oft schon geändert wurde. Die aktuelle Nummer steht in `index.html` in `<div id="verTag">Version N</div>`.
 
+**Ablauf bei Änderungen (vom Nutzer so festgelegt):** Quellen in `quellen/` ändern → `index.html` mit Version +1 bauen → Tests → committen und **direkt auf `main` pushen**. GitHub Pages liefert `main` aus, die Version ist damit sofort live. Der Nutzer lädt nichts mehr manuell hoch. Bei Problemen auf die vorige Version zurücksetzen (`git revert`).
+
 **Bauen** (im Ordner `quellen/`, N = neue Versionsnummer):
 ```
 python3 build.py index413.html ../index.html zr zl gv cs
