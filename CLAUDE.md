@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **521**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **522**
 
 ## 1. Was ist handlebart?
 
@@ -188,7 +188,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v521)
+## 5. Zuletzt geändert (v497–v522)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -216,6 +216,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v519:** Fix: Custom-Shiny-Musik und Bühnen-Hintergrund überschrieben sich gegenseitig (gleicher Name `bg`) → Fehlermeldung „BGM[type][1]“. Musik heißt jetzt `bgm` (alter Wert wird übernommen), Tools speichern Grundgerüst-Werte nicht mehr mit (`T.saveOwn`). Test: `test/bgm1.py`.
 - **v520:** Farbanteile kommen aus den erkannten Farbflächen: jede Station gleich viele Kreise, Original/Shiny/Custom·Artwork mit gleichen Größen.
 - **v521:** Fix Flächenanteile: abgetrennte Stellen zählten viel zu groß. Prozente im Farbfeld und Farbanteil-Kreise rechnen jetzt mit echten Pixeln.
+- **v522:** Hauptmenü: „Version“ und „Archiv“ wurden am iPhone von den runden Bildschirmecken abgeschnitten → weiter nach innen/oben (≥ 28 px seitlich, ≥ 24 px bzw. Safe-Area unten); Sicherung und Werkstatt-Icon rücken mit.
 
 ## 6. Entscheidungen und Gründe
 

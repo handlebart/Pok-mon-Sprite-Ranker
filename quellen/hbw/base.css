@@ -1,6 +1,6 @@
 
 /* ===================== WERKSTATT (Tools in Arbeit) ===================== */
-#werkstatt{position:fixed;right:12px;bottom:30px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#werkstatt{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:calc(max(24px,calc(env(safe-area-inset-bottom) + 6px)) + 20px);z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #werkstatt[hidden]{display:none}
 #wsIcon{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;cursor:pointer;font:inherit;opacity:.8;transition:opacity .2s,transform .2s cubic-bezier(.3,1.6,.5,1)}
 #wsIcon:hover,#werkstatt.open #wsIcon{opacity:1}

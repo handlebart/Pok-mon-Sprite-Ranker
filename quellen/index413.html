@@ -73,7 +73,7 @@ body{background:#15171c;color:#eceef2;font:15px/1.4 system-ui,-apple-system,"Seg
 @keyframes cell{0%,55%{opacity:1;transform:none}62%,90%{opacity:0;transform:translateY(40px) rotate(20deg)}96%,100%{opacity:1;transform:none}}
 #verTag,#archivLink,#backupLink{transition:opacity .6s ease}
 body.revealing #verTag,body.revealing #archivLink,body.revealing #backupLink,body.revealing #startHint{opacity:0;transition:none;animation:none}
-#archivLink{position:fixed;right:12px;bottom:10px;font-size:11px;color:rgba(255,255,255,.22);cursor:pointer;user-select:none;letter-spacing:.06em}
+#archivLink{position:fixed;right:max(28px,env(safe-area-inset-right));bottom:max(24px,calc(env(safe-area-inset-bottom) + 6px));font-size:11px;color:rgba(255,255,255,.22);cursor:pointer;user-select:none;letter-spacing:.06em}
 #archivLink:hover{color:rgba(255,255,255,.5)}
 #archivBox[hidden]{display:none}
 #backupBox[hidden]{display:none}
@@ -86,10 +86,10 @@ body.revealing #verTag,body.revealing #archivLink,body.revealing #backupLink,bod
 #backupBox .row{display:flex;justify-content:flex-end}
 #backupBox .row button{padding:8px 14px;font-weight:600}
 #backupBox .err{font-size:14px;min-height:1em;color:#ffd27a}
-#backupLink{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.6);
+#backupLink{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);font:600 13px system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.6);
   background:rgba(29,31,37,.85);border:1px solid #343946;border-radius:999px;padding:7px 14px;cursor:pointer}
 #backupLink:hover{color:#fff}
-#verTag{position:fixed;left:12px;bottom:10px;font-size:11px;color:rgba(255,255,255,.3)}
+#verTag{position:fixed;left:max(28px,env(safe-area-inset-left));bottom:max(24px,calc(env(safe-area-inset-bottom) + 6px));font-size:11px;color:rgba(255,255,255,.3)}
 #archivBox{position:fixed;inset:0;z-index:30000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
 #archivBox .box{background:#1d1f25;border:1px solid #343946;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:260px;color:#eceef2}
 #archivBox input{font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid #343946;background:#15171c;color:#fff;letter-spacing:.2em;text-align:center}
