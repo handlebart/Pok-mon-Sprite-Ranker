@@ -1018,7 +1018,8 @@
       if(n.role==='shiny'){let w=0;const a=[0,0,0];f.gi.forEach(k=>{const g=G[k];if(!g)return;const q=g.s||g.m;a[0]+=q[0]*g.n;a[1]+=q[1]*g.n;a[2]+=q[2]*g.n;w+=g.n;});if(w)c=a.map(x=>x/w);}
       else if(T0&&T0[i]){const x=xform(f,T0[i]);if(x)c=applyX(x,f.m);}
       return{col:css(c),s:sh};});}
-  function palGrow(n){if(!S.pal||!n)return;try{n.pal=palSurf(n)||palOf(n);}catch(e){try{n.pal=palOf(n);}catch(_){n.pal=[];}}n.pk=0;n.pl=null;if(!n.pal.length)return;tween(300+n.pal.length*170,k=>{n.pk=k;});}
+  function palGrow(n){if(!S.pal||!n)return;if(n.pal&&n.pal.length&&n.pk>=1)return;   // schon beim Liquid-Übergang hineingeflossen
+    try{n.pal=palSurf(n)||palOf(n);}catch(e){try{n.pal=palOf(n);}catch(_){n.pal=[];}}n.pk=0;n.pl=null;if(!n.pal.length)return;tween(300+n.pal.length*170,k=>{n.pk=k;});}
   // Anordnung der Kreise (Welt-Einheiten, Station in 0/0): Kreise {x,y,r} + Linien (Ast); erst wächst der Ast, dann ploppen die Kreise
   function palLay(P2,mode){const R0=ND*0.53,gap=0.035*ND;
     for(let sc=1,tries=0;;sc*=0.9,tries++){const rs=P2.map(o=>PAL.rm*ND*sc*Math.sqrt(o.s)),pts=[],lines=[];
@@ -1109,6 +1110,13 @@
     const Lq={n:nt,rad:S1.cs*0.6,sc:new Float32Array(nt).fill(1),x:new Float32Array(nt),y:new Float32Array(nt),r:new Float32Array(nt),g:new Float32Array(nt),b:new Float32Array(nt),a:new Float32Array(nt)};
     const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c};
       return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,ph:Math.random()*6.28,dl:j/nt*0.42+Math.random()*0.02,sw:(Math.random()-.5)};});
+    // Farbanteile an: ein Teil der Farbe spaltet sich ab und fließt in die Kreise der nächsten Station (Menge je Kreis ∝ Kreisfläche)
+    let PB=null;if(S.pal){try{if(!b.pal||!b.pal.length){b.pal=palSurf(b)||palOf(b);}b.pk=0;if(b.pal&&b.pal.length){const mode=palL();b.pl=palLay(b.pal,mode);b.pl.mode=mode;PB=b.pl;}}catch(e){PB=null;}}
+    if(PB){const M=Math.round(nt*0.25),tot=PB.pts.reduce((x,o)=>x+o.r*o.r,0)||1;
+      PB.pts.forEach((o,i)=>{const m=Math.max(3,Math.round(M*o.r*o.r/tot)),cc=(String(b.pal[i].col).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);
+        for(let q=0;q<m;q++){const s0=src[(Math.random()*src.length)|0]||{x:0,y:a.y,c:cc},an=Math.random()*6.28,rr=Math.sqrt(Math.random())*o.r*0.7;
+          st.push({x0:s0.x,y0:s0.y,c0:s0.c,x1:o.x+Math.cos(an)*rr,y1:b.y+o.y+Math.sin(an)*rr,c1:cc,ph:Math.random()*6.28,dl:0.08+Math.random()*0.36,sw:(Math.random()-.5),pal:1});}});
+      const N=st.length;Object.assign(Lq,{n:N,sc:new Float32Array(N).fill(1),x:new Float32Array(N),y:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N),a:new Float32Array(N)});}
     const put=(j,x,y,c,al)=>{Lq.x[j]=x;Lq.y[j]=y;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;snd('liquid',{m:.55,f:1.9});
     // 1) Verflüssigen: das Bild wird an Ort und Stelle zu glänzender Farbe, wabbelt und sackt leicht
@@ -1118,14 +1126,15 @@
     const line={a:ai,b:bi,p:0};J.lines.push(line);const y0=J.camY,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=1900,FL=0.5;
     b.vis=1;b.fill={y:bot+ND*0.05,w:0};b.s.dirty=true;
     await tween(DUR,k=>{const tt=performance.now()/1000;J.camY=y0+(b.y-y0)*ease(Math.min(1,k*1.15));line.p=ease(Math.min(1,k*1.4));
-      const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);
+      const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);if(PB)b.pk=Math.max(0,Math.min(1,(k-0.5)/0.5));
       st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/FL)),e=ease(t);
+        if(t>=1&&q.pal){Lq.sc[j]=1;put(j,q.x1,q.y1,q.c1,Math.max(0,1-(k-q.dl-FL)/0.12));return;}   // im Kreis angekommen: geht im Kreis auf
         if(t>=1){Lq.sc[j]=1;const al=q.y1>lv+ND*0.02?Math.max(0,1-(q.y1-lv)/(ND*0.1)):1;put(j,q.x1+Math.sin(tt*6+q.ph)*ND*0.006,Math.max(q.y1,lv),q.c1,al);return;}
         const sx=q.x0+Math.sin(tt*7+q.ph)*ND*0.012,sy=q.y0+ND*0.03;   // Startpunkt (noch wabbelnd)
         const wv=Math.sin(tt*2.2+(sy+q.y1)*0.004)*ND*0.08,mx=wv+q.sw*ND*0.07,my=(sy+q.y1)/2;Lq.sc[j]=1+0.9*Math.sin(e*Math.PI);   // gemeinsamer Schwung, kaum Streuung
-        const x=(1-e)*(1-e)*sx+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*sy+2*(1-e)*e*my+e*e*Math.max(q.y1,lv),cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
+        const x=(1-e)*(1-e)*sx+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*sy+2*(1-e)*e*my+e*e*(q.pal?q.y1:Math.max(q.y1,lv)),cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
     // 3) Rest der Farbe zieht ins Bild ein
-    await tween(260,k=>{for(let j=0;j<nt;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});
+    await tween(260,k=>{for(let j=0;j<Lq.n;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});if(PB)b.pk=1;
     b.fill=null;b.ring=1;J.liq=null;}
   async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
     const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
