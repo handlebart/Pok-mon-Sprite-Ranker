@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **507**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **508**
 
 ## 1. Was ist handlebart?
 
@@ -167,6 +167,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Ablauf + gespeicherte Abläufe in `hbw-kq` (klein). Videos werden nicht gespeichert, nur pro Sitzung geladen.
 - Chromium im Container spielt kein MP4 – für Tests das Video mit ffmpeg nach WebM wandeln.
 
+**Rückmeldung Nutzer (v505):** Anordnen funktioniert. Elemente wirkten noch unausgereift – Vergleichs-Karte hatte winzige Artworks unter großem Text → v508. Weitere Kategorien noch nicht alle gesehen.
+
 **Offen:** auf iPhone/iPad testen (Piepton laut genug? Video-Wiedergabe großer Dateien, Bildschirmaufnahme-Qualität). Ideen: Countdown während des Überlegens, Solo-Variante „Kannst DU es?“, Piepton automatisch im Video finden.
 
 ## 4c. Clip-Einstieg & Voiceover (HBW, seit v507)
@@ -181,7 +183,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v507)
+## 5. Zuletzt geändert (v497–v508)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -195,6 +197,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v505:** Kategorie-Quiz: „z. B.“ klein in der Ecke bei Falsch, Anordnen-Modus.
 - **v506:** `navigator.storage.persist()` beim Start; Status steht im Sicherungs-Fenster.
 - **v507:** Clip-Einstieg + Voiceover für Custom-Shiny und Sprite-Zeitreise (siehe 4c), Großansicht für die Aufnahme im HBW-Grundgerüst.
+- **v508:** Kategorie-Quiz: Vergleichs-Kategorien (größer/kleiner, schwerer/leichter, gleicher Typ, mehr Statuswert) als große Bild-Gleichung `[Pokémon] < ? < [Pokémon]` mit kleinem Text darunter (`vis` in `build`). Im Anordnen-Modus „Kategorie-Karte ansehen“: jede Kategorie gezielt als Vorschau.
 
 ## 6. Entscheidungen und Gründe
 

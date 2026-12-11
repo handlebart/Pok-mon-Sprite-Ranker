@@ -1226,6 +1226,18 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 @keyframes kqBan{0%{opacity:0;transform:translateY(-6cqmin) scale(.7)}100%{opacity:1;transform:none}}
 @keyframes kqBanOut{to{opacity:0;transform:translateY(-8cqmin) scale(.6)}}
 
+/* Vergleichs-Kategorien: große Bilder mit < / = statt Text */
+#kqView .kq-vis{display:flex;align-items:center;justify-content:center;gap:1.6cqmin;margin:.6cqmin 0 .4cqmin}
+#kqView .kq-vr{display:flex;flex-direction:column;align-items:center;width:23cqmin;min-width:0}
+#kqView .kq-va{width:100%;height:19cqmin;object-fit:contain;filter:drop-shadow(0 .8cqmin .8cqmin rgba(0,0,0,.5))}
+#kqView .kq-vr b{font-size:3.8cqmin;margin-top:.4cqmin;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#kqView .kq-vr i{font:800 3.2cqmin system-ui,-apple-system,sans-serif;font-style:normal;color:#cfd3dc;margin-top:.3cqmin;white-space:nowrap}
+#kqView .kq-vr i .kq-ty{font-size:2.6cqmin}
+#kqView .kq-vo{font-size:10cqmin;color:#fdd835;margin-bottom:5cqmin}
+#kqView .kq-vq{width:15cqmin;height:15cqmin;flex:0 0 auto;border-radius:50%;background:#252831;border:.6cqmin dashed rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;font-size:9cqmin;margin-bottom:5cqmin}
+#kqView .kq-btxt.small{font-size:4.4cqmin;margin-top:.8cqmin}
+#kqView .kq-bcard.vis{padding-top:1.8cqmin}
+
 /* Pop-in des Pokémon mit Beleg (2,6 s: rein, halten, hoch ins Raster) */
 #kqView .kq-pop{transform-origin:50% 100%;left:0;right:0;top:46%;bottom:5%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
 #kqView .hbw-stage.v .kq-pop{left:46%;top:34%}
@@ -1480,7 +1492,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
     <div id="werkstatt" hidden><span class="wsLabel">🔧 Werkstatt</span><div class="wsList"></div></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 507</div>
+  <div id="verTag">Version 508</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7879,6 +7891,9 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
   const sameCombo=(a,b)=>a.length===b.length&&[...a].sort().join()===[...b].sort().join();
   const SPR=id=>HBW.SPR+id+'.png',ART=id=>HBW.art(id);
   const mini=id=>`<img class="kq-mini" src="${ART(id)}" alt="">`;
+  /* große Bild-Gleichung für Vergleichs-Kategorien: [Pokémon] < [?] < [Pokémon] */
+  const vRef=(id,val)=>`<div class="kq-vr"><img class="kq-va" src="${ART(id)}" alt=""><b class="hbw-t">${esc(BY.get(id).name)}</b><i>${val}</i></div>`;
+  const vOp=o=>`<div class="kq-vo hbw-t">${o}</div>`,vQ='<div class="kq-vq hbw-t">?</div>';
   const STATN=['KP','Angriff','Verteidigung','Sp.-Angriff','Sp.-Verteidigung','Initiative'];
   const STATT=['Mehr KP','Mehr Angriff','Mehr Verteidigung','Mehr Sp.-Angriff','Mehr Sp.-Verteidigung','Schneller'];
   const EFF={weak4:['4-fach schwach gegen','4×'],weak2:['Schwach gegen','2×'],immune:['Immun gegen','0×'],resist:['Resistiert','½×'],resist4:['Doppelt resistent gegen','¼×'],neutral:['Neutral gegen','1×']};
@@ -7923,16 +7938,16 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
       build:c=>({head:'Pokédex',text:`Pokédex #${c.a} bis #${c.b}`,cell:`#${c.a}–#${c.b}`,f:p=>p.id>=c.a&&p.id<=c.b,proof:p=>[`#${p.id}`]})},
     {k:'cmpH',l:'Größer/kleiner als Pokémon',on:1,make:()=>{const r=refPair('h',.5,1.2);return r&&Object.assign({k:'cmpH'},r);},
       build:c=>{const lo=BY.get(c.lo),hi=BY.get(c.hi);return{head:'Größe',text:`Größer als ${esc(lo.name)}, kleiner als ${esc(hi.name)}`,
-        cell:`${mini(lo.id)}<b>&lt; ? &lt;</b>${mini(hi.id)}`,refs:[[lo.id,fm(lo.h)],[hi.id,fm(hi.h)]],f:p=>p.h>lo.h&&p.h<hi.h,proof:p=>[`📏 ${fm(p.h)}`]};}},
+        cell:`${mini(lo.id)}<b>&lt; ? &lt;</b>${mini(hi.id)}`,vis:vRef(lo.id,fm(lo.h))+vOp('&lt;')+vQ+vOp('&lt;')+vRef(hi.id,fm(hi.h)),refs:[[lo.id,fm(lo.h)],[hi.id,fm(hi.h)]],f:p=>p.h>lo.h&&p.h<hi.h,proof:p=>[`📏 ${fm(p.h)}`]};}},
     {k:'cmpW',l:'Schwerer/leichter als Pokémon',on:1,make:()=>{const r=refPair('w',10,80);return r&&Object.assign({k:'cmpW'},r);},
       build:c=>{const lo=BY.get(c.lo),hi=BY.get(c.hi);return{head:'Gewicht',text:`Schwerer als ${esc(lo.name)}, leichter als ${esc(hi.name)}`,
-        cell:`${mini(lo.id)}<b>&lt; ? &lt;</b>${mini(hi.id)}`,refs:[[lo.id,fkg(lo.w)],[hi.id,fkg(hi.w)]],f:p=>p.w>lo.w&&p.w<hi.w,proof:p=>[`⚖️ ${fkg(p.w)}`]};}},
+        cell:`${mini(lo.id)}<b>&lt; ? &lt;</b>${mini(hi.id)}`,vis:vRef(lo.id,fkg(lo.w))+vOp('&lt;')+vQ+vOp('&lt;')+vRef(hi.id,fkg(hi.w)),refs:[[lo.id,fkg(lo.w)],[hi.id,fkg(hi.w)]],f:p=>p.w>lo.w&&p.w<hi.w,proof:p=>[`⚖️ ${fkg(p.w)}`]};}},
     {k:'same',l:'Selber Typ wie Pokémon',on:1,make:()=>({k:'same',r:rnd(ALL).id}),
-      build:c=>{const r=BY.get(c.r);return{head:'Gleicher Typ',text:`Selber Typ wie ${esc(r.name)}`,cell:`${mini(r.id)}<b>= Typ</b>`,refs:[[r.id,tys(r.t)]],
+      build:c=>{const r=BY.get(c.r);return{head:'Gleicher Typ',text:`Selber Typ wie ${esc(r.name)}`,cell:`${mini(r.id)}<b>= Typ</b>`,vis:vRef(r.id,tys(r.t))+vOp('=')+vQ,refs:[[r.id,tys(r.t)]],
         f:p=>p.id!==r.id&&sameCombo(p.t,r.t),proof:p=>[tys(p.t)]};}},
     {k:'stat',l:'Mehr Statuswert als Pokémon',on:1,make:()=>({k:'stat',r:rnd(ALL).id,s:rint(0,5)}),
       build:c=>{const r=BY.get(c.r);return{head:STATT[c.s],text:`${STATT[c.s]} als ${esc(r.name)}`,cell:`${mini(r.id)}<b>${c.s===5?'schneller':'mehr '+STATN[c.s]}</b>`,
-        refs:[[r.id,`${STATN[c.s]} ${r.s[c.s]}`]],f:p=>p.s[c.s]>r.s[c.s],proof:p=>[`${STATN[c.s]} ${p.s[c.s]}`]};}},
+        vis:vRef(r.id,`${STATN[c.s]} ${r.s[c.s]}`)+vOp('&lt;')+vQ,refs:[[r.id,`${STATN[c.s]} ${r.s[c.s]}`]],f:p=>p.s[c.s]>r.s[c.s],proof:p=>[`${STATN[c.s]} ${p.s[c.s]}`]};}},
     {k:'letter',l:'Anfangsbuchstabe',on:1,make:()=>({k:'letter',l:rnd([...new Set(ALL.map(p=>letter(p.name)))].filter(x=>/[A-Z]/.test(x)))}),
       build:c=>({head:'Anfangsbuchstabe',text:`Beginnt mit „${c.l}“`,cell:`<span class="kq-big">${c.l}</span>`,f:p=>letter(p.name)===c.l,
         proof:p=>[`<b class="kq-hl">${esc(p.name.charAt(0))}</b>${esc(p.name.slice(1))}`]})},
@@ -8016,9 +8031,10 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
     el.style.setProperty('--e',Math.max(0,Math.min(600000,t-since))+'ms');
   }
   const chips=arr=>`<div class="kq-chips">${arr.map(x=>`<span class="kq-chip">${x}</span>`).join('')}</div>`;
-  function banHtml(bi,out){const c=cat(S.ch[bi]);
-    return `<div class="kq-bcard${out?' out':''}"><div class="kq-kick">Kategorie ${bi+1}/${N} · ${c.head}</div><div class="kq-btxt hbw-t">${c.text}</div>
-        ${c.refs?`<div class="kq-refs">${c.refs.map(r=>`<span class="kq-ref">${mini(r[0])}<span><b>${esc(BY.get(r[0]).name)}</b><i>${r[1]}</i></span></span>`).join('')}</div>`:''}</div>`;}
+  function banCard(c,kick,out){
+    return `<div class="kq-bcard${out?' out':''}${c.vis?' vis':''}"><div class="kq-kick">${kick}</div>`+
+      (c.vis?`<div class="kq-vis">${c.vis}</div><div class="kq-btxt small hbw-t">${c.text}</div>`:`<div class="kq-btxt hbw-t">${c.text}</div>`)+'</div>';}
+  const banHtml=(bi,out)=>{const c=cat(S.ch[bi]);return banCard(c,`Kategorie ${bi+1}/${N} · ${c.head}`,out);};
   function popHtml(i,a){const c=cat(S.ch[i]),p=a.id?BY.get(a.id):null;let h;
     if(a.ok)h=`<img class="kq-part" src="${ART(p.id)}" alt=""><div class="kq-pname hbw-t">${esc(p.name)}</div>${chips(c.proof(p))}`;
     else h=`${p?`<img class="kq-part kq-wrong" src="${ART(p.id)}" alt="">`:''}<div class="kq-stamp hbw-t">✗</div>
@@ -8122,6 +8138,7 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
   const gArr=T.group('Anordnen',`<div class="bar"><button class="pri" id="kq-arr">✥ Anordnen</button><label><input type="checkbox" id="kq-ex"> „z. B.“ bei Falsch zeigen</label></div>
     <div id="kq-arrBox" hidden>
       <div class="bar"><span class="seg" id="kq-arrSel"></span></div>
+      <div class="bar"><label>Kategorie-Karte ansehen <select id="kq-arrKind"></select></label><button id="kq-arrRoll">🎲 andere</button></div>
       <div class="bar"><label>Größe <input type="range" id="kq-arrS" min="50" max="160" step="1"></label><b id="kq-arrSv" class="kq-clock"></b><button id="kq-arrC">⇔ mittig</button><button id="kq-arrR">↺ Element</button><button id="kq-arrRA">↺ Alles</button></div>
       <div class="bar"><input type="text" id="kq-lName" placeholder="Vorlage, z. B. See links" style="width:180px"><button id="kq-lSave">Als Vorlage</button><select id="kq-lSel"></select><button id="kq-lLoad">Laden</button><button id="kq-lDel">Löschen</button></div>
     </div>
@@ -8278,12 +8295,15 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
       if(v&&typeof v==='object')o[f][k]={x:Math.max(-100,Math.min(100,+v.x||0)),y:Math.max(-100,Math.min(100,+v.y||0)),s:Math.max(.5,Math.min(1.6,+v.s||1))};}
     return o;}
   const hasLay=()=>['shorts','video'].some(f=>Object.values(S.lay[f]).some(v=>v.x||v.y||(v.s&&v.s!==1)));
-  let arr=false,sel='panel',drag=null;
+  let arr=false,sel='panel',drag=null,arrSpec=null;
+  function rollKind(){const k=$('arrKind').value;arrSpec=null;if(!k)return;
+    for(let i=0;i<30&&!arrSpec;i++){const sp=KBY[k].make();if(sp&&cat(sp).matches.length>=1)arrSpec=sp;}}
   function renderArr(){   // Standbild mit allen Einblendungen zum Anordnen
     force=true;render(Infinity,false);force=true;
     if(S.ch.length){const ans=S.ev.filter(e=>e.a==='ans');
       const a=ans.find(e=>!e.ok&&e.id)||ans.find(e=>!e.ok)||ans[0]||(()=>{const c=cat(S.ch[0]);return c.example?{i:0,t:0,id:c.example.id,ok:false}:null;})();
-      put(EL.ban,'A',banHtml(a?a.i:0,false),0,0);
+      if(arrSpec){const c=cat(arrSpec);put(EL.ban,'A',banCard(c,'Kategorie · '+c.head,false),0,0);}
+      else put(EL.ban,'A',banHtml(a?a.i:0,false),0,0);
       put(EL.pop,'A',a?popHtml(a.i,a):' ',0,0);
       const ex=cat(S.ch[a?a.i:0]).example;put(EL.ex,'A',ex&&S.ex?exHtml(ex):' ',0,0);
       put(EL.hook,'A',S.hook?`<span class="kq-hk">${esc(S.hook)}</span>`:`<span class="kq-res">4 VON 6</span>`,0,0);}
@@ -8300,6 +8320,9 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
     $('arrBox').hidden=!on;$('arr').textContent=on?'✓ Fertig':'✥ Anordnen';$('arr').classList.toggle('pri',!on);
     selUI();force=true;loop();}
   $('arr').onclick=()=>setArr(!arr);
+  $('arrKind').innerHTML='<option value="">aus dem Ablauf</option>'+KINDS.map(x=>`<option value="${x.k}">${esc(x.l)}</option>`).join('');
+  $('arrKind').onchange=()=>{rollKind();if(arrSpec){const c=cat(arrSpec);(c.refs||[]).forEach(r=>{const i=new Image();i.src=ART(r[0]);});}force=true;};
+  $('arrRoll').onclick=()=>{if(!$('arrKind').value){const o=$('arrKind').options;$('arrKind').selectedIndex=1+Math.floor(Math.random()*(o.length-1));}rollKind();force=true;};
   $('ex').checked=S.ex!==false;$('ex').onchange=()=>{S.ex=$('ex').checked;if(!S.ex&&sel==='ex')sel='panel';save();applyLay();selUI();force=true;};
   T.layer.addEventListener('pointerdown',e=>{if(!arr)return;const el=e.target.closest('[data-l]');if(!el)return;e.preventDefault();
     sel=el.dataset.l;selUI();const r=T.stage.getBoundingClientRect(),v=layGet(sel);

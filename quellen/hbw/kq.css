@@ -58,6 +58,18 @@
 @keyframes kqBan{0%{opacity:0;transform:translateY(-6cqmin) scale(.7)}100%{opacity:1;transform:none}}
 @keyframes kqBanOut{to{opacity:0;transform:translateY(-8cqmin) scale(.6)}}
 
+/* Vergleichs-Kategorien: große Bilder mit < / = statt Text */
+#kqView .kq-vis{display:flex;align-items:center;justify-content:center;gap:1.6cqmin;margin:.6cqmin 0 .4cqmin}
+#kqView .kq-vr{display:flex;flex-direction:column;align-items:center;width:23cqmin;min-width:0}
+#kqView .kq-va{width:100%;height:19cqmin;object-fit:contain;filter:drop-shadow(0 .8cqmin .8cqmin rgba(0,0,0,.5))}
+#kqView .kq-vr b{font-size:3.8cqmin;margin-top:.4cqmin;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#kqView .kq-vr i{font:800 3.2cqmin system-ui,-apple-system,sans-serif;font-style:normal;color:#cfd3dc;margin-top:.3cqmin;white-space:nowrap}
+#kqView .kq-vr i .kq-ty{font-size:2.6cqmin}
+#kqView .kq-vo{font-size:10cqmin;color:#fdd835;margin-bottom:5cqmin}
+#kqView .kq-vq{width:15cqmin;height:15cqmin;flex:0 0 auto;border-radius:50%;background:#252831;border:.6cqmin dashed rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;font-size:9cqmin;margin-bottom:5cqmin}
+#kqView .kq-btxt.small{font-size:4.4cqmin;margin-top:.8cqmin}
+#kqView .kq-bcard.vis{padding-top:1.8cqmin}
+
 /* Pop-in des Pokémon mit Beleg (2,6 s: rein, halten, hoch ins Raster) */
 #kqView .kq-pop{transform-origin:50% 100%;left:0;right:0;top:46%;bottom:5%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
 #kqView .hbw-stage.v .kq-pop{left:46%;top:34%}
