@@ -405,13 +405,19 @@
     if(m.W*m.H<=40000){const cx=x0+m.bw/2,cy=y0+m.bh/2;let r2=0;for(const f of m.frames){const d=f.img.data;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(d[(y*m.W+x)*4+3]>8){const q=(x+.5-cx)**2+(y+.5-cy)**2;if(q>r2)r2=q;}}m.rad=Math.sqrt(r2);}
     return m;}
   const media=new Map();   // „id|quelle“ → {n,s,pair,game,px}
+  // Shiny-Bild laden, bis zu 3 Versuche (v550). Vorher führte ein Ladefehler (iPhone: Netz-Wackler, App kam aus dem Hintergrund) still zu
+  // „ohne Shiny“ – die Flächen-Zuordnung braucht aber den Shiny-Abgleich, die Farben verrutschten ohne Zutun (Nutzer: Mega-Hundemon).
+  // Gibt es das Shiny wirklich nicht (404), ist das kein Fehler. Ergebnis: Daten | null (gibt es nicht) | MISS (konnte nicht laden).
+  const MISS={};async function tryS(fn,u){if(!u)return null;for(let k=0;k<3;k++){try{return await fn(k?u+(u.includes('?')?'&':'?')+'r='+Date.now():u);}catch(e){
+      const st=await fetch(u,{method:'HEAD'}).then(r=>r.status).catch(()=>0);if(st===404)return null;await HBW.sleep(500*(k+1));}}return MISS;}
   function getPair(id,src){const key=id+'|'+src+(src==='px'?':'+pxOpt(id)[0]:'');if(!media.has(key)){const pr=(async()=>{
       const inf=await srcInfo(id,src),u0=inf.url(false),u1=inf.url(true),isW=/\.webp$/.test(u0);
       T.status('Lade '+(src==='art'?'Artwork':isPx(src)?'Pixel-Sprite':'3D-Modell ('+inf.game+')')+' …');
       let n,s=null,live=null,lsc=1;
-      if(src==='art'||/\.png$/.test(u0)){n=await imgData(u0);s=await imgData(u1).catch(()=>null);if(src==='art'&&s)s=alignShiny(n,s);}
-      else if(!isW){const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);n=parseGIF(a);try{s=b?parseGIF(b):null;}catch(e){s=null;}}
-      else{const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);const A=webpInfo(a),B=b?webpInfo(b):null;
+      let miss=false;const sv=x=>{if(x===MISS){miss=true;return null;}return x;};
+      if(src==='art'||/\.png$/.test(u0)){n=await imgData(u0);s=sv(await tryS(imgData,u1));if(src==='art'&&s)s=alignShiny(n,s);}
+      else if(!isW){const[a,b0]=await Promise.all([fetchBuf(u0),tryS(fetchBuf,u1)]),b=sv(b0);n=parseGIF(a);try{s=b?parseGIF(b):null;}catch(e){s=null;}}
+      else{const[a,b0]=await Promise.all([fetchBuf(u0),tryS(fetchBuf,u1)]),b=sv(b0);const A=webpInfo(a),B=b?webpInfo(b):null;
         let x0=1e9,y0=1e9,x1=0,y1=0;[A,B].forEach(I=>I&&I.fr.forEach(f=>{x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);}));
         const rc={x:x0,y:y0,w:x1-x0,h:y1-y0},sc=Math.min(1,MAXD/Math.max(rc.w,rc.h)),useLive=GL.ok(),step=Math.max(1,Math.ceil(A.fr.length/(useLive?32:MAXF))),tot=B?2:1;
         if(useLive){live={n:makeStream(A,rc),s:B?makeStream(B,rc):null,rc,next:0,busy:false};lsc=sc;}
@@ -420,7 +426,8 @@
       const pair=!!s&&s.W===n.W&&s.H===n.H&&s.frames.length===n.frames.length;
       bbox(n);if(s){bbox(s);if(pair){const X0=Math.min(n.bx,s.bx),Y0=Math.min(n.by,s.by),X1=Math.max(n.bx+n.bw,s.bx+s.bw),Y1=Math.max(n.by+n.bh,s.by+s.bh);
         [n,s].forEach(m=>Object.assign(m,{bx:X0,by:Y0,bw:X1-X0,bh:Y1-Y0}));}}
-      const out={n,s,pair,game:inf.game,px:SRC[isPx(src)?'px':src].px,live,sc:lsc};if(live)LIVE=live;
+      const out={n,s,pair,game:inf.game,px:SRC[isPx(src)?'px':src].px,live,sc:lsc,miss};if(live)PEND.add(live);
+      if(miss){T.status('⚠ Shiny-Bild von '+nm(id)+' ließ sich nicht laden – Farbflächen wären ungenau. Wird beim nächsten Mal neu versucht.');setTimeout(()=>{if(media.get(key)===pr)media.delete(key);},0);}   // nicht merken → nächster Aufruf lädt neu
       return out;})();
     media.set(key,pr);pr.catch(()=>media.delete(key));}
     return media.get(key);}
@@ -430,8 +437,11 @@
   let P=null;   // {id,g:[{m,n}],vars:[{n,t:[],lock:[]}],cur}
   let HOME=null;const HM=()=>HOME||(P?P.id:0);   // HOME = Pokémon des Shorts (Stationen/Karten); P = gerade bearbeitete Karte, kann eine Form daraus sein
   const LET='ABCD';
+  // Artwork-Gruppen speichern seit v550 auch ihre Merkmale (f) – vorher fehlten sie: beim Bearbeiten (frisch erkannt) wurde nach Merkmalen
+  // zugeordnet, aus dem Speicher geladen (Neustart, Form-Station im Ablauf, Kartenwechsel) nach reiner Farbe → Flächen verschoben sich
+  // ohne Zutun (Nutzer: Mega-Hundemon). Alte Presets ohne f bleiben bewusst, wie sie sind (Grundsatz: gespeicherte Shorts ändern sich nie).
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+nm(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
@@ -483,8 +493,11 @@
         const bm=await pre.get(k);pre.delete(k);cx.drawImage(bm,f.x,f.y);if(bm.close)bm.close();
         fx.clearRect(0,0,rc.w,rc.h);fx.drawImage(comp,rc.x,rc.y,rc.w,rc.h,0,0,rc.w,rc.h);st.k=k;st.dur=f.dur;st.ver=(st.ver||0)+1;}};
     return st;}
-  let LIVE=null;   // aktuell geladene Live-Streams {n,s,next,busy}
-  function liveTick(t){const L=LIVE;if(!L||L.busy||t<L.next)return;let use=false;slots.forEach(s=>{if(s.r&&s.r.live===L)use=true;});if(!use&&L.n.k>=0)return;
+  // v550: früher ein einziger Zeiger LIVE = zuletzt geladenes Modell – nur das lief weiter. Mit zwei 3D-Modellen (Sen-Long + Mega-Sen-Long,
+  // Nutzer) fror das jeweils andere ein. Jetzt läuft jedes Modell, das gerade in einer Ansicht steht; neue bekommen ihr erstes Bild (PEND).
+  const PEND=new Set();
+  function liveTick(t){const on=new Set();slots.forEach(s=>{if(s.r&&s.r.live)on.add(s.r.live);});PEND.forEach(L=>{if(L.n.k>=0)PEND.delete(L);else on.add(L);});on.forEach(L=>liveStep(L,t));}
+  function liveStep(L,t){if(L.busy||t<(L.next||0))return;
     L.busy=true;Promise.all([L.n.step(),L.s?L.s.step():null]).then(()=>{L.busy=false;L.next=Math.max(performance.now(),(L.next||0)+L.n.dur);
       slots.forEach(s=>{if(s.r&&s.r.live===L)s.dirty=true;});}).catch(()=>{L.busy=false;});}
   const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,upSrc=null,upVer=-1;
@@ -557,8 +570,8 @@
   function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
   const EY=(v,src)=>src==='art'?P.ey:own(v,src)&&P.S&&P.S[src]?P.S[src].ey:null;
   const PS=(v,src)=>({g:GG(v,src),F:FF(v,src),ey:EY(v,src)}),CG=()=>GG(V(),srcOf(P.id));
-  function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g,1)};}
-  async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src),fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
+  function detectArt(art,id){if(art.miss)throw new Error('shiny');const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g,1)};}
+  async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src);if(pr.miss)throw new Error('shiny');const fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
     const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,!isPx(src));
     const ey=Q.S[src]&&Q.S[src].ey;Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice()),ey};return Q.S[src];}   // Augen bleiben beim Neu-Erkennen
@@ -573,7 +586,7 @@
     if(role==='custom'&&own(v,src))await ensureSrc(src,false,Q);const k=at(()=>rkey(id,src,role,v));if(rendered.has(k))return rendered.get(k);
     const pr=await getPair(id,src),m=role==='shiny'?pr.s:pr.n;if(!m)throw new Error('fehlt');
     if(pr.live){if(role==='shiny'&&!pr.live.s)throw new Error('fehlt');const n=pr.n,out={live:pr.live,pr,role,v,W:pr.live.rc.w,H:pr.live.rc.h,bx:n.bx/pr.sc,by:n.by/pr.sc,bw:n.bw/pr.sc,bh:n.bh/pr.sc,px:false,frames:[null],delays:[1e9]};
-      if(role==='custom')out.par=at(()=>liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src)}));rendered.set(k,out);return out;}
+      if(role==='custom')out.par=at(()=>liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src)}));if(!pr.miss)rendered.set(k,out);return out;}
     const out={W:m.W,H:m.H,bx:m.bx,by:m.by,bw:m.bw,bh:m.bh,rad:m.rad,px:pr.px,delays:m.frames.map(x=>x.delay),frames:[]};
     if(role!=='custom')out.frames=m.frames.map(f=>f.img);
     else{const[o,ps,rc]=at(()=>[Object.assign(popts(src,pr),{F:FF(v,src)}),PS(v,src),{t:TT(v,src),F:FF(v,src)}]);
@@ -582,7 +595,7 @@
     // Kleine Bilder (Artwork, Pixel) als eigene Zeichenflächen ablegen: Safari zeigt beim Umweg über eine gemeinsame
     // Hilfsfläche (putImageData → drawImage) manchmal ein altes Bild an – daher kam das falsche „Original“ in der Übersicht.
     if(out.W*out.H*out.frames.length<12e6)out.frames=out.frames.map(im=>{if(!(im instanceof ImageData))return im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').putImageData(im,0,0);return c;});
-    rendered.set(k,out);return out;}
+    if(!pr.miss)rendered.set(k,out);return out;}   // ohne Shiny nicht merken – nächstes Mal richtig
 
   /* ---------- Bühne ---------- */
   T.layer.innerHTML=`<div class="cs-title hbw-t"><span class="n"></span><span class="s"></span></div>
@@ -797,8 +810,9 @@
     <div class="cs-snd" id="shiny-sndL">${SEV.map(([k,n])=>`<div class="cs-sndR" data-k="${k}"><b>${n}</b><select>${Object.entries(SND[k]).map(([v,[l]])=>`<option value="${v}">${l}</option>`).join('')}</select><input type="range" min="0" max="150" step="5"><button>▶</button></div>`).join('')}</div></details>`);
 
   /* Pokémon / Quelle */
+  const lerr=(e,id)=>e&&e.message==='shiny'?'⚠ Shiny-Bild von '+nm(id)+' ließ sich nicht laden – ohne kann das Tool die Flächen nicht sauber erkennen. Bitte gleich nochmal versuchen.':'Konnte '+nm(id)+' nicht laden.';
   async function go(id,o){if(!id){T.status('Pokémon nicht gefunden.');return;}if(T.busy)return;MENU=-1;
-    try{await loadMon(id,o);}catch(e){T.status('Konnte '+nm(id)+' nicht laden.');return;}
+    try{await loadMon(id,o);}catch(e){T.status(lerr(e,id));return;}
     HOME=id;S.home=id;save();$('q').value=HBW.nameOf(spOf(id));uiAll();T.reset();}
   $('load').onclick=()=>go(idOfQ($('q').value));
   const FK={m:'💎 Mega',r:'🗺 Regionalform',g:'⬆ Gigadynamax',a:'✦ Andere Form'};
@@ -950,10 +964,10 @@
   $('prot').onchange=()=>{S.prot=$('prot').checked;save();if(!T.busy)T.reset();};
   // Flächen neu erkennen = automatische Einteilung wiederherstellen – nur für die Quelle, die gerade bearbeitet wird; Farben bleiben so gut wie möglich erhalten
   $('kGo').onclick=async()=>{if(!P||T.busy)return;SEL=-1;const src=srcOf(P.id);
-    if(own(V(),src)){T.status('Erkenne Flächen am '+({px:'Pixel-Sprite','3d':'3D-Modell'}[src])+' …');await ensureSrc(src,true);   // nur diese Quelle: neue Gruppen am eigenen Bild, Farben dieser Quelle zurück auf Original
+    if(own(V(),src)){T.status('Erkenne Flächen am '+({px:'Pixel-Sprite','3d':'3D-Modell'}[src])+' …');try{await ensureSrc(src,true);}catch(e){T.status(lerr(e,P.id));return;}   // nur diese Quelle: neue Gruppen am eigenen Bild, Farben dieser Quelle zurück auf Original
       P.vars.forEach(v=>{if(own(v,src)){v.ts=v.ts||{};v.locks=v.locks||{};v.ts[src]=[];v.locks[src]=[];}});rendered.clear();perTouch();uiAll();T.reset();return;}
     // Artwork (bzw. alles, wenn verknüpft): neu am Artwork erkennen, Artwork-Farben zurück auf Original
-    T.status('Erkenne Flächen am Artwork …');const art=await getPair(P.id,'art'),dA=detectArt(art,P.id);P.g=dA.g;P.Fa=surfInfo(dA.g,dA.F);P.FA=dA.F.map(x=>x.slice());
+    T.status('Erkenne Flächen am Artwork …');const art=await getPair(P.id,'art');let dA;try{dA=detectArt(art,P.id);}catch(e){T.status(lerr(e,P.id));return;}P.g=dA.g;P.Fa=surfInfo(dA.g,dA.F);P.FA=dA.F.map(x=>x.slice());
     P.vars.forEach(v=>{v.t=[];v.lock=[];if(!v.sep){delete v.ts;delete v.locks;}});rendered.clear();perTouch();uiAll();T.reset();};
   /* Short */
   /* Stationen als Liste: Reihenfolge per Ziehen, an/aus per Häkchen, zusätzliche Stationen für Formen derselben Art.
@@ -1107,7 +1121,7 @@
     if(t.r!=='custom'){T.status(RL[t.r]+' zeigt die echten Farben – einfärben lassen sich nur Custom-Karten.');return;}
     if(stNA(o)){T.status('Pixel-Sprites gibt es nur bis Gen 5.');return;}
     pin(L,t.f);S.stl=S.stl||{};S.stl[HM()]=L;save();const o2=L[i];
-    if(t.f!==P.id){try{await loadMon(t.f);}catch(e){T.status('Konnte '+nm(t.f)+' nicht laden.');return;}}
+    if(t.f!==P.id){try{await loadMon(t.f);}catch(e){T.status(lerr(e,t.f));return;}}
     if(o2.vNew){delete o2.vNew;if(P.vars.length<4){const nv={n:'',t:[],lock:[],sep:V().sep!==false};dice(nv,'harm');P.vars.push(nv);relabel();}o2.v=P.vars.length-1;S.stl[HM()]=L;save();}
     S.src=isPx(t.s)?'px':t.s;SEL=-1;if(S.src==='px'&&o2.pv&&pxOpt(P.id)[0]!==o2.pv){await setPxv(o2.pv,true);}
     if(o2.v!=null&&o2.v<P.vars.length)P.cur=o2.v;$('pxv').hidden=true;save();perTouch();uiAll();T.reset();

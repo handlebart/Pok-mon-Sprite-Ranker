@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **549**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **550**
 
 ## 1. Was ist handlebart?
 
@@ -168,6 +168,9 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Halten friert die Animation ein und zeigt eine Lupe, Loslassen schneidet die Stelle ab.
   - Die abgetrennte Stelle wird über die Frames verfolgt: über die Nachbarflächen (Anteil ≥ 40 %) und die Position.
 
+- **Artwork-Merkmale im Preset (v550, Nutzer: Mega-Hundemon sauber eingefärbt, andere Karte bearbeitet, im Ablauf andere Flächen – ohne Zutun):** `process` ordnet Pixel nach Merkmalen zu, wenn die Gruppen `f` haben (`fd`), sonst nach reiner Farbe (`jd`). `perTouch` speicherte `f` für Pixel/3D, **für das Artwork aber nicht**. Frisch erkannt (in der Sitzung) also Merkmale, aus dem Speicher (App-Neustart, Form-Station im Ablauf über `buildP`, Kartenwechsel über `loadMon`) Farbe → 7 % der Pixel von Mega-Hundemon in anderer Fläche. Jetzt wird `f` auch fürs Artwork gespeichert (4 Nachkommastellen); Bild nach Neuladen pixelgleich. **Alte Presets ohne `f` bleiben absichtlich bei der Farb-Zuordnung** (so wurden sie eingefärbt und abgenommen – Grundsatz). Ein Preset, das schon falsch aussieht (Mega-Hundemon), heilt nur über „Flächen neu erkennen“ am Artwork. Vermutlich war das auch der Grund, warum die Mega-Hundemon-Flächen am iPhone (v547) anders aussahen als im Container.
+- **Shiny-Bild fehlt (v550):** Ließ sich das Shiny nicht laden, lief alles still ohne Shiny weiter (Zuordnung ohne Abgleich → Flächen verrutschen), und das für die ganze Sitzung (gemerkt in `media`). Jetzt `tryS`: bis zu 3 Versuche; 404 = gibt es wirklich nicht (kein Fehler); sonst `pr.miss` → Warnung im Status, Paar und Bild werden nicht gemerkt (nächster Aufruf lädt neu), und **ohne Shiny wird nie erkannt** (`detectArt`/`ensureSrc` werfen `shiny`, Meldung über `lerr`) – sonst würde eine schlechte Einteilung gespeichert. Test: `test/reload1.py` (Hooks im Kopf).
+
 **Grundsatz für neue Erkennungs-Regeln (Nutzer, 12.12.2026):**
 - **Bestehende Shorts dürfen sich nie ändern.** Das ist durch die Speicherung gesichert: Ein Preset (`S.per[id]`) enthält Gruppen und Flächen jeder Quelle (`g/F`, `S[src].g/F`); `loadMon`/`buildP` übernehmen sie und erkennen nicht neu. Neue Regeln wirken nur bei frischer Erkennung (neues Pokémon, Quelle zum ersten Mal geöffnet) oder „Flächen neu erkennen“. **Keine Migration einbauen, die gespeicherte Flächen neu berechnet** (wie früher `sv!==2` → `recalc`), ohne den Nutzer zu fragen.
 - **Regeln nur dort, wo das Problem auftrat:** nur die betroffene Quelle (3D / Pixel / Artwork), nicht pauschal. Betrifft es erkennbar nur ein Pokémon, lieber Pokémon-spezifisch lösen (Ausnahme je Nummer) als eine allgemeine Regel, die andere verändert.
@@ -184,6 +187,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 ### 3D
 - Das neueste Modell (`newest3d`) wird geladen. Die Einzelbilder bleiben als WebP gespeichert und werden erst beim Abspielen entschlüsselt, mit 5 Bildern Vorlauf.
 - Das Einfärben macht WebGL live pro Pixel. Ergebnis: rund 27 fps bei voller Schärfe, ohne den Speicher zu sprengen.
+- **Mehrere 3D-Modelle gleichzeitig (v550, Nutzer: Sen-Long + Mega-Sen-Long froren ein):** Früher gab es einen einzigen Zeiger `LIVE` = zuletzt geladenes Modell, nur das wurde weitergeschaltet. Sobald ein zweites geladen war (Karte, Ablauf), stand das andere – beim Bearbeiten und im Ablauf. Jetzt schaltet `liveTick` jedes Modell weiter, das in einer Ansicht (`slots`: Bühne, Stationen) steht, jedes mit eigenem Takt (`liveStep`); frisch geladene holen ihr erstes Bild über `PEND`. Test: `test/live1.py` (Sen-Long #780 + Mega-Sen-Long #10302; alter Stand: Mega steht, Sen-Long steht nach Kartenwechsel und im Ablauf – wie beim Nutzer; neuer: alles läuft; mehrfach messen, 75 Bilder = genau 2,5 s). **Warum erst jetzt:** Es braucht zwei verschiedene 3D-Modelle im selben Short (Form-Station mit Quelle 3D); vorher war immer nur ein Modell geladen.
 
 ### Pixel
 - Pixel-Sprites gibt es nur bis Gen 5 (#649). Ab Gen 6 wird das 3D-Modell gezeigt.
@@ -244,7 +248,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v549)
+## 5. Zuletzt geändert (v497–v550)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -300,6 +304,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v547:** Anti-Ketten-Regel auch fürs Artwork (Mega-Hundemon: helle Körperstellen landeten bei den Knochen). Pixel-Station heißt auf der Bühne nur noch „Custom · Pixel“.
 - **v548:** Karten-Menü ⋯ lässt sich am iPhone antippen (größere Trefferfläche oben rechts, reagiert beim Loslassen statt auf Klick).
 - **v549:** Custom-Shiny: „👁 Augen antippen“ – angetippte Augen bleiben exakt original, auch wenn sie in großen Flächen liegen (Artwork + Pixel, 3D noch nicht).
+- **v550:** Custom-Shiny: zwei 3D-Modelle (z. B. Sen-Long + Mega) laufen beide weiter statt einzufrieren. Flächen verschoben sich nach Neustart/Kartenwechsel/im Ablauf (Artwork-Merkmale wurden nicht gespeichert) – behoben für neu erkannte Artworks; Shiny-Bild wird bei Ladefehler neu versucht statt still weggelassen.
 
 ## 6. Entscheidungen und Gründe
 
