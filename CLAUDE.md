@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **547**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **548**
 
 ## 1. Was ist handlebart?
 
@@ -137,7 +137,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Antippen** = bearbeiten (`editCard`): lädt bei Form-Karten die Form als `P`, setzt Quelle, Pixel-Sprite (`setPxv(k,quiet)`) und Variante. Original/Shiny-Karten nur mit Hinweis. **Gedrückt halten (380 ms) und ziehen** = Reihenfolge (Ereignisse am document, `touchmove` am Kartenfeld nicht-passiv → iOS scrollt beim Ziehen nicht). ✕ auf freien Karten = entfernen.
 - **`HOME`** (`S.home`, `HM()`): Pokémon, dem der Short gehört (Stationen, Titel im Ablauf, Formauswahl oben). `P` = gerade bearbeitete Karte, kann eine Form daraus sein. `go(id)` (Suche, Zufall, Formauswahl, Preset) setzt HOME neu; `editCard` nicht. `jNodes` baut aus HOME, nimmt `P` direkt, wenn die Station zu `P` gehört, sonst `buildP`.
 - Aktive Karte (`activeIdx`) = gleiches Pokémon, gleiche Quelle (Pixel: gewähltes Sprite), gleiche Variante. Beim Antippen werden Karten, die bisher „folgten“ (ohne `v`/`pv`), auf den jetzigen Stand festgelegt (`pin`), sonst würden sie beim Wechsel mitspringen. ⇄ unter den Karten wechselt nur das Sprite der aktiven Karte.
-- **Menü ⋯ je Karte (seit v538, `menuUI`, `MENU` = Index, Feld `#shiny-cMenu`):** ☑ Im Short / ☐ Ausgeblendet, ↱ Abzweig (nicht bei der ersten Karte), ✕ Entfernen (nur freie Karten), Variante A/B/… (Custom-Karten mit mehreren Varianten), Fertig. Das ✕ auf der Karte ist damit weg. Karte mit offenem Menü hat Klasse `mo`.
+- **Menü ⋯ je Karte (seit v538, `menuUI`, `MENU` = Index, Feld `#shiny-cMenu`):** ☑ Im Short / ☐ Ausgeblendet, ↱ Abzweig (nicht bei der ersten Karte), ✕ Entfernen (nur freie Karten), Variante A/B/… (Custom-Karten mit mehreren Varianten), Fertig. Das ✕ auf der Karte ist damit weg. Karte mit offenem Menü hat Klasse `mo`. **Seit v548** (Nutzer: am iPhone öffnete ⋯ nie das Menü, immer die Karte): kein `onclick` mehr auf `.mn` und kein `preventDefault` im `pointerdown` – das Menü wird im `pointerup` der Karte umgeschaltet, wenn der Finger auf ⋯ oder in der Ecke oben rechts (44 × 40 px) aufsetzte; dort startet auch kein Anheben/Ziehen. ⋯ etwas größer (34 × 28). Test: `test/menu1.py` (iPhone-13-Nachbildung mit Touch); `cmenu` in `common.py` schickt jetzt `pointerdown/up` statt `click()`.
 - **Farbvarianten im Bearbeiten-Feld (seit v538):** Gruppe „Varianten“ entfernt; oben im Bearbeiten-Feld „Farbvariante [A][B] ＋ ⧉ ✕“. Wechseln/Neu/Kopieren = `cardVar(j)`: die aktive Karte bekommt Variante j, Karten, die bisher folgten, werden vorher festgelegt (`pin`) → andere Karten springen nicht mit. Löschen biegt Karten mit der gelöschten Variante auf die vorige um, höhere rücken nach. Schalter „getrennt einfärben“ nur noch sichtbar, wenn eine alte Variante `sep:false` hat (`#shiny-sepBar`).
 - Test-Helfer in `test/common.py`: `CROWS` (Karten als Zeilen), `cmenu(pg,text,'on'|'side'|'del'|'x'|'v:<i>')`, `cdrag(pg,von,nach)`; `stl1/stl2/px3` nutzen sie.
 - **Ladekreis (seit v542):** Karten tragen beim Aufbau die Klasse `ld` (drehender Ring über dem Vorschaubild, `::before`), `cardThumb` nimmt sie im `finally` ab. `thumbs(1)` zeichnet außer den Karten von `P` auch alle, die noch `ld` haben (vorher konnte ein schnelles `thumbs(1)` den vollen Durchlauf abbrechen → leere Karten). Test: `test/ld1.py`.
@@ -239,7 +239,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v547)
+## 5. Zuletzt geändert (v497–v548)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -293,6 +293,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v545:** Flächen-Erkennung (3D/Artwork): Körper und weiße Teile (Hundemons Knochen/Hörner) wurden über graue Übergangs-Töne zu einer Fläche verkettet – jetzt getrennt.
 - **v546:** Regel aus v545 gilt nur noch für 3D (nicht Artwork) – Grundsatz: Regeln nur dort, wo das Problem auftrat; gespeicherte Shorts bleiben immer unverändert.
 - **v547:** Anti-Ketten-Regel auch fürs Artwork (Mega-Hundemon: helle Körperstellen landeten bei den Knochen). Pixel-Station heißt auf der Bühne nur noch „Custom · Pixel“.
+- **v548:** Karten-Menü ⋯ lässt sich am iPhone antippen (größere Trefferfläche oben rechts, reagiert beim Loslassen statt auf Klick).
 
 ## 6. Entscheidungen und Gründe
 

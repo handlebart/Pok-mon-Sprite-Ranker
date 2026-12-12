@@ -1062,17 +1062,19 @@
       `<div class="cs-card add${ADD?' on':''}" id="shiny-cAdd"><span class="pl">＋</span><b>Station</b><small>hinzufügen</small></div>`;
     $('cAdd').onclick=()=>{if(T.busy)return;ADD=!ADD;$('stxBar').hidden=!ADD;$('cAdd').classList.toggle('on',ADD);if(ADD){stxOpts();$('stxBar').scrollIntoView({block:'nearest',behavior:'smooth'});}};
     box.querySelectorAll('.cs-card[data-i]').forEach(el=>{const i=+el.dataset.i;
-      el.addEventListener('pointerdown',e=>{if(T.busy||e.button>0)return;if(e.target.closest('.mn')){e.preventDefault();return;}const sx=e.clientX,sy=e.clientY;let moved=false;CDRAG=false;
-        const tm=setTimeout(()=>{CDRAG=true;el.classList.add('lift');if(navigator.vibrate)navigator.vibrate(12);},380);   // gedrückt halten = Karte anheben
+      el.addEventListener('pointerdown',e=>{if(T.busy||e.button>0)return;const sx=e.clientX,sy=e.clientY;let moved=false;CDRAG=false;
+        // ⋯ = Menü: eigene Trefferfläche oben rechts (44×40 px) und Auswertung hier beim Loslassen – am iPhone kam der Klick auf das kleine ⋯ nie an, es öffnete die Karte (v548)
+        const rb=el.getBoundingClientRect(),hitMn=!!e.target.closest('.mn')||(sx>rb.right-44&&sy<rb.top+40);
+        const tm=hitMn?0:setTimeout(()=>{CDRAG=true;el.classList.add('lift');if(navigator.vibrate)navigator.vibrate(12);},380);   // gedrückt halten = Karte anheben
         const mv=ev=>{if(!CDRAG){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>10){moved=true;clearTimeout(tm);}return;}
           const tg=document.elementFromPoint(ev.clientX,ev.clientY),c=tg&&tg.closest('#shiny-cards .cs-card');
           if(c&&c!==el&&!c.classList.contains('add')){const b=c.getBoundingClientRect(),af=ev.clientX>b.left+b.width/2;const ref=af?c.nextElementSibling:c;if(ref!==el&&el.nextElementSibling!==ref)box.insertBefore(el,ref);}};
         const up=ev=>{clearTimeout(tm);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
           if(CDRAG){CDRAG=false;el.classList.remove('lift');const ord=[...box.querySelectorAll('.cs-card[data-i]')].map(q=>+q.dataset.i);if(ord.some((v,j)=>v!==j)){const L2=stlGet();stlSave(ord.map(j=>L2[j]));}}
-          else if(!moved&&ev.type==='pointerup')editCard(i);};
+          else if(!moved&&ev.type==='pointerup'){if(hitMn){MENU=MENU===i?-1:i;cardsUI();}else editCard(i);}};
         document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);});
       el.addEventListener('contextmenu',e=>e.preventDefault());
-      el.querySelector('.mn').onclick=e=>{e.stopPropagation();if(T.busy)return;MENU=MENU===i?-1:i;cardsUI();};});
+      });
     menuUI();thumbs();}
   // Menü einer Karte (⋯): im Short an/aus, ↱ Abzweig, Farbvariante, entfernen – ersetzt die frühere Stationen-Liste unter „Short“ (v538)
   function menuUI(){const m=$('cMenu');if(!m)return;const L=P?stlGet():[],o=L[MENU];if(!o){m.hidden=true;MENU=-1;return;}

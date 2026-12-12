@@ -36,7 +36,7 @@ async def setup(pg):
 # --- Karten = Stationen (seit v538 ohne Stationen-Liste): Zeilen lesen, Menü ⋯ bedienen, Karte ziehen ---
 CROWS="()=>[...document.querySelectorAll('#shiny-cards .cs-card[data-i]')].map(c=>(c.classList.contains('off')?'☐ ':'☑ ')+(c.classList.contains('sd')?'↱ ':'')+c.querySelector('b').textContent+' ['+c.querySelector('small').textContent+']')"
 _CM="""([m,a,nth,ex])=>{const cs=[...document.querySelectorAll('#shiny-cards .cs-card[data-i]')].filter(c=>c.textContent.includes(m)&&!(ex&&c.textContent.includes(ex)));const c=cs[nth||0];if(!c)return 'keine Karte '+m;
-  if(!c.classList.contains('mo'))c.querySelector('.mn').click();const v=a.startsWith('v:'),b=document.querySelector('#shiny-cMenu button[data-'+(v?'v':'a')+'="'+(v?a.slice(2):a)+'"]');if(!b)return 'kein Knopf '+a;b.click();return 'ok';}"""
+  if(!c.classList.contains('mo')){const m=c.querySelector('.mn'),r=m.getBoundingClientRect(),o={bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:1,isPrimary:true};m.dispatchEvent(new PointerEvent('pointerdown',o));m.dispatchEvent(new PointerEvent('pointerup',o));}const v=a.startsWith('v:'),b=document.querySelector('#shiny-cMenu button[data-'+(v?'v':'a')+'="'+(v?a.slice(2):a)+'"]');if(!b)return 'kein Knopf '+a;b.click();return 'ok';}"""
 async def cmenu(pg,match,action,nth=0,exclude=None):
     """Menü ⋯ der Karte (Text enthält match, ohne exclude, nth-te) öffnen und Knopf drücken: 'on' | 'side' | 'del' | 'x' | 'v:<i>'"""
     for t in range(200):
