@@ -232,6 +232,22 @@
     for(const[,i]of cand){if(tried.has(i))continue;if(++k>6)break;let best=null,bt=0;for(const t of ts){const r=run(i,t);if(!r)break;if(best&&r.length>best.length*1.8)break;best=r;bt=t;}   // sprunghaft größer = ausgelaufen → vorige Stufe
       if(best&&best.length>=lo){best.t=bt;return best;}if(best)best.forEach(j=>tried.add(j));tried.add(i);}
     return null;}
+  // 🪄 Stelle abtrennen bei 3D (v557, Nutzer: Knogga 3D nur 2 Flächen – Schädel+Knochen bleiben im Shiny beide weiß, Bauch+Körper gleicher
+  // Farbton; trennbar nur über die Lage). Füllen ab der Tippstelle: Farbe (nur a/b → Schattierung egal) nahe der gemerkten (≤ t) und von Pixel
+  // zu Pixel kein Sprung (OKLab ≤ 0,045 → harte Kanten wie Knochen/Hand trennen, die Streifen im Bauch nicht). t steigt stufenweise, bis der
+  // Bereich sprunghaft wächst. Andere Bilder: bis 8 Startpunkte in Bereichsfarbe nahe der gemerkten Lage, genommen wird der, dessen Größe am
+  // besten passt (Knochen ~4 000 Pixel, Schädel ~33 000 – beide weiß).
+  const RGT=[0.015,0.02,0.025,0.03],RGS=0.045*0.045,abd=(l,c)=>(l[1]-c[1])*(l[1]-c[1])+(l[2]-c[2])*(l[2]-c[2]);
+  function regFlood(W,H,G,ent,s,c,t,lim){const n=W*H,t2=t*t,seen=new Uint8Array(n),mem=[s];seen[s]=1;
+    for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W,li=ent[i].l;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i<n-W?i+W:-1]){if(j<0||seen[j]||G[j]<0||!ent[j])continue;
+        const lj=ent[j].l;if(abd(lj,c)>t2||dist(lj,li)>RGS)continue;seen[j]=1;mem.push(j);}if(mem.length>lim)return null;}return mem;}
+  function regGrow(W,H,G,ent,s,c,lim,t0){let best=null,bt=0;for(const t of RGT){if(t0&&t>t0+1e-9)break;const r=regFlood(W,H,G,ent,s,c,t,lim);if(!r)break;if(best&&r.length>best.length*1.8)break;best=r;bt=t;}if(best)best.t=bt;return best;}
+  function regCell(W,H,G,ent,px,py,c,far,sz,op,t0){const X=Math.round(px),Y=Math.round(py),lim=Math.round(op*0.7),T2=(t0||RGT[RGT.length-1])**2,cand=[],F=Math.max(2,far);
+    for(let dy=-F;dy<=F;dy+=2)for(let dx=-F;dx<=F;dx+=2){const x=X+dx,y=Y+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(G[i]<0||!ent[i])continue;if(abd(ent[i].l,c)<=T2)cand.push([dx*dx+dy*dy,i]);}
+    cand.sort((a,b)=>a[0]-b[0]);const tried=new Uint8Array(W*H);let k=0,best=null,bs=1e9;const want=sz?sz*op:0;
+    for(const[d,i]of cand){if(tried[i])continue;if(++k>8)break;const r=regGrow(W,H,G,ent,i,c,lim,t0);if(!r){tried[i]=1;continue;}r.forEach(j=>tried[j]=1);
+      if(want&&(r.length<want/3||r.length>want*3))continue;const sc=want?Math.abs(Math.log(r.length/want))+d/(F*F)*0.3:d;if(sc<bs){bs=sc;best=r;}if(!want)break;}
+    return best;}
   const eyeLv=ent=>{const L=new Float32Array(ent.length);for(let i=0;i<ent.length;i++)L[i]=ent[i]?ent[i].l[0]:0;return L;};
   function eyeRun(W,H,G,ent,ey,opaque){const b=eyeBox(W,H,G),mask=new Uint8Array(W*H),lim=Math.max(12,opaque*0.015),Lv=eyeLv(ent),far=Math.max(3,Math.round(Math.max(b.bw,b.bh)*0.15));
     const cells=ey.map(e=>{const c=e.m==='c'?eyeCellC(W,H,G,ent,Lv,b.x0+e.c[0]*b.bw,b.y0+e.c[1]*b.bh,lim,e.l,far,e.n,opaque,e.t):eyeCell(W,H,G,ent,Lv,b.x0+e.c[0]*b.bw,b.y0+e.c[1]*b.bh,lim,e.l,far,e.n,opaque);if(c)for(const i of c)mask[i]=1;return c;});return{mask,cells,b};}
@@ -258,7 +274,7 @@
       if(!c){if(q){r=(r&252)|2;g=(g&252)|2;b=(b&252)|2;}
         const nl=lab(r,g,b);let sl=sk===32767?null:lab(((sk>>10)<<3)|4,(((sk>>5)&31)<<3)|4,((sk&31)<<3)|4),nc=nl;
         const FT=Gs.length&&Gs[0].f?feat(nl,sl):null;
-        let i1=0,i2=0,d1=1e9,d2=1e9;for(let j=0;j<Gs.length;j++){const x=FT?fd(FT,Gs[j].f):(sl?jd(nc,sl,Gs[j],o.wL):2*dist(nc,Gs[j].m))*(o.quant&&Gs[j].sp?(o.px?4:1.6):1);if(x<d1){d2=d1;i2=i1;d1=x;i1=j;}else if(x<d2){d2=x;i2=j;}}
+        let i1=0,i2=0,d1=1e9,d2=1e9;for(let j=0;j<Gs.length;j++){if(Gs[j].r3)continue;const x=FT?fd(FT,Gs[j].f):(sl?jd(nc,sl,Gs[j],o.wL):2*dist(nc,Gs[j].m))*(o.quant&&Gs[j].sp?(o.px?4:1.6):1);if(x<d1){d2=d1;i2=i1;d1=x;i1=j;}else if(x<d2){d2=x;i2=j;}}
         let w2=0;if(o.soft&&Gs.length>1){const rr=d1/(d2||1e-9);if(rr>0.55)w2=(rr-0.55)/0.45*0.5;}
         c={g:i1,ln:nc[0]<0.3?1:0,out:0,l:nl};
         if(D){const w1=1-w2,A=applyX(D[i1],nl),Z=D[i2]===D[i1]?A:applyX(D[i2],nl),ln=o.px&&nl[0]<0.32,   // Pixel-Umrisse bleiben dunkel
@@ -477,7 +493,7 @@
   // zugeordnet, aus dem Speicher geladen (Neustart, Form-Station im Ablauf, Kartenwechsel) nach reiner Farbe → Flächen verschoben sich
   // ohne Zutun (Nutzer: Mega-Hundemon). Alte Presets ohne f bleiben bewusst, wie sie sind (Grundsatz: gespeicherte Shorts ändern sich nie).
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined,dn:q.dn?1:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,r3:g.r3,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined,dn:q.dn?1:undefined,ek:q.ek?1:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+nm(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
@@ -488,7 +504,7 @@
     if(old&&!recalc&&old.g&&old.g.length&&old.F){g=old.g;Fr=old.F;FA=old.FA||null;}
     else{const dA=detectArt(art,id);g=dA.g;Fr=dA.F;FA=Fr.map(x=>x.slice());}   // Artwork: gleiche licht-unabhängige Erkennung wie Pixel und 3D
     g.forEach((x,i)=>{if(i>=KFINE)x.sp=1;});   // alles nach der Vor-Einteilung sind räumlich abgetrennte Teile
-    P={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&!recalc&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA,ey:q.ey,dn:q.dn}])):{},ey:old&&old.ey,vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old&&!recalc?old.cur||0:0};
+    P={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&!recalc&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA,ey:q.ey,dn:q.dn,ek:q.ek}])):{},ey:old&&old.ey,vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old&&!recalc?old.cur||0:0};
     // P.F = Flächen der Quelle, die gerade bearbeitet wird (bei „getrennt einfärben“ hat jede Quelle ihre eigenen)
     Object.defineProperty(P,'F',{get(){return FF(V(),srcOf(P.id));},set(x){const v=V(),src=srcOf(P.id);if(v&&v.sep&&src!=='art'){if(P.S[src])P.S[src].F=x;}else P.Fa=x;}});
     ['px','3d'].forEach(k=>{if(old&&!(P.S&&P.S[k]))P.vars.forEach(v=>{if(v.sep&&v.ts){delete v.ts[k];if(v.locks)delete v.locks[k];}});});   // ältere Pixel/3D-Erkennung → neu, Farben dort zurück aufs Original   // ältere getrennte Fassungen passten zu den Artwork-Gruppen → Pixel/3D neu
@@ -536,21 +552,24 @@
   // Ausschnitt gemerkt (L.eyC, Schlüssel = Augen-Liste). Für die Suche reichen Deckkraft (G: -1 / 0) und OKLab je Pixel.
   function liveFrame(L){const W=L.n.front.width,H=L.n.front.height,d=L.n.fx.getImageData(0,0,W,H).data,n=W*H,G=new Int8Array(n),ent=new Array(n);let op=0;
     for(let i=0;i<n;i++){const p=i*4;if(d[p+3]<40){G[i]=-1;ent[i]=null;continue;}op++;ent[i]={l:lab(d[p],d[p+1],d[p+2])};}return{W,H,G,ent,op};}
-  function eyeLive(L,par){const ey=par&&par.ey;if(!ey||!ey.length||L.n.k<0)return null;const key=JSON.stringify(ey);if(!L.eyC||L.eyC.key!==key)L.eyC={key,m:new Map()};
-    const k=L.n.k;if(L.eyC.m.has(k))return L.eyC.m.get(k);let em=null;
-    try{const f=liveFrame(L);if(f.op){const r=eyeRun(f.W,f.H,f.G,f.ent,ey,f.op);let x0=f.W,y0=f.H,x1=-1,y1=-1;
-      for(let i=0;i<r.mask.length;i++)if(r.mask[i]){const x=i%f.W,y=(i/f.W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-      // 1 Pixel Rand dazu: geglättete Kanten zwischen Weiß, Iris und Pupille würden sonst als Saum umgefärbt
-      if(x1>=0){x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(f.W-1,x1+1);y1=Math.min(f.H-1,y1+1);const w=x1-x0+1,h=y1-y0+1,dd=new Uint8Array(w*h),M=(x,y)=>x>=0&&y>=0&&x<f.W&&y<f.H&&r.mask[y*f.W+x];
-        for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x0+x,Y=y0+y;if(M(X,Y)||M(X-1,Y)||M(X+1,Y)||M(X,Y-1)||M(X,Y+1))dd[y*w+x]=255;}em={x:x0,y:y0,w,h,d:dd};}}}catch(e){em=null;}
-    L.eyC.m.set(k,em);return em;}
+  // Maske je Einzelbild: 255 = angetipptes Auge (exakt original, 1 Pixel ausgedehnt), 1…8 = abgetrennte Stelle (eigene Fläche, v557)
+  function eyeLive(L,par){const ey=par&&par.ey,rg=par&&par.rg;if(((!ey||!ey.length)&&(!rg||!rg.length))||L.n.k<0)return null;const key=JSON.stringify([ey,rg]);if(!(L.eyC instanceof Map))L.eyC=new Map();let C=L.eyC.get(key);   // je Masken-Art eigener Zwischenspeicher (Bühne, Hervorhebung)
+    if(!C){if(L.eyC.size>=4)L.eyC.delete(L.eyC.keys().next().value);C=new Map();L.eyC.set(key,C);}const k=L.n.k;if(C.has(k))return C.get(k);let em=null;
+    try{const f=liveFrame(L);if(f.op){const W=f.W,H=f.H,n=W*H,val=new Uint8Array(n);
+      if(rg&&rg.length){const b=eyeBox(W,H,f.G),far=Math.max(3,Math.round(Math.max(b.bw,b.bh)*0.15));
+        rg.forEach(e=>{const cc=regCell(W,H,f.G,f.ent,b.x0+e.c[0]*b.bw,b.y0+e.c[1]*b.bh,e.l,far,e.n,f.op,e.t);if(cc)for(const i of cc)if(!val[i])val[i]=e.v;});}
+      if(ey&&ey.length){const r=eyeRun(W,H,f.G,f.ent,ey,f.op),M=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&r.mask[y*W+x];   // 1 Pixel Rand: geglättete Kanten zwischen Weiß/Iris/Pupille sonst als Saum umgefärbt
+        for(let i=0;i<n;i++){if(!r.mask[i])continue;const x=i%W,y=(i/W)|0;for(const[X,Y]of[[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(X>=0&&Y>=0&&X<W&&Y<H)val[Y*W+X]=255;}}
+      let x0=W,y0=H,x1=-1,y1=-1;for(let i=0;i<n;i++)if(val[i]){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+      if(x1>=0){const w=x1-x0+1,h=y1-y0+1,dd=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)dd[y*w+x]=val[(y0+y)*W+x0+x];em={x:x0,y:y0,w,h,d:dd};}}}catch(e){em=null;}
+    C.set(k,em);return em;}
   function liveTick(t){const on=new Set();slots.forEach(s=>{if(s.r&&s.r.live)on.add(s.r.live);});if(MAIN.freeze&&MAIN.r&&MAIN.r.live)on.delete(MAIN.r.live);PEND.forEach(L=>{if(L.n.k>=0)PEND.delete(L);else on.add(L);});on.forEach(L=>liveStep(L,t));}
   function liveStep(L,t){if(L.busy||t<(L.next||0))return;
     L.busy=true;Promise.all([L.n.step(),L.s?L.s.step():null]).then(()=>{L.busy=false;L.next=Math.max(performance.now(),(L.next||0)+L.n.dur);
       slots.forEach(s=>{if(s.r&&s.r.live===L)s.dirty=true;});}).catch(()=>{L.busy=false;});}
   const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,tEye,upSrc=null,upVer=-1,upEye=null;
     const VS='attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
-    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform float uK[16];uniform float uSoft;uniform float uFeat;uniform vec4 uF1[16];uniform vec4 uF2[16];uniform vec4 uP[16];uniform vec3 uQ[16];uniform float uDen;uniform vec2 uPx;uniform float uSf[16];uniform sampler2D uEye;uniform vec4 uEyR;uniform float uEyOn;
+    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform float uK[16];uniform float uSoft;uniform float uFeat;uniform vec4 uF1[16];uniform vec4 uF2[16];uniform vec4 uP[16];uniform vec3 uQ[16];uniform float uDen;uniform vec2 uPx;uniform float uSf[16];uniform sampler2D uEye;uniform vec4 uEyR;uniform float uEyOn;uniform vec4 uRP[8];uniform vec3 uRQ[8];uniform float uEdg;
       float lin(float c){return c<=0.04045?c/12.92:pow((c+0.055)/1.055,2.4);}
       float gam(float c){return c<=0.0031308?12.92*c:1.055*pow(max(c,0.),1./2.4)-0.055;}
       vec3 toLab(vec3 c){vec3 r=vec3(lin(c.r),lin(c.g),lin(c.b));
@@ -561,7 +580,9 @@
         return clamp(vec3(gam(4.0767416621*l-3.3077115913*m+0.2309699292*s),gam(-1.2684380046*l+2.6097574011*m-0.3413193965*s),gam(-0.0041960863*l-0.7034186147*m+1.7076147010*s)),0.,1.);}
       vec4 par(float i){vec4 r=vec4(0.);for(int k=0;k<16;k++){if(float(k)==i)r=uP[k];}return r;}
       vec3 parQ(float i){vec3 r=vec3(0.);for(int k=0;k<16;k++){if(float(k)==i)r=uQ[k];}return r;}
-      vec3 app(float i,vec3 L){vec4 p=par(i);if(p.x<0.5||p.x>2.5)return L;vec3 q=parQ(i);if(p.x<1.5){float C=length(L.yz),rel=min(2.5,C/q.y),C2=p.z*pow(rel,0.7),dv=atan(L.z,L.y)-q.x;dv=atan(sin(dv),cos(dv));dv=clamp(dv*q.z*0.5*min(1.,rel),-0.26,0.26);float h=p.w+dv;return vec3(L.x+p.y,C2*cos(h),C2*sin(h));}return vec3(L.x+p.y,p.zw+${TINT.toFixed(3)}*(L.yz-q.xy));}
+      vec3 appP(vec4 p,vec3 q,vec3 L);
+      vec3 app(float i,vec3 L){return appP(par(i),parQ(i),L);}
+      vec3 appP(vec4 p,vec3 q,vec3 L){if(p.x<0.5||p.x>2.5)return L;if(p.x<1.5){float C=length(L.yz),rel=min(2.5,C/q.y),C2=p.z*pow(rel,0.7),dv=atan(L.z,L.y)-q.x;dv=atan(sin(dv),cos(dv));dv=clamp(dv*q.z*0.5*min(1.,rel),-0.26,0.26);float h=p.w+dv;return vec3(L.x+p.y,C2*cos(h),C2*sin(h));}return vec3(L.x+p.y,p.zw+${TINT.toFixed(3)}*(L.yz-q.xy));}
       // Gruppe wie am Artwork: Normalfarbe + Veränderung zum Shiny (gleiches Einzelbild des Shiny-Modells) → (i1,i2,d1,d2)
       vec4 grp(vec3 n,vec3 s,bool hs,float only){float i1=0.,i2=0.,d1=1e9,d2=1e9,s1=-9.;   // i2/d2 = nächste Gruppe einer ANDEREN Fläche
         float Cn=length(n.yz),Cs=length(s.yz),wn=min(1.,Cn/.05),ws=min(1.,Cs/.05),hn=atan(n.z,n.y),hz=atan(s.z,s.y),rr0=Cn>.03?min(1.5,Cs/Cn):(Cs>.04?1.5:0.),lr=min(1.5,s.x/max(.05,n.x));
@@ -575,13 +596,27 @@
       float grpAt(vec2 p){vec4 c=texture2D(uImg,p);if(c.a<0.004)return -1.;vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,p);bool hs=uHasSh>.5&&sh.a>.1;float i=grp(n,hs?toLab(sh.rgb):n,hs,-1.).x;return sfOf(i);}
       void main(){vec4 c=texture2D(uImg,uv);if(c.a<0.004){gl_FragColor=vec4(0.);return;}
         // 👁 angetippte Augen (v556): Maske dieses Einzelbilds (kleiner Ausschnitt uEyR) → exakt original
-        if(uEyOn>.5){vec2 q=(uv-uEyR.xy)/uEyR.zw;if(q.x>=0.&&q.y>=0.&&q.x<=1.&&q.y<=1.&&texture2D(uEye,q).r>.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}}
+        // 🪄 abgetrennte Stellen (v557): Maskenwert 1…8 → Umrechnung dieser Stelle (uRP/uRQ) statt der Gruppe
+        if(uEyOn>.5){vec2 q=(uv-uEyR.xy)/uEyR.zw;if(q.x>=0.&&q.y>=0.&&q.x<=1.&&q.y<=1.){float mv=floor(texture2D(uEye,q).r*255.+.5);if(mv>254.){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}
+          if(mv>.5){vec4 rp=vec4(0.);vec3 rq=vec3(0.);for(int k=0;k<8;k++){if(float(k+1)==mv){rp=uRP[k];rq=uRQ[k];}}
+            if(rp.x>3.5){if(rp.x<4.5)gl_FragColor=vec4(.9,.9,.9,.9);else if(rp.x<5.5)gl_FragColor=vec4(0.);else gl_FragColor=vec4(.85,.27,.27,.85);return;}
+            if(rp.x>2.5||rp.x<.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}gl_FragColor=vec4(toRgb(appP(rp,rq,toLab(c.rgb)))*c.a,c.a);return;}}}
         vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,uv);bool hs=uHasSh>.5&&sh.a>.1;vec3 s=hs?toLab(sh.rgb):n;
         vec4 r=grp(n,s,hs,-1.);float i1=r.x,i2=r.y,d1=r.z,d2=r.w;
         // Sprenkel glätten (v555, Sen-Long: cremefarbene Stellen liegen zwischen blassem Grün und Weiß, Pixel kippten nesterweise → gelbe Punkte).
         // Nur unsichere Pixel (nächste Gruppe einer ANDEREN Fläche nicht viel weiter weg als die eigene, d1 > 0,15·d2) fragen 16 Nachbarn in 3 und 6 Pixel
         // Abstand; liegen ≥ 70 % davon in einer anderen Fläche, übernimmt der Pixel deren nächste Gruppe. Klare Details (Pupillen) und Kanten (≈ 50 %) bleiben.
-        if(uDen>.5&&d1>.15*d2){float me=sfOf(i1),a[16];for(int q=0;q<16;q++){float an=float(q)*.785398+(q>=8?.3927:0.),rd=q>=8?6.:3.;a[q]=grpAt(uv+vec2(cos(an),sin(an))*rd*uPx);}
+        // Lichtkante (v557, Knogga 3D: helles Randlicht am Umriss von Armen/Beinen landete in der Schädel-Fläche → farbiger Saum). Nur nahe am
+        // durchsichtigen Rand (≤ 3 Pixel): liegt der Pixel in einem dünnen Streifen (auf einer Achse 2–3 Pixel beidseits nicht seine Fläche, auf einer
+        // Seite eine andere Fläche B, sonst Rand) und ist er heller als B dort (Randlicht hellt auf), übernimmt er B. Dicke Teile (Krallen) und
+        // Details im Inneren (Pupillen) bleiben, dünne Teile, die frei abstehen (Schnurrhaare: beidseits durchsichtig), auch. Randlicht ist fast reines
+        // Weiß wie kleine Krallen am Rand (Hundemon) oder Flügelkanten (Glurak) → nicht unterscheidbar, deshalb eigener Schalter, Standard aus.
+        bool edg=false;if(uEdg>.5){bool nt=false;for(int q=0;q<16;q++){float an=float(q)*.785398,rd=q>=8?4.:2.;if(texture2D(uImg,uv+vec2(cos(an),sin(an))*rd*uPx).a<0.004)nt=true;}
+          if(nt){float me=sfOf(i1);for(int ax=0;ax<4;ax++){if(edg)break;float an=float(ax)*.785398;vec2 dv=vec2(cos(an),sin(an))*uPx;
+            for(int rr=2;rr<=4;rr++){if(edg)break;vec2 pa=uv+dv*float(rr),pb=uv-dv*float(rr);float sa=grpAt(pa),sb=grpAt(pb);if(sa==me||sb==me)continue;
+              float B=sa>=0.&&sb>=0.?(sa==sb?sa:-2.):max(sa,sb);if(B<0.)continue;vec2 pB=sa==B?pa:pb;float LB=toLab(texture2D(uImg,pB).rgb).x;
+              if(n.x>LB+.03){vec4 r2=grp(n,s,hs,B);i1=r2.x;i2=r2.x;d2=d1;edg=true;}}}}}
+        if(!edg&&uDen>.5&&d1>.15*d2){float me=sfOf(i1),a[16];for(int q=0;q<16;q++){float an=float(q)*.785398+(q>=8?.3927:0.),rd=q>=8?6.:3.;a[q]=grpAt(uv+vec2(cos(an),sin(an))*rd*uPx);}
           float best=-1.,bc=0.,val=0.;
           for(int q=0;q<16;q++){if(a[q]<0.)continue;val+=1.;float cq=0.;for(int j=0;j<16;j++){if(a[j]==a[q])cq+=1.;}if(cq>bc){bc=cq;best=a[q];}}
           if(val>=12.&&bc>=.7*val&&best!=me){vec4 r2=best==sfOf(i2)?vec4(i2,0.,d2,0.):grp(n,s,hs,best);if(d1>.04*r2.z){i1=r2.x;i2=r2.x;d2=d1;}}}
@@ -595,7 +630,7 @@
       const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o));return o;};
       const pg=g.createProgram();g.attachShader(pg,sh(g.VERTEX_SHADER,VS));g.attachShader(pg,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(pg);if(!g.getProgramParameter(pg,g.LINK_STATUS))throw new Error('link');g.useProgram(pg);
       const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const ap=g.getAttribLocation(pg,'p');g.enableVertexAttribArray(ap);g.vertexAttribPointer(ap,2,g.FLOAT,false,0,0);
-      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uK','uSoft','uFeat','uF1','uF2','uP','uQ','uDen','uPx','uSf','uEye','uEyR','uEyOn'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
+      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uK','uSoft','uFeat','uF1','uF2','uP','uQ','uDen','uPx','uSf','uEye','uEyR','uEyOn','uRP','uRQ','uEdg'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
       const mk=()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER].forEach(p=>g.texParameteri(g.TEXTURE_2D,p,g.NEAREST));
         g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return t;};
       g.activeTexture(g.TEXTURE2);tEye=mk();g.activeTexture(g.TEXTURE1);tSh=mk();g.activeTexture(g.TEXTURE0);tImg=mk();g.uniform1i(loc.uImg,0);g.uniform1i(loc.uSh,1);g.uniform1i(loc.uEye,2);
@@ -606,7 +641,7 @@
       if(upSrc!==src||upVer!==ver){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,tSh);if(shs)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,shs);
         g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tImg);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src);upSrc=src;upVer=ver;}
       g.uniform1f(loc.uHasSh,shs?1:0);g.uniform1f(loc.uN,par.N);g.uniform1f(loc.uWL,par.wL);g.uniform3fv(loc.uM,par.M);g.uniform3fv(loc.uS,par.S);
-      g.uniform1fv(loc.uK,par.K);g.uniform1f(loc.uFeat,par.feat?1:0);g.uniform4fv(loc.uF1,par.F1);g.uniform4fv(loc.uF2,par.F2);g.uniform1f(loc.uSoft,0);g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.uniform1f(loc.uDen,par.dn?1:0);if(par.Sf)g.uniform1fv(loc.uSf,par.Sf);g.uniform1f(loc.uEyOn,em?1:0);if(em)g.uniform4f(loc.uEyR,em.x/c.width,em.y/c.height,em.w/c.width,em.h/c.height);g.uniform2f(loc.uPx,1/c.width,1/c.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
+      g.uniform1fv(loc.uK,par.K);g.uniform1f(loc.uFeat,par.feat?1:0);g.uniform4fv(loc.uF1,par.F1);g.uniform4fv(loc.uF2,par.F2);g.uniform1f(loc.uSoft,0);g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.uniform1f(loc.uDen,par.dn?1:0);g.uniform1f(loc.uEdg,par.ek?1:0);if(par.Sf)g.uniform1fv(loc.uSf,par.Sf);g.uniform1f(loc.uEyOn,em?1:0);if(par.RP){g.uniform4fv(loc.uRP,par.RP);g.uniform3fv(loc.uRQ,par.RQ);}if(em)g.uniform4f(loc.uEyR,em.x/c.width,em.y/c.height,em.w/c.width,em.h/c.height);g.uniform2f(loc.uPx,1/c.width,1/c.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
     return{ok:init,render};})();
   function liveProt(pr,ps){const F=ps.F,Gq=ps.g;const key=JSON.stringify(F.map(f=>f.gi))+Gq.length+(Gq[0]?Gq[0].m[0]:0);if(pr.protKey===key)return pr.prot;
     const sf=new Int16Array(Gq.length);F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const tot=new Float64Array(F.length),dc=new Float64Array(F.length),o=Object.assign({},popts('3d',pr),{protect:true,F});
@@ -618,14 +653,17 @@
       if(prot.has(fi)){Pp[i*4]=3;return;}const x=xform(f,v.t[fi]);if(!x)return;
       if(x.k==='c'){Pp[i*4]=1;Pp[i*4+1]=x.dL;Pp[i*4+2]=x.TC;Pp[i*4+3]=x.Th;Q[i*3]=x.Sh;Q[i*3+1]=x.SC;Q[i*3+2]=x.hk;}else{Pp[i*4]=2;Pp[i*4+1]=x.d[0];Pp[i*4+2]=x.t[0];Pp[i*4+3]=x.t[1];Q[i*3]=x.m[0];Q[i*3+1]=x.m[1];Q[i*3+2]=0.;}}));
     const M=new Float32Array(48),Sg=new Float32Array(48);Gq.slice(0,16).forEach((gg,i)=>{for(let q=0;q<3;q++){M[i*3+q]=gg.m[q];Sg[i*3+q]=(gg.s||gg.m)[q];}});
-    const K=new Float32Array(16).fill(1);Gq.slice(0,16).forEach((gg,i)=>{if(gg.sp)K[i]=1.6;});
+    const K=new Float32Array(16).fill(1);Gq.slice(0,16).forEach((gg,i)=>{if(gg.sp)K[i]=1.6;if(gg.r3)K[i]=1e9;});   // abgetrennte 3D-Stelle: nie per Farbe zugeordnet, nur über die Maske
+    const RP=new Float32Array(32),RQ=new Float32Array(24),rg=[];Gq.forEach((gg,i)=>{if(!gg.r3||rg.length>=8)return;const k=rg.length,fi=F.findIndex(f=>f.gi.includes(i));rg.push(Object.assign({},gg.r3,{v:k+1}));if(fi<0)return;
+      if(maskSurf!=null){RP[k*4]=fi===maskSurf?4:5;return;}if(prot.has(fi)){RP[k*4]=3;return;}const x=xform(F[fi],v.t[fi]);if(!x)return;
+      if(x.k==='c'){RP[k*4]=1;RP[k*4+1]=x.dL;RP[k*4+2]=x.TC;RP[k*4+3]=x.Th;RQ[k*3]=x.Sh;RQ[k*3+1]=x.SC;RQ[k*3+2]=x.hk;}else{RP[k*4]=2;RP[k*4+1]=x.d[0];RP[k*4+2]=x.t[0];RP[k*4+3]=x.t[1];RQ[k*3]=x.m[0];RQ[k*3+1]=x.m[1];}});
     const F1=new Float32Array(64),F2=new Float32Array(64),feat=!!(Gq[0]&&Gq[0].f);if(feat)Gq.slice(0,16).forEach((gg,i)=>{for(let q=0;q<4;q++)F1[i*4+q]=gg.f[q];for(let q=0;q<3;q++)F2[i*4+q]=gg.f[4+q];});
     const Sf=new Float32Array(16).fill(-1);F.forEach((f,fi)=>f.gi.forEach(i=>{if(i<16)Sf[i]=fi;}));
-    return{P:Pp,Q,M,S:Sg,K,F1,F2,feat,N:Math.min(16,Gq.length),wL:0.3,dn:v&&v.dn?1:0,Sf,ey:v&&v.ey&&v.ey.length?v.ey:null};}
+    return{P:Pp,Q,M,S:Sg,K,F1,F2,feat,N:Math.min(16,Gq.length),wL:0.3,dn:v&&v.dn?1:0,ek:v&&v.ek?1:0,Sf,ey:v&&v.ey&&v.ey.length?v.ey:null,rg:rg.length?rg:null,RP,RQ};}
 
   /* ---------- Bilder je Rolle (Original / Shiny / Variante) ---------- */
   const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[ImageData],delays,px}
-  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(TT(v,src))+JSON.stringify(FF(v,src).map(f=>f.gi))+GG(v,src).length+(GG(v,src)[0]?GG(v,src)[0].m[0]:0)+(S.prot!==false)+JSON.stringify(EY(v,src)||0)+(own(v,src)&&P.S&&P.S[src]&&P.S[src].dn?'d':''):'');
+  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(TT(v,src))+JSON.stringify(FF(v,src).map(f=>f.gi))+GG(v,src).length+(GG(v,src)[0]?GG(v,src)[0].m[0]:0)+(S.prot!==false)+JSON.stringify(EY(v,src)||0)+(own(v,src)&&P.S&&P.S[src]&&P.S[src].dn?'d':'')+(own(v,src)&&P.S&&P.S[src]&&P.S[src].ek?'e':''):'');
   const popts=(src,pr)=>({soft:src==='art',protect:S.prot!==false,quant:src!=='art',wL:src==='art'?0.55:0.3,px:pr.px});
   // Rezept je Quelle: verknüpft = alle nutzen v.t (Artwork); getrennt = Pixel/3D haben eigene Kopien
   // Jede Quelle hat bei „getrennt“ ihre EIGENEN Farbgruppen (erkannt am eigenen Bild + eigenem Shiny) und eigene Flächen
@@ -638,7 +676,7 @@
   async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src);if(pr.miss)throw new Error('shiny');const fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
     const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,isPx(src)?0:src==='3d'?2:1);
-    const ey=Q.S[src]&&Q.S[src].ey;Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice()),ey,dn:src==='3d'?1:undefined};return Q.S[src];}   // Augen bleiben beim Neu-Erkennen
+    const ey=Q.S[src]&&Q.S[src].ey,ek=Q.S[src]&&Q.S[src].ek;Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice()),ey,dn:src==='3d'?1:undefined,ek};return Q.S[src];}   // Augen bleiben beim Neu-Erkennen
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}
   function TT(v,src){if(!own(v,src))return v.t;v.ts=v.ts||{};if(!v.ts[src])v.ts[src]=[];return v.ts[src];}   // Pixel/3D starten im Original
@@ -650,7 +688,7 @@
     if(role==='custom'&&own(v,src))await ensureSrc(src,false,Q);const k=at(()=>rkey(id,src,role,v));if(rendered.has(k))return rendered.get(k);
     const pr=await getPair(id,src),m=role==='shiny'?pr.s:pr.n;if(!m)throw new Error('fehlt');
     if(pr.live){if(role==='shiny'&&!pr.live.s)throw new Error('fehlt');const n=pr.n,out={live:pr.live,pr,role,v,W:pr.live.rc.w,H:pr.live.rc.h,bx:n.bx/pr.sc,by:n.by/pr.sc,bw:n.bw/pr.sc,bh:n.bh/pr.sc,px:false,frames:[null],delays:[1e9]};
-      if(role==='custom')out.par=at(()=>liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src),dn:own(v,src)&&P.S&&P.S[src]&&P.S[src].dn,ey:EY(v,src)}));if(!pr.miss)rendered.set(k,out);return out;}
+      if(role==='custom')out.par=at(()=>liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src),dn:own(v,src)&&P.S&&P.S[src]&&P.S[src].dn,ek:own(v,src)&&P.S&&P.S[src]&&P.S[src].ek,ey:EY(v,src)}));if(!pr.miss)rendered.set(k,out);return out;}
     const out={W:m.W,H:m.H,bx:m.bx,by:m.by,bw:m.bw,bh:m.bh,rad:m.rad,px:pr.px,delays:m.frames.map(x=>x.delay),frames:[]};
     if(role!=='custom')out.frames=m.frames.map(f=>f.img);
     else{const[o,ps,rc]=at(()=>[Object.assign(popts(src,pr),{F:FF(v,src)}),PS(v,src),{t:TT(v,src),F:FF(v,src)}]);
@@ -699,7 +737,7 @@
     const sz=sh?Math.min(W*0.86,H*0.48):Math.min(H*0.66,W*0.42);
     const cx=sh?W*0.46:W/2;Object.assign(main.style,{left:(cx-sz/2)+'px',top:(sh?H*0.47:H*0.48)-sz/2+'px',width:sz+'px',height:sz+'px'});
     [cv,hl].forEach(c=>{c.width=Math.round(sz*d);c.height=Math.round(sz*d);});
-    Object.assign(labEl.style,{left:cx+'px',top:((sh?H*0.47:H*0.48)+sz*0.5+H*0.01)+'px',fontSize:(sh?W*0.085:H*0.075)+'px'});
+    labEl.dataset.fs=sh?W*0.085:H*0.075;labPos(cx,(sh?H*0.47:H*0.48)+sz*0.5+H*0.01);
     slots.forEach(s=>s.dirty=true);}
   T.onResize(()=>{layout();});
   // Reise-Zeichnung läuft in der Hauptschleife mit
@@ -827,7 +865,12 @@
     spark.classList.remove('go');void spark.offsetWidth;spark.classList.add('go');}
   async function pixIn(s,r,ms){show(s,r);s.alpha=1;await tween(ms,k=>{s.block=1+38*(1-ease(k));s.dirty=true;});s.block=1;s.dirty=true;}
   async function pixSwap(s,r,ms){await tween(ms/2,k=>{s.block=1+30*ease(k);s.dirty=true;});show(s,r);await tween(ms/2,k=>{s.block=1+30*(1-ease(k));s.dirty=true;});s.block=1;s.dirty=true;}
-  function setLab(t,cls){labEl.className='cs-lab hbw-t '+(cls||'');labEl.innerHTML='<span class="in">'+t+'</span>';labEl.style.visibility=t?'visible':'hidden';if(t)pop(labEl.firstChild);}
+  function setLab(t,cls){labEl.className='cs-lab hbw-t '+(cls||'');labEl.innerHTML='<span class="in">'+t+'</span>';labEl._w=null;labEl.style.visibility=t?'visible':'hidden';if(labEl._p)labPos(...labEl._p);if(t)pop(labEl.firstChild);}
+  // Stationsname in der sicheren Zone halten (5 % Rand, bei Shorts nicht unter die Buttons rechts): verschieben, sonst kleiner
+  function labPos(x,y){labEl._p=[x,y];const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',fs=+labEl.dataset.fs||W*0.085;
+    if(labEl._w==null){labEl.style.fontSize=fs+'px';labEl._w=labEl.firstChild?labEl.firstChild.offsetWidth:0;}
+    const L0=W*SAFE.side,R0=W*(sh&&y+fs>H*SAFE.bt&&y<H*SAFE.bb?1-SAFE.br:1-SAFE.side),av=R0-L0,w=labEl._w,k=w>av?av/w:1;
+    labEl.style.fontSize=fs*k+'px';const hw=w*k/2;labEl.style.left=Math.min(Math.max(x,L0+hw),R0-hw)+'px';labEl.style.top=y+'px';}
 
   /* ---------- Bedienung ---------- */
   T.group('Pokémon',`<div class="bar"><input id="shiny-q" list="hbwNames" placeholder="Name oder Nummer" style="flex:1;min-width:140px"><button class="pri" id="shiny-load">Laden</button><button id="shiny-rand">🎲 Zufall</button></div>
@@ -857,7 +900,7 @@
       <p class="hint" style="margin:0;text-align:center">Innen Farbe · Ring Helligkeit</p>
       <b class="cs-recT">Zuletzt verwendet</b><div class="cs-quick" id="shiny-recent"></div></div>
     <div class="bar"><label><input type="checkbox" id="shiny-prot"> Augen &amp; Glanzpunkte original lassen</label></div>
-    <div class="bar" id="shiny-dnW" hidden><label><input type="checkbox" id="shiny-dn"> ✨ Sprenkel glätten (3D)</label></div>
+    <div class="bar" id="shiny-dnW" hidden><label><input type="checkbox" id="shiny-dn"> ✨ Sprenkel glätten (3D)</label><label><input type="checkbox" id="shiny-ek"> ✨ Lichtkante glätten (3D)</label></div>
     <div class="bar"><button id="shiny-eye">👁 Augen antippen</button><button id="shiny-eyeX" hidden>✕ Augen freigeben</button></div>
     <p class="hint" id="shiny-eyeHint" hidden>Auge antippen (Lupe zielt) – bleibt original. Nochmal antippen = freigeben.</p>
     <p class="hint">Licht und Schatten einer Farbe gehören zu einer Fläche.</p>
@@ -925,7 +968,7 @@
   const shades=(f,x)=>f.gi.map(i=>{const g=CG()[i];return g?css(x?applyX(x,g.m):g.m):'#000';});
   const grad=a=>a.length>1?`linear-gradient(180deg,${a.slice().reverse().join(',')})`:a[0];
   const pctTxt=q=>{const p=q*100;return p>=1?Math.round(p)+'%':p>=0.1?p.toFixed(1).replace('.',',')+'%':'<0,1%';};   // unter 1 % mit Nachkomma (Lugias Zunge ≈ 0,5 %, nicht 0 %)
-  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;{const q=srcOf(P.id)==='3d'&&own(V(),'3d')&&P.S&&P.S['3d'];$('dnW').hidden=!q;if(q)$('dn').checked=!!q.dn;}const v=ED(),src=srcOf(P.id),cn=cntNow(src),nOf=(g,i)=>cn?cn[i]:g.n,tot=P.F.reduce((a,g,i)=>a+nOf(g,i),0)||1;
+  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;{const q=srcOf(P.id)==='3d'&&own(V(),'3d')&&P.S&&P.S['3d'];$('dnW').hidden=!q;if(q){$('dn').checked=!!q.dn;$('ek').checked=!!q.ek;}}const v=ED(),src=srcOf(P.id),cn=cntNow(src),nOf=(g,i)=>cn?cn[i]:g.n,tot=P.F.reduce((a,g,i)=>a+nOf(g,i),0)||1;
     if(!cn)surfCounts(src).then(r=>{if(r&&cntNow(src))swUI();}).catch(()=>{});
     P.F.forEach((g,i)=>{const x=xform(g,v.t[i]),b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');const sl=g.gi.every(k=>{const q=CG()[k];return q&&q.ol;});
       b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${sl?'◌ ':''}${g.gi.length>1?g.gi.length+' Stufen · ':''}${pctTxt(nOf(g,i)/tot)}</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
@@ -1028,6 +1071,21 @@
     delete ng.sp;G0.push(ng);const ni=G0.length-1,oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));const src=oldIdx.get(gi);
     remap([...P.F.map(f=>f.gi),[ni]],nf=>nf.gi[0]===ni?src:oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(f=>f.gi.includes(ni));uiAll();T.reset();
     T.status('Stelle abgetrennt – sie ist jetzt eine eigene Fläche.');}
+  // 🪄 bei 3D (v557): Stelle über Farbe + glatte Übergänge abgrenzen, wird eine eigene Gruppe mit r3 (Lage, Größe, Farbe, Toleranz) und eigener Fläche
+  function doCut3d(L,r,px,py){setCut(false);const f=liveFrame(L),j=py*f.W+px;if(f.G[j]<0||!f.ent[j]){T.status('Hier ist nichts vom Pokémon.');return;}
+    const G0=CG();if(G0.filter(g=>g.r3).length>=8){T.status('Höchstens 8 abgetrennte Stellen beim 3D-Modell.');return;}
+    const em=eyeLive(L,r.par);if(em&&px>=em.x&&py>=em.y&&px<em.x+em.w&&py<em.y+em.h&&em.d[(py-em.y)*em.w+px-em.x]){T.status('Diese Stelle ist schon abgetrennt (oder ein Auge). Zurück: Fläche wählen → ⛓ mit der alten verbinden.');return;}
+    const c0=f.ent[j].l,cc=regGrow(f.W,f.H,f.G,f.ent,j,c0,Math.round(f.op*0.7),0);
+    if(!cc||cc.length<12){T.status('Hier lässt sich kein Bereich abgrenzen – etwas weiter in die Mitte der Stelle tippen.');return;}
+    const mu=[0,0,0];for(const i of cc){const l=f.ent[i].l;mu[0]+=l[0]/cc.length;mu[1]+=l[1]/cc.length;mu[2]+=l[2]/cc.length;}
+    const sl=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,FT=G0[0]&&G0[0].f?feat(c0,sl&&sl[3]>25?lab(sl[0],sl[1],sl[2]):null):null;
+    let gi=0,bd=1e9;G0.forEach((g,i)=>{if(g.r3)return;const x=FT?fd(FT,g.f):2*dist(c0,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(q=>q.gi.includes(gi));
+    const b=eyeBox(f.W,f.H,f.G),tot=G0.reduce((a,x)=>a+(x.r3?0:x.n),0),nn=Math.max(1,Math.round(tot*cc.length/f.op)),m=mu.map(v=>+v.toFixed(4));
+    const r3={c:[+((px-b.x0)/b.bw).toFixed(4),+((py-b.y0)/b.bh).toFixed(4)],n:+(cc.length/f.op).toFixed(5),l:m.map(v=>+v.toFixed(3)),t:cc.t};
+    if(fi>=0){const sf=P.F[fi].gi.reduce((a,k)=>a+(G0[k].r3?0:G0[k].n),0);if(sf>nn)P.F[fi].gi.forEach(k=>{if(!G0[k].r3)G0[k].n=Math.max(1,Math.round(G0[k].n*(1-nn/sf)));});}
+    const ng={m,s:m.slice(),n:nn,f:G0[gi].f?G0[gi].f.slice():undefined,r3};G0.push(ng);const ni=G0.length-1,oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));
+    remap([...P.F.map(q=>q.gi),[ni]],nf=>nf.gi[0]===ni?fi:oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(q=>q.gi.includes(ni));uiAll();T.reset();
+    T.status('Stelle abgetrennt ('+Math.round(cc.length*100/f.op)+' % des Pokémon) – sie ist jetzt eine eigene Fläche und wird in jedem Bild mitverfolgt.');}
   let JOIN=false;$('join').onclick=()=>{if(SEL<0)return;JOIN=!JOIN;$('joinHint').hidden=!JOIN;$('join').classList.toggle('on',JOIN);};
   function doJoin(i){JOIN=false;$('joinHint').hidden=true;$('join').classList.remove('on');if(i===SEL||i<0)return;const a=P.F[SEL],b=P.F[i];const oldIdx=new Map();P.F.forEach((x,k)=>x.gi.forEach(g=>oldIdx.set(g,k)));
     const keepA=SEL;remap([...P.F.filter(x=>x!==a&&x!==b).map(x=>x.gi),[...a.gi,...b.gi]],nf=>nf.gi.includes(a.gi[0])?keepA:oldIdx.get(nf.gi[0]));
@@ -1035,6 +1093,7 @@
   $('lock').onclick=()=>{const l=ED().lock;l[SEL]=!l[SEL];changed();};
   // ✨ Sprenkel glätten (v555): neu erkannte 3D-Modelle an, bestehende Shorts bleiben aus, bis man es einschaltet
   $('dn').onchange=()=>{const q=P&&P.S&&P.S['3d'];if(!q)return;if($('dn').checked)q.dn=1;else delete q.dn;changed();};
+  $('ek').onchange=()=>{const q=P&&P.S&&P.S['3d'];if(!q)return;if($('ek').checked)q.ek=1;else delete q.ek;changed();};   // v557: helles Randlicht am Umriss → Fläche dahinter
   // ◌ Umrandung (v554, Nutzer: Hundemons schwarze Linien 6 % bekamen einen Farbkreis): nur für die Farbanteile, färbt nichts anders
   $('sil').onclick=()=>{if(!P||SEL<0||!P.F[SEL])return;const G=CG(),gi=P.F[SEL].gi,on=!gi.every(k=>G[k]&&G[k].ol);gi.forEach(k=>{if(G[k]){if(on)G[k].ol=1;else delete G[k].ol;}});changed();T.status(on?'Fläche '+(SEL+1)+' gilt als Umrandung – kein Farbkreis.':'Fläche '+(SEL+1)+' bekommt wieder einen Farbkreis.');};
   $('one').onclick=()=>{ED().t[SEL]=null;changed();};
@@ -1158,7 +1217,7 @@
   const cntNow=src=>{if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src);return CNT.get(P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi)))||null;};
   async function classify(){const src=srcOf(P.id),pr=await getPair(P.id,src),fi=MAIN.fi%pr.n.frames.length;
     return{pr,m:pr.n,res:process(pr.n.frames[fi].img,pr.pair?pr.s.frames[fi].img:null,PS(V(),src),null,popts(src,pr))};}
-  function hlLive(r,par){const L=r.live,c=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,par);if(!c)return;const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);
+  function hlLive(r,par){const L=r.live,c=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,par,par&&par.rg?eyeLive(L,Object.assign({},par,{ey:null})):null);if(!c)return;const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);
     const{dx,dy,sc}=MAIN.box;x.drawImage(c,r.bx,r.by,r.bw,r.bh,dx,dy,r.bw*sc,r.bh*sc);hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
   async function hlOn(i){if(!P||T.stepIdx>=0)return;if(!MAIN.r||!MAIN.box)return;
     if(MAIN.r.live){const r=MAIN.r;hlLive(r,liveParams(r.pr,null,i));return;}
@@ -1185,9 +1244,11 @@
         doEye({G:f.G,ent:f.ent,ecell:ec},{W:f.W,H:f.H,bx:r.bx,by:r.by,bw:r.bw,bh:r.bh,live:1},py*f.W+px,px,py);return;}
       const d=L.n.fx.getImageData(px,py,1,1).data;if(d[3]<40){SEL=-1;swUI();return;}
       const e=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,nl=lab(d[0],d[1],d[2]),sl=e&&e[3]>25?lab(e[0],e[1],e[2]):null;
-      let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(f=>f.gi.includes(gi));
+      let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{if(g.r3)return;const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});let fi=P.F.findIndex(f=>f.gi.includes(gi));
+      {const em=eyeLive(L,r.par);if(em&&px>=em.x&&py>=em.y&&px<em.x+em.w&&py<em.y+em.h){const mv=em.d[(py-em.y)*em.w+px-em.x];   // abgetrennte Stelle → ihre Fläche
+        if(mv&&mv<255&&r.par&&r.par.rg&&r.par.rg[mv-1]){const ri=CG().findIndex(g=>g.r3&&g.r3.c===r.par.rg[mv-1].c);const f2=P.F.findIndex(f=>f.gi.includes(ri));if(f2>=0)fi=f2;}}}
+      if(CUT){loupe.style.display='none';doCut3d(L,r,px,py);return;}
       if(S.prot!==false&&liveProt(pr,PS(V(),srcOf(P.id))).has(fi)){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Augen & Glanzpunkte original lassen“ ausschalten.');hlLive(r,liveParams(pr,null,fi));return;}
-      if(CUT){setCut(false);T.status('Beim 3D-Modell geht „Stelle abtrennen“ nicht (es bewegt sich zu stark) – dort trennt die Erkennung schon sauber.');return;}
       if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);return;}
     const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
     const j=py*m.W+px;if(EYE){loupe.style.display='none';doEye(res,m,j,px,py);return;}if(res.G[j]<0){SEL=-1;swUI();return;}
@@ -1282,7 +1343,9 @@
     const cxs=S.pal?W/2:(sh?W*0.46:W/2),cyF=sh?H*0.47:H*0.48,cyA=sh?H*0.56:H*0.56,midY=(y0+y1)/2+50,midX=(xmin+xmax)/2;
     let zf=zF;if(S.pal){const sp=0.53+PAL.xm[palL()];zf=Math.min(zF,W*0.92/(sp*ND));}   // Farbanteile: Platz rechts schaffen
     const off=S.pal?(PAL.xm[palL()]-0.53)/2*ND:0,f=J.fit,z=zf+(zA-zf)*f;
-    const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f,camX=(J.camX+off)+(midX-J.camX-off)*f;return{W,H,z,cx:cxs,cy,camY,camX};}
+    const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f,camX=(J.camX+off)+(midX-J.camX-off)*f;
+    const sz2=sh?{x:(W*(1-SAFE.br)-cxs)/zf+off,y:(H*SAFE.bt-cyF)/zf}:null;return{W,H,z,cx:cxs,cy,camY,camX,sh,sz:sz2};}
+  const SAFE={br:0.17,bt:0.42,bb:0.82,side:0.05};   // Shorts-Sicherheitszonen wie in base.js (.hbw-safe): Buttons rechts 17 % ab 42 % Höhe bis 82 %; seitlich 5 % Rand
   // Lage der Stationen: Hauptast senkrecht (x=0); Abzweige (side) rechts daneben, zwischen ihrer Station und der nächsten am Hauptast
   function jPlace(nodes){const DX=ND*(S.pal?0.53+PAL.xm[palL()]+0.72:1.4);let y=0,ls=null,lm=0;
     nodes.forEach((n,i)=>{if(i&&n.side){n.x=DX;n.y=ls===null?y-SP*0.75:ls-SP;ls=n.y;n.tr=null;}
@@ -1296,7 +1359,7 @@
   const NPOOL=[];function nodeCanvas(i){if(!NPOOL[i]){NPOOL[i]=document.createElement('canvas');NPOOL[i].width=NPOOL[i].height=NS;}const c=NPOOL[i];c.getContext('2d').clearRect(0,0,NS,NS);return c;}
   function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=nodeCanvas(i);const s=slot(c);s.circ=true;slots.add(s);
       return Object.assign({i,s,x:0,y:-i*SP,vis:0,ring:0},o);});jPlace(J.nodes);J.lines=[];J.parts=null;J.labs=0;J.camY=0;J.camX=0;J.fit=0;}
-  function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY,camX}=jView(),d=Math.min(devicePixelRatio||1,2);
+  function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY,camX,sh}=jView(),d=Math.min(devicePixelRatio||1,2);
     if(wcv.width!==Math.round(W*d)||wcv.height!==Math.round(H*d)){wcv.width=Math.round(W*d);wcv.height=Math.round(H*d);}
     const X=x=>cx+(x-camX)*z,Y=y=>cy+(y-camY)*z;wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,W,H);
     // Verbindungslinien
@@ -1311,10 +1374,13 @@
       if(n.vis>0){wx.save();if(n.fill){const f=n.fill;wx.beginPath();wx.moveTo(sx-ND*z,Y(n.y+ND));   // Füllstand mit Welle
           for(let k=0;k<=24;k++){const xw=-ND*0.6+k/24*ND*1.2;wx.lineTo(X(n.x+xw),Y(f.y+Math.sin(xw*0.05+(f.t||0)*7)*f.w));}wx.lineTo(sx+ND*z,Y(n.y+ND));wx.closePath();wx.clip();}
         wx.globalAlpha=n.vis;wx.imageSmoothingEnabled=true;wx.drawImage(n.s.c,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.restore();wx.globalAlpha=1;}
-      if(J.labs>0){const fs=Math.max(14,58*z);wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;wx.textAlign='center';wx.textBaseline='top';wx.globalAlpha=J.labs;
-        wx.lineJoin='round';wx.lineWidth=fs*0.16;wx.strokeStyle='#111';wx.strokeText(n.name,sx,sy+r+4*z);wx.fillStyle=n.col;wx.fillText(n.name,sx,sy+r+4*z);wx.globalAlpha=1;}});
+      if(J.labs>0){let fs=Math.max(14,58*z);const ty=sy+r+4*z;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;
+        const L0=W*SAFE.side,R0=W*(sh&&ty+fs>H*SAFE.bt&&ty<H*SAFE.bb?1-SAFE.br:1-SAFE.side),av=R0-L0;let tw=wx.measureText(n.name).width;   // Name im sicheren Bereich halten
+        if(tw>av){fs*=av/tw;tw=av;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;}const tx=Math.min(Math.max(sx,L0+tw/2),R0-tw/2);
+        wx.textAlign='center';wx.textBaseline='top';wx.globalAlpha=J.labs;
+        wx.lineJoin='round';wx.lineWidth=fs*0.16;wx.strokeStyle='#111';wx.strokeText(n.name,tx,ty);wx.fillStyle=n.col;wx.fillText(n.name,tx,ty);wx.globalAlpha=1;}});
     if(S.pal){J.nodes.forEach(n=>palDraw(n,X,Y,z));if(J.fit<1){const fn=J.nodes.reduce((a,n)=>Math.hypot(n.y-J.camY,n.x-J.camX)<Math.hypot(a.y-J.camY,a.x-J.camX)?n:a,J.nodes[0]);
-        if(fn){labEl.style.left=X(fn.x)+'px';labEl.style.top=(Y(fn.y)+ND*0.53*z+H*0.01)+'px';}}}
+        if(fn)labPos(X(fn.x),Y(fn.y)+ND*0.53*z+H*0.01);}}
     if(J.liq)liqDraw(J.liq,X,Y,z,W,H);
     // Pixelwolke
     const P2=J.parts;if(P2){const s=Math.max(1,P2.cs*z*1.08);for(let i=0;i<P2.n;i++){const a=P2.a[i];if(a<=0.01)continue;wx.globalAlpha=a;
@@ -1358,29 +1424,36 @@ T0=n.role==='custom'?TT(v,src):null;
     if(!quiet)snd('pal',{d:ms/1000,n:n.pal.length});   // eigener Ton nur, wenn die Kreise von selbst aufploppen (Liquid bringt sein Blubbern mit)
     tween(ms,k=>{n.pk=k;});}
   // Anordnung der Kreise (Welt-Einheiten, Station in 0/0): Kreise {x,y,r} + Linien (Ast); erst wächst der Ast, dann ploppen die Kreise
-  function palLay(P2,mode){const R0=ND*0.53,gap=0.035*ND;
-    for(let sc=1,tries=0;;sc*=0.9,tries++){const rs=P2.map(o=>PAL.rm*ND*sc*Math.sqrt(o.s)),pts=[],lines=[];
-      if(mode==='arc'){const Rb=R0+0.05*ND;let tot=0;const an=rs.map(r=>{const a=2*Math.asin(Math.min(1,(r+gap/2)/(Rb+r)));tot+=a;return a;});
-        let th=-tot/2;rs.forEach((r,i)=>{const t=th+an[i]/2;th+=an[i];pts.push({x:(Rb+r)*Math.cos(t),y:(Rb+r)*Math.sin(t),r});});
-        const t0=-tot/2+an[0]/2,t1=tot/2-an[an.length-1]/2,arc=[];for(let k=0;k<=24;k++){const t=t0+(t1-t0)*k/24;arc.push([Rb*Math.cos(t),Rb*Math.sin(t)]);}
-        lines.push([[R0,0],[Rb,0]],arc);}
-      else if(mode==='grape'){const Ax=R0+0.04*ND+rs[0],A=[Ax,0],tgt=[Ax-rs[0]*0.2,rs[0]*0.3],g2=0.012*ND;pts.push({x:Ax,y:0,r:rs[0]});
+  // Lage der Farbkreise; bei Shorts nicht in die Buttons-Zone rechts (sz aus jView): Bogen/Zweig drehen nach oben, Gerade/Traube rücken hoch
+  const palKey=()=>{const v=jView().sz;return palL()+(v?'|'+Math.round(v.x)+'|'+Math.round(v.y):'');};
+  function palLay(P2,mode){const R0=ND*0.53,gap=0.035*ND,sz=jView().sz,YM=PAL.ym*ND;
+    const hit=pts=>sz&&pts.some(q=>q.x+q.r>sz.x&&q.y+q.r>sz.y),top=pts=>Math.max(...pts.map(q=>Math.abs(q.y)+q.r));
+    const build=(rs,a)=>{const pts=[],lines=[];
+      if(mode==='arc'){const Rb=R0+0.05*ND,rot=-a*Math.PI/180;let tot=0;const an=rs.map(r=>{const t=2*Math.asin(Math.min(1,(r+gap/2)/(Rb+r)));tot+=t;return t;});
+        let th=-tot/2+rot;rs.forEach((r,i)=>{const t=th+an[i]/2;th+=an[i];pts.push({x:(Rb+r)*Math.cos(t),y:(Rb+r)*Math.sin(t),r});});
+        const t0=-tot/2+rot+an[0]/2,t1=tot/2+rot-an[an.length-1]/2,arc=[];for(let k=0;k<=24;k++){const t=t0+(t1-t0)*k/24;arc.push([Rb*Math.cos(t),Rb*Math.sin(t)]);}
+        const tm=Math.min(t1,Math.max(t0,0));lines.push([[R0*Math.cos(tm),R0*Math.sin(tm)],[Rb*Math.cos(tm),Rb*Math.sin(tm)]],arc);}
+      else if(mode==='grape'){const s=a/100*ND,Ax=R0+0.04*ND+rs[0],A=[Ax,-s],tgt=[Ax-rs[0]*0.2,rs[0]*0.3-s],g2=0.012*ND;pts.push({x:Ax,y:-s,r:rs[0]});
         for(let i=1;i<rs.length;i++){const r=rs[i];let best=null,bs=1e9;
           pts.forEach(q=>{for(let k=0;k<36;k++){const t=k/36*Math.PI*2,x=q.x+(q.r+r+g2)*Math.cos(t),y=q.y+(q.r+r+g2)*Math.sin(t);
             if(Math.hypot(x,y)<R0+r+0.03*ND)continue;if(pts.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+g2-0.5))continue;
             const d2=Math.hypot(x-tgt[0],y-tgt[1]);if(d2<bs){bs=d2;best={x,y,r};}}});
-          pts.push(best||{x:Ax,y:0,r});}
-        lines.push([[R0,0],[Ax-rs[0],0]]);pts.slice(1).forEach(q=>lines.push([A,[q.x,q.y]]));}
-      else if(mode==='twig'){const ph=-40*Math.PI/180,d=[Math.cos(ph),Math.sin(ph)],nm=[-Math.sin(ph),Math.cos(ph)],S0=[R0*d[0],R0*d[1]];let a=0.04*ND,last=0;
-        rs.forEach((r,i)=>{const sd=i%2?-1:1,off=r+0.02*ND;for(let g=0;g<2000;g++,a+=2){const x=S0[0]+d[0]*a+nm[0]*sd*off,y=S0[1]+d[1]*a+nm[1]*sd*off;
-            if(Math.hypot(x,y)<R0+r+gap)continue;if(pts.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+gap))continue;pts.push({x,y,r,ax:S0[0]+d[0]*a,ay:S0[1]+d[1]*a});last=a;break;}});
+          pts.push(best||{x:Ax,y:-s,r});}
+        const ta=Math.atan2(-s,Ax-rs[0]);lines.push([[R0*Math.cos(ta),R0*Math.sin(ta)],[Ax-rs[0]*Math.cos(ta),-s-rs[0]*Math.sin(ta)]]);pts.slice(1).forEach(q=>lines.push([A,[q.x,q.y]]));}
+      else if(mode==='twig'){const ph=-(40+a)*Math.PI/180,d=[Math.cos(ph),Math.sin(ph)],nm=[-Math.sin(ph),Math.cos(ph)],S0=[R0*d[0],R0*d[1]];let b=0.04*ND,last=0;
+        rs.forEach((r,i)=>{const sd=i%2?-1:1,off=r+0.02*ND;for(let g=0;g<2000;g++,b+=2){const x=S0[0]+d[0]*b+nm[0]*sd*off,y=S0[1]+d[1]*b+nm[1]*sd*off;
+            if(Math.hypot(x,y)<R0+r+gap)continue;if(pts.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+gap))continue;pts.push({x,y,r,ax:S0[0]+d[0]*b,ay:S0[1]+d[1]*b});last=b;break;}});
         lines.push([S0,[S0[0]+d[0]*(last+0.05*ND),S0[1]+d[1]*(last+0.05*ND)]]);pts.forEach(q=>lines.push([[q.ax,q.ay],[q.x,q.y]]));}
-      else{const sx=0.8*ND,tot=rs.reduce((a,r)=>a+2*r,0)+gap*(rs.length-1);let y=-tot/2;rs.forEach(r=>{pts.push({x:sx,y:y+r,r});y+=2*r+gap;});
-        lines.push([[R0,0],[sx,0]],[[sx,pts[0].y],[sx,pts[pts.length-1].y]]);}
-      const xm=Math.max(...pts.map(q=>q.x+q.r)),ym=Math.max(...pts.map(q=>Math.abs(q.y)+q.r));
-      if((xm<=PAL.xm[mode]*ND&&ym<=PAL.ym*ND)||tries>12)return{pts,lines};}}
+      else{const s=a/100*ND,sx=0.8*ND,tot=rs.reduce((x,r)=>x+2*r,0)+gap*(rs.length-1);let y=-tot/2-s;rs.forEach(r=>{pts.push({x:sx,y:y+r,r});y+=2*r+gap;});
+        lines.push([[R0,0],[sx,0]],[[sx,Math.min(0,pts[0].y)],[sx,Math.max(0,pts[pts.length-1].y)]]);}
+      return{pts,lines};};
+    const adj=!sz?[0]:mode==='arc'?[0,10,20,30,40,50,60,70]:mode==='twig'?[0,10,20,30]:[0,5,10,15,20,25,30,35,40,45,50];
+    for(let sc=1,tries=0;;sc*=0.9,tries++){const rs=P2.map(o=>PAL.rm*ND*sc*Math.sqrt(o.s));let first=null;
+      for(const a of adj){const L=build(rs,a),xm=Math.max(...L.pts.map(q=>q.x+q.r));if(!first)first=L;
+        if(xm<=PAL.xm[mode]*ND&&top(L.pts)<=YM&&!hit(L.pts))return L;}
+      if(tries>12){const L=first;return L;}}}
   function palDraw(n,X,Y,z){const P2=n.pal,k=n.pk||0;if(!P2||!P2.length||k<=0)return;const al=Math.min(1,n.vis);if(al<=0.01)return;
-    const mode=palL();if(!n.pl||n.pl.mode!==mode){n.pl=palLay(P2,mode);n.pl.mode=mode;}const{pts,lines}=n.pl;
+    const mode=palL(),pk=palKey();if(!n.pl||n.pl.mode!==pk){n.pl=palLay(P2,mode);n.pl.mode=pk;}const{pts,lines}=n.pl;
     const ka=Math.min(1,k*3.2),seg=lines.map(l=>{let s2=0;for(let i=1;i<l.length;i++)s2+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);return s2;}),tl=seg.reduce((a,b)=>a+b,0)||1;
     wx.save();wx.lineCap='round';wx.lineJoin='round';wx.strokeStyle=n.col;wx.lineWidth=Math.max(1.5,5*z);wx.globalAlpha=al*0.8;
     let left=ka*tl;lines.forEach((l,j)=>{if(left<=0)return;let rem=Math.min(seg[j],left);left-=seg[j];wx.beginPath();wx.moveTo(X(n.x+l[0][0]),Y(n.y+l[0][1]));
@@ -1472,9 +1545,9 @@ T0=n.role==='custom'?TT(v,src):null;
     const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:a.x,y:a.y,c:t.c};
       return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,ph:Math.random()*6.28,dl:j/nt*0.42+Math.random()*0.02,sw:(Math.random()-.5)};});
     // Farbanteile an: ein Teil der Farbe spaltet sich ab und fließt in die Kreise der nächsten Station (Menge je Kreis ∝ Kreisfläche)
-    let PB=null;if(S.pal){try{if(!b.pal||!b.pal.length){b.pal=palSurf(b)||palOf(b);}b.pk=0;if(b.pal&&b.pal.length){const mode=palL();b.pl=palLay(b.pal,mode);b.pl.mode=mode;PB=b.pl;}}catch(e){PB=null;}}
+    let PB=null;if(S.pal){try{if(!b.pal||!b.pal.length){b.pal=palSurf(b)||palOf(b);}b.pk=0;if(b.pal&&b.pal.length){const mode=palL();b.pl=palLay(b.pal,mode);b.pl.mode=palKey();PB=b.pl;}}catch(e){PB=null;}}
     // Quelle: die Kreise der alten Station zerfließen mit und schließen sich dem Strom an (sonst Farbe aus dem Bild)
-    let PA=null;if(PB&&a.pal&&a.pal.length){if(!a.pl||a.pl.mode!==palL()){a.pl=palLay(a.pal,palL());a.pl.mode=palL();}PA=a.pl;}
+    let PA=null;if(PB&&a.pal&&a.pal.length){if(!a.pl||a.pl.mode!==palKey()){a.pl=palLay(a.pal,palL());a.pl.mode=palKey();}PA=a.pl;}
     const rgbOf=c=>(String(c).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);
     const fromA=()=>{const tot=PA.pts.reduce((x,o)=>x+o.r*o.r,0)||1;let r=Math.random()*tot,i=0;for(;i<PA.pts.length-1;i++){r-=PA.pts[i].r*PA.pts[i].r;if(r<=0)break;}
       const o=PA.pts[i],an=Math.random()*6.28,rr=Math.sqrt(Math.random())*o.r*0.8;return{x:a.x+o.x+Math.cos(an)*rr,y:a.y+o.y+Math.sin(an)*rr,c:rgbOf(a.pal[i].col)};};
@@ -1512,7 +1585,7 @@ T0=n.role==='custom'?TT(v,src):null;
   async function buildP(id){const art=await getPair(id,'art'),old=perGet(id);let g,Fr,FA=null;
     if(old&&old.sv===2&&old.F&&old.g&&old.g.length&&old.g[0].s){g=old.g;Fr=old.F;FA=old.FA||null;}else{const d=detectArt(art,id);g=d.g;Fr=d.F;}
     g.forEach((x,i)=>{if(i>=KFINE)x.sp=1;});
-    const Q={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA,ey:q.ey,dn:q.dn}])):{},ey:old&&old.ey,
+    const Q={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA,ey:q.ey,dn:q.dn,ek:q.ek}])):{},ey:old&&old.ey,
       vars:old&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old?old.cur||0:0,fresh:!old};
     Object.defineProperty(Q,'F',{get(){return FF(V(),srcOf(P.id));}});if(Q.cur>=Q.vars.length)Q.cur=0;return Q;}
   // P nur für den (synchronen) Start von fn umstellen – render/surfCounts merken sich P selbst. Vorher blieb P über alle Wartezeiten umgestellt.
