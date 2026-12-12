@@ -241,7 +241,7 @@
   function regFlood(W,H,G,ent,s,c,t,lim){const n=W*H,t2=t*t,seen=new Uint8Array(n),mem=[s];seen[s]=1;
     for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W,li=ent[i].l;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i<n-W?i+W:-1]){if(j<0||seen[j]||G[j]<0||!ent[j])continue;
         const lj=ent[j].l;if(abd(lj,c)>t2||dist(lj,li)>RGS)continue;seen[j]=1;mem.push(j);}if(mem.length>lim)return null;}return mem;}
-  function regGrow(W,H,G,ent,s,c,lim,t0){let best=null,bt=0;for(const t of RGT){if(t0&&t>t0+1e-9)break;const r=regFlood(W,H,G,ent,s,c,t,lim);if(!r)break;if(best&&r.length>best.length*1.8)break;best=r;bt=t;}if(best)best.t=bt;return best;}
+  function regGrow(W,H,G,ent,s,c,lim,t0){let best=null,bt=0;for(const t of RGT){if(t0&&t>t0+1e-9)break;const r=regFlood(W,H,G,ent,s,c,t,lim);if(!r)break;if(best&&r.length>best.length*3)break;best=r;bt=t;}if(best)best.t=bt;return best;}   // ×3 (v561): Knoggas Knochen-Knubbel 2,4 % → ganzer Knochen 5 % ist kein Auslaufen
   function regCell(W,H,G,ent,px,py,c,far,sz,op,t0){const X=Math.round(px),Y=Math.round(py),lim=Math.round(op*0.7),T2=(t0||RGT[RGT.length-1])**2,cand=[],F=Math.max(2,far);
     for(let dy=-F;dy<=F;dy+=2)for(let dx=-F;dx<=F;dx+=2){const x=X+dx,y=Y+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(G[i]<0||!ent[i])continue;if(abd(ent[i].l,c)<=T2)cand.push([dx*dx+dy*dy,i]);}
     cand.sort((a,b)=>a[0]-b[0]);const tried=new Uint8Array(W*H);let k=0,best=null,bs=1e9;const want=sz?sz*op:0;
