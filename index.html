@@ -1669,7 +1669,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 551</div>
+  <div id="verTag">Version 552</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7116,7 +7116,10 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     // gleich, wenn: Farbton normal UND shiny ähnlich (Pixel-Künstler verschieben Schatten oft um 20–30° im Farbton), gleiches Shiny-Verhalten, bei Grau ähnliche Helligkeit
     const H=(x,y)=>Math.atan2(y,x)*180/Math.PI,C=m=>Math.hypot(m[1],m[2]),same=(a,b)=>{
       // fast farblos in Normal UND Shiny (z. B. Lugias Weiß mit leichtem Blaustich ↔ reines Weiß der Glanzlichter) → gleiche Fläche, wenn die Helligkeit passt
-      if(a.m&&b.m){const as=a.s||a.m,bs=b.s||b.m,hs=(x,y)=>{const p=C(x),q=C(y);if(p<0.02&&q<0.02)return true;if(p>=0.02&&q>=0.02)return hdiff(Math.atan2(x[2],x[1])*180/Math.PI,Math.atan2(y[2],y[1])*180/Math.PI)<45;return Math.abs(p-q)<0.015;},hh=(x,y)=>C(x)<0.02||C(y)<0.02||hdiff(Math.atan2(x[2],x[1])*180/Math.PI,Math.atan2(y[2],y[1])*180/Math.PI)<45;
+      // 3D (v552, Sen-Long): blasses Grün (im Normal klar farbig) ↔ Weiß mit leichtem Stich lag mit 44° knapp unter der Farbton-Grenze → Mähne/Hals beim Körper.
+      // Ist eine Seite nach den Merkmalen farbig, die andere farblos, gilt die Weiß-Regel bei 3D nicht.
+      const nvx=g=>Math.hypot(g.f[0],g.f[1]),wok=!(soft===2&&(nvx(a)>0.6)!==(nvx(b)>0.6)&&Math.abs(nvx(a)-nvx(b))>0.3);
+      if(wok&&a.m&&b.m){const as=a.s||a.m,bs=b.s||b.m,hs=(x,y)=>{const p=C(x),q=C(y);if(p<0.02&&q<0.02)return true;if(p>=0.02&&q>=0.02)return hdiff(Math.atan2(x[2],x[1])*180/Math.PI,Math.atan2(y[2],y[1])*180/Math.PI)<45;return Math.abs(p-q)<0.015;},hh=(x,y)=>C(x)<0.02||C(y)<0.02||hdiff(Math.atan2(x[2],x[1])*180/Math.PI,Math.atan2(y[2],y[1])*180/Math.PI)<45;
         const dl=Math.abs(a.m[0]-b.m[0])<0.25&&Math.abs(as[0]-bs[0])<0.25;
         const lt=a.m[0]>0.72&&b.m[0]>0.72&&as[0]>0.72&&bs[0]>0.72,cc=Math.abs(C(a.m)-C(b.m))<0.065&&Math.abs(C(as)-C(bs))<0.065;   // nur helle Töne – sonst kettet sich alles über Grau bis Schwarz zusammen
         if(dl&&lt&&C(a.m)<0.035&&C(b.m)<0.035&&C(as)<0.035&&C(bs)<0.035)return true;   // Weiß ↔ Weiß mit leichtem Stich
@@ -7551,7 +7554,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   function detectArt(art,id){if(art.miss)throw new Error('shiny');const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g,1)};}
   async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src);if(pr.miss)throw new Error('shiny');const fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
-    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,!isPx(src));
+    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,isPx(src)?0:src==='3d'?2:1);
     const ey=Q.S[src]&&Q.S[src].ey;Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice()),ey};return Q.S[src];}   // Augen bleiben beim Neu-Erkennen
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}
