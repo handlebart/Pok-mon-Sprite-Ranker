@@ -1663,7 +1663,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 542</div>
+  <div id="verTag">Version 543</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4823,7 +4823,7 @@ window.regionOpen=function(){
     };
     T.updFlow=function(){
       if(!T.steps)return;const n=T.steps.count();if(!T.busy&&!T.autoOn)T.updDur();
-      T.$('next').disabled=T.busy||T.stepIdx>=n-1||n===0;T.$('reset').disabled=T.busy&&!T.autoOn;
+      T.$('next').disabled=T.busy||T.stepIdx>=n-1||n===0;T.$('reset').disabled=T.busy&&!T.autoOn&&!(T.clipBusy&&T.clipBusy());
       T.$('auto').textContent=T.autoOn?'■ Stopp':'▶ Automatisch abspielen';T.$('auto').disabled=n===0;
       const i=T.stepIdx;
       T.$('stepInfo').textContent=n===0?'Noch nichts zum Abspielen.':(i<0?`Bereit – ${n} Schritte. Als Nächstes: ${T.steps.label(0)}`:
@@ -4837,6 +4837,7 @@ window.regionOpen=function(){
     };
     T.reset=async function(){
       if(T.autoOn){T.autoStop=true;return;}
+      if(T.clipStop&&T.clipStop()){await T.reset2();return;}   // läuft der Clip: anhalten, an den Anfang, Bühne zurück
       if(T.busy)return;T.busy=true;T.stepIdx=-1;T.updFlow();
       try{await T.steps.reset();}catch(e){console.error(e);}
       T.busy=false;T.updFlow();
@@ -4881,11 +4882,11 @@ window.regionOpen=function(){
           <p class="hint" id="${key}-cTapHint" hidden></p>
           <div class="bar">Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button><button data-x="mon" hidden>🔥 Pokémon</button></span></div>
           <div id="${key}-cList"></div>
-          <p class="hint">1. Tipp = Bühne, dann je Tipp ein Schritt, danach optional zurück zur Kamera. Knopf oder Bühne antippen.Die Zeiten werden pro Clip (Dateiname) gespeichert.</p>
+          <p class="hint">1. Tipp = Bühne, dann je Tipp ein Schritt, danach optional zurück zur Kamera. Knopf oder Bühne antippen. Vertippt? ✕ Abbrechen – die alten Zeiten bleiben. Zeiten werden pro Clip gespeichert.</p>
         </div>`);
       after.after(g);
       const $c=id=>T.$('c'+id);
-      const st=T.load({});const C=st.clips||{};let name='',D=null,P=null;
+      const st=T.load({});const C=st.clips||{};let name='',D=null,P=null,D0=null;
       const n=()=>T.steps?T.steps.count():0;
       const fmt=s=>{if(s==null)return'–';const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0').replace('.',',');};
       const store=()=>{if(!name||!D)return;delete C[name];C[name]=D;const k=Object.keys(C);while(k.length>15)delete C[k.shift()];const c=T.load({});c.clips=C;T.save(c);};
@@ -4906,7 +4907,7 @@ window.regionOpen=function(){
         if(has)$c('Info').textContent='Clip: '+name+(vid.duration?' · '+fmt(vid.duration):'');
         if(D)$c('Fx').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.x===(D.fx||'cut'));if(b.dataset.x==='mon')b.hidden=!T.clipMonOK;});
         $c('Tap').textContent=P&&P.mode==='tap'?tapLabel():'👆 Zeiten mittippen';
-        $c('Play').textContent=P&&P.mode!=='tap'?'■ Stopp':'▶ Probe';
+        $c('Play').textContent=P?(P.mode==='tap'?(P.k>n()?'■ Fertig':'✕ Abbrechen'):'■ Stopp'):'▶ Probe';
         fl.innerHTML=P?'<button data-f="stop">■</button><button data-f="x">✕</button>':'<button data-f="play">▶</button><button data-f="x">✕</button>';
         fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')stop();else{stop();T.setBig(false);}});
       }
@@ -4931,18 +4932,18 @@ window.regionOpen=function(){
       }
       function start(mode){
         if(!vid.src)return;if(T.autoOn)T.autoStop=true;stop(true);
-        if(mode==='tap')D={fx:D.fx||'cut',sw:null,out:null,ts:[]};
-        vid.hidden=false;setCam(true);vid.classList.remove('fade');vid.classList.remove('off');
-        try{vid.currentTime=0;}catch(e){}
+        if(mode==='tap'){D0=JSON.parse(JSON.stringify(D));D={fx:D.fx||'cut',sw:null,out:null,ts:[]};list();}
+        vid.hidden=false;monAt=0;setCam(true);vid.classList.remove('fade');vid.classList.remove('off');
+        vid.pause();try{vid.currentTime=0;}catch(e){}
         const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>T.status('Der Clip ließ sich nicht abspielen.'));
-        P={mode,ready:false,k:0,due:0};const me=P;
+        P={mode,ready:false,k:0,due:0,t0:performance.now()};const me=P;
         T.reset2().then(()=>{if(P===me)P.ready=true;});
         $c('TapHint').hidden=mode!=='tap';$c('TapHint').textContent='Mittippen läuft – tippe auf den Knopf oder direkt auf die Bühne.';
         if(mode==='tap')requestAnimationFrame(()=>$c('Tap').scrollIntoView({behavior:'smooth',block:'center'}));
         info();requestAnimationFrame(tick);
       }
       function stop(silent){if(!P)return;const was=P.mode;P=null;vid.pause();$c('TapHint').hidden=true;if(!T.big)vid.hidden=true;
-        if(was==='tap'){store();list();if(!silent)T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}info();}
+        if(was==='tap'){D0=null;store();list();if(!silent)T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}info();}
       function tap(){if(!P||P.mode!=='tap')return;const t=+vid.currentTime.toFixed(2),N=n();
         if(P.k===0){D.sw=t;if(D.fx==='mon'&&T.clipMonOK){D.ts[0]=t;P.due=1;P.k++;}setCam(false);}   // Pokémon-Wechsel = zugleich 1. Schritt (es landet in der ersten Station)
         else if(P.k<=N){D.ts[P.k-1]=t;P.due=P.k;}
@@ -4951,11 +4952,12 @@ window.regionOpen=function(){
         P.k++;info();}
       function tick(){
         if(!P)return;const t=vid.currentTime,N=n();
+        {const el=(performance.now()-P.t0)/1000;if(el<1.5&&P.k===0&&t>el+0.8){try{vid.currentTime=0;}catch(e){}}}   // iOS ignoriert das Zurückspulen manchmal
         if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==!vid.classList.contains('off'))setCam(cam);
           let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if(D.fx==='mon'&&T.clipMonOK&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
         if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();
         const s=fmt(t)+' / '+fmt(vid.duration||0);if($c('Time').textContent!==s)$c('Time').textContent=s;
-        if(vid.ended){const was=P.mode;P=null;if(!T.big)vid.hidden=true;if(was==='tap'){store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
+        if(vid.ended){const was=P.mode;P=null;if(!T.big)vid.hidden=true;if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
         requestAnimationFrame(tick);
       }
       $c('Load').onclick=()=>$c('File').click();
@@ -4967,12 +4969,14 @@ window.regionOpen=function(){
       $c('Del').onclick=()=>{stop(true);vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
         $c('Info').textContent='Clip entfernt.';info();list();};
       $c('Tap').onclick=()=>{if(P&&P.mode==='tap')tap();else start('tap');};
-      $c('Play').onclick=()=>{if(P&&P.mode!=='tap')stop();else start('play');};
+      function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);try{vid.currentTime=0.05;}catch(e){}setCam(true);list();info();}
+      T.clipStop=()=>{if(!P)return false;const tap=P.mode==='tap';cancel();T.status(tap?'Mittippen abgebrochen – die alten Zeiten bleiben.':'Clip gestoppt.');return true;};
+      $c('Play').onclick=()=>{if(P&&P.mode==='tap'&&P.k>n())stop();else if(P)T.clipStop();else start('play');};   // alle Schritte getippt: speichern statt abbrechen
       $c('Rec').onclick=()=>{T.setBig(true);vid.hidden=false;setCam(true);try{vid.currentTime=0.05;}catch(e){}stop(true);info();
         T.status('');};
       $c('Fx').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!D)return;D.fx=b.dataset.x;if(D.fx==='mon'&&D.sw!=null&&n())D.ts[0]=D.sw;store();info();list();});
       T.stage.addEventListener('pointerdown',e=>{if(P&&P.mode==='tap'){e.preventDefault();tap();}});
-      T.onActive(on=>{if(!on){stop(true);if(T.big)T.setBig(false);}});
+      T.onActive(on=>{if(!on){cancel();if(T.big)T.setBig(false);}});
       T.clipBusy=()=>!!P;
       info();
     }

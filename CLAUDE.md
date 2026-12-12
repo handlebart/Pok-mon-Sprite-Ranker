@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **542**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **543**
 
 ## 1. Was ist handlebart?
 
@@ -228,9 +228,10 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Wechsel: Schnitt / Blitz / Blende. Zeiten pro Clip-Dateiname in `hbw-<key>.clips` (max. 15). Video selbst wird nicht gespeichert.
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>` (Video ≥ 10 s, sonst reichen die Schritte nicht).
+- **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v542)
+## 5. Zuletzt geändert (v497–v543)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -279,6 +280,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v540:** Gruppen lassen sich per Tipp auf die Überschrift einklappen (gemerkt, alle HBW-Tools). Custom-Shiny: Reihenfolge nach Arbeitsablauf (Pokémon, Bearbeiten, Short, Ton, Ablauf, Clip, Bühne), Ton + Bühne anfangs zu.
 - **v541:** Custom-Shiny-Ton aufgeräumt (Einzelklänge eingeklappt unter „Klänge einzeln anpassen“). Eingabefelder einheitlich und mit 16 px Schrift (kein Hineinzoomen am iPhone mehr).
 - **v542:** Erklärtexte auf je eine Zeile gekürzt (Custom-Shiny + Grundgerüst: Karten, Farbrad, Abtrennen, Zieldauer, Clip, Mittippen …). Schutz-Schalter heißt „Augen & Glanzpunkte original lassen“. Ladekreis auf Karten, solange das Vorschaubild entsteht.
+- **v543:** Clip: „Zurück auf Anfang“ hält den Clip an und setzt ihn an den Anfang; beim Mittippen „✕ Abbrechen“ (alte Zeiten bleiben) bzw. nach dem letzten Schritt „■ Fertig“; Zurückspulen am iPhone abgesichert.
 
 ## 6. Entscheidungen und Gründe
 

@@ -33,6 +33,7 @@ async def main():
         for k in range(4):
             if 'Fertig' in await pg.inner_text('#shiny-cTap') or 'mittippen' in await pg.inner_text('#shiny-cTap'):break
             await pg.click('#shiny-cTap');await pg.wait_for_timeout(500)
+        if 'Fertig' in await pg.inner_text('#shiny-cPlay'):await pg.click('#shiny-cPlay');await pg.wait_for_timeout(300)   # seit v543: ■ Fertig speichert
         D=list((await pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-shiny')).clips")).values())[0];print('Zeiten:',D)
         # Probe
         await pg.wait_for_timeout(500);await pg.click('#shiny-cPlay');await pg.wait_for_timeout(int(D['sw']*1000)+150)
