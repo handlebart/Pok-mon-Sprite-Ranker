@@ -1644,7 +1644,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 531</div>
+  <div id="verTag">Version 532</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7221,6 +7221,23 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     return{W:ow,H:oh,frames:out};}
   async function imgData(url){const im=await HBW.loadImg(url);const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
     const r={W:c.width,H:c.height,frames:[{img:x.getImageData(0,0,c.width,c.height),delay:1e9}]};c.width=c.height=1;return r;}
+  /* Shiny-Artwork deckungsgleich machen: Bei manchen Artworks (z. B. Mega-Glurak X) ist das Shiny ein anderer Bildausschnitt (größer, verschoben).
+     Dann vergleicht die Erkennung falsche Pixel miteinander (Körper ↔ Flügel) und zerlegt eine Farbe in viele Flächen.
+     Lösung: Umriss (Alpha) vergleichen; passt er nicht, Shiny skalieren/verschieben, bis die Umrisse übereinanderliegen. */
+  function alignShiny(n,s){if(!n||!s||n.W!==s.W||n.H!==s.H||n.frames.length!==1||s.frames.length!==1)return s;
+    const W=n.W,H=n.H,K=3,gw=Math.ceil(W/K),gh=Math.ceil(H/K),A=n.frames[0].img.data,B=s.frames[0].img.data;
+    const al=(d,x,y)=>x>=0&&y>=0&&x<W&&y<H&&d[(y*W+x)*4+3]>128;
+    const bb=d=>{let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(d[(y*W+x)*4+3]>128){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}return x1<0?null:[x0,y0,x1+1,y1+1];};
+    const iou=(sc,dx,dy)=>{let i=0,u=0;for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const x=gx*K,y=gy*K,a=al(A,x,y),b=al(B,Math.round((x-dx)/sc),Math.round((y-dy)/sc));if(a&&b)i++;if(a||b)u++;}return u?i/u:1;};
+    const i0=iou(1,0,0);if(i0>=0.93)return s;
+    const ba=bb(A),bs=bb(B);if(!ba||!bs)return s;const rx=(ba[2]-ba[0])/(bs[2]-bs[0]),ry=(ba[3]-ba[1])/(bs[3]-bs[1]);if(Math.abs(rx-ry)>0.06*Math.max(rx,ry))return s;   // Umriss anders geformt → wohl andere Pose, nicht anfassen
+    let best=[i0,1,0,0];const s0=(rx+ry)/2;
+    for(let k=-3;k<=3;k++){const sc=s0*(1+k*0.01),dx0=ba[0]-bs[0]*sc,dy0=ba[1]-bs[1]*sc;for(let ox=-6;ox<=6;ox+=2)for(let oy=-6;oy<=6;oy+=2){const v=iou(sc,dx0+ox,dy0+oy);if(v>best[0])best=[v,sc,dx0+ox,dy0+oy];}}
+    if(best[0]<0.88||best[0]<i0+0.04)return s;
+    const c1=document.createElement('canvas');c1.width=W;c1.height=H;c1.getContext('2d').putImageData(s.frames[0].img,0,0);
+    const c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d',{willReadFrequently:true});x2.imageSmoothingEnabled=true;x2.imageSmoothingQuality='high';
+    x2.drawImage(c1,best[2],best[3],W*best[1],H*best[1]);const img=x2.getImageData(0,0,W,H);c1.width=c1.height=c2.width=c2.height=1;
+    return{W,H,frames:[{img,delay:s.frames[0].delay}],aligned:{sc:+best[1].toFixed(4),dx:Math.round(best[2]),dy:Math.round(best[3]),iou0:+i0.toFixed(3),iou:+best[0].toFixed(3)}};}
   function bbox(m){let x0=m.W,y0=m.H,x1=-1,y1=-1;for(const f of m.frames){const d=f.img.data;for(let y=0;y<m.H;y++)for(let x=0;x<m.W;x++)if(d[(y*m.W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
     if(x1<0){x0=y0=0;x1=m.W-1;y1=m.H-1;}m.bx=x0;m.by=y0;m.bw=x1-x0+1;m.bh=y1-y0+1;
     // Radius um die Bildmitte (für runde Stationen): weiteste sichtbare Stelle über alle Frames
@@ -7231,7 +7248,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
       const inf=await srcInfo(id,src),u0=inf.url(false),u1=inf.url(true),isW=/\.webp$/.test(u0);
       T.status('Lade '+(src==='art'?'Artwork':isPx(src)?'Pixel-Sprite':'3D-Modell ('+inf.game+')')+' …');
       let n,s=null,live=null,lsc=1;
-      if(src==='art'||/\.png$/.test(u0)){n=await imgData(u0);s=await imgData(u1).catch(()=>null);}
+      if(src==='art'||/\.png$/.test(u0)){n=await imgData(u0);s=await imgData(u1).catch(()=>null);if(src==='art'&&s)s=alignShiny(n,s);}
       else if(!isW){const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);n=parseGIF(a);try{s=b?parseGIF(b):null;}catch(e){s=null;}}
       else{const[a,b]=await Promise.all([fetchBuf(u0),fetchBuf(u1).catch(()=>null)]);const A=webpInfo(a),B=b?webpInfo(b):null;
         let x0=1e9,y0=1e9,x1=0,y1=0;[A,B].forEach(I=>I&&I.fr.forEach(f=>{x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);}));

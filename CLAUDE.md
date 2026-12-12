@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **531**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **532**
 
 ## 1. Was ist handlebart?
 
@@ -111,6 +111,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Mega-Entwicklungen, Regionalformen (Alola/Galar/Hisui/Paldea), Gigadynamax und andere Formen (Rotom, Coronospa, Ogerpon …) lassen sich einfärben. In der PokéAPI haben sie eigene Nummern ab 10001; Artwork, Shiny-Artwork und 3D-Modelle liegen im Sprite-Repo unter genau dieser Nummer.
 - `hbw/csdata.js` (318 Formen, 11 KB, aus den PokéAPI-CSV: `pokemon`, `pokemon_forms`, `pokemon_form_names`, `pokemon_species_names`): `[Nummer, Art, deutscher Name, m|r|g|a]`. Fehlende deutsche Namen ergänzt `csdata.py` (Mega-…, Paldea-Tauros-Rassen, einige Gen-9-Formen per `FIX`), doppelte Namen bekommen „(2)“.
 - Bedienung: Bei Arten mit Formen erscheint unter der Suche eine Auswahl „Form“ (Normalform + Gruppen 💎 Mega / 🗺 Regionalform / ⬆ Gigadynamax / ✦ Andere Form). Im Suchfeld kann man auch den Formnamen tippen (z. B. „Alola Raichu“). Name im Titel über `nm(id)`, Suchfeld zeigt die Art (`spOf`).
+- **Shiny-Artwork oft nicht deckungsgleich (v532):** Bei vielen Formen ist das Shiny-Artwork ein anderer Bildausschnitt (größer/verschoben, gleiche Pose): Umriss-Deckung nur 50–79 % (Mega-Glurak X/Y, Gigadynamax-Glurak, Alola-/Galar-Formen …). Die Erkennung verglich dadurch Körper-Pixel mit Flügel-Pixeln → eine Farbe zerfiel in viele Flächen (Nutzer bemerkte es an Mega-Glurak X: viele Grau-Flächen). `alignShiny(n,s)` beim Laden des Artworks: Deckung der Umrisse < 93 % → Maßstab aus den Umriss-Rechtecken (nur wenn Seitenverhältnis gleich), Feinsuche ±3 % / ±6 px, Shiny neu zeichnen, wenn die Deckung danach ≥ 88 % ist. Ergebnis 97–99 %. Normale Pokémon haben ~99–100 % und bleiben unberührt. Mega-Glurak X: 11 → 8 Flächen, Körper (alle Grautöne → Türkis) eine Fläche. Alte Presets solcher Formen: am Artwork einmal „Flächen neu erkennen“.
 - Presets laufen über die Formnummer, also eigenes Preset je Form. **Pixel gibt es für Formen nicht** (Nummer > 649), nur Artwork und 3D.
 - Test: `test/form1.py`.
 
@@ -216,7 +217,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v531)
+## 5. Zuletzt geändert (v497–v532)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -254,6 +255,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v529:** Custom-Shiny: Stationen frei hinzufügen (Quelle + Farbvariante, auch mehrfach) und als Abzweig rechts anbinden (↱).
 - **v530:** Custom-Shiny: jedes Pixel-Sprite (Gen 2–5) behält eigene Flächen und Farben; mehrere Sprites als Stationen in einem Short.
 - **v531:** Custom-Shiny: Karten = Stationen. ＋-Karte zum Hinzufügen, antippen = bearbeiten (auch Formen, ohne den Short zu wechseln), gedrückt halten + ziehen = Reihenfolge.
+- **v532:** Custom-Shiny: Shiny-Artwork wird deckungsgleich gemacht, wenn es ein anderer Bildausschnitt ist (viele Formen, z. B. Mega-Glurak X) – vorher zerfielen Farben in viele Flächen.
 
 ## 6. Entscheidungen und Gründe
 
