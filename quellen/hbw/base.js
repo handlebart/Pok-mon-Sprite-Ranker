@@ -162,8 +162,8 @@
       T.group('Ablauf',`<div class="bar"><button class="pri big" id="${key}-next">Weiter ▶</button><button id="${key}-reset">⟲ Zurück auf Anfang</button></div>
         <div class="bar"><button id="${key}-auto">▶ Automatisch abspielen</button><label>Pause nach jedem Schritt <input type="number" id="${key}-autoSec" min="0" max="20" step="0.1" value="${sec}"> s</label></div>
         <div class="bar" id="${key}-durBar" hidden><label>Zieldauer <input type="number" id="${key}-target" min="0" max="600" step="1" placeholder="aus" style="width:70px"> s</label><span id="${key}-durInfo" style="font-size:13px;color:#cfd3dc"></span></div>
-        <p class="hint" id="${key}-durHint" hidden>Mit Zieldauer stellt das Tool die Pause selbst so ein, dass das Short genau so lang wird (gemessen ab dem weißen Blitz). Feld leer lassen = Pause von Hand.</p>
-        <p class="hint" id="${key}-stepInfo"></p><p class="hint">Tastatur: Pfeil rechts = Weiter. Automatisch abspielen: vorher die Bildschirmaufnahme starten – es gibt ein 3-2-1 und einen kurzen weißen Blitz als Startmarke für CapCut.</p>`);
+        <p class="hint" id="${key}-durHint" hidden>Pause passt sich an, damit das Short so lang wird (ab Blitz). Leer = Pause von Hand.</p>
+        <p class="hint" id="${key}-stepInfo"></p><p class="hint">Erst Bildschirmaufnahme starten – 3-2-1, dann weißer Blitz als Startmarke.</p>`);
       const sec2=T.$('next').closest('.grp');T.ctrl.insertBefore(sec2,T.ctrl.children[1]||null);   // Ablauf direkt unter die Überschrift
       T.$('next').onclick=()=>T.next();T.$('reset').onclick=()=>T.reset();
       T.$('auto').onclick=()=>T.autoOn?(T.autoStop=true):T.autoPlay();
@@ -240,13 +240,13 @@
       T.stage.insertBefore(vid,view.querySelector('.hbw-flash'));
       const g=T.group('🎬 Einstieg & Voiceover (Clip)',`
         <div class="bar"><button class="pri" id="${key}-cLoad">🎞 Clip laden</button><input type="file" id="${key}-cFile" accept="video/*" hidden><button id="${key}-cDel" hidden>✕ Clip entfernen</button></div>
-        <p class="hint" id="${key}-cInfo">In CapCut geschnittenes Video mit dir vor der Kamera: erst dein Einstiegssatz, dann sprichst du einfach weiter. Das Tool zeigt am Anfang dich, wechselt dann zur Bühne – dein Ton läuft weiter.</p>
+        <p class="hint" id="${key}-cInfo">Dein Einstieg vor der Kamera – danach Bühne, dein Ton läuft weiter.</p>
         <div id="${key}-cBox" hidden>
           <div class="bar"><button class="pri big" id="${key}-cTap">👆 Zeiten mittippen</button><button id="${key}-cPlay">▶ Probe</button><button id="${key}-cRec">⏺ Für Aufnahme (Vollbild)</button><span class="hbw-clock" id="${key}-cTime"></span></div>
           <p class="hint" id="${key}-cTapHint" hidden></p>
           <div class="bar">Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button><button data-x="mon" hidden>🔥 Pokémon</button></span></div>
           <div id="${key}-cList"></div>
-          <p class="hint">Mittippen: Clip läuft von vorn. 1. Tipp = Wechsel zur Bühne, jeder weitere Tipp = nächster Schritt (z. B. genau, wenn du „Shiny“ sagst), ein Tipp nach dem letzten Schritt = zurück zur Kamera (optional). Getippt wird auf den großen Knopf oder direkt auf die Bühne. Danach unten fein verschieben. Die Zeiten werden pro Clip (Dateiname) gespeichert.</p>
+          <p class="hint">1. Tipp = Bühne, dann je Tipp ein Schritt, danach optional zurück zur Kamera. Knopf oder Bühne antippen.Die Zeiten werden pro Clip (Dateiname) gespeichert.</p>
         </div>`);
       after.after(g);
       const $c=id=>T.$('c'+id);

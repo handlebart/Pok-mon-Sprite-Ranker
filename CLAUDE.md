@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **541**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **542**
 
 ## 1. Was ist handlebart?
 
@@ -138,6 +138,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Menü ⋯ je Karte (seit v538, `menuUI`, `MENU` = Index, Feld `#shiny-cMenu`):** ☑ Im Short / ☐ Ausgeblendet, ↱ Abzweig (nicht bei der ersten Karte), ✕ Entfernen (nur freie Karten), Variante A/B/… (Custom-Karten mit mehreren Varianten), Fertig. Das ✕ auf der Karte ist damit weg. Karte mit offenem Menü hat Klasse `mo`.
 - **Farbvarianten im Bearbeiten-Feld (seit v538):** Gruppe „Varianten“ entfernt; oben im Bearbeiten-Feld „Farbvariante [A][B] ＋ ⧉ ✕“. Wechseln/Neu/Kopieren = `cardVar(j)`: die aktive Karte bekommt Variante j, Karten, die bisher folgten, werden vorher festgelegt (`pin`) → andere Karten springen nicht mit. Löschen biegt Karten mit der gelöschten Variante auf die vorige um, höhere rücken nach. Schalter „getrennt einfärben“ nur noch sichtbar, wenn eine alte Variante `sep:false` hat (`#shiny-sepBar`).
 - Test-Helfer in `test/common.py`: `CROWS` (Karten als Zeilen), `cmenu(pg,text,'on'|'side'|'del'|'x'|'v:<i>')`, `cdrag(pg,von,nach)`; `stl1/stl2/px3` nutzen sie.
+- **Ladekreis (seit v542):** Karten tragen beim Aufbau die Klasse `ld` (drehender Ring über dem Vorschaubild, `::before`), `cardThumb` nimmt sie im `finally` ab. `thumbs(1)` zeichnet außer den Karten von `P` auch alle, die noch `ld` haben (vorher konnte ein schnelles `thumbs(1)` den vollen Durchlauf abbrechen → leere Karten). Test: `test/ld1.py`.
 - Render-Zwischenspeicher für Custom-Bilder von 6 auf 10 erhöht (mehr Karten). Test: `test/cards1.py`.
 - **Gespeicherte Shorts (seit v538, vorher „Vorbereitete Pokémon“):** Wunsch des Nutzers – mit Mega X/Y im Glurak-Short gab es drei Glurak-Presets. Jetzt ein Eintrag je Short (`shorts()`): Formen, die in `S.stl[home]` als Station stecken und keine eigenen Stationen haben, stehen unter ihrem Short („+ Mega-Glurak Y, Mega-Glurak X“, lila), nicht einzeln. Daten bleiben getrennt (`S.per[form]`, nötig wegen eigener Flächen). Löschen (`delShort`) entfernt Preset, Stationen und die Formen darin, sofern kein anderer Short sie nutzt. Export trägt `stl` mit; Import übernimmt Stationen eines Shorts, wenn sie lokal fehlen oder das Preset neuer war. Test: `test/shorts1.py`.
 - **`P` nie über Wartezeiten umstellen (v535).** `withP(Q,fn)` stellt `P` nur für den synchronen Start von `fn` um; `render` merkt sich `P` beim Aufruf (`Q`, Helfer `at`) und rechnet jeden Frame damit, `ensureSrc(src,force,Q)` ebenso. Vorher blieb `P` während `buildP`/`render` einer Form-Station umgestellt; die gleichzeitig laufende Pixel-Animation (wartet alle 6 Frames) las dann die Flächen der Form (keine) → einzelne Frames im Original, Station flackerte (Nutzer-Video: Glurak-Pixel mit Mega X/Y als Abzweig). Test: `test/flick1.py` (Hooks `window.__rend=()=>rendered;` nach `const rendered=new Map();` und `window.__race` vor `async function jNodes(){` – siehe Testkopf; alt 66/72 Original-Frames, neu 0).
@@ -229,7 +230,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Test: `test/clip1.py <video.webm>` (Video ≥ 10 s, sonst reichen die Schritte nicht).
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v541)
+## 5. Zuletzt geändert (v497–v542)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -277,6 +278,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v539:** Clip-Wechsel „🔥 Pokémon“: das Pokémon der ersten Station fliegt riesig herein, deckt kurz die ganze Bühne ab (dabei verschwindet das Kamerabild) und landet in seinem Kreis.
 - **v540:** Gruppen lassen sich per Tipp auf die Überschrift einklappen (gemerkt, alle HBW-Tools). Custom-Shiny: Reihenfolge nach Arbeitsablauf (Pokémon, Bearbeiten, Short, Ton, Ablauf, Clip, Bühne), Ton + Bühne anfangs zu.
 - **v541:** Custom-Shiny-Ton aufgeräumt (Einzelklänge eingeklappt unter „Klänge einzeln anpassen“). Eingabefelder einheitlich und mit 16 px Schrift (kein Hineinzoomen am iPhone mehr).
+- **v542:** Erklärtexte auf je eine Zeile gekürzt (Custom-Shiny + Grundgerüst: Karten, Farbrad, Abtrennen, Zieldauer, Clip, Mittippen …). Schutz-Schalter heißt „Augen & Glanzpunkte original lassen“. Ladekreis auf Karten, solange das Vorschaubild entsteht.
 
 ## 6. Entscheidungen und Gründe
 

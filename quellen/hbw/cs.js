@@ -5,7 +5,7 @@
    Rechnen in OKLab (wahrnehmungsgerecht): Licht & Schatten bleiben erhalten, Übergänge bleiben weich. */
 (function(){
   const T=HBW.create({key:'shiny',title:'Custom-Shiny',icon:'✨',menu:true,autoSec:1.4,clip:true,
-    desc:'Eigene Shiny-Farben für jedes Pokémon – auf Artwork, animiertem 3D-Modell und Pixel-Sprite. Für Shorts: Original → Shiny → Custom, Station für Station.'});
+    desc:'Eigene Shiny-Farben auf Artwork, Pixel und 3D – als Short Station für Station.'});
   const $=T.$;
   /* Sonderformen (Mega, Regional, Gigadynamax, andere) – eigene Nummern ab 10001, Daten aus hbw/csdata.js */
   const FORMS=window.CS_FORMS||[],FBY=new Map(FORMS.map(f=>[f[0],f])),FOF=new Map(),FNAME=new Map(FORMS.map(f=>[f[2].toLowerCase(),f[0]]));
@@ -714,29 +714,29 @@
     <div class="bar" hidden><span class="seg" id="shiny-src"><button data-s="art">Artwork</button><button data-s="3d">3D animiert</button><button data-s="px">Pixel (Gen 5)</button></span></div>
     <p class="hint" id="shiny-srcHint"></p>
     <div class="cs-pre"><b>Gespeicherte Shorts</b><div id="shiny-preList"></div>
-      <div class="bar"><button id="shiny-exp">⇪ Exportieren</button><button id="shiny-imp">⇩ Übernehmen</button><input type="file" id="shiny-file" accept=".json,application/json" hidden></div><p class="hint" id="shiny-preMsg">Jeder Short merkt sich seine Stationen und Farben – auch die der Formen darin (z. B. Mega-Glurak X im Glurak-Short). „Übernehmen“ führt zusammen (neuere Fassung gewinnt) – für iPhone ↔ iPad.</p></div>`);
-  T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Jede Karte ist eine Station im Short. Antippen = bearbeiten · gedrückt halten und ziehen = Reihenfolge · ⋯ = an/aus, Abzweig, Variante · ＋ = Station hinzufügen.</p>
+      <div class="bar"><button id="shiny-exp">⇪ Exportieren</button><button id="shiny-imp">⇩ Übernehmen</button><input type="file" id="shiny-file" accept=".json,application/json" hidden></div><p class="hint" id="shiny-preMsg">„Übernehmen“ führt iPhone ↔ iPad zusammen, neuere Fassung gewinnt.</p></div>`);
+  T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Tippen = bearbeiten · halten + ziehen = Reihenfolge · ⋯ = Optionen</p>
     <div class="cs-cards" id="shiny-cards"></div><div class="cs-add cs-cm" id="shiny-cMenu" hidden></div>
     <div class="cs-add" id="shiny-stxBar" hidden><b>Neue Station</b><div class="bar"><select id="shiny-stxF" style="flex:1;min-width:110px"></select><select id="shiny-stxR"></select></div><div class="bar"><select id="shiny-stxP" title="Pixel-Sprite"></select><select id="shiny-stxV" title="Farbvariante"></select><button class="pri" id="shiny-stxGo">Hinzufügen</button><button id="shiny-stxX">✕</button></div></div>
     <div class="bar"><button id="shiny-alt" hidden>⇄ Anderes Pixel-Sprite für diese Karte</button></div>
     <div class="cs-pxv" id="shiny-pxv" hidden><div class="cs-pxvH"><b>Pixel-Sprite wählen</b><button id="shiny-pxvX">✕</button></div>
-      <p class="hint" style="margin:0 0 6px">Bei schwierigen Animationen auf ein Standbild ausweichen. Danach werden die Flächen neu an diesem Sprite erkannt und mit seinem Shiny abgeglichen – Pixel-Farben starten wieder beim Original.</p><div class="cs-pxvG" id="shiny-pxvG"></div></div>
+      <p class="hint" style="margin:0 0 6px">Standbild statt Animation – jedes Sprite hat eigene Flächen und Farben.</p><div class="cs-pxvG" id="shiny-pxvG"></div></div>
     <div class="cs-edit"><div class="bar cs-vrow"><span>Farbvariante</span><span id="shiny-vars" class="cs-vars"></span><button id="shiny-vAdd" title="Neue Farbvariante für diese Karte">＋</button><button id="shiny-vDup" title="Diese Variante kopieren">⧉</button><button id="shiny-vDel" title="Diese Variante löschen">✕</button></div>
     <div class="bar" id="shiny-sepBar" hidden><label><input type="checkbox" id="shiny-sep"> Artwork, Pixel &amp; 3D getrennt einfärben</label></div><p class="hint" id="shiny-sepHint" hidden></p>
     <div class="bar"><button class="pri" id="shiny-dH">🎲 Harmonisch</button><button id="shiny-dW">🎲 Bunt</button><button id="shiny-dR">↺ Original</button></div>
-    <p class="hint">Im Bild auf eine Stelle tippen = diese Fläche wählen · Bild gedrückt halten = Original vergleichen · 🔒 = bleibt beim Würfeln.</p>
+    <p class="hint">Ins Bild tippen = Fläche wählen · halten = Original · 🔒 = bleibt beim Würfeln</p>
     <div id="shiny-sw" class="cs-sw"></div>
     <div id="shiny-ed" class="cs-ed" hidden>
       <div class="cs-edHead"><span class="a"></span>→<span class="b"></span><b id="shiny-edN"></b><button id="shiny-lock">🔓</button><button id="shiny-one">↺</button></div>
       <div class="bar"><button id="shiny-split">✂ Stufen einzeln</button><button id="shiny-join">⛓ Mit anderer Fläche verbinden</button></div>
       <div class="bar"><button id="shiny-cut">🪄 Stelle abtrennen</button></div>
-      <p class="hint" id="shiny-cutHint" hidden>Das Bild ist angehalten. Finger auf das Bild legen – die Lupe zeigt, wo du bist – und genau auf der Stelle loslassen, die eine eigene Fläche werden soll (z. B. die Flamme). Gleich gefärbte Stellen woanders bleiben, wo sie sind.</p>
-      <p class="hint" id="shiny-joinHint" hidden>Jetzt die Fläche antippen (im Bild oder unten), die dazugehören soll.</p>
+      <p class="hint" id="shiny-cutHint" hidden>Finger aufs Bild, mit der Lupe zielen und auf der Stelle loslassen, die eigene Fläche werden soll.</p>
+      <p class="hint" id="shiny-joinHint" hidden>Fläche antippen, die dazugehören soll.</p>
       <div class="cs-wheelW"><canvas id="shiny-wheel" width="520" height="520"></canvas></div>
-      <p class="hint" style="margin:0;text-align:center">Innen: Farbe (Mitte blass → außen kräftig) · Außenring: Helligkeit (dunkel → hell)</p>
+      <p class="hint" style="margin:0;text-align:center">Innen Farbe · Ring Helligkeit</p>
       <b class="cs-recT">Zuletzt verwendet</b><div class="cs-quick" id="shiny-recent"></div></div>
-    <div class="bar"><label><input type="checkbox" id="shiny-prot"> Kleine Details schützen (Augen, Pupillen, Glanzpunkte bleiben original)</label></div>
-    <p class="hint">Die Flächen entstehen aus dem Vergleich mit dem offiziellen Shiny: Was dort getrennt umgefärbt wurde, ist auch hier getrennt. Hell- und Schattenstufen einer Farbe sind eine Fläche – du stellst eine Farbe ein, die Abstufungen folgen automatisch.</p>
+    <div class="bar"><label><input type="checkbox" id="shiny-prot"> Augen &amp; Glanzpunkte original lassen</label></div>
+    <p class="hint">Licht und Schatten einer Farbe gehören zu einer Fläche.</p>
     <div class="bar"><button id="shiny-kGo">↻ Flächen neu erkennen</button></div></div>`);
   T.group('Short',`<div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
@@ -747,7 +747,7 @@
     <div class="bar" style="margin-top:6px"><span>Musik</span><select id="shiny-bg">${Object.entries(BGM).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('')}</select><button id="shiny-bgT">▶ Probe</button></div>
     <div class="bar"><label style="flex:1">Musik-Lautstärke <input type="range" id="shiny-bgV" min="0" max="100" style="width:100%"></label></div>
     <details class="cs-more" id="shiny-sndMore"><summary><span>Klänge einzeln anpassen</span><i id="shiny-sndMix"></i></summary>
-    <p class="hint" style="margin:6px 0">Ein Klangstil setzt alle Klänge auf einmal – hier kannst du jeden einzeln ändern. ▶ = Probe.</p>
+    <p class="hint" style="margin:6px 0">▶ = Probe</p>
     <div class="cs-snd" id="shiny-sndL">${SEV.map(([k,n])=>`<div class="cs-sndR" data-k="${k}"><b>${n}</b><select>${Object.entries(SND[k]).map(([v,[l]])=>`<option value="${v}">${l}</option>`).join('')}</select><input type="range" min="0" max="150" step="5"><button>▶</button></div>`).join('')}</div></details>`);
 
   /* Pokémon / Quelle */
@@ -783,7 +783,7 @@
   function varsUI(){const c=$('vars');c.innerHTML='';if(!P)return;
     P.vars.forEach((v,i)=>{const b=document.createElement('button');b.className='cs-var'+(i===P.cur?' on':'');b.textContent=v.n;b.onclick=()=>cardVar(i);c.appendChild(b);});
     const v=V(),src=srcOf(P.id),nm={art:'Artwork',px:'Pixel-Sprite','3d':'3D-Modell'}[src];$('sep').checked=!!v.sep;$('sepBar').hidden=$('sepHint').hidden=!!v.sep;   // getrennt ist Standard – Schalter nur noch für alte Presets
-    $('sepHint').innerHTML=v.sep?`Du bearbeitest gerade <b>nur das ${nm}</b> – mit eigenen Flächen, erkannt am ${nm} selbst. Andere Quelle oben unter „Pokémon“ wählen, um sie einzeln einzufärben.`:'Jede Änderung gilt für Artwork, Pixel und 3D gleichzeitig.';
+    $('sepHint').innerHTML=v.sep?`Nur das <b>${nm}</b> – eigene Flächen und Farben.`:'Jede Änderung gilt für Artwork, Pixel und 3D gleichzeitig.';
     $('vAdd').disabled=P.vars.length>=4;$('vDup').disabled=P.vars.length>=4;$('vDel').disabled=P.vars.length<2;}
   $('sep').onchange=()=>{const v=V();v.sep=$('sep').checked;if(v.sep){v.ts={};v.locks={};}else{delete v.ts;delete v.locks;}
     SEL=-1;rendered.clear();perTouch();uiAll();T.reset();};
@@ -944,8 +944,8 @@
   $('bgT').onclick=()=>{if(BG&&BG.test)bgStop(.5);else{bgStart(true);if(BG){BG.test=1;const B=BG;setTimeout(()=>{if(BG===B){bgStop(1.5);sndUI();}},12000);}}sndUI();};
   function uiAll(){formUI();$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
     {const a=$('alt');if(a)a.hidden=!P||P.id>649||srcOf(P.id)!=='px';if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
-    $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
-    if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
+    $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel nur bis Gen 5 – hier 3D.':'';
+    if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D: '+i.game;});
     $('pal').checked=!!S.pal;$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
     varsUI();swUI();preUI();recentUI();}
@@ -1018,12 +1018,12 @@
     if(r.live){const L=r.live,pr=r.pr;if(px<0||py<0||px>=r.W||py>=r.H||L.n.k<0)return;const d=L.n.fx.getImageData(px,py,1,1).data;if(d[3]<40){SEL=-1;swUI();return;}
       const e=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,nl=lab(d[0],d[1],d[2]),sl=e&&e[3]>25?lab(e[0],e[1],e[2]):null;
       let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(f=>f.gi.includes(gi));
-      if(S.prot!==false&&liveProt(pr,PS(V(),srcOf(P.id))).has(fi)){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlLive(r,liveParams(pr,null,fi));return;}
+      if(S.prot!==false&&liveProt(pr,PS(V(),srcOf(P.id))).has(fi)){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Augen & Glanzpunkte original lassen“ ausschalten.');hlLive(r,liveParams(pr,null,fi));return;}
       if(CUT){setCut(false);T.status('Beim 3D-Modell geht „Stelle abtrennen“ nicht (es bewegt sich zu stark) – dort trennt die Erkennung schon sauber.');return;}
       if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);return;}
     const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
     const j=py*m.W+px;if(res.G[j]<0){SEL=-1;swUI();return;}
-    if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlDet(res,m,j);return;}
+    if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Augen & Glanzpunkte original lassen“ ausschalten.');hlDet(res,m,j);return;}
     if(CUT){doCut(res,m,j);return;}
     const fi=P.F.findIndex(f=>f.gi.includes(res.G[j]));if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);
     const ctrl=$('ed');T.unfold(ctrl);if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
@@ -1049,7 +1049,7 @@
     if(!o.on)a.push('aus');return a.join(' · ');}
   let ADD=false,CDRAG=false,MENU=-1;
   function cardsUI(){const box=$('cards');if(!box)return;if(!P){box.innerHTML='';return;}const L=stlGet(),ai=activeIdx(L);
-    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
+    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}${na?'':' ld'}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
       `<div class="cs-card add${ADD?' on':''}" id="shiny-cAdd"><span class="pl">＋</span><b>Station</b><small>hinzufügen</small></div>`;
     $('cAdd').onclick=()=>{if(T.busy)return;ADD=!ADD;$('stxBar').hidden=!ADD;$('cAdd').classList.toggle('on',ADD);if(ADD){stxOpts();$('stxBar').scrollIntoView({block:'nearest',behavior:'smooth'});}};
     box.querySelectorAll('.cs-card[data-i]').forEach(el=>{const i=+el.dataset.i;
@@ -1089,10 +1089,10 @@
         if(L.n.k<0)return;im=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.role==='custom'?r.par:null);}
       else{im=r.frames[0];if(im instanceof ImageData){const q=tmp3(im.width,im.height);q.x.putImageData(im,0,0);im=q.c;}}
       if(!im||!c.isConnected)return;const x=c.getContext('2d'),sc=Math.min(c.width*0.9/r.bw,c.height*0.9/r.bh);x.clearRect(0,0,c.width,c.height);x.imageSmoothingEnabled=!r.px;
-      x.drawImage(im,r.bx,r.by,r.bw,r.bh,(c.width-r.bw*sc)/2,(c.height-r.bh*sc)/2,r.bw*sc,r.bh*sc);}catch(e){}}
+      x.drawImage(im,r.bx,r.by,r.bw,r.bh,(c.width-r.bw*sc)/2,(c.height-r.bh*sc)/2,r.bw*sc,r.bh*sc);}catch(e){}finally{if(run===thRun)el.classList.remove('ld');}}
   // thumbs(): alle Karten; thumbs(1): nur die Karten des gerade bearbeiteten Pokémon (nach dem Einfärben)
   let thT=0;function thumbs(only){clearTimeout(thT);thT=setTimeout(async()=>{const run=++thRun,L=stlGet();if(!only)QT.clear();
-      for(const el of $('cards').querySelectorAll('.cs-card[data-i]')){if(run!==thRun)return;const o=L[+el.dataset.i];if(!o)continue;if(only&&norm(o).f!==P.id)continue;await cardThumb(el,o,run);}},only?350:80);}
+      for(const el of $('cards').querySelectorAll('.cs-card[data-i]')){if(run!==thRun)return;const o=L[+el.dataset.i];if(!o)continue;if(only&&norm(o).f!==P.id&&!el.classList.contains('ld'))continue;await cardThumb(el,o,run);}},only?350:80);}
   /* ---------- Titel / Vorschau ---------- */
   function setTitle(){if(!P){ttl.style.visibility='hidden';return;}ttl.style.visibility='visible';
     ttl.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl.querySelector('.s').textContent='Custom-Shiny';}
