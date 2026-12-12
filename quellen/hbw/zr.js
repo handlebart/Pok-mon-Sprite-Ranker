@@ -1221,6 +1221,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function zsAudio(){
     try{
       if(navigator.audioSession&&navigator.audioSession.type!=='playback'){try{navigator.audioSession.type='playback';}catch(e){}}
+      if(ZS.ctx&&ZS.ctx.__dead){ZS.ctx=null;ZS.buf=new Map();}
       if(!ZS.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ZS.ctx=new C();
         const comp=ZS.ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;comp.connect(ZS.ctx.destination);
         ZS.master=ZS.ctx.createGain();ZS.master.gain.value=(S.sVol??70)/100;ZS.master.connect(comp);

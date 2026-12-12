@@ -173,7 +173,7 @@
 
   /* ---------- Ton (WebAudio, keine Dateien) ---------- */
   let AC=null;
-  function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+  function ac(){if(AC&&AC.__dead)AC=null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
   function tone(f,d,type,g,at,f2){const c=ac();if(!c)return;const o=c.createOscillator(),v=c.createGain(),s=c.currentTime+(at||0);
     o.type=type||'sine';o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);
     v.gain.setValueAtTime(0,s);v.gain.linearRampToValueAtTime(g,s+.012);v.gain.exponentialRampToValueAtTime(.0008,s+d);

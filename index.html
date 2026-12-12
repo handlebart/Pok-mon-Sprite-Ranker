@@ -1663,7 +1663,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 543</div>
+  <div id="verTag">Version 544</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -2628,6 +2628,7 @@ const RS={ctx:null,master:null,noise:null};
 const RS_KEY='pring-sounds';
 function rsAudio(){
   try{
+    if(RS.ctx&&RS.ctx.__dead)RS.ctx=null;
     if(!RS.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;RS.ctx=new C();
       RS.master=RS.ctx.createGain();RS.master.gain.value=+$('sVol').value/100;
       const comp=RS.ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
@@ -4049,7 +4050,7 @@ const SND={ctx:null,master:null,noise:null};
    Deshalb: bei jedem Tippen in der Auslese prüfen und ggf. fortsetzen, plus kurzer stiller Ton zum Freischalten. */
 function audio(){
   try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}   // auch bei Stummschalter hörbar (ab iOS 17)
-  if(!SND.ctx||SND.ctx.state==='closed'){
+  if(!SND.ctx||SND.ctx.state==='closed'||SND.ctx.__dead){
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
     SND.ctx=new C();SND.master=SND.ctx.createGain();SND.master.connect(SND.ctx.destination);
     const b=SND.ctx.createBuffer(1,SND.ctx.sampleRate*2,SND.ctx.sampleRate),d=b.getChannelData(0);
@@ -4644,6 +4645,29 @@ window.regionOpen=function(){
   HBW.sleep=ms=>new Promise(r=>setTimeout(r,ms));
   HBW.esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   HBW.num=(v,d=1)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+  /* ---------- Ton-Wächter (v544, für ALLE Tools inkl. Ringe/Auslese) ----------
+     iOS unterbricht WebAudio bei Sperrbildschirm, App im Hintergrund, Ruckler, Kontrollzentrum … Danach bleibt ein
+     AudioContext oft „interrupted“/„suspended“ oder läuft scheinbar, aber stumm – bisher half nur ein Neustart der App.
+     Jeder neue AudioContext wird hier gemerkt. Bei jedem Tippen wird fortgesetzt; klappt das nicht (Uhr steht nach 0,6 s still)
+     oder war die App im Hintergrund, wird er als __dead markiert und geschlossen – die Tools legen dann beim nächsten Ton
+     einen frischen an (Abfrage `!ctx||ctx.__dead`). */
+  {const O=window.AudioContext||window.webkitAudioContext;
+   if(O&&!O.__hbw){const REG=new Set();
+    const X=class extends O{constructor(...a){super(...a);REG.add(this);}};X.__hbw=1;
+    window.AudioContext=X;if(window.webkitAudioContext)window.webkitAudioContext=X;
+    const kill=c=>{c.__dead=1;REG.delete(c);try{c.close();}catch(e){}};
+    const sess=()=>{try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}};
+    const wake=()=>{sess();for(const c of REG){if(c.state==='closed'){REG.delete(c);continue;}
+      if(c.state!=='running'){try{c.resume();}catch(e){}
+        try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0);}catch(e){}
+        const t0=c.currentTime;setTimeout(()=>{if(!c.__dead&&(c.state!=='running'||c.currentTime<=t0))kill(c);},1000);}}};
+    ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,wake,{capture:true,passive:true}));
+    let hid=0;
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=performance.now();return;}
+      if(hid&&performance.now()-hid>800)for(const c of[...REG])kill(c);hid=0;});   // nach Hintergrund/Sperre: frisch anlegen statt hoffen
+    addEventListener('pageshow',e=>{if(e.persisted)for(const c of[...REG])kill(c);});
+    HBW.audioCount=()=>REG.size;}}
 
   /* ---------- Deutsche Namen (gleicher Speicher wie Ringe/Auslese) ---------- */
   let namesP=null,NAMES=[],byName=new Map(),byId=new Map();
@@ -6228,6 +6252,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function zsAudio(){
     try{
       if(navigator.audioSession&&navigator.audioSession.type!=='playback'){try{navigator.audioSession.type='playback';}catch(e){}}
+      if(ZS.ctx&&ZS.ctx.__dead){ZS.ctx=null;ZS.buf=new Map();}
       if(!ZS.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ZS.ctx=new C();
         const comp=ZS.ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;comp.connect(ZS.ctx.destination);
         ZS.master=ZS.ctx.createGain();ZS.master.gain.value=(S.sVol??70)/100;ZS.master.connect(comp);
@@ -7517,6 +7542,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   /* ---------- Ton (klein & eigen) ---------- */
   let AC=null,MG=null;
   function au(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}
+    if(AC&&AC.__dead){AC=null;NB=null;if(BG){clearInterval(BG.iv);BG=null;}}   // vom Ton-Wächter verworfen (iOS-Unterbrechung) → frisch
     if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();MG=AC.createGain();MG.connect(AC.destination);}
     MG.gain.value=(S.vol??70)/100;if(AC.state!=='running')AC.resume();return AC;}
   T.view.addEventListener('pointerdown',()=>{if(S.sOn)au();},true);
@@ -8507,7 +8533,7 @@ window.KQ_DATA=[[1,"Bisasam",7,69,4,7,45,49,49,65,65,45,1,4,0,1,1,0],[2,"Bisakno
 
   /* ---------- Ton (WebAudio, keine Dateien) ---------- */
   let AC=null;
-  function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+  function ac(){if(AC&&AC.__dead)AC=null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
   function tone(f,d,type,g,at,f2){const c=ac();if(!c)return;const o=c.createOscillator(),v=c.createGain(),s=c.currentTime+(at||0);
     o.type=type||'sine';o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);
     v.gain.setValueAtTime(0,s);v.gain.linearRampToValueAtTime(g,s+.012);v.gain.exponentialRampToValueAtTime(.0008,s+d);

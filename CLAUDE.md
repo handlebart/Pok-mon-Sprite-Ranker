@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **543**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **544**
 
 ## 1. Was ist handlebart?
 
@@ -67,6 +67,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 - Jedes Tool speichert seinen Stand in `localStorage` unter `hbw-<key>`. **Dasselbe Objekt nutzt auch das Grundgerüst** (`fmt`, `bg` = Bühnen-Hintergrund, `safe`, `autoSec`, `clips`, `target`). Tools speichern deshalb mit `T.saveOwn(S)`, das diese Schlüssel auslässt, und dürfen keinen eigenen Wert mit diesen Namen anlegen (v519: Custom-Shiny-Musik hieß `bg` → Fehler „BGM[type][1]“, jetzt `S.bgm`). Die Custom-Shiny-Presets liegen in `hbw-shiny`.
 - **Gruppen einklappbar (seit v540, alle HBW-Tools):** Überschrift antippen klappt die Gruppe zu/auf (`.grp.fold`, ▾/▸). Welche zu sind, steht unter `fold` (Grundgerüst-Schlüssel in `BASEK`). `T.order(titel[],standardZu[])` sortiert die Gruppen (Teiltreffer im Titel) und klappt beim allerersten Mal die genannten zu. `T.unfold(el)` öffnet die Gruppe eines Elements (z. B. wenn ein Tipp auf die Bühne dorthin scrollt). Custom-Shiny: Pokémon → Bearbeiten → Short → Ton → Ablauf → Clip → Bühne; Ton und Bühne anfangs zu. Tests, die in einer zugeklappten Gruppe klicken, müssen sie erst öffnen (`snd.py`). Test: `test/fold1.py`.
 - **Eingabefelder (seit v541, alle HBW-Tools):** Felder ohne `type` (Suche, Titel) haben jetzt dasselbe Aussehen wie die übrigen; alle Felder und Auswahllisten mit **16 px Schrift** – darunter zoomt Safari am iPhone beim Antippen ins Bild. Auswahllisten mit eigenem Pfeil (`appearance:none`).
+- **Ton-Wächter (seit v544, `base.js` oben, gilt für ALLE Tools inkl. Ringe/Auslese in `index413.html`):** Nutzer-Meldung: nach Ruckler, App im Hintergrund oder Sperrbildschirm kein Ton mehr bis zum App-Neustart. `window.AudioContext` wird durch eine Unterklasse ersetzt, die jeden Kontext merkt. Bei jedem Tippen (`pointerdown/touchend/keydown`, document, capture): pausierte Kontexte fortsetzen + stiller Puffer; steht die Uhr nach 1 s immer noch → Kontext `__dead` + `close()`. Nach ≥ 0,8 s versteckt (`visibilitychange`) bzw. `pageshow` aus dem Cache: alle Kontexte verwerfen. Die Tools legen beim nächsten Ton einen frischen an – **jeder Ton-Getter muss `ctx.__dead` prüfen** (`au()` in cs, `ac()` in kq, `zsAudio()` in zr, `rsAudio()`/`audio()` in index413). Neue Tools mit Ton genauso. Test: `test/audio1.py`.
 - **Keine Presets verlieren.** Der Nutzer fürchtet, durch Speicherüberlauf Presets zu verlieren. Speicher am iPhone deshalb sparsam nutzen.
 - **Test-Hooks:** Hooks nur vorübergehend in `cs.js` einsetzen und nur in eine Test-Ausgabe (`out.html`) bauen, danach die saubere Datei wiederherstellen (`git checkout quellen/hbw/cs.js`). Hooks nie mit `sed` einsetzen, wenn sie `&` enthalten.
 
@@ -231,7 +232,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v543)
+## 5. Zuletzt geändert (v497–v544)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -281,6 +282,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v541:** Custom-Shiny-Ton aufgeräumt (Einzelklänge eingeklappt unter „Klänge einzeln anpassen“). Eingabefelder einheitlich und mit 16 px Schrift (kein Hineinzoomen am iPhone mehr).
 - **v542:** Erklärtexte auf je eine Zeile gekürzt (Custom-Shiny + Grundgerüst: Karten, Farbrad, Abtrennen, Zieldauer, Clip, Mittippen …). Schutz-Schalter heißt „Augen & Glanzpunkte original lassen“. Ladekreis auf Karten, solange das Vorschaubild entsteht.
 - **v543:** Clip: „Zurück auf Anfang“ hält den Clip an und setzt ihn an den Anfang; beim Mittippen „✕ Abbrechen“ (alte Zeiten bleiben) bzw. nach dem letzten Schritt „■ Fertig“; Zurückspulen am iPhone abgesichert.
+- **v544:** Ton-Wächter für alle Tools: Ton kommt nach Sperrbildschirm, App-Wechsel oder Ruckler von selbst wieder (beim nächsten Tippen), kein App-Neustart mehr nötig.
 
 ## 6. Entscheidungen und Gründe
 

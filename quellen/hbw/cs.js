@@ -587,6 +587,7 @@
   /* ---------- Ton (klein & eigen) ---------- */
   let AC=null,MG=null;
   function au(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}
+    if(AC&&AC.__dead){AC=null;NB=null;if(BG){clearInterval(BG.iv);BG=null;}}   // vom Ton-Wächter verworfen (iOS-Unterbrechung) → frisch
     if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();MG=AC.createGain();MG.connect(AC.destination);}
     MG.gain.value=(S.vol??70)/100;if(AC.state!=='running')AC.resume();return AC;}
   T.view.addEventListener('pointerdown',()=>{if(S.sOn)au();},true);

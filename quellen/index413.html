@@ -1681,6 +1681,7 @@ const RS={ctx:null,master:null,noise:null};
 const RS_KEY='pring-sounds';
 function rsAudio(){
   try{
+    if(RS.ctx&&RS.ctx.__dead)RS.ctx=null;
     if(!RS.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;RS.ctx=new C();
       RS.master=RS.ctx.createGain();RS.master.gain.value=+$('sVol').value/100;
       const comp=RS.ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
@@ -3102,7 +3103,7 @@ const SND={ctx:null,master:null,noise:null};
    Deshalb: bei jedem Tippen in der Auslese prüfen und ggf. fortsetzen, plus kurzer stiller Ton zum Freischalten. */
 function audio(){
   try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}   // auch bei Stummschalter hörbar (ab iOS 17)
-  if(!SND.ctx||SND.ctx.state==='closed'){
+  if(!SND.ctx||SND.ctx.state==='closed'||SND.ctx.__dead){
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
     SND.ctx=new C();SND.master=SND.ctx.createGain();SND.master.connect(SND.ctx.destination);
     const b=SND.ctx.createBuffer(1,SND.ctx.sampleRate*2,SND.ctx.sampleRate),d=b.getChannelData(0);

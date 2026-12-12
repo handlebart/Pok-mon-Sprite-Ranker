@@ -10,6 +10,29 @@
   HBW.esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   HBW.num=(v,d=1)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
 
+  /* ---------- Ton-Wächter (v544, für ALLE Tools inkl. Ringe/Auslese) ----------
+     iOS unterbricht WebAudio bei Sperrbildschirm, App im Hintergrund, Ruckler, Kontrollzentrum … Danach bleibt ein
+     AudioContext oft „interrupted“/„suspended“ oder läuft scheinbar, aber stumm – bisher half nur ein Neustart der App.
+     Jeder neue AudioContext wird hier gemerkt. Bei jedem Tippen wird fortgesetzt; klappt das nicht (Uhr steht nach 0,6 s still)
+     oder war die App im Hintergrund, wird er als __dead markiert und geschlossen – die Tools legen dann beim nächsten Ton
+     einen frischen an (Abfrage `!ctx||ctx.__dead`). */
+  {const O=window.AudioContext||window.webkitAudioContext;
+   if(O&&!O.__hbw){const REG=new Set();
+    const X=class extends O{constructor(...a){super(...a);REG.add(this);}};X.__hbw=1;
+    window.AudioContext=X;if(window.webkitAudioContext)window.webkitAudioContext=X;
+    const kill=c=>{c.__dead=1;REG.delete(c);try{c.close();}catch(e){}};
+    const sess=()=>{try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}};
+    const wake=()=>{sess();for(const c of REG){if(c.state==='closed'){REG.delete(c);continue;}
+      if(c.state!=='running'){try{c.resume();}catch(e){}
+        try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0);}catch(e){}
+        const t0=c.currentTime;setTimeout(()=>{if(!c.__dead&&(c.state!=='running'||c.currentTime<=t0))kill(c);},1000);}}};
+    ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,wake,{capture:true,passive:true}));
+    let hid=0;
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=performance.now();return;}
+      if(hid&&performance.now()-hid>800)for(const c of[...REG])kill(c);hid=0;});   // nach Hintergrund/Sperre: frisch anlegen statt hoffen
+    addEventListener('pageshow',e=>{if(e.persisted)for(const c of[...REG])kill(c);});
+    HBW.audioCount=()=>REG.size;}}
+
   /* ---------- Deutsche Namen (gleicher Speicher wie Ringe/Auslese) ---------- */
   let namesP=null,NAMES=[],byName=new Map(),byId=new Map();
   const dl=document.createElement('datalist');dl.id='hbwNames';document.body.appendChild(dl);
