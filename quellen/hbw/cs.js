@@ -184,6 +184,38 @@
         und bleiben auf Wunsch original. Finger/Zehen, die nur durch Linien vom Körper getrennt sind, grenzen an die eigene Gruppe → werden normal umgefärbt.
      3) Umfärben: Pixel + Verschiebung seiner Gruppe (weich zwischen zwei Gruppen, außer bei Pixel-Sprites). */
   const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+  // Augen (👁): Stellen relativ zum Umriss-Rechteck des Pokémon gemerkt (wie „Stelle abtrennen“), je Bild neu gesucht:
+  // nächster heller Pixel, von dort Füllen bis zum dunklen Umriss; eingeschlossene dunkle Stellen (Pupille) gehören dazu.
+  // Läuft das Füllen aus (Umriss nicht geschlossen, > 2 % des Pokémon), gilt die Stelle in diesem Bild nicht.
+  function eyeBox(W,H,G){let x0=W,y0=H,x1=0,y1=0;for(let i=0;i<G.length;i++)if(G[i]>=0){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}return{x0,y0,bw:Math.max(1,x1-x0),bh:Math.max(1,y1-y0)};}
+  // Artwork-Umrisse sind weich (Kantenglättung) und oft nicht ganz geschlossen → Schwelle für „dunkel“ stufenweise anheben,
+  // bis der Bereich klein bleibt. Ein sauber umrandetes Auge ist schon bei der ersten Stufe fertig.
+  // Bei Animationen (Pixel) wandert das Auge gegenüber dem Rechteck (Schwanz/Beine bewegen sich) → mit gemerkter Farbe (col = hellster Augen-Pixel)
+  // im weiteren Umkreis (far) suchen: Kandidaten nach Abstand, der erste mit passend kleinem Bereich gewinnt (Horn daneben ist zu groß);
+  // zuletzt der nächste helle Pixel an der gemerkten Stelle. sz = gemerkte Größe (Anteil am Pokémon), Faktor 4 Spielraum.
+  function eyeCell(W,H,G,ent,Lv,px,py,lim,col,far,sz,op){const X=Math.round(px),Y=Math.round(py),R=Math.max(2,Math.round(Math.max(W,H)/80)),lo=sz?sz*op/4:0,hi=sz?Math.min(lim,sz*op*4):lim;
+    for(const th of[0.3,0.36,0.42,0.48]){const bar=i=>G[i]<0||Lv[i]<th,cand=[];
+      if(col&&far)for(let dy=-far;dy<=far;dy++)for(let dx=-far;dx<=far;dx++){const x=X+dx,y=Y+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(!bar(i)&&dist(ent[i].l,col)<0.006)cand.push([dx*dx+dy*dy,i]);}
+      cand.sort((a,b)=>a[0]-b[0]);let s=-1,bd=1e9;
+      for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const x=X+dx,y=Y+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(bar(i))continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;s=i;}}
+      if(s>=0)cand.push([1e9,s]);const tried=new Set();let k=0;
+      for(const[,i]of cand){if(tried.has(i))continue;if(++k>6)break;const c=eyeFlood(W,H,G,Lv,i,hi,th);if(c){if(c.length>=lo)return c;c.forEach(j=>tried.add(j));}else tried.add(i);}}
+    return null;}
+  function eyeFlood(W,H,G,Lv,s,lim,th){const n=W*H,bar=i=>G[i]<0||Lv[i]<th;const mem=[s],seen=new Uint8Array(n);seen[s]=1;
+    for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i<n-W?i+W:-1]){if(j<0||seen[j]||bar(j))continue;seen[j]=1;mem.push(j);}if(mem.length>lim)return null;}
+    let x0=W,y0=H,x1=0,y1=0;for(const i of mem){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    const bw=x1-x0+1,bh=y1-y0+1,out=new Uint8Array(bw*bh),st=[];   // von außen erreichbar = nicht eingeschlossen
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if((x===x0||x===x1||y===y0||y===y1)&&!seen[y*W+x]){out[(y-y0)*bw+x-x0]=1;st.push(x,y);}
+    while(st.length){const y=st.pop(),x=st.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy;if(xx<x0||yy<y0||xx>x1||yy>y1)continue;const k=(yy-y0)*bw+xx-x0;if(out[k]||seen[yy*W+xx])continue;out[k]=1;st.push(xx,yy);}}
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x;if(!seen[i]&&!out[(y-y0)*bw+x-x0]&&G[i]>=0){mem.push(i);seen[i]=1;}}
+    // dunkle Linien IM Auge (zwischen Weiß und Iris) gehören dazu: dunkle Pixel mit mind. 2 Nachbarn im Auge – der Körper ringsum nicht
+    const m0=mem.length,cnt=new Map();for(let q=0;q<m0;q++){const i=mem[q],x=i%W;
+      for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i<n-W?i+W:-1])if(j>=0&&!seen[j]&&G[j]>=0&&Lv[j]<th)cnt.set(j,(cnt.get(j)||0)+1);}
+    cnt.forEach((c,j)=>{if(c>=2)mem.push(j);});
+    return mem;}
+  const eyeLv=ent=>{const L=new Float32Array(ent.length);for(let i=0;i<ent.length;i++)L[i]=ent[i]?ent[i].l[0]:0;return L;};
+  function eyeRun(W,H,G,ent,ey,opaque){const b=eyeBox(W,H,G),mask=new Uint8Array(W*H),lim=Math.max(12,opaque*0.015),Lv=eyeLv(ent),far=Math.max(3,Math.round(Math.max(b.bw,b.bh)*0.15));
+    const cells=ey.map(e=>{const c=eyeCell(W,H,G,ent,Lv,b.x0+e.c[0]*b.bw,b.y0+e.c[1]*b.bh,lim,e.l,far,e.n,opaque);if(c)for(const i of c)mask[i]=1;return c;});return{mask,cells,b};}
   function process(N,Sh,P,v,o){
     const W=N.width,H=N.height,n=W*H,d=N.data,e=Sh&&Sh.width===W&&Sh.height===H?Sh.data:null,q=o.quant;
     const Gs=P.g,G=new Int16Array(n).fill(-1),line=new Uint8Array(n),ent=new Array(n),cache=new Map();
@@ -250,6 +282,8 @@
       // einzelne Brocken einer großen Fläche (Körper) dagegen nie.
       const tot=new Float64Array(FX.length),dc=new Float64Array(FX.length);for(let i=0;i<n;i++){const f=SG[i];if(f<0)continue;tot[f]++;if(det[i])dc[f]++;}
       for(let i=0;i<n;i++){const f=SG[i];det[i]=f>=0&&dc[f]>=tot[f]*0.4?1:0;}}
+    // 👁 Von Hand festgelegte Augen: alles innerhalb des dunklen Umrisses um die gemerkte Stelle bleibt original – egal welche Fläche
+    let eye=null,ecell=null;if(P.ey&&P.ey.length&&opaque){const r=eyeRun(W,H,G,ent,P.ey,opaque);eye=r.mask;ecell=r.cells;for(let i=0;i<n;i++)if(eye[i])det[i]=1;}
     let out=null;
     if(v){out=new ImageData(W,H);const od=out.data;
       for(let i=0,p=0;i<n;i++,p+=4){const a=d[p+3];if(!a)continue;od[p+3]=a;
@@ -257,7 +291,7 @@
         if(rfix.has(i)&&!fix.has(i)){const x=D[rfix.get(i)];if(x){const o3=rgb(...applyX(x,lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];}else{od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];}continue;}
         if(fix.has(i)){const o3=rgb(...applyX(D[fix.get(i)],lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];continue;}
         const c=ent[i].out;od[p]=c>>16;od[p+1]=(c>>8)&255;od[p+2]=c&255;}}
-    return{G,det,out};}
+    return{G,det,out,eye,ecell,ent};}
 
   /* ---------- GIF-Dekoder (eigener, damit jedes Einzelbild umgefärbt werden kann – iPhone-Safari kann das sonst nicht) ---------- */
   function lzw(data,minCode,npix){const out=new Uint8Array(npix),clear=1<<minCode,eoi=clear+1,pre=new Int16Array(4096),suf=new Uint8Array(4096),stack=new Uint8Array(4097);
@@ -397,7 +431,7 @@
   let HOME=null;const HM=()=>HOME||(P?P.id:0);   // HOME = Pokémon des Shorts (Stationen/Karten); P = gerade bearbeitete Karte, kann eine Form daraus sein
   const LET='ABCD';
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA}])):undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+nm(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
@@ -408,7 +442,7 @@
     if(old&&!recalc&&old.g&&old.g.length&&old.F){g=old.g;Fr=old.F;FA=old.FA||null;}
     else{const dA=detectArt(art,id);g=dA.g;Fr=dA.F;FA=Fr.map(x=>x.slice());}   // Artwork: gleiche licht-unabhängige Erkennung wie Pixel und 3D
     g.forEach((x,i)=>{if(i>=KFINE)x.sp=1;});   // alles nach der Vor-Einteilung sind räumlich abgetrennte Teile
-    P={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&!recalc&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA}])):{},vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old&&!recalc?old.cur||0:0};
+    P={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&!recalc&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA,ey:q.ey}])):{},ey:old&&old.ey,vars:old&&!recalc&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old&&!recalc?old.cur||0:0};
     // P.F = Flächen der Quelle, die gerade bearbeitet wird (bei „getrennt einfärben“ hat jede Quelle ihre eigenen)
     Object.defineProperty(P,'F',{get(){return FF(V(),srcOf(P.id));},set(x){const v=V(),src=srcOf(P.id);if(v&&v.sep&&src!=='art'){if(P.S[src])P.S[src].F=x;}else P.Fa=x;}});
     ['px','3d'].forEach(k=>{if(old&&!(P.S&&P.S[k]))P.vars.forEach(v=>{if(v.sep&&v.ts){delete v.ts[k];if(v.locks)delete v.locks[k];}});});   // ältere Pixel/3D-Erkennung → neu, Farben dort zurück aufs Original   // ältere getrennte Fassungen passten zu den Artwork-Gruppen → Pixel/3D neu
@@ -514,19 +548,20 @@
 
   /* ---------- Bilder je Rolle (Original / Shiny / Variante) ---------- */
   const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[ImageData],delays,px}
-  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(TT(v,src))+JSON.stringify(FF(v,src).map(f=>f.gi))+GG(v,src).length+(GG(v,src)[0]?GG(v,src)[0].m[0]:0)+(S.prot!==false):'');
+  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(TT(v,src))+JSON.stringify(FF(v,src).map(f=>f.gi))+GG(v,src).length+(GG(v,src)[0]?GG(v,src)[0].m[0]:0)+(S.prot!==false)+JSON.stringify(EY(v,src)||0):'');
   const popts=(src,pr)=>({soft:src==='art',protect:S.prot!==false,quant:src!=='art',wL:src==='art'?0.55:0.3,px:pr.px});
   // Rezept je Quelle: verknüpft = alle nutzen v.t (Artwork); getrennt = Pixel/3D haben eigene Kopien
   // Jede Quelle hat bei „getrennt“ ihre EIGENEN Farbgruppen (erkannt am eigenen Bild + eigenem Shiny) und eigene Flächen
   const own=(v,src)=>v&&v.sep&&src!=='art';
   function FF(v,src){if(!own(v,src))return P.Fa;return P.S&&P.S[src]?P.S[src].F:[];}
   function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
-  const PS=(v,src)=>({g:GG(v,src),F:FF(v,src)}),CG=()=>GG(V(),srcOf(P.id));
+  const EY=(v,src)=>src==='art'?P.ey:own(v,src)&&P.S&&P.S[src]?P.S[src].ey:null;
+  const PS=(v,src)=>({g:GG(v,src),F:FF(v,src),ey:EY(v,src)}),CG=()=>GG(V(),srcOf(P.id));
   function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g,1)};}
   async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src),fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
     const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,!isPx(src));
-    Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice())};return Q.S[src];}
+    const ey=Q.S[src]&&Q.S[src].ey;Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice()),ey};return Q.S[src];}   // Augen bleiben beim Neu-Erkennen
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}
   function TT(v,src){if(!own(v,src))return v.t;v.ts=v.ts||{};if(!v.ts[src])v.ts[src]=[];return v.ts[src];}   // Pixel/3D starten im Original
@@ -745,6 +780,8 @@
       <p class="hint" style="margin:0;text-align:center">Innen Farbe · Ring Helligkeit</p>
       <b class="cs-recT">Zuletzt verwendet</b><div class="cs-quick" id="shiny-recent"></div></div>
     <div class="bar"><label><input type="checkbox" id="shiny-prot"> Augen &amp; Glanzpunkte original lassen</label></div>
+    <div class="bar"><button id="shiny-eye">👁 Augen antippen</button><button id="shiny-eyeX" hidden>✕ Augen freigeben</button></div>
+    <p class="hint" id="shiny-eyeHint" hidden>Auge antippen (Lupe zielt) – bleibt original. Nochmal antippen = freigeben.</p>
     <p class="hint">Licht und Schatten einer Farbe gehören zu einer Fläche.</p>
     <div class="bar"><button id="shiny-kGo">↻ Flächen neu erkennen</button></div></div>`);
   T.group('Short',`<div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
@@ -860,15 +897,36 @@
     rendered.clear();perTouch();}
   $('split').onclick=()=>{if(SEL<0)return;const f=P.F[SEL],keep=P.F.filter(x=>x!==f).map(x=>x.gi);const oldIdx=new Map();P.F.forEach((x,i)=>x.gi.forEach(g=>oldIdx.set(g,i)));
     remap([...keep,...f.gi.map(g=>[g])],nf=>oldIdx.get(nf.gi[0]));SEL=P.F.findIndex(x=>x.gi[0]===f.gi[0]);swUI();if(SEL>=0)hlOn(SEL);};
-  let CUT=false;function setCut(on){CUT=on;$('cutHint').hidden=!on;$('cut').classList.toggle('on',on);MAIN.freeze=on;main.classList.toggle('cutting',on);if(!on)loupe.style.display='none';}
+  let CUT=false;function setCut(on){if(on&&EYE)setEye(false);CUT=on;$('cutHint').hidden=!on;$('cut').classList.toggle('on',on);MAIN.freeze=on;main.classList.toggle('cutting',on);if(!on)loupe.style.display='none';}
   $('cut').onclick=()=>setCut(!CUT);
+  // 👁 Augen von Hand: je Bild-Quelle gemerkt (Artwork: P.ey, Pixel: P.S[src].ey – wandert beim Sprite-Wechsel mit)
+  let EYE=false;function setEye(on){if(on&&CUT)setCut(false);EYE=on;$('eyeHint').hidden=!on;$('eye').classList.toggle('on',on);MAIN.freeze=on;main.classList.toggle('cutting',on);if(!on)loupe.style.display='none';eyeUI();}
+  function eyL(mk){const src=srcOf(P.id);if(src==='art'){if(mk)P.ey=P.ey||[];return P.ey||[];}const q=own(V(),src)&&P.S?P.S[src]:null;if(!q)return[];if(mk)q.ey=q.ey||[];return q.ey||[];}
+  function eyeUI(){$('eyeX').hidden=!P||!eyL().length;}
+  $('eye').onclick=()=>{if(!P)return;const src=srcOf(P.id);
+    if(!EYE&&src==='3d'){T.status('Beim 3D-Modell geht Augen-Antippen noch nicht – dort hilft „Augen & Glanzpunkte original lassen“.');return;}
+    if(!EYE&&src!=='art'&&!(own(V(),src)&&P.S&&P.S[src])){T.status('Diese Farbvariante färbt Pixel wie das Artwork – Augen bitte am Artwork antippen.');return;}
+    setEye(!EYE);if(EYE)T.status('Auge antippen – bleibt original.');};
+  $('eyeX').onclick=()=>{if(!P)return;const L=eyL();L.length=0;eyeDone('Augen freigegeben – sie färben sich wieder mit.');};
+  function eyeDone(msg){rendered.clear();CNT.clear();perTouch();eyeUI();T.status(msg);if(T.stepIdx<0&&!T.busy)preview();thumbs(1);}
+  function doEye(res,m,j,px,py){const L=eyL(true),W=m.W,H=m.H;
+    const op=res.G.reduce((a,x)=>a+(x>=0?1:0),0),Lv=eyeLv(res.ent),c=eyeCell(W,H,res.G,res.ent,Lv,px,py,Math.max(12,op*0.015),null,0,0,op);
+    if(res.ecell){const hit=new Set(c||[j]);hit.add(j);const k=res.ecell.findIndex(e=>e&&e.some(i=>hit.has(i)));   // schon festgelegtes Auge → freigeben
+      if(k>=0){L.splice(k,1);eyeDone('Auge freigegeben ('+L.length+' übrig).');return;}}
+    if(!c){T.status('Hier ist kein kleiner Bereich mit geschlossenem Umriss – genauer aufs Auge zielen.');return;}
+    const b=eyeBox(W,H,res.G);let sx=0,sy=0,nn=0;const cs=new Set(c);   // Mitte des hellen Teils (ohne Pupille) merken
+    let cl=null;for(const i of c)if(Lv[i]>=0.48){sx+=i%W;sy+=(i/W)|0;nn++;const l=res.ent[i].l;if(!cl||l[0]>cl[0])cl=l;}
+    let cx=nn?sx/nn:px,cy=nn?sy/nn:py;const ci=Math.round(cy)*W+Math.round(cx);if(!cs.has(ci)||Lv[ci]<0.48){cx=px;cy=py;}   // ringförmig: Tippstelle nehmen
+    L.push(Object.assign({c:[+((cx-b.x0)/b.bw).toFixed(4),+((cy-b.y0)/b.bh).toFixed(4)]},{n:+(c.length/op).toFixed(5)},cl?{l:cl.map(v=>+v.toFixed(3))}:{}));   // l = Farbe des hellsten Pixels (Augenweiß), n = Größe
+    eyeDone('👁 Auge festgelegt ('+L.length+') – bleibt original. Weiteres antippen oder 👁 beenden.');
+    const mk={det:new Uint8Array(W*H)};c.forEach(i=>mk.det[i]=1);setTimeout(()=>hlDet(mk,m),120);}
   // Lupe: zeigt beim Halten vergrößert, wo der Finger gerade ist – loslassen an der richtigen Stelle
   const loupe=document.createElement('canvas');loupe.className='cs-loupe';loupe.width=loupe.height=240;T.layer.appendChild(loupe);
   function loupeAt(e){const rc=cv.getBoundingClientRect(),k=cv.width/rc.width,px=(e.clientX-rc.left)*k,py=(e.clientY-rc.top)*k,lr=T.layer.getBoundingClientRect();
     const x=loupe.getContext("2d"),Z=3,sz=240/Z;x.clearRect(0,0,240,240);x.fillStyle='#15171c';x.fillRect(0,0,240,240);x.imageSmoothingEnabled=false;
     x.drawImage(cv,px-sz/2,py-sz/2,sz,sz,0,0,240,240);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(120-Z*1.5,120-Z*1.5,Z*3,Z*3);x.strokeStyle='#111';x.lineWidth=1;x.strokeRect(120-Z*1.5-2,120-Z*1.5-2,Z*3+4,Z*3+4);
     loupe.style.display='block';loupe.style.left=(e.clientX-lr.left-60)+'px';loupe.style.top=(e.clientY-lr.top-150)+'px';}
-  main.addEventListener('pointermove',e=>{if(CUT&&loupe.style.display==='block')loupeAt(e);});
+  main.addEventListener('pointermove',e=>{if((CUT||EYE)&&loupe.style.display==='block')loupeAt(e);});
   function doCut(res,m,j){setCut(false);const G0=CG(),gi=res.G[j];if(gi<0||!G0[gi])return;
     const W=m.W,H=m.H,mem=[j],seen=new Uint8Array(W*H);seen[j]=1;let sx=0,sy=0,x0=W,y0=H,x1=0,y1=0;
     for(let i=0;i<res.G.length;i++)if(res.G[i]>=0){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
@@ -951,7 +1009,7 @@
   $('bg').onchange=()=>{S.bgm=$('bg').value;save();if(BG&&BG.test){bgStart(true);if(BG)BG.test=1;}sndUI();};
   $('bgV').oninput=()=>{S.bgV=+$('bgV').value;save();bgVol();};
   $('bgT').onclick=()=>{if(BG&&BG.test)bgStop(.5);else{bgStart(true);if(BG){BG.test=1;const B=BG;setTimeout(()=>{if(BG===B){bgStop(1.5);sndUI();}},12000);}}sndUI();};
-  function uiAll(){formUI();$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
+  function uiAll(){if(EYE)setEye(false);eyeUI();formUI();$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
     {const a=$('alt');if(a)a.hidden=!P||P.id>649||srcOf(P.id)!=='px';if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel nur bis Gen 5 – hier 3D.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D: '+i.game;});
@@ -1017,7 +1075,7 @@
     hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
   function hlOff(){hl.classList.remove('go');}
   let pressT=0,pressed=false;
-  main.addEventListener('pointerdown',e=>{if(!P||T.busy||T.stepIdx>=0)return;pressed=false;clearTimeout(pressT);if(CUT){try{main.setPointerCapture(e.pointerId);}catch(x){}loupeAt(e);return;}
+  main.addEventListener('pointerdown',e=>{if(!P||T.busy||T.stepIdx>=0)return;pressed=false;clearTimeout(pressT);if(CUT||EYE){try{main.setPointerCapture(e.pointerId);}catch(x){}loupeAt(e);return;}
     pressT=setTimeout(async()=>{pressed=true;const r=await render(P.id,srcOf(P.id),'orig');MAIN.r=r;MAIN.dirty=true;setLab('Original','o');},280);});
   const up=async e=>{if(!P||T.busy||T.stepIdx>=0)return;clearTimeout(pressT);
     if(pressed){pressed=false;preview();return;}
@@ -1028,10 +1086,12 @@
       const e=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,nl=lab(d[0],d[1],d[2]),sl=e&&e[3]>25?lab(e[0],e[1],e[2]):null;
       let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(f=>f.gi.includes(gi));
       if(S.prot!==false&&liveProt(pr,PS(V(),srcOf(P.id))).has(fi)){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Augen & Glanzpunkte original lassen“ ausschalten.');hlLive(r,liveParams(pr,null,fi));return;}
+      if(EYE){setEye(false);T.status('Beim 3D-Modell geht Augen-Antippen noch nicht.');return;}
       if(CUT){setCut(false);T.status('Beim 3D-Modell geht „Stelle abtrennen“ nicht (es bewegt sich zu stark) – dort trennt die Erkennung schon sauber.');return;}
       if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);return;}
     const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
-    const j=py*m.W+px;if(res.G[j]<0){SEL=-1;swUI();return;}
+    const j=py*m.W+px;if(EYE){loupe.style.display='none';doEye(res,m,j,px,py);return;}if(res.G[j]<0){SEL=-1;swUI();return;}
+    if(res.eye&&res.eye[j]){SEL=-1;swUI();T.status('👁 Von dir festgelegtes Auge – bleibt original. Zum Freigeben 👁 und nochmal antippen.');hlDet({det:res.eye},m);return;}
     if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Augen & Glanzpunkte original lassen“ ausschalten.');hlDet(res,m,j);return;}
     if(CUT){doCut(res,m,j);return;}
     const fi=P.F.findIndex(f=>f.gi.includes(res.G[j]));if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);
@@ -1351,7 +1411,7 @@ T0=n.role==='custom'?TT(v,src):null;
   async function buildP(id){const art=await getPair(id,'art'),old=perGet(id);let g,Fr,FA=null;
     if(old&&old.sv===2&&old.F&&old.g&&old.g.length&&old.g[0].s){g=old.g;Fr=old.F;FA=old.FA||null;}else{const d=detectArt(art,id);g=d.g;Fr=d.F;}
     g.forEach((x,i)=>{if(i>=KFINE)x.sp=1;});
-    const Q={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA}])):{},
+    const Q={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA,ey:q.ey}])):{},ey:old&&old.ey,
       vars:old&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old?old.cur||0:0,fresh:!old};
     Object.defineProperty(Q,'F',{get(){return FF(V(),srcOf(P.id));}});if(Q.cur>=Q.vars.length)Q.cur=0;return Q;}
   // P nur für den (synchronen) Start von fn umstellen – render/surfCounts merken sich P selbst. Vorher blieb P über alle Wartezeiten umgestellt.
