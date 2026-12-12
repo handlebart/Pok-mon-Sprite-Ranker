@@ -701,9 +701,12 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 .hbw-ctrl button.pri{background:linear-gradient(135deg,#e53935,#fb8c00);border-color:transparent;color:#fff;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.35)}
 .hbw-ctrl button.big{font-size:17px;padding:12px 22px;border-radius:14px}
 .hbw-ctrl button.on{background:#3a6df0;border-color:#3a6df0;color:#fff}
-.hbw-ctrl select,.hbw-ctrl input[type=text],.hbw-ctrl input[type=number]{font:inherit;background:#14161b;color:#eceef2;border:1px solid #3a3f4c;border-radius:12px;padding:8px 12px;min-width:0}
+/* Eingabefelder: auch solche ohne type (Suche, Titel …). 16 px Schrift, sonst zoomt Safari am iPhone beim Antippen ins Bild (v541) */
+.hbw-ctrl select,.hbw-ctrl input[type=text],.hbw-ctrl input[type=number],.hbw-ctrl input[type=search],.hbw-ctrl input:not([type]){font:inherit;font-size:16px;background:#14161b;color:#eceef2;border:1px solid #3a3f4c;border-radius:12px;padding:8px 12px;min-width:0;-webkit-appearance:none;appearance:none}
+.hbw-ctrl select{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a9adb8' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+.hbw-ctrl input::placeholder{color:#6f7480}
 .hbw-ctrl input[type=number]{width:76px}
-.hbw-ctrl input[type=text]{box-sizing:border-box}
+.hbw-ctrl input[type=text],.hbw-ctrl input:not([type]){box-sizing:border-box}
 .hbw-ctrl input:focus,.hbw-ctrl select:focus{outline:none;border-color:#fb8c00;box-shadow:0 0 0 3px rgba(251,140,0,.25)}
 .hbw-ctrl input[type=checkbox],.hbw-ctrl input[type=range]{accent-color:#fb8c00}
 .hbw-ctrl input[type=checkbox]{width:17px;height:17px;vertical-align:-3px}
@@ -1211,6 +1214,15 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 
 #shinyView .cs-intro{position:absolute;inset:0;width:100%;height:100%;z-index:35;pointer-events:none}
 
+/* Ton: Einzelklänge eingeklappt (v541) */
+#shinyView .cs-more{margin-top:8px;border:1px solid #2c303a;border-radius:12px;background:#17191f;padding:0 10px}
+#shinyView .cs-more>summary{cursor:pointer;padding:10px 0;font-weight:700;color:#e6e8ee;list-style:none;display:flex;align-items:center;gap:6px}
+#shinyView .cs-more>summary::-webkit-details-marker{display:none}
+#shinyView .cs-more>summary::after{content:'▾';margin-left:auto;color:#a9adb8;transition:transform .2s}
+#shinyView .cs-more:not([open])>summary::after{transform:rotate(-90deg)}
+#shinyView .cs-more>summary i{font-style:normal;font-weight:400;color:#d9b8ff;font-size:13px}
+#shinyView .cs-more[open]{padding-bottom:10px}
+
 /* ===================== Kategorie-Quiz ===================== */
 #kqView .kq-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 #kqView .kq-vid[hidden]{display:none}
@@ -1648,7 +1660,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 540</div>
+  <div id="verTag">Version 541</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7577,6 +7589,8 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     soft:['🫧 Weich',{reveal:'soft',shiny:'harp',custom:'bell',pop:'bubble',liquid:'water',fly:'whoosh',pal:'bubble',finale:'bell'}],
     punch:['💥 Druckvoll',{reveal:'drum',shiny:'chime',custom:'riser',pop:'click',liquid:'slime',fly:'whoosh',pal:'rise',finale:'chord'}]};
   const sv=k=>{const v=(S.sv||{})[k];return SND[k][v]?v:Object.keys(SND[k])[0];};
+  // Stil vor v536 gewählt (ohne Farbkreis-Ton): passenden Farbkreis-Ton des Stils ergänzen, damit der Stil markiert bleibt
+  if(S.sv&&!S.sv.pal){const m=Object.values(SPRE).find(([,p])=>SEV.every(([k])=>k==='pal'||sv(k)===p[k]));if(m)S.sv=Object.assign({},S.sv,{pal:m[1].pal});}
   function playEv(k,o={},force){if(!S.sOn&&!force)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{})[k]??100)/100;g.connect(MG);BUS=g;
     try{SND[k][sv(k)][1](c.currentTime+.02,o);}catch(e){console.error(e);}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},((o.d||((o.m||0)+(o.f||0))||0)+3)*1000);}
   const snd=(k,o)=>playEv(k,o);
@@ -7653,11 +7667,11 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
 `);
   T.group('Ton',`<div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton an</label><label style="flex:1">Gesamt <input type="range" id="shiny-vol" min="0" max="100" style="width:100%"></label></div>
     <div class="bar"><span>Klangstil</span><span class="seg" id="shiny-spre">${Object.entries(SPRE).map(([k,[n]])=>`<button data-p="${k}">${n}</button>`).join('')}</span></div>
-    <p class="hint" style="margin:0 0 6px">Ein Stil setzt alle Klänge auf einmal – danach kannst du jeden einzeln ändern. ▶ spielt den Klang zur Probe.</p>
-    <div class="cs-snd" id="shiny-sndL">${SEV.map(([k,n])=>`<div class="cs-sndR" data-k="${k}"><b>${n}</b><select>${Object.entries(SND[k]).map(([v,[l]])=>`<option value="${v}">${l}</option>`).join('')}</select><input type="range" min="0" max="150" step="5"><button>▶</button></div>`).join('')}</div>
-    <div class="bar" style="margin-top:8px"><span>Hintergrundmusik</span><select id="shiny-bg">${Object.entries(BGM).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('')}</select><button id="shiny-bgT">▶ Probe</button></div>
+    <div class="bar" style="margin-top:6px"><span>Musik</span><select id="shiny-bg">${Object.entries(BGM).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('')}</select><button id="shiny-bgT">▶ Probe</button></div>
     <div class="bar"><label style="flex:1">Musik-Lautstärke <input type="range" id="shiny-bgV" min="0" max="100" style="width:100%"></label></div>
-    <p class="hint">Die Musik startet mit dem ersten Schritt und klingt nach dem Überblick sanft aus.</p>`);
+    <details class="cs-more" id="shiny-sndMore"><summary><span>Klänge einzeln anpassen</span><i id="shiny-sndMix"></i></summary>
+    <p class="hint" style="margin:6px 0">Ein Klangstil setzt alle Klänge auf einmal – hier kannst du jeden einzeln ändern. ▶ = Probe.</p>
+    <div class="cs-snd" id="shiny-sndL">${SEV.map(([k,n])=>`<div class="cs-sndR" data-k="${k}"><b>${n}</b><select>${Object.entries(SND[k]).map(([v,[l]])=>`<option value="${v}">${l}</option>`).join('')}</select><input type="range" min="0" max="150" step="5"><button>▶</button></div>`).join('')}</div></details>`);
 
   /* Pokémon / Quelle */
   async function go(id,o){if(!id){T.status('Pokémon nicht gefunden.');return;}if(T.busy)return;MENU=-1;
@@ -7838,6 +7852,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   $('sOn').onchange=()=>{S.sOn=$('sOn').checked;save();if(S.sOn)au();else bgStop(.3);};
   $('vol').oninput=()=>{S.vol=+$('vol').value;save();if(MG)MG.gain.value=S.vol/100;};
   function sndUI(){$('spre').querySelectorAll('button').forEach(b=>{const p=SPRE[b.dataset.p][1];b.classList.toggle('on',SEV.every(([k])=>sv(k)===p[k]));});
+    $('sndMix').textContent=$('spre').querySelector('button.on')?'':S.sv&&Object.keys(S.sv).length?'eigene Mischung':'Standard';
     $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k;r.querySelector('select').value=sv(k);r.querySelector('input').value=(S.sl||{})[k]??100;
       r.hidden=(k==='liquid'&&S.trans==='cloud')||(k==='fly'&&S.trans!=='cloud')||(k==='pal'&&!S.pal);});
     $('bg').value=BGM[S.bgm]?S.bgm:'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}

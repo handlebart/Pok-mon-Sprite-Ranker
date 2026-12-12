@@ -666,6 +666,8 @@
     soft:['🫧 Weich',{reveal:'soft',shiny:'harp',custom:'bell',pop:'bubble',liquid:'water',fly:'whoosh',pal:'bubble',finale:'bell'}],
     punch:['💥 Druckvoll',{reveal:'drum',shiny:'chime',custom:'riser',pop:'click',liquid:'slime',fly:'whoosh',pal:'rise',finale:'chord'}]};
   const sv=k=>{const v=(S.sv||{})[k];return SND[k][v]?v:Object.keys(SND[k])[0];};
+  // Stil vor v536 gewählt (ohne Farbkreis-Ton): passenden Farbkreis-Ton des Stils ergänzen, damit der Stil markiert bleibt
+  if(S.sv&&!S.sv.pal){const m=Object.values(SPRE).find(([,p])=>SEV.every(([k])=>k==='pal'||sv(k)===p[k]));if(m)S.sv=Object.assign({},S.sv,{pal:m[1].pal});}
   function playEv(k,o={},force){if(!S.sOn&&!force)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{})[k]??100)/100;g.connect(MG);BUS=g;
     try{SND[k][sv(k)][1](c.currentTime+.02,o);}catch(e){console.error(e);}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},((o.d||((o.m||0)+(o.f||0))||0)+3)*1000);}
   const snd=(k,o)=>playEv(k,o);
@@ -742,11 +744,11 @@
 `);
   T.group('Ton',`<div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton an</label><label style="flex:1">Gesamt <input type="range" id="shiny-vol" min="0" max="100" style="width:100%"></label></div>
     <div class="bar"><span>Klangstil</span><span class="seg" id="shiny-spre">${Object.entries(SPRE).map(([k,[n]])=>`<button data-p="${k}">${n}</button>`).join('')}</span></div>
-    <p class="hint" style="margin:0 0 6px">Ein Stil setzt alle Klänge auf einmal – danach kannst du jeden einzeln ändern. ▶ spielt den Klang zur Probe.</p>
-    <div class="cs-snd" id="shiny-sndL">${SEV.map(([k,n])=>`<div class="cs-sndR" data-k="${k}"><b>${n}</b><select>${Object.entries(SND[k]).map(([v,[l]])=>`<option value="${v}">${l}</option>`).join('')}</select><input type="range" min="0" max="150" step="5"><button>▶</button></div>`).join('')}</div>
-    <div class="bar" style="margin-top:8px"><span>Hintergrundmusik</span><select id="shiny-bg">${Object.entries(BGM).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('')}</select><button id="shiny-bgT">▶ Probe</button></div>
+    <div class="bar" style="margin-top:6px"><span>Musik</span><select id="shiny-bg">${Object.entries(BGM).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('')}</select><button id="shiny-bgT">▶ Probe</button></div>
     <div class="bar"><label style="flex:1">Musik-Lautstärke <input type="range" id="shiny-bgV" min="0" max="100" style="width:100%"></label></div>
-    <p class="hint">Die Musik startet mit dem ersten Schritt und klingt nach dem Überblick sanft aus.</p>`);
+    <details class="cs-more" id="shiny-sndMore"><summary><span>Klänge einzeln anpassen</span><i id="shiny-sndMix"></i></summary>
+    <p class="hint" style="margin:6px 0">Ein Klangstil setzt alle Klänge auf einmal – hier kannst du jeden einzeln ändern. ▶ = Probe.</p>
+    <div class="cs-snd" id="shiny-sndL">${SEV.map(([k,n])=>`<div class="cs-sndR" data-k="${k}"><b>${n}</b><select>${Object.entries(SND[k]).map(([v,[l]])=>`<option value="${v}">${l}</option>`).join('')}</select><input type="range" min="0" max="150" step="5"><button>▶</button></div>`).join('')}</div></details>`);
 
   /* Pokémon / Quelle */
   async function go(id,o){if(!id){T.status('Pokémon nicht gefunden.');return;}if(T.busy)return;MENU=-1;
@@ -927,6 +929,7 @@
   $('sOn').onchange=()=>{S.sOn=$('sOn').checked;save();if(S.sOn)au();else bgStop(.3);};
   $('vol').oninput=()=>{S.vol=+$('vol').value;save();if(MG)MG.gain.value=S.vol/100;};
   function sndUI(){$('spre').querySelectorAll('button').forEach(b=>{const p=SPRE[b.dataset.p][1];b.classList.toggle('on',SEV.every(([k])=>sv(k)===p[k]));});
+    $('sndMix').textContent=$('spre').querySelector('button.on')?'':S.sv&&Object.keys(S.sv).length?'eigene Mischung':'Standard';
     $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k;r.querySelector('select').value=sv(k);r.querySelector('input').value=(S.sl||{})[k]??100;
       r.hidden=(k==='liquid'&&S.trans==='cloud')||(k==='fly'&&S.trans!=='cloud')||(k==='pal'&&!S.pal);});
     $('bg').value=BGM[S.bgm]?S.bgm:'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}
