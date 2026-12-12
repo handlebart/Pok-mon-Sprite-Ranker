@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **535**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **536**
 
 ## 1. Was ist handlebart?
 
@@ -175,12 +175,13 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Seit v501 werden Pixel-**Standbilder** im Kreis nach ihrem weitesten sichtbaren Punkt eingepasst (`rad`), nicht nach dem umgebenden Rechteck. Vorher ragten sie aus dem Kreis.
 
 ### Ton (v502, neu)
-- Eigene Gruppe „Ton“ mit sieben Ereignissen: Original, Shiny, Custom, Pixel-Station/Variante, Liquid, Pixelwolke, Überblick.
+- Eigene Gruppe „Ton“ mit sieben Ereignissen: Original, Shiny, Custom, Pixel-Station/Variante, Liquid, Pixelwolke, Überblick (seit v536 achtes: Farbkreise erscheinen).
 - Jedes Ereignis hat 3–4 Klänge plus „aus“, eine eigene Lautstärke und ▶ zum Probehören.
 - **Klangstile** setzen alle Klänge auf einmal: Retro, Magisch, Weich, Druckvoll.
 - **Hintergrundmusik:** Klangteppich, Lo-Fi, 8-Bit, Spieluhr oder Episch.
   - Sie startet mit dem ersten Schritt und klingt nach dem Überblick aus.
 - Alles wird live mit WebAudio erzeugt, es gibt keine Audiodateien.
+- **Farbkreise erscheinen** (seit v536, Ereignis `pal`, Zeile nur sichtbar mit 🎨 Farbanteile): Aufsteigend / Blasen / Harfe / 8-Bit / aus. Ein Ton je Kreis, im Takt des Aufploppens (`palDraw`: Kreis i bei d·(0,25+i·0,6/n), d = `300+n·170` ms), Tonhöhe steigt (Pentatonik `PENT`). Spielt nur, wenn `palGrow` die Kreise selbst aufploppen lässt: bei Liquid nur an der ersten Station (danach fließen sie mit dem Blubbern hinein), bei Pixelwolke an jeder Station; im Überblick nie (`palGrow(n,1)`). Wunsch des Nutzers. Test: `test/palsnd.py [liquid|cloud]` (Hook `(window.__ev=window.__ev||[]).push(k);` am Anfang von `playEv`).
 - Die Klänge der Übergänge sind so lang wie die Animation. Liquid: 0,55 s Zerfließen plus 1,9 s Fließen. Pixelwolke: etwa 1,73 s.
 
 ## 4b. Kategorie-Quiz im Detail
@@ -219,7 +220,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v535)
+## 5. Zuletzt geändert (v497–v536)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -261,6 +262,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v533:** Custom-Shiny: dunkle Schatten eines grauen Körpers bleiben bei der Körperfläche, wenn sie im Shiny denselben Farbton haben.
 - **v534:** Custom-Shiny: graue Flächen nehmen die Zielfarbe gleichmäßig an – Pixel mit eigenem Farbstich (z. B. blaue Schatten) behalten ihn nur noch zu 25 % (Artwork, Pixel und 3D).
 - **v535:** Custom-Shiny: Pixel-Station zeigte kurz Original-Frames, wenn Form-Stationen im Short waren (interner Umschalter blieb zu lange auf der Form). Zwei Abzweige hintereinander haben mehr Abstand, Namen werden nicht mehr verdeckt.
+- **v536:** Custom-Shiny: eigener aufsteigender Ton, wenn die Farbkreise aufploppen (erste Station bzw. bei Pixelwolke jede), unter „Ton“ wählbar.
 
 ## 6. Entscheidungen und Gründe
 

@@ -1644,7 +1644,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 535</div>
+  <div id="verTag">Version 536</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7493,6 +7493,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   const kick=(t,v=.35,dest)=>tone(t,140,.22,{to:45,vol:v,at:.004,dest});
   const sparkles=(t,d,n,v=.03)=>{for(let k=0;k<n;k++)tone(t+Math.random()*d,2200+Math.random()*3000,.05+Math.random()*.06,{vol:v,at:.003});};
   // Jedes Ereignis hat mehrere Klänge zur Auswahl. o.d = Dauer des Übergangs in Sekunden (damit der Ton genau so lang ist wie die Animation)
+  const PENT=[0,2,4,7,9,12,14,16,19,21,24,26,28,31,33,36];
   const SND={
     reveal:{chip:['8-Bit',t=>{[0,4,7].forEach((s,k)=>tone(t+k*.06,659*Math.pow(2,s/12),.12,{type:'square',vol:.05}));}],
       whoosh:['Wusch + Glocke',t=>{nz(t,.35,{vol:.12,f0:300,f1:3500,q:1.2,hold:.2});bell(t+.28,880,1,.06);}],
@@ -7533,16 +7534,24 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
       glitter:['Glitzer',(t,o)=>{const d=o.d;sparkles(t,d,Math.round(d*22),.03);nz(t,d,{vol:.03,f0:5000,type:'highpass',hold:.7,at:d*.3});[0,4,7,12].forEach((s,k)=>tone(t+d-.1+k*.04,N2(84,s),.4,{type:'triangle',vol:.04}));}],
       chip:['8-Bit',(t,o)=>{const d=o.d,n=16;for(let k=0;k<n;k++)tone(t+k*d/n,N2(60,[0,4,7,12][k%4]+Math.floor(k/4)*5),d/n*.9,{type:'square',vol:.035});}],
       none:['– aus –',()=>{}]},
+    // Farbkreise ploppen auf (nur wenn sie nicht per Liquid hineinfließen, also v. a. an der ersten Station). o.d = Dauer, o.n = Zahl der Kreise;
+    // Kreis i erscheint wie in palDraw bei d·(0,25 + i·0,6/n), die Tonhöhe steigt von Kreis zu Kreis (Pentatonik)
+    pal:{rise:['Aufsteigend',(t,o)=>{const d=o.d,n=o.n;tone(t,N2(55,0),d*.3,{to:N2(67,0),type:'triangle',vol:.04,at:.03});
+        for(let i=0;i<n;i++)tone(t+d*(.27+i*.6/n),N2(67,PENT[i%PENT.length]),.32,{type:'triangle',vol:.07,at:.005});}],
+      bubble:['Blasen',(t,o)=>{const d=o.d,n=o.n;for(let i=0;i<n;i++)bub(t+d*(.27+i*.6/n),330*Math.pow(1.13,i),.11);}],
+      harp:['Harfe',(t,o)=>{const d=o.d,n=o.n;for(let i=0;i<n;i++)tone(t+d*(.27+i*.6/n),N2(72,PENT[i%PENT.length]),.8,{type:'triangle',vol:.06,at:.004});sparkles(t+d*.9,.3,5,.02);}],
+      chip:['8-Bit',(t,o)=>{const d=o.d,n=o.n;for(let i=0;i<n;i++)tone(t+d*(.27+i*.6/n),N2(72,PENT[i%PENT.length]),.07,{type:'square',vol:.045});}],
+      none:['– aus –',()=>{}]},
     finale:{chord:['Akkord',t=>{[523,659,784,1046].forEach((f,k)=>tone(t+k*.06,f,1.2,{type:'triangle',vol:.08}));}],
       fanfare:['Fanfare',t=>{[[0,.12],[0,.12],[0,.12],[7,.5]].reduce((a,[s,d])=>{tone(a,N2(67,s),d,{type:'sawtooth',vol:.035,at:.01});tone(a,N2(55,s),d,{type:'square',vol:.02});return a+d+.02;},t);[0,4,7,12].forEach(s=>tone(t+.95,N2(60,s),1.3,{type:'triangle',vol:.05}));}],
       glitter:['Glitzer',t=>{sparkles(t,1.2,26,.03);[0,4,7,12,16].forEach((s,k)=>bell(t+k*.08,N2(72,s),1.4,.045));}],
       bell:['Glocken',t=>{[0,7,12,16].forEach((s,k)=>bell(t+k*.12,N2(60,s),2,.07));}],
       none:['– aus –',()=>{}]}};
-  const SEV=[['reveal','Original erscheint'],['shiny','Shiny erscheint'],['custom','Custom erscheint'],['pop','Pixel-Station / Variante'],['liquid','Übergang Liquid'],['fly','Übergang Pixelwolke'],['finale','Überblick am Ende']];
-  const SPRE={retro:['🎮 Retro',{reveal:'chip',shiny:'chip',custom:'coin',pop:'chip',liquid:'blubb',fly:'chip',finale:'fanfare'}],
-    magic:['✨ Magisch',{reveal:'whoosh',shiny:'sparkle',custom:'magic',pop:'bubble',liquid:'magic',fly:'glitter',finale:'glitter'}],
-    soft:['🫧 Weich',{reveal:'soft',shiny:'harp',custom:'bell',pop:'bubble',liquid:'water',fly:'whoosh',finale:'bell'}],
-    punch:['💥 Druckvoll',{reveal:'drum',shiny:'chime',custom:'riser',pop:'click',liquid:'slime',fly:'whoosh',finale:'chord'}]};
+  const SEV=[['reveal','Original erscheint'],['shiny','Shiny erscheint'],['custom','Custom erscheint'],['pop','Pixel-Station / Variante'],['liquid','Übergang Liquid'],['fly','Übergang Pixelwolke'],['pal','Farbkreise erscheinen'],['finale','Überblick am Ende']];
+  const SPRE={retro:['🎮 Retro',{reveal:'chip',shiny:'chip',custom:'coin',pop:'chip',liquid:'blubb',fly:'chip',pal:'chip',finale:'fanfare'}],
+    magic:['✨ Magisch',{reveal:'whoosh',shiny:'sparkle',custom:'magic',pop:'bubble',liquid:'magic',fly:'glitter',pal:'harp',finale:'glitter'}],
+    soft:['🫧 Weich',{reveal:'soft',shiny:'harp',custom:'bell',pop:'bubble',liquid:'water',fly:'whoosh',pal:'bubble',finale:'bell'}],
+    punch:['💥 Druckvoll',{reveal:'drum',shiny:'chime',custom:'riser',pop:'click',liquid:'slime',fly:'whoosh',pal:'rise',finale:'chord'}]};
   const sv=k=>{const v=(S.sv||{})[k];return SND[k][v]?v:Object.keys(SND[k])[0];};
   function playEv(k,o={},force){if(!S.sOn&&!force)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{})[k]??100)/100;g.connect(MG);BUS=g;
     try{SND[k][sv(k)][1](c.currentTime+.02,o);}catch(e){console.error(e);}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},((o.d||((o.m||0)+(o.f||0))||0)+3)*1000);}
@@ -7818,7 +7827,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     if(src==='px')o.pv=$('stxP').value;const L=stlGet();L.push(o);ADD=false;$('stxBar').hidden=true;
     if(r==='custom'){S.stl=S.stl||{};S.stl[HM()]=L;save();editCard(L.length-1);}else stlSave(L);};   // neue Custom-Karte gleich zum Bearbeiten öffnen
   $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
-  $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();T.reset();};
+  $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();sndUI();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
   $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.mode=b.dataset.m;save();uiAll();T.reset();});
   $('title').oninput=()=>{S.title=$('title').value;save();setTitle();};
@@ -7828,10 +7837,10 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   $('vol').oninput=()=>{S.vol=+$('vol').value;save();if(MG)MG.gain.value=S.vol/100;};
   function sndUI(){$('spre').querySelectorAll('button').forEach(b=>{const p=SPRE[b.dataset.p][1];b.classList.toggle('on',SEV.every(([k])=>sv(k)===p[k]));});
     $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k;r.querySelector('select').value=sv(k);r.querySelector('input').value=(S.sl||{})[k]??100;
-      r.hidden=(k==='liquid'&&S.trans==='cloud')||(k==='fly'&&S.trans!=='cloud');});
+      r.hidden=(k==='liquid'&&S.trans==='cloud')||(k==='fly'&&S.trans!=='cloud')||(k==='pal'&&!S.pal);});
     $('bg').value=BGM[S.bgm]?S.bgm:'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}
   $('spre').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.sv=Object.assign({},SPRE[b.dataset.p][1]);save();sndUI();playEv('reveal',{},true);});
-  $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k,o=k==='liquid'?{m:.55,f:1.9}:k==='fly'?{d:1.73}:{};
+  $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k,o=k==='liquid'?{m:.55,f:1.9}:k==='fly'?{d:1.73}:k==='pal'?{d:1.15,n:5}:{};
     r.querySelector('select').onchange=e=>{S.sv=Object.assign({},S.sv);S.sv[k]=e.target.value;save();sndUI();playEv(k,o,true);};
     r.querySelector('input').oninput=e=>{S.sl=Object.assign({},S.sl);S.sl[k]=+e.target.value;save();};
     r.querySelector('input').onchange=()=>playEv(k,o,true);
@@ -8052,8 +8061,10 @@ T0=n.role==='custom'?TT(v,src):null;
       if(n.role==='shiny'){let w=0;const a=[0,0,0];f.gi.forEach(k=>{const g=G[k];if(!g)return;const q=g.s||g.m;a[0]+=q[0]*g.n;a[1]+=q[1]*g.n;a[2]+=q[2]*g.n;w+=g.n;});if(w)c=a.map(x=>x/w);}
       else if(T0&&T0[i]){const x=xform(f,T0[i]);if(x)c=applyX(x,f.m);}
       return{col:css(c),s:sh};});}
-  function palGrow(n){if(!S.pal||!n)return;if(n.pal&&n.pal.length&&n.pk>=1)return;   // schon beim Liquid-Übergang hineingeflossen
-    try{n.pal=palSurf(n)||palOf(n);}catch(e){try{n.pal=palOf(n);}catch(_){n.pal=[];}}n.pk=0;n.pl=null;if(!n.pal.length)return;tween(300+n.pal.length*170,k=>{n.pk=k;});}
+  function palGrow(n,quiet){if(!S.pal||!n)return;if(n.pal&&n.pal.length&&n.pk>=1)return;   // schon beim Liquid-Übergang hineingeflossen
+    try{n.pal=palSurf(n)||palOf(n);}catch(e){try{n.pal=palOf(n);}catch(_){n.pal=[];}}n.pk=0;n.pl=null;if(!n.pal.length)return;const ms=300+n.pal.length*170;
+    if(!quiet)snd('pal',{d:ms/1000,n:n.pal.length});   // eigener Ton nur, wenn die Kreise von selbst aufploppen (Liquid bringt sein Blubbern mit)
+    tween(ms,k=>{n.pk=k;});}
   // Anordnung der Kreise (Welt-Einheiten, Station in 0/0): Kreise {x,y,r} + Linien (Ast); erst wächst der Ast, dann ploppen die Kreise
   function palLay(P2,mode){const R0=ND*0.53,gap=0.035*ND;
     for(let sc=1,tries=0;;sc*=0.9,tries++){const rs=P2.map(o=>PAL.rm*ND*sc*Math.sqrt(o.s)),pts=[],lines=[];
@@ -8179,7 +8190,7 @@ T0=n.role==='custom'?TT(v,src):null;
     b.fill=null;b.ring=1;J.liq=null;}
   async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
     const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
-    if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n);});return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n);});}
+    if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});}
   function jClear(){J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
   // Preset einer anderen Form lesen, ohne das bearbeitete Pokémon zu wechseln (für Form-Stationen)
   async function buildP(id){const art=await getPair(id,'art'),old=perGet(id);let g,Fr,FA=null;
