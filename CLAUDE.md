@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **554**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **555**
 
 ## 1. Was ist handlebart?
 
@@ -191,6 +191,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 ### 3D
 - Das neueste Modell (`newest3d`) wird geladen. Die Einzelbilder bleiben als WebP gespeichert und werden erst beim Abspielen entschlüsselt, mit 5 Bildern Vorlauf.
 - Das Einfärben macht WebGL live pro Pixel. Ergebnis: rund 27 fps bei voller Schärfe, ohne den Speicher zu sprengen.
+- **✨ Sprenkel glätten (v555, Nutzer-Video Sen-Long 3D nach v552: gelbe Punkte auf der roten Schnauze und an der Hals-Innenseite):** Der Shader ordnet jeden Pixel einzeln zu; cremefarbene Stellen liegen zwischen blassem Grün und Weiß, Pixel kippten nesterweise. Jetzt: `grp` liefert neben der besten Gruppe die nächste Gruppe einer **anderen Fläche** (`i2/d2`, Flächen je Gruppe als `uSf`; `i2/d2` wird bei 3D sonst nicht genutzt, `uSoft` ist dort 0 → ohne Glättung pixelgleich wie vorher). Nur unsichere Pixel (`d1 > 0,15·d2`) fragen 16 Nachbarn (Ringe 3 und 6 Pixel); liegen ≥ 70 % (bei ≥ 12 gültigen) in einer anderen Fläche und ist der Pixel deren nächster Gruppe nicht viel ferner (`d1 > 0,04·d`), übernimmt er sie. Pupillen, Glanzpunkte, Knoggas Symbol, Pikachus Backen bleiben (geprüft 780, 10115, 6, 229, 25). Rechenzeit im Container +40 % (Software-WebGL; anfangs mit Extra-Schleife +260 % → in die Hauptschleife gelegt). Gespeichert als `P.S['3d'].dn` (im Preset `S['3d'].dn`): **frisch erkannte 3D-Modelle an, bestehende Shorts aus** (Grundsatz) – Schalter „✨ Sprenkel glätten (3D)“ unter dem Farbfeld (`#shiny-dnW`, nur bei 3D). Sen-Long: Hals sauber, an der Wangenfalte bleiben wenige Pixel (dort ist das Modell wirklich weißlich). Test: `test/dn1.py` (Hook im Kopf).
 - **Mehrere 3D-Modelle gleichzeitig (v550, Nutzer: Sen-Long + Mega-Sen-Long froren ein):** Früher gab es einen einzigen Zeiger `LIVE` = zuletzt geladenes Modell, nur das wurde weitergeschaltet. Sobald ein zweites geladen war (Karte, Ablauf), stand das andere – beim Bearbeiten und im Ablauf. Jetzt schaltet `liveTick` jedes Modell weiter, das in einer Ansicht (`slots`: Bühne, Stationen) steht, jedes mit eigenem Takt (`liveStep`); frisch geladene holen ihr erstes Bild über `PEND`. Test: `test/live1.py` (Sen-Long #780 + Mega-Sen-Long #10302; alter Stand: Mega steht, Sen-Long steht nach Kartenwechsel und im Ablauf – wie beim Nutzer; neuer: alles läuft; mehrfach messen, 75 Bilder = genau 2,5 s). **Warum erst jetzt:** Es braucht zwei verschiedene 3D-Modelle im selben Short (Form-Station mit Quelle 3D); vorher war immer nur ein Modell geladen.
 
 ### Pixel
@@ -252,7 +253,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v554)
+## 5. Zuletzt geändert (v497–v555)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -313,6 +314,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v552:** Custom-Shiny 3D: Sen-Longs grüne Mähne/Hals wurden mit dem weißen Körper zu einer Fläche verbunden – jetzt getrennt (Regel nur für 3D).
 - **v553:** Custom-Shiny 3D: Alola-Knoggas Stirn-Symbol landete am iPhone in der Schädel-Fläche (blieb beim Einfärben dunkel) – jetzt eigene Fläche (Regel nur für 3D).
 - **v554:** Custom-Shiny: Fläche als „◌ Umrandung“ markieren → bekommt keinen Farbkreis (z. B. dicke schwarze Linien).
+- **v555:** Custom-Shiny 3D: „✨ Sprenkel glätten“ – einzelne falsch eingefärbte Pixel (Sen-Longs Schnauze/Hals) übernehmen die Fläche ringsum. Neu erkannte 3D-Modelle an, bestehende Shorts per Schalter.
 
 ## 6. Entscheidungen und Gründe
 
