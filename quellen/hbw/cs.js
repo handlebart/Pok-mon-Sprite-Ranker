@@ -514,23 +514,26 @@
   function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
   const PS=(v,src)=>({g:GG(v,src),F:FF(v,src)}),CG=()=>GG(V(),srcOf(P.id));
   function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g)};}
-  async function ensureSrc(src,force){P.S=P.S||{};if(P.S[src]&&!force)return P.S[src];const pr=await getPair(P.id,src),fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
+  async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src),fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
-    const g=clustersF(pairs,16,P.id*7919+(isPx(src)?3:5)),F=surfacesF(g);
-    P.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice())};return P.S[src];}
+    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g);
+    Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice())};return Q.S[src];}
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}
   function TT(v,src){if(!own(v,src))return v.t;v.ts=v.ts||{};if(!v.ts[src])v.ts[src]=[];return v.ts[src];}   // Pixel/3D starten im Original
   function LK(v,src){if(!v.sep||src==='art')return v.lock;v.locks=v.locks||{};if(!v.locks[src])v.locks[src]=[];return v.locks[src];}
   const ED=()=>({t:TT(V(),srcOf(P.id)),lock:LK(V(),srcOf(P.id)),F:P.F});
-  async function render(id,src,role,v){if(role==='custom'&&own(v,src))await ensureSrc(src);const k=rkey(id,src,role,v);if(rendered.has(k))return rendered.get(k);
+  // render merkt sich P beim Aufruf (Q): während es wartet, kann anderer Code P kurz auf eine Form umstellen (withP bei Karten/Stationen).
+  // Vorher lasen die späteren Bilder einer Animation dann die Flächen der Form → einzelne Frames im Original (Nutzer-Video v534).
+  async function render(id,src,role,v){const Q=P,at=fn=>{const k=P;P=Q;try{return fn();}finally{P=k;}};
+    if(role==='custom'&&own(v,src))await ensureSrc(src,false,Q);const k=at(()=>rkey(id,src,role,v));if(rendered.has(k))return rendered.get(k);
     const pr=await getPair(id,src),m=role==='shiny'?pr.s:pr.n;if(!m)throw new Error('fehlt');
     if(pr.live){if(role==='shiny'&&!pr.live.s)throw new Error('fehlt');const n=pr.n,out={live:pr.live,pr,role,v,W:pr.live.rc.w,H:pr.live.rc.h,bx:n.bx/pr.sc,by:n.by/pr.sc,bw:n.bw/pr.sc,bh:n.bh/pr.sc,px:false,frames:[null],delays:[1e9]};
-      if(role==='custom')out.par=liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src)});rendered.set(k,out);return out;}
+      if(role==='custom')out.par=at(()=>liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src)}));rendered.set(k,out);return out;}
     const out={W:m.W,H:m.H,bx:m.bx,by:m.by,bw:m.bw,bh:m.bh,rad:m.rad,px:pr.px,delays:m.frames.map(x=>x.delay),frames:[]};
     if(role!=='custom')out.frames=m.frames.map(f=>f.img);
-    else{const o=Object.assign(popts(src,pr),{F:FF(v,src)});
-      for(let i=0;i<m.frames.length;i++){out.frames.push(process(m.frames[i].img,pr.pair?pr.s.frames[i].img:null,PS(v,src),{t:TT(v,src),F:FF(v,src)},o).out);if(i%6===5)await HBW.sleep(0);}
+    else{const[o,ps,rc]=at(()=>[Object.assign(popts(src,pr),{F:FF(v,src)}),PS(v,src),{t:TT(v,src),F:FF(v,src)}]);
+      for(let i=0;i<m.frames.length;i++){out.frames.push(at(()=>process(m.frames[i].img,pr.pair?pr.s.frames[i].img:null,ps,rc,o)).out);if(i%6===5)await HBW.sleep(0);}
       const cs=[...rendered.keys()].filter(x=>x.includes('|custom|'));while(cs.length>=10)rendered.delete(cs.shift());}   // Speicher am iPhone schonen
     // Kleine Bilder (Artwork, Pixel) als eigene Zeichenflächen ablegen: Safari zeigt beim Umweg über eine gemeinsame
     // Hilfsfläche (putImageData → drawImage) manchmal ein altes Bild an – daher kam das falsche „Original“ in der Übersicht.
@@ -976,10 +979,10 @@
   /* Echte Flächenanteile: Pixel des Bildes zählen (statt g.n – das sind Stichproben-Zählungen der Erkennung; abgetrennte Stellen hatten dort
      früher die volle Pixelzahl und wirkten dadurch viel zu groß). 3D live: keine Einzelbilder → null (dort gibt es kein Abtrennen, g.n passt). */
   const CNT=new Map();
-  async function surfCounts(src){if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src);if(!F||!F.length)return null;
+  async function surfCounts(src){if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src),ps={g:G,F};if(!F||!F.length)return null;
     const key=P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi));if(CNT.has(key))return CNT.get(key);
     const pr=await getPair(P.id,src),f0=pr&&pr.n&&pr.n.frames&&pr.n.frames[0];if(!f0||!f0.img)return null;
-    const res=process(f0.img,pr.pair&&pr.s.frames[0]?pr.s.frames[0].img:null,PS(v,src),null,popts(src,pr)),gs=new Map();F.forEach((f,i)=>f.gi.forEach(g=>gs.set(g,i)));
+    const res=process(f0.img,pr.pair&&pr.s.frames[0]?pr.s.frames[0].img:null,ps,null,popts(src,pr)),gs=new Map();F.forEach((f,i)=>f.gi.forEach(g=>gs.set(g,i)));
     const c=new Array(F.length).fill(0);for(let i=0;i<res.G.length;i++){const g=res.G[i];if(g<0)continue;const k=gs.get(g);if(k!==undefined)c[k]++;}
     if(CNT.size>20)CNT.clear();CNT.set(key,c);return c;}
   const cntNow=src=>{if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src);return CNT.get(P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi)))||null;};
@@ -1094,7 +1097,7 @@
     const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f,camX=(J.camX+off)+(midX-J.camX-off)*f;return{W,H,z,cx:cxs,cy,camY,camX};}
   // Lage der Stationen: Hauptast senkrecht (x=0); Abzweige (side) rechts daneben, zwischen ihrer Station und der nächsten am Hauptast
   function jPlace(nodes){const DX=ND*(S.pal?0.53+PAL.xm[palL()]+0.72:1.4);let y=0,ls=null,lm=0;
-    nodes.forEach((n,i)=>{if(i&&n.side){n.x=DX;n.y=ls===null?y-SP*0.75:ls-SP*0.8;ls=n.y;n.tr=null;}
+    nodes.forEach((n,i)=>{if(i&&n.side){n.x=DX;n.y=ls===null?y-SP*0.75:ls-SP;ls=n.y;n.tr=null;}
       else{n.side=false;if(i)y=ls===null?y-SP:ls-SP*0.75;n.tr=ls!==null?lm:null;n.x=0;n.y=y;ls=null;lm=i;}});}
   // Verbindung zweier Stationen als Linienzug (Welt-Einheiten): senkrecht oder geschwungen zum/vom Abzweig
   function jPath(a,b){const R=ND*0.53;if(Math.abs(a.x-b.x)<1)return[[a.x,a.y-R],[b.x,b.y+R]];
@@ -1297,7 +1300,8 @@ T0=n.role==='custom'?TT(v,src):null;
     const Q={id,k:KFINE,g,Fa:surfInfo(g,Fr),FA:FA||surfaces(g),S:old&&old.S?Object.fromEntries(Object.entries(old.S).filter(([k,q])=>q.g.length&&q.g[0].f).map(([k,q])=>[k,{g:q.g,F:surfInfo(q.g,q.F),FA:q.FA}])):{},
       vars:old&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old?old.cur||0:0,fresh:!old};
     Object.defineProperty(Q,'F',{get(){return FF(V(),srcOf(P.id));}});if(Q.cur>=Q.vars.length)Q.cur=0;return Q;}
-  async function withP(Q,fn){const keep=P;P=Q;try{return await fn();}finally{P=keep;}}
+  // P nur für den (synchronen) Start von fn umstellen – render/surfCounts merken sich P selbst. Vorher blieb P über alle Wartezeiten umgestellt.
+  function withP(Q,fn){const keep=P;P=Q;try{return Promise.resolve(fn());}finally{P=keep;}}
   async function jNodes(){const id=HM(),L=[],QC=new Map();J.warn=[];
     for(const o of stlGet()){if(!o.on||stNA(o))continue;const t=norm(o);
       try{let Q=null;if(t.f!==P.id){Q=QC.get(t.f);if(!Q){Q=await buildP(t.f);QC.set(t.f,Q);}if(t.r==='custom'&&Q.fresh&&!J.warn.includes(nm(t.f)))J.warn.push(nm(t.f));}

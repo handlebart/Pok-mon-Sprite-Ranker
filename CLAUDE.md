@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **534**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **535**
 
 ## 1. Was ist handlebart?
 
@@ -123,7 +123,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Test: `test/stl1.py`.
 - **Seit v529 frei:** „＋ Station“ = Pokémon/Form + Rolle·Quelle (Custom/Original/Shiny × Artwork/Pixel/3D, Pixel nur ≤ #649) + Farbvariante (A–D, nur wenn das Ziel mehrere hat). So gehen z. B. 2× Artwork (Variante A und B) + 1× 3D oder 3× Pixel. Gleiche Quelle mit verschiedenen Farben braucht vorher eine weitere Variante unter „Varianten“ (Farben je Variante und Quelle getrennt). Seit v530 auch verschiedene Pixel-Sprites (z. B. Kristall + Platin + Gen 5) mit je eigenen Farben, siehe Pixel.
 - Eintrag: Grund-Station `{k,on}` oder frei `{f?,r,s,v?,on}`, beide optional `v` (Variante, Knopf A/B in der Zeile schaltet durch; blass = folgt der gerade bearbeiteten Variante) und `side`. `norm(o)` → `{f,r,s,v}`. Per-Pokémon-Liste, sobald ein Eintrag frei ist oder `v`/`side` hat.
-- **↱ Abzweig** (`side`): Station hängt rechts neben dem Hauptast; Weg: vorige Station → geschwungen nach rechts oben → Abzweig → geschwungen hoch zur nächsten Station am Hauptast; der Hauptast dazwischen wird blasser mitgezeichnet (`tr`). Mehrere Abzweige hintereinander bilden eine Kette rechts. `jPlace` (Lage, `x` je Station; mit Farbanteilen weiter rechts, damit die Kreise Platz haben), `jPath` (Bézier-Linienzug), `jLine`. Kamera folgt jetzt auch seitlich (`J.camX`), Überblick passt Breite und Höhe ein. Bühnen-Name bei Formen kurz (`stStage`).
+- **↱ Abzweig** (`side`): Station hängt rechts neben dem Hauptast; Weg: vorige Station → geschwungen nach rechts oben → Abzweig → geschwungen hoch zur nächsten Station am Hauptast; der Hauptast dazwischen wird blasser mitgezeichnet (`tr`). Mehrere Abzweige hintereinander bilden eine Kette rechts, seit v535 mit vollem Stationsabstand `SP` (vorher `0,8·SP` → Name „Mega-Glurak Y“ vom Kreis darüber abgeschnitten, Nutzer-Screenshot). `jPlace` (Lage, `x` je Station; mit Farbanteilen weiter rechts, damit die Kreise Platz haben), `jPath` (Bézier-Linienzug), `jLine`. Kamera folgt jetzt auch seitlich (`J.camX`), Überblick passt Breite und Höhe ein. Bühnen-Name bei Formen kurz (`stStage`).
 - Test: `test/stl2.py [pal 0|1] [liquid|cloud]`.
 
 ### Karten = Stationen (seit v531, Wunsch des Nutzers)
@@ -133,6 +133,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Aktive Karte (`activeIdx`) = gleiches Pokémon, gleiche Quelle (Pixel: gewähltes Sprite), gleiche Variante. Beim Antippen werden Karten, die bisher „folgten“ (ohne `v`/`pv`), auf den jetzigen Stand festgelegt (`pin`), sonst würden sie beim Wechsel mitspringen. ⇄ unter den Karten wechselt nur das Sprite der aktiven Karte.
 - Die Liste unter „Ablauf“ bleibt für an/aus, ↱ Abzweig und Variante (A/B).
 - Render-Zwischenspeicher für Custom-Bilder von 6 auf 10 erhöht (mehr Karten). Test: `test/cards1.py`.
+- **`P` nie über Wartezeiten umstellen (v535).** `withP(Q,fn)` stellt `P` nur für den synchronen Start von `fn` um; `render` merkt sich `P` beim Aufruf (`Q`, Helfer `at`) und rechnet jeden Frame damit, `ensureSrc(src,force,Q)` ebenso. Vorher blieb `P` während `buildP`/`render` einer Form-Station umgestellt; die gleichzeitig laufende Pixel-Animation (wartet alle 6 Frames) las dann die Flächen der Form (keine) → einzelne Frames im Original, Station flackerte (Nutzer-Video: Glurak-Pixel mit Mega X/Y als Abzweig). Test: `test/flick1.py` (Hooks `window.__rend=()=>rendered;` nach `const rendered=new Map();` und `window.__race` vor `async function jNodes(){` – siehe Testkopf; alt 66/72 Original-Frames, neu 0).
 
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
@@ -218,7 +219,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v534)
+## 5. Zuletzt geändert (v497–v535)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -259,6 +260,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v532:** Custom-Shiny: Shiny-Artwork wird deckungsgleich gemacht, wenn es ein anderer Bildausschnitt ist (viele Formen, z. B. Mega-Glurak X) – vorher zerfielen Farben in viele Flächen.
 - **v533:** Custom-Shiny: dunkle Schatten eines grauen Körpers bleiben bei der Körperfläche, wenn sie im Shiny denselben Farbton haben.
 - **v534:** Custom-Shiny: graue Flächen nehmen die Zielfarbe gleichmäßig an – Pixel mit eigenem Farbstich (z. B. blaue Schatten) behalten ihn nur noch zu 25 % (Artwork, Pixel und 3D).
+- **v535:** Custom-Shiny: Pixel-Station zeigte kurz Original-Frames, wenn Form-Stationen im Short waren (interner Umschalter blieb zu lange auf der Form). Zwei Abzweige hintereinander haben mehr Abstand, Namen werden nicht mehr verdeckt.
 
 ## 6. Entscheidungen und Gründe
 
