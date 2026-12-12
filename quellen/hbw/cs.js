@@ -1212,7 +1212,10 @@
     const key=P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi))+'|'+JSON.stringify(ey||0);if(CNT.has(key))return CNT.get(key);
     const pr=await getPair(P.id,src),f0=pr&&pr.n&&pr.n.frames&&pr.n.frames[0];if(!f0||!f0.img)return null;
     const res=process(f0.img,pr.pair&&pr.s.frames[0]?pr.s.frames[0].img:null,ps,null,popts(src,pr)),gs=new Map();F.forEach((f,i)=>f.gi.forEach(g=>gs.set(g,i)));
-    const c=new Array(F.length).fill(0),eb=new Map();for(let i=0;i<res.G.length;i++){const g=res.G[i];if(g<0)continue;const k=gs.get(g);if(k!==undefined)c[k]++;
+    // 🪄 abgetrennte 3D-Stellen (r3) werden nie per Farbe zugeordnet → hier wie im Shader über ihren Bereich in diesem Bild zählen (v559; vorher immer < 0,1 %)
+    const rv=new Int16Array(res.G.length).fill(-1),W0=f0.img.width,H0=f0.img.height;if(G.some(g=>g.r3)){const op=res.G.reduce((a,x)=>a+(x>=0?1:0),0),b=eyeBox(W0,H0,res.G),far=Math.max(3,Math.round(Math.max(b.bw,b.bh)*0.15));let nr=0;
+      G.forEach((g,gi)=>{if(!g.r3||nr>=8)return;nr++;const k=gs.get(gi);if(k===undefined)return;const e=g.r3,cc=regCell(W0,H0,res.G,res.ent,b.x0+e.c[0]*b.bw,b.y0+e.c[1]*b.bh,e.l,far,e.n,op,e.t);if(cc)for(const i of cc)if(rv[i]<0)rv[i]=k;});}
+    const c=new Array(F.length).fill(0),eb=new Map();for(let i=0;i<res.G.length;i++){const g=res.G[i];if(g<0)continue;const k=rv[i]>=0&&!(res.eye&&res.eye[i])?rv[i]:gs.get(g);if(k!==undefined)c[k]++;
       if(k!==undefined&&res.eye&&res.eye[i]&&res.ent[i]){let q=eb.get(k);if(!q){q={n:0,m:[0,0,0]};eb.set(k,q);}q.n++;const l=res.ent[i].l;q.m[0]+=l[0];q.m[1]+=l[1];q.m[2]+=l[2];}}   // 👁 Augen-Pixel je Fläche (Farbkreis, v558)
     c.eye=[...eb].map(([k,q])=>({i:k,n:q.n,m:q.m.map(x=>x/q.n)}));
     if(CNT.size>20)CNT.clear();CNT.set(key,c);return c;}

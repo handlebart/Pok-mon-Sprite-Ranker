@@ -1,5 +1,5 @@
 # 🪄 Stelle abtrennen bei 3D + ✨ Lichtkante glätten (v557): Knogga #105 3D hat 2 Flächen (Schädel+Knochen, Bauch+Körper). Knochen und Bauch
-# antippen → 4 Flächen, in jedem Bild eigene Farbe (Knochen rosa, Bauch blau), nach Neuladen gleich; Schalter Lichtkante gespeichert.
+# antippen → 4 Flächen, Anteile im Farbfeld stimmen (v559, vorher < 0,1 %), in jedem Bild eigene Farbe (Knochen rosa, Bauch blau), nach Neuladen gleich; Schalter Lichtkante gespeichert.
 # Aufruf: python3 cut3d1.py   (Standard Knogga, Tipps 136,334 Knochen / 261,314 Bauch im 3D-Bild)
 # Hook (vorübergehend in cs.js nach "  let AC=null,MG=null;\n", in EINER Zeile):
 # window.__P=()=>P;window.__M=()=>MAIN;window.__col=(cols)=>{const t=ED().t;cols.forEach((c,i)=>{if(c)t[i]=c;});rendered.clear();changed();};window.__gl=()=>{const r=MAIN.r,L=r.live,o=[];for(const d of [0,1]){const c=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,Object.assign({},r.par,{dn:d}),eyeLive(L,r.par));o.push(c.toDataURL());}return o;};window.__cl=(px,py)=>{const r=MAIN.r,b=MAIN.box,cv0=document.querySelector('.cs-main canvas'),rc=cv0.getBoundingClientRect(),k=cv0.width/rc.width;return[rc.left+((px-r.bx)*b.sc+b.dx)/k,rc.top+((py-r.by)*b.sc+b.dy)/k];};window.__fr=()=>MAIN.r.live.n.front.toDataURL();window.__eyl=()=>{const L=MAIN.r.live,em=eyeLive(L,MAIN.r.par);return{k:L.n.k,em:em&&{x:em.x,y:em.y,w:em.w,h:em.h,n:em.d.reduce((a,v)=>a+(v?1:0),0)}};};
@@ -36,6 +36,9 @@ async def main():
         if len(sys.argv)>99 or EK:
             await pg.evaluate("()=>{const c=document.getElementById('shiny-ek');c.checked=true;c.dispatchEvent(new Event('change'));}");await pg.wait_for_timeout(800);print('ek',await pg.evaluate("()=>__P().S['3d'].ek"))
         if nF!=4:err.append('nicht 4 Flächen')
+        await pg.wait_for_timeout(1500);sw=await pg.evaluate("()=>[...document.querySelectorAll('#shiny-sw .cs-swI')].map(b=>b.textContent)");print('Farbfeld:',sw)
+        import re;pc=[float(m.group(1).replace(',','.')) for t in sw for m in [re.search(r'([\d,]+)\s*%',t)] if m]
+        if len(pc)<4 or sorted(pc)[0]<3:err.append('Anteile der Stellen falsch (v559: Knochen ~5 %, Bauch ~25 %)')
         ims=[]
         for i in range(6):
             o=await pg.evaluate("()=>__gl()");ims.append(Image.open(io.BytesIO(dec(o[DI]))));a=np.asarray(ims[-1].convert('RGB')).astype(int);cr,cg,cb=a[...,0],a[...,1],a[...,2]
