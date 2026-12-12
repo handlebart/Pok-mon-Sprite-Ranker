@@ -1669,7 +1669,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 557</div>
+  <div id="verTag">Version 558</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4753,7 +4753,7 @@ window.regionOpen=function(){
     view.innerHTML=`<button class="menu-back-button">← Tools</button>
       <div class="hbw-root"><div class="hbw-stageWrap"><div class="hbw-stage">
         <div class="hbw-bgHost"><div class="hbw-bg"></div></div><div class="hbw-vig"></div><div class="hbw-layer"></div><div class="hbw-flash"></div>
-        <div class="hbw-safe" hidden><div style="left:0;right:0;top:0;height:13%">Kopfzeile</div><div style="left:0;right:0;bottom:0;height:18%">Titel / Beschreibung</div><div style="right:0;top:42%;bottom:18%;width:17%">Buttons</div></div>
+        <div class="hbw-safe" hidden><div style="left:0;right:0;top:0;height:13%">Kopfzeile</div><div style="left:0;right:0;bottom:0;height:18%">Titel / Beschreibung</div><div style="right:0;top:42%;bottom:18%;width:17%">Buttons</div><div style="left:0;top:13%;bottom:18%;width:8%;background:rgba(0,0,0,.25)"></div><div style="right:0;top:13%;height:29%;width:8%;background:rgba(0,0,0,.25)"></div></div>
       </div></div><div class="hbw-ctrl"></div></div>`;
     document.body.insertBefore(view,document.getElementById('hbwAnchor'));
     view.querySelector('.menu-back-button').onclick=()=>showMainAppView('menu');
@@ -8169,11 +8169,13 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   /* Echte Flächenanteile: Pixel des Bildes zählen (statt g.n – das sind Stichproben-Zählungen der Erkennung; abgetrennte Stellen hatten dort
      früher die volle Pixelzahl und wirkten dadurch viel zu groß). 3D live: keine Einzelbilder → null (dort gibt es kein Abtrennen, g.n passt). */
   const CNT=new Map();
-  async function surfCounts(src){if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src),ps={g:G,F};if(!F||!F.length)return null;
-    const key=P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi));if(CNT.has(key))return CNT.get(key);
+  async function surfCounts(src){if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src),ey=EY(v,src),ps={g:G,F,ey};if(!F||!F.length)return null;
+    const key=P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi))+'|'+JSON.stringify(ey||0);if(CNT.has(key))return CNT.get(key);
     const pr=await getPair(P.id,src),f0=pr&&pr.n&&pr.n.frames&&pr.n.frames[0];if(!f0||!f0.img)return null;
     const res=process(f0.img,pr.pair&&pr.s.frames[0]?pr.s.frames[0].img:null,ps,null,popts(src,pr)),gs=new Map();F.forEach((f,i)=>f.gi.forEach(g=>gs.set(g,i)));
-    const c=new Array(F.length).fill(0);for(let i=0;i<res.G.length;i++){const g=res.G[i];if(g<0)continue;const k=gs.get(g);if(k!==undefined)c[k]++;}
+    const c=new Array(F.length).fill(0),eb=new Map();for(let i=0;i<res.G.length;i++){const g=res.G[i];if(g<0)continue;const k=gs.get(g);if(k!==undefined)c[k]++;
+      if(k!==undefined&&res.eye&&res.eye[i]&&res.ent[i]){let q=eb.get(k);if(!q){q={n:0,m:[0,0,0]};eb.set(k,q);}q.n++;const l=res.ent[i].l;q.m[0]+=l[0];q.m[1]+=l[1];q.m[2]+=l[2];}}   // 👁 Augen-Pixel je Fläche (Farbkreis, v558)
+    c.eye=[...eb].map(([k,q])=>({i:k,n:q.n,m:q.m.map(x=>x/q.n)}));
     if(CNT.size>20)CNT.clear();CNT.set(key,c);return c;}
   const cntNow=src=>{if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src);return CNT.get(P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi)))||null;};
   async function classify(){const src=srcOf(P.id),pr=await getPair(P.id,src),fi=MAIN.fi%pr.n.frames.length;
@@ -8306,7 +8308,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     const off=S.pal?(PAL.xm[palL()]-0.53)/2*ND:0,f=J.fit,z=zf+(zA-zf)*f;
     const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f,camX=(J.camX+off)+(midX-J.camX-off)*f;
     const sz2=sh?{x:(W*(1-SAFE.br)-cxs)/zf+off,y:(H*SAFE.bt-cyF)/zf}:null;return{W,H,z,cx:cxs,cy,camY,camX,sh,sz:sz2};}
-  const SAFE={br:0.17,bt:0.42,bb:0.82,side:0.05};   // Shorts-Sicherheitszonen wie in base.js (.hbw-safe): Buttons rechts 17 % ab 42 % Höhe bis 82 %; seitlich 5 % Rand
+  const SAFE={br:0.17,bt:0.42,bb:0.82,side:0.08};   // Shorts-Sicherheitszonen wie in base.js (.hbw-safe): Buttons rechts 17 % ab 42 % Höhe bis 82 %; seitlich 8 % Rand (iPhone ist schmaler als 9:16 – füllt YouTube die Höhe, fallen je Seite ~5–9 % weg)
   // Lage der Stationen: Hauptast senkrecht (x=0); Abzweige (side) rechts daneben, zwischen ihrer Station und der nächsten am Hauptast
   function jPlace(nodes){const DX=ND*(S.pal?0.53+PAL.xm[palL()]+0.72:1.4);let y=0,ls=null,lm=0;
     nodes.forEach((n,i)=>{if(i&&n.side){n.x=DX;n.y=ls===null?y-SP*0.75:ls-SP;ls=n.y;n.tr=null;}
@@ -8372,13 +8374,21 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   function palSurf0(n){if(!P||!n.src)return null;const v=n.v||V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
     const dark=f=>f.m[0]<0.27&&Math.hypot(f.m[1],f.m[2])<0.05;
     const sil=f=>f.gi.length&&f.gi.every(k=>G[k]&&G[k].ol);   // v554: von Hand als Umrandung markiert (◌) → kein Farbkreis
-    const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>(dark(o.f)&&o.s<0.03)||o.s<0.0015||sil(o.f));   // Schwarz unter 3 % = vermutlich Linien; winzige Reste (< 0,4 %) wären unsichtbar
+    const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>(dark(o.f)&&o.s<0.03)||(o.s<0.0015&&!o.f.eye)||sil(o.f));   // Schwarz unter 3 % = vermutlich Linien; winzige Reste (< 0,4 %) wären unsichtbar
       const tot=1-ol.reduce((a,o)=>a+o.s,0)||1;return out.filter(o=>!ol.includes(o)).map(o=>(o.s/=tot,o)).sort((a,b)=>b.s-a.s);};
-    const L=list(F,n.cnt).slice(0,16),   // jede Quelle zeigt alle ihre eigenen Farbflächen
+    // 👁 Angetippte Augen bleiben original (v558, Wunsch des Nutzers): bei Custom eigene Kreise in Originalfarbe, Augen-Pixel je Fläche abgezogen,
+    // gleiche Farben zusammengefasst (Augenweiß beider Augen = ein Kreis). 3D: aus den Augen-Einträgen (Anteil n, Farbe l).
+    let FL=F,CN=n.cnt;if(n.role==='custom'){const ey=EY(v,src);let parts=null;
+      if(n.cnt&&n.cnt.eye&&n.cnt.eye.length){parts=n.cnt.eye;CN=n.cnt.map((x,i)=>Math.max(0,x-parts.filter(e=>e.i===i).reduce((a,e)=>a+e.n,0)));}
+      else if(!n.cnt&&ey&&ey.length&&ey.every(e=>e.l)){const tot=F.reduce((a,f)=>a+f.n,0);parts=ey.map(e=>({n:e.n*tot,m:e.l}));}
+      if(parts){const mg=[];parts.forEach(e=>{const o=mg.find(q=>dist(q.m,e.m)<0.004);if(o){o.m=o.m.map((x,k)=>(x*o.n+e.m[k]*e.n)/(o.n+e.n));o.n+=e.n;}else mg.push({m:e.m.slice(),n:e.n});});
+        const et=mg.reduce((x,e)=>x+e.n,0),mk=mg.filter(e=>e.n>=et*0.15&&!(e.m[0]<0.4&&Math.hypot(e.m[1],e.m[2])<0.05));   // Pupille/Ränder (klein oder dunkel) nicht als eigener Kreis
+        FL=[...F,...mk.map(e=>({m:e.m,gi:[],eye:1,n:e.n}))];if(CN)CN=[...CN,...mk.map(e=>e.n)];}}
+    const L=list(FL,CN).slice(0,16),   // jede Quelle zeigt alle ihre eigenen Farbflächen
 T0=n.role==='custom'?TT(v,src):null;
     return L.map(({f,i,s:sh})=>{let c=f.m;
       if(n.role==='shiny'){let w=0;const a=[0,0,0];f.gi.forEach(k=>{const g=G[k];if(!g)return;const q=g.s||g.m;a[0]+=q[0]*g.n;a[1]+=q[1]*g.n;a[2]+=q[2]*g.n;w+=g.n;});if(w)c=a.map(x=>x/w);}
-      else if(T0&&T0[i]){const x=xform(f,T0[i]);if(x)c=applyX(x,f.m);}
+      else if(!f.eye&&T0&&T0[i]){const x=xform(f,T0[i]);if(x)c=applyX(x,f.m);}
       return{col:css(c),s:sh};});}
   function palGrow(n,quiet){if(!S.pal||!n)return;if(n.pal&&n.pal.length&&n.pk>=1)return;   // schon beim Liquid-Übergang hineingeflossen
     try{n.pal=palSurf(n)||palOf(n);}catch(e){try{n.pal=palOf(n);}catch(_){n.pal=[];}}n.pk=0;n.pl=null;if(!n.pal.length)return;const ms=300+n.pal.length*170;

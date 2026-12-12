@@ -1,4 +1,4 @@
-# Shorts-Randbereiche (v557): Stationsname bleibt ≥ 5 % vom Rand und neben der Buttons-Zone (rechts 17 %, 42–82 % Höhe).
+# Shorts-Randbereiche (v557): Stationsname bleibt ≥ 8 % vom Rand und neben der Buttons-Zone (rechts 17 %, 42–82 % Höhe).
 # Ablauf mit Farbanteilen (Mega-Sen-Long #10302, lange Namen); Screenshots je Station mit eingeblendeten Zonen in shots/safe1_<anordnung>_<i>.png.
 # Aufruf: python3 safe1.py [id=10302] [arc|line|grape|twig]
 import asyncio,sys,os
@@ -32,6 +32,6 @@ async def main():
             print(i,r)
             if r:
                 rm=0.83 if r['y1']>0.42 and r['y0']<0.82 else 0.95
-                if r['x0']<0.045 or r['x1']>rm+0.005:err.append(f"{r['t']}: {r['x0']:.3f}–{r['x1']:.3f}")
+                if r['x0']<0.075 or r['x1']>rm+0.005:err.append(f"{r['t']}: {r['x0']:.3f}–{r['x1']:.3f}")
         print('Fehler:',err+e);await b.close();sys.exit(1 if err or e else 0)
 asyncio.run(main())

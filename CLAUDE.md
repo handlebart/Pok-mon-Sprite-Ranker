@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **557**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **558**
 
 ## 1. Was ist handlebart?
 
@@ -167,6 +167,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Erkennung je Bild (`eyeRun`/`eyeCell`/`eyeFlood` vor `process`): Füllen über helle Pixel, Grenze = dunkel (L < Schwelle). Artwork-Umrisse sind weich und oft offen → Schwelle stufenweise 0,30/0,36/0,42/0,48, bis der Bereich ≤ 1,5 % des Pokémon ist (und bei gespeicherter Größe ×¼…×4). Eingeschlossene dunkle Stellen (Pupille) und dunkle Linien mit ≥ 2 Nachbarn im Auge gehören dazu, der Körper ringsum nicht. Bei Animationen: Startpunkt = nächster Pixel in Augenweiß-Farbe im Umkreis 15 % (Kopf bewegt sich gegenüber dem Rechteck), bis 6 Kandidaten.
   - Ergebnis: Mega-Hundemon-Artwork beide Augen (53/41 Pixel) original. Hundemon-Pixel (57 Bilder): Auge in 53 gefunden, beim Bellen (4 Bilder) nicht → dort kurz umgefärbt. **3D seit v556**, siehe Abschnitt 3D.
   - Test: `test/eye1.py [id] [src] x,y …` (Hooks im Testkopf).
+- **👁 Augen als Farbkreis (v558, Wunsch des Nutzers: Augen bleiben original, z. B. weiß, hingen aber als Anteil an der farbigen Fläche):** nur bei **Custom**-Stationen. `surfCounts` zählt Augen-Pixel je Fläche (Maske aus `process` mit `ey`, Schlüssel enthält die Augen) und ihre Originalfarbe (`c.eye`); `palSurf0` zieht sie von den Flächen ab und hängt Augen-Kreise an (gleiche Farben zusammengefasst, Teile < 15 % des Auges oder dunkel = Pupille/Rand weggelassen, nicht unter die 0,15-%-Grenze). 3D ohne Zählung: aus den Augen-Einträgen (`n`, `l`). Kreise sind flächentreu und deshalb winzig (Mega-Hundemon: Weiß 0,1 %, Iris 0,07 %). Original/Shiny unverändert. Test: `test/eyepal1.py` (Hooks im Kopf).
 - **„🪄 Stelle abtrennen“ am Artwork = ganzer umrandeter Bereich (seit v551, Nutzer: Knogga – Kopf, Knochen in der Hand und Bauch eine Fläche, weil im Shiny alle weiß/creme bleiben; Abtrennen zog nur Pixel-Brocken = eine Farbstufe):** `doArea`: Füllen ab der Tippstelle über Pixel derselben Fläche (Gruppen `gs` zum Zeitpunkt des Schnitts), Grenze = dunkler Umriss (Schwelle 0,30 → 0,48 stufenweise, kleinere Teile ≤ 70 % der Fläche zuerst, dann ≤ 95 %); eingeschlossene Linien (Bauch-Streifen) und der weiche Rand gehören dazu. Neue Gruppe mit `reg.ar={c,gs,th,n}`; `process` wendet sie nach der alten `reg`-Zuordnung an (`areaCell`), die alte überspringt `ar`. Findet sich kein abgegrenzter Teil (oder es wäre die ganze Fläche), bleibt das alte Verhalten. **Pixel unverändert** (alte Verfolgung über Nachbarn), 3D seit v557 (siehe Abschnitt 3D). Knogga: Kopf, oberer Knochen, rechter Knochen, Bauch je eine Fläche, nach Neuladen gleich. Knochen-Stücke an der Hand sind eigene umrandete Teile → einzeln abtrennen und mit ⛓ verbinden. Test: `test/cut5.py` (Hooks im Kopf).
 - **„🪄 Stelle abtrennen“** (Pixel; bis v550 auch Artwork):
   - Halten friert die Animation ein und zeigt eine Lupe, Loslassen schneidet die Stelle ab.
@@ -208,7 +209,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Seit v501 werden Pixel-**Standbilder** im Kreis nach ihrem weitesten sichtbaren Punkt eingepasst (`rad`), nicht nach dem umgebenden Rechteck. Vorher ragten sie aus dem Kreis.
 
 ### Shorts-Randbereiche (v557, Nutzer-Screenshot Mega-Sen-Long: „Mega-Sen-Long · 3D“ bis an den linken Rand, Farbkreise rechts unter den YouTube-Buttons)
-- Zonen wie die Hilfe „Shorts-Sicherheitszonen“ in `base.js` (`.hbw-safe`): Buttons rechts 17 % breit von 42 % bis 82 % Höhe, Kopfzeile 13 %, Titel unten 18 %; dazu 5 % Rand links/rechts (`SAFE` in `cs.js`). Ob YouTube 9:16-Shorts am Rand beschneidet, ist nicht sicher belegt – 5 % fangen leichtes Zuschneiden ab.
+- Zonen wie die Hilfe „Shorts-Sicherheitszonen“ in `base.js` (`.hbw-safe`): Buttons rechts 17 % breit von 42 % bis 82 % Höhe, Kopfzeile 13 %, Titel unten 18 %; dazu Rand links/rechts (`SAFE.side`, seit v558 8 %, vorher 5 %; in der Hilfe als dunkle Streifen). Ob YouTube 9:16-Shorts am iPhone seitlich beschneidet, ist nicht belegt (Suche ergebnislos). Rechnung: iPhone ≈ 9:19,5; Shorts-Bereich über der Leiste unten ≈ 0,51 breit/hoch, 9:16 = 0,5625 → füllt YouTube die Höhe, fallen je Seite ~4–9 % weg. Nutzer kann es prüfen: eigenes Short am iPhone mit dem Original vergleichen. Der Stationskreis selbst reicht mit Farbanteilen bis ~3 % an den linken Rand (nicht geändert).
 - Stationsname (`labPos` für `.cs-lab`, Weltnamen in `jDraw`): wird in den sicheren Bereich geschoben, ist er zu breit, kleiner (`labEl._w` gemessene Breite je Text).
 - Farbkreise (`palLay`): bei Shorts darf kein Kreis in die Buttons-Zone der Nahansicht (`jView().sz`, in Stations-Koordinaten). Bogen dreht nach oben (bis 70°), Zweig steiler, Gerade/Traube rücken hoch; erst danach werden die Kreise kleiner. Zwischenspeicher je Zone (`palKey`). „Gerade“ wird dadurch in Shorts deutlich kleiner (Spalte liegt genau an der Zonengrenze) – Bogen/Traube/Zweig empfehlen. Video-Format unverändert.
 - Test: `test/safe1.py` (Screenshots je Station mit eingeblendeten Zonen + Prüfung der Namenslage).
@@ -262,7 +263,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v557)
+## 5. Zuletzt geändert (v497–v558)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -326,6 +327,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v555:** Custom-Shiny 3D: „✨ Sprenkel glätten“ – einzelne falsch eingefärbte Pixel (Sen-Longs Schnauze/Hals) übernehmen die Fläche ringsum. Neu erkannte 3D-Modelle an, bestehende Shorts per Schalter.
 - **v556:** Custom-Shiny: „👁 Augen antippen“ jetzt auch beim 3D-Modell (Augenweiß und Iris je einzeln antippen; bleiben in allen Bildern original).
 - **v557:** Custom-Shiny 3D: „🪄 Stelle abtrennen“ geht jetzt auch beim 3D-Modell (Knogga: Knochen, Bauch eigene Flächen), Schalter „✨ Lichtkante glätten“ gegen den hellen Saum am Umriss. Bühne: Stationsname und Farbkreise bleiben aus den YouTube-Shorts-Randbereichen (Buttons rechts, 5 % Rand).
+- **v558:** Stationsname hält 8 % Abstand zum Seitenrand (iPhone schmaler als 9:16 → YouTube schneidet evtl. seitlich ab); Hilfe „Shorts-Sicherheitszonen“ zeigt den Rand. Angetippte Augen bekommen bei Custom eigene Farbkreise in Originalfarbe.
 
 ## 6. Entscheidungen und Gründe
 

@@ -111,7 +111,7 @@
     view.innerHTML=`<button class="menu-back-button">← Tools</button>
       <div class="hbw-root"><div class="hbw-stageWrap"><div class="hbw-stage">
         <div class="hbw-bgHost"><div class="hbw-bg"></div></div><div class="hbw-vig"></div><div class="hbw-layer"></div><div class="hbw-flash"></div>
-        <div class="hbw-safe" hidden><div style="left:0;right:0;top:0;height:13%">Kopfzeile</div><div style="left:0;right:0;bottom:0;height:18%">Titel / Beschreibung</div><div style="right:0;top:42%;bottom:18%;width:17%">Buttons</div></div>
+        <div class="hbw-safe" hidden><div style="left:0;right:0;top:0;height:13%">Kopfzeile</div><div style="left:0;right:0;bottom:0;height:18%">Titel / Beschreibung</div><div style="right:0;top:42%;bottom:18%;width:17%">Buttons</div><div style="left:0;top:13%;bottom:18%;width:8%;background:rgba(0,0,0,.25)"></div><div style="right:0;top:13%;height:29%;width:8%;background:rgba(0,0,0,.25)"></div></div>
       </div></div><div class="hbw-ctrl"></div></div>`;
     document.body.insertBefore(view,document.getElementById('hbwAnchor'));
     view.querySelector('.menu-back-button').onclick=()=>showMainAppView('menu');
