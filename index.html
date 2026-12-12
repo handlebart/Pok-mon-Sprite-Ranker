@@ -740,6 +740,13 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 .hbw-crow>span{flex:1 1 160px;min-width:0}
 .hbw-crow button{padding:5px 9px !important;font-size:13px}
 
+/* Einklappbare Gruppen (v540) */
+.hbw-ctrl .grp>h2.fh{cursor:pointer;display:flex;align-items:center;gap:8px;margin:-4px -6px 8px;padding:4px 6px;border-radius:10px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.hbw-ctrl .grp>h2.fh::after{content:'▾';margin-left:auto;font-size:15px;color:#a9adb8;transition:transform .2s}
+.hbw-ctrl .grp.fold>h2.fh{margin-bottom:-4px}
+.hbw-ctrl .grp.fold>h2.fh::after{transform:rotate(-90deg)}
+.hbw-ctrl .grp.fold>:not(h2){display:none!important}
+
 /* ===== Sprite-Zeitreise ===== */
 #zeitreiseView .zr-title{position:absolute;left:0;right:0;text-align:center;z-index:3;transition:opacity .35s}
 #zeitreiseView .zr-title .a{display:block}
@@ -1641,7 +1648,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 539</div>
+  <div id="verTag">Version 540</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4713,10 +4720,21 @@ window.regionOpen=function(){
     T.load=def=>{try{return Object.assign({},def,JSON.parse(localStorage.getItem(SK)||'{}'));}catch(e){return Object.assign({},def);}};
     T.save=obj=>{try{localStorage.setItem(SK,JSON.stringify(obj));}catch(e){}};
     // Werte, die das Grundgerüst selbst unter hbw-<key> speichert – Tools dürfen sie beim Speichern nicht mit alten Kopien überschreiben
-    const BASEK=['fmt','bg','safe','autoSec','clips','target'];
+    const BASEK=['fmt','bg','safe','autoSec','clips','target','fold'];
     T.saveOwn=S=>{const c=T.load({});for(const k in S)if(!BASEK.includes(k))c[k]=S[k];T.save(c);};
     /* Gruppen in der Bedienung */
-    T.group=(title,html)=>{const s=document.createElement('section');s.className='grp';s.innerHTML=(title?`<h2>${title}</h2>`:'')+html;T.ctrl.appendChild(s);return s;};
+    // Gruppen lassen sich einklappen (Überschrift antippen); welche zu sind, merkt sich das Tool unter „fold“ (v540)
+    const foldGet=()=>{const f=T.load({}).fold;return Array.isArray(f)?f:null;};
+    T.group=(title,html)=>{const s=document.createElement('section');s.className='grp';s.innerHTML=(title?`<h2 class="fh">${title}</h2>`:'')+html;T.ctrl.appendChild(s);
+      if(title){s.dataset.t=title.replace(/<[^>]*>/g,'').trim();const f=foldGet();if(f&&f.includes(s.dataset.t))s.classList.add('fold');
+        s.querySelector('h2').onclick=()=>{s.classList.toggle('fold');const c=T.load({});c.fold=[...T.ctrl.querySelectorAll('.grp.fold')].map(g=>g.dataset.t);T.save(c);};}
+      return s;};
+    T.unfold=el=>{const g=el&&el.closest('.grp');if(g&&g.classList.contains('fold')){g.classList.remove('fold');const c=T.load({});c.fold=[...T.ctrl.querySelectorAll('.grp.fold')].map(x=>x.dataset.t);T.save(c);}};
+    // Reihenfolge der Gruppen (Titel ohne Emoji-Prüfung: Teiltreffer genügt); def = beim ersten Mal eingeklappt
+    T.order=(titles,def)=>{const head=T.ctrl.querySelector('.grp:not([data-t])'),G=[...T.ctrl.querySelectorAll('.grp[data-t]')];
+      const at=t=>{const i=titles.findIndex(x=>t.includes(x));return i<0?99:i;};
+      G.sort((a,b)=>at(a.dataset.t)-at(b.dataset.t)).forEach(g=>T.ctrl.appendChild(g));if(head)T.ctrl.insertBefore(head,T.ctrl.firstChild);
+      if(def&&!foldGet())G.forEach(g=>{if(def.some(x=>g.dataset.t.includes(x)))g.classList.add('fold');});};
     T.group('',`<div class="bar"><b style="font:900 19px system-ui;color:#fff">${HBW.esc(o.title)}</b>${o.menu?"":"<span class=\"wsTag\">WERKSTATT</span>"}</div><p class="hint">${o.desc||''}</p><p class="status" id="${key}-status"></p>`);
     T.status=t=>{const s=T.$('status');if(s)s.textContent=t||'';};
 
@@ -7916,7 +7934,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlDet(res,m,j);return;}
     if(CUT){doCut(res,m,j);return;}
     const fi=P.F.findIndex(f=>f.gi.includes(res.G[j]));if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);
-    const ctrl=$('ed');if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
+    const ctrl=$('ed');T.unfold(ctrl);if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
   main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{loupe.style.display='none';clearTimeout(pressT);if(pressed){pressed=false;preview();}});
 
   /* ---------- Vorschaubilder der Karten (zeigen die Custom-Fassung jeder Quelle) ---------- */
@@ -8273,6 +8291,8 @@ T0=n.role==='custom'?TT(v,src):null;
       try{await preload();STEPS=steps();swUI();thumbs();T.status(`${nm(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);if(J.warn&&J.warn.length)$('status').textContent+=' · ⚠ Noch ohne eigene Farben: '+J.warn.join(', ');}catch(e){T.status('Bild konnte nicht geladen werden.');}
       await preview();},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
+  // Reihenfolge nach dem Arbeitsablauf (v540): erst Pokémon + Karten, dann Short-Einstellungen, zuletzt Aufnahme. Ton + Bühne anfangs eingeklappt.
+  T.order(['Pokémon','Bearbeiten','Short','Ton','Ablauf','Clip','Bühne'],['Ton','Bühne']);
   let started=false;
   T.onActive(async on=>{if(!on)return;layout();if(!started){started=true;await HBW.names().catch(()=>{});HOME=S.home||S.id||6;try{await loadMon(S.id||HOME);}catch(e){}if(!P){try{await loadMon(HOME);}catch(e){}}$('q').value=HBW.nameOf(spOf(HM()));uiAll();}T.reset();});
   T.onFormat(()=>{if(started&&!T.busy)requestAnimationFrame(()=>T.reset());});

@@ -1023,7 +1023,7 @@
     if(res.det[j]&&S.prot!==false){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Kleine Details schützen“ ausschalten.');hlDet(res,m,j);return;}
     if(CUT){doCut(res,m,j);return;}
     const fi=P.F.findIndex(f=>f.gi.includes(res.G[j]));if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);
-    const ctrl=$('ed');if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
+    const ctrl=$('ed');T.unfold(ctrl);if(ctrl.scrollIntoView)ctrl.scrollIntoView({block:'nearest',behavior:'smooth'});};
   main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{loupe.style.display='none';clearTimeout(pressT);if(pressed){pressed=false;preview();}});
 
   /* ---------- Vorschaubilder der Karten (zeigen die Custom-Fassung jeder Quelle) ---------- */
@@ -1380,6 +1380,8 @@ T0=n.role==='custom'?TT(v,src):null;
       try{await preload();STEPS=steps();swUI();thumbs();T.status(`${nm(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);if(J.warn&&J.warn.length)$('status').textContent+=' · ⚠ Noch ohne eigene Farben: '+J.warn.join(', ');}catch(e){T.status('Bild konnte nicht geladen werden.');}
       await preview();},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
+  // Reihenfolge nach dem Arbeitsablauf (v540): erst Pokémon + Karten, dann Short-Einstellungen, zuletzt Aufnahme. Ton + Bühne anfangs eingeklappt.
+  T.order(['Pokémon','Bearbeiten','Short','Ton','Ablauf','Clip','Bühne'],['Ton','Bühne']);
   let started=false;
   T.onActive(async on=>{if(!on)return;layout();if(!started){started=true;await HBW.names().catch(()=>{});HOME=S.home||S.id||6;try{await loadMon(S.id||HOME);}catch(e){}if(!P){try{await loadMon(HOME);}catch(e){}}$('q').value=HBW.nameOf(spOf(HM()));uiAll();}T.reset();});
   T.onFormat(()=>{if(started&&!T.busy)requestAnimationFrame(()=>T.reset());});

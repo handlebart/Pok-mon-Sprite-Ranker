@@ -12,6 +12,7 @@ async def main():
         for t in range(200):
             if 'Variante' in await pg.inner_text('#shiny-status'):break
             await pg.wait_for_timeout(250)
+        await pg.click('#shinyView .grp[data-t="Ton"] h2')   # Ton ist anfangs eingeklappt (v540)
         # alle Klänge aller Ereignisse antesten
         await pg.evaluate("""async()=>{for(const r of document.querySelectorAll('#shiny-sndL .cs-sndR')){const s=r.querySelector('select');for(const o of s.options){s.value=o.value;s.dispatchEvent(new Event('change'));await new Promise(q=>setTimeout(q,60));}}}""")
         for p_ in ['retro','magic','soft','punch']:

@@ -100,10 +100,21 @@
     T.load=def=>{try{return Object.assign({},def,JSON.parse(localStorage.getItem(SK)||'{}'));}catch(e){return Object.assign({},def);}};
     T.save=obj=>{try{localStorage.setItem(SK,JSON.stringify(obj));}catch(e){}};
     // Werte, die das Grundgerüst selbst unter hbw-<key> speichert – Tools dürfen sie beim Speichern nicht mit alten Kopien überschreiben
-    const BASEK=['fmt','bg','safe','autoSec','clips','target'];
+    const BASEK=['fmt','bg','safe','autoSec','clips','target','fold'];
     T.saveOwn=S=>{const c=T.load({});for(const k in S)if(!BASEK.includes(k))c[k]=S[k];T.save(c);};
     /* Gruppen in der Bedienung */
-    T.group=(title,html)=>{const s=document.createElement('section');s.className='grp';s.innerHTML=(title?`<h2>${title}</h2>`:'')+html;T.ctrl.appendChild(s);return s;};
+    // Gruppen lassen sich einklappen (Überschrift antippen); welche zu sind, merkt sich das Tool unter „fold“ (v540)
+    const foldGet=()=>{const f=T.load({}).fold;return Array.isArray(f)?f:null;};
+    T.group=(title,html)=>{const s=document.createElement('section');s.className='grp';s.innerHTML=(title?`<h2 class="fh">${title}</h2>`:'')+html;T.ctrl.appendChild(s);
+      if(title){s.dataset.t=title.replace(/<[^>]*>/g,'').trim();const f=foldGet();if(f&&f.includes(s.dataset.t))s.classList.add('fold');
+        s.querySelector('h2').onclick=()=>{s.classList.toggle('fold');const c=T.load({});c.fold=[...T.ctrl.querySelectorAll('.grp.fold')].map(g=>g.dataset.t);T.save(c);};}
+      return s;};
+    T.unfold=el=>{const g=el&&el.closest('.grp');if(g&&g.classList.contains('fold')){g.classList.remove('fold');const c=T.load({});c.fold=[...T.ctrl.querySelectorAll('.grp.fold')].map(x=>x.dataset.t);T.save(c);}};
+    // Reihenfolge der Gruppen (Titel ohne Emoji-Prüfung: Teiltreffer genügt); def = beim ersten Mal eingeklappt
+    T.order=(titles,def)=>{const head=T.ctrl.querySelector('.grp:not([data-t])'),G=[...T.ctrl.querySelectorAll('.grp[data-t]')];
+      const at=t=>{const i=titles.findIndex(x=>t.includes(x));return i<0?99:i;};
+      G.sort((a,b)=>at(a.dataset.t)-at(b.dataset.t)).forEach(g=>T.ctrl.appendChild(g));if(head)T.ctrl.insertBefore(head,T.ctrl.firstChild);
+      if(def&&!foldGet())G.forEach(g=>{if(def.some(x=>g.dataset.t.includes(x)))g.classList.add('fold');});};
     T.group('',`<div class="bar"><b style="font:900 19px system-ui;color:#fff">${HBW.esc(o.title)}</b>${o.menu?"":"<span class=\"wsTag\">WERKSTATT</span>"}</div><p class="hint">${o.desc||''}</p><p class="status" id="${key}-status"></p>`);
     T.status=t=>{const s=T.$('status');if(s)s.textContent=t||'';};
 

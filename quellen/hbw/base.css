@@ -86,3 +86,10 @@
 .hbw-crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0;font-size:14px;color:#d6d9e0}
 .hbw-crow>span{flex:1 1 160px;min-width:0}
 .hbw-crow button{padding:5px 9px !important;font-size:13px}
+
+/* Einklappbare Gruppen (v540) */
+.hbw-ctrl .grp>h2.fh{cursor:pointer;display:flex;align-items:center;gap:8px;margin:-4px -6px 8px;padding:4px 6px;border-radius:10px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.hbw-ctrl .grp>h2.fh::after{content:'▾';margin-left:auto;font-size:15px;color:#a9adb8;transition:transform .2s}
+.hbw-ctrl .grp.fold>h2.fh{margin-bottom:-4px}
+.hbw-ctrl .grp.fold>h2.fh::after{transform:rotate(-90deg)}
+.hbw-ctrl .grp.fold>:not(h2){display:none!important}

@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **539**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **540**
 
 ## 1. Was ist handlebart?
 
@@ -65,6 +65,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 **Weitere Hinweise:**
 - Ein HBW-Tool mit `menu:true` bekommt eine eigene Karte im Hauptmenü. Ohne `menu:true` landet es in der Werkstatt, dem Bereich für Tools in Arbeit: ein kleines Icon unten rechts (über „Archiv“, Schraubenschlüssel + Schraubenzieher vor drehendem Zahnrad, Regenbogen-Rand wie die Karten). Antippen klappt die Liste nach oben auf; Tippen daneben schließt sie. Markup + Klapp-Script in `build.py`, Stil in `base.css` (`#werkstatt`, `#wsIcon`, `.wsPop`).
 - Jedes Tool speichert seinen Stand in `localStorage` unter `hbw-<key>`. **Dasselbe Objekt nutzt auch das Grundgerüst** (`fmt`, `bg` = Bühnen-Hintergrund, `safe`, `autoSec`, `clips`, `target`). Tools speichern deshalb mit `T.saveOwn(S)`, das diese Schlüssel auslässt, und dürfen keinen eigenen Wert mit diesen Namen anlegen (v519: Custom-Shiny-Musik hieß `bg` → Fehler „BGM[type][1]“, jetzt `S.bgm`). Die Custom-Shiny-Presets liegen in `hbw-shiny`.
+- **Gruppen einklappbar (seit v540, alle HBW-Tools):** Überschrift antippen klappt die Gruppe zu/auf (`.grp.fold`, ▾/▸). Welche zu sind, steht unter `fold` (Grundgerüst-Schlüssel in `BASEK`). `T.order(titel[],standardZu[])` sortiert die Gruppen (Teiltreffer im Titel) und klappt beim allerersten Mal die genannten zu. `T.unfold(el)` öffnet die Gruppe eines Elements (z. B. wenn ein Tipp auf die Bühne dorthin scrollt). Custom-Shiny: Pokémon → Bearbeiten → Short → Ton → Ablauf → Clip → Bühne; Ton und Bühne anfangs zu. Tests, die in einer zugeklappten Gruppe klicken, müssen sie erst öffnen (`snd.py`). Test: `test/fold1.py`.
 - **Keine Presets verlieren.** Der Nutzer fürchtet, durch Speicherüberlauf Presets zu verlieren. Speicher am iPhone deshalb sparsam nutzen.
 - **Test-Hooks:** Hooks nur vorübergehend in `cs.js` einsetzen und nur in eine Test-Ausgabe (`out.html`) bauen, danach die saubere Datei wiederherstellen (`git checkout quellen/hbw/cs.js`). Hooks nie mit `sed` einsetzen, wenn sie `&` enthalten.
 
@@ -226,7 +227,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Test: `test/clip1.py <video.webm>` (Video ≥ 10 s, sonst reichen die Schritte nicht).
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v539)
+## 5. Zuletzt geändert (v497–v540)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -272,6 +273,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v537:** Custom-Shiny: Modus „Abstimmung“ entfernt (wurde nicht genutzt).
 - **v538:** Custom-Shiny: „Gespeicherte Shorts“ statt einzelner Pokémon (Formen eines Shorts stehen darunter, werden mit gelöscht/exportiert). Stationen-Liste unter „Short“ und Gruppe „Varianten“ entfernt: an/aus, Abzweig und Variante jetzt im Menü ⋯ jeder Karte, Farbvarianten oben im Bearbeiten-Feld.
 - **v539:** Clip-Wechsel „🔥 Pokémon“: das Pokémon der ersten Station fliegt riesig herein, deckt kurz die ganze Bühne ab (dabei verschwindet das Kamerabild) und landet in seinem Kreis.
+- **v540:** Gruppen lassen sich per Tipp auf die Überschrift einklappen (gemerkt, alle HBW-Tools). Custom-Shiny: Reihenfolge nach Arbeitsablauf (Pokémon, Bearbeiten, Short, Ton, Ablauf, Clip, Bühne), Ton + Bühne anfangs zu.
 
 ## 6. Entscheidungen und Gründe
 
