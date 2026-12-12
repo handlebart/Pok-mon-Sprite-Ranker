@@ -1422,9 +1422,9 @@
     // gleiche Farben zusammengefasst (Augenweiß beider Augen = ein Kreis). 3D: aus den Augen-Einträgen (Anteil n, Farbe l).
     let FL=F,CN=n.cnt;if(n.role==='custom'){const ey=EY(v,src);let parts=null;
       if(n.cnt&&n.cnt.eye&&n.cnt.eye.length){parts=n.cnt.eye;CN=n.cnt.map((x,i)=>Math.max(0,x-parts.filter(e=>e.i===i).reduce((a,e)=>a+e.n,0)));}
-      else if(!n.cnt&&ey&&ey.length&&ey.every(e=>e.l)){const tot=F.reduce((a,f)=>a+f.n,0);parts=ey.map(e=>({n:e.n*tot,m:e.l}));}
+      else if(ey&&ey.length&&ey.every(e=>e.l)){const tot=n.cnt?n.cnt.reduce((a,x)=>a+x,0):F.reduce((a,f)=>a+f.n,0);parts=ey.map(e=>({n:e.n*tot,m:e.l}));}   // Auge im gezählten Bild nicht gefunden → aus den Einträgen (v560)
       if(parts){const mg=[];parts.forEach(e=>{const o=mg.find(q=>dist(q.m,e.m)<0.004);if(o){o.m=o.m.map((x,k)=>(x*o.n+e.m[k]*e.n)/(o.n+e.n));o.n+=e.n;}else mg.push({m:e.m.slice(),n:e.n});});
-        const et=mg.reduce((x,e)=>x+e.n,0),mk=mg.filter(e=>e.n>=et*0.15&&!(e.m[0]<0.4&&Math.hypot(e.m[1],e.m[2])<0.05));   // Pupille/Ränder (klein oder dunkel) nicht als eigener Kreis
+        const et=mg.reduce((x,e)=>x+e.n,0),mk=src==='3d'?mg:mg.filter(e=>e.n>=et*0.08&&!(e.m[0]<0.4&&Math.hypot(e.m[1],e.m[2])<0.05));   // Artwork/Pixel: Pupille/Ränder (klein oder dunkel) nicht als eigener Kreis; 3D: jede Farbe einzeln angetippt → jede ein Kreis (v560, Knoggas Iris fehlte)
         FL=[...F,...mk.map(e=>({m:e.m,gi:[],eye:1,n:e.n}))];if(CN)CN=[...CN,...mk.map(e=>e.n)];}}
     const L=list(FL,CN).slice(0,16),   // jede Quelle zeigt alle ihre eigenen Farbflächen
 T0=n.role==='custom'?TT(v,src):null;
