@@ -1669,7 +1669,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 555</div>
+  <div id="verTag">Version 556</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7169,7 +7169,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
       if(s>=0)cand.push([1e9,s]);const tried=new Set();let k=0;
       for(const[,i]of cand){if(tried.has(i))continue;if(++k>6)break;const c=eyeFlood(W,H,G,Lv,i,hi,th);if(c){if(c.length>=lo)return c;c.forEach(j=>tried.add(j));}else tried.add(i);}}
     return null;}
-  function eyeFlood(W,H,G,Lv,s,lim,th){const n=W*H,bar=i=>G[i]<0||Lv[i]<th;const mem=[s],seen=new Uint8Array(n);seen[s]=1;
+  function eyeFlood(W,H,G,Lv,s,lim,th,bar0){const n=W*H,bar=bar0||(i=>G[i]<0||Lv[i]<th);const mem=[s],seen=new Uint8Array(n);seen[s]=1;
     for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i<n-W?i+W:-1]){if(j<0||seen[j]||bar(j))continue;seen[j]=1;mem.push(j);}if(mem.length>lim)return null;}
     let x0=W,y0=H,x1=0,y1=0;for(const i of mem){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
     const bw=x1-x0+1,bh=y1-y0+1,out=new Uint8Array(bw*bh),st=[];   // von außen erreichbar = nicht eingeschlossen
@@ -7181,9 +7181,21 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
       for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i<n-W?i+W:-1])if(j>=0&&!seen[j]&&G[j]>=0&&Lv[j]<th)cnt.set(j,(cnt.get(j)||0)+1);}
     cnt.forEach((c,j)=>{if(c>=2)mem.push(j);});
     return mem;}
+  // 3D (v556): Modelle haben keinen dunklen Umriss ums Auge (Knogga: Augenweiß L 0,99 direkt neben Schädel 0,70–0,88). Stattdessen über Pixel
+  // ähnlicher Farbe füllen (dist = quadrierter OKLab-Abstand zur Farbe c), Toleranz stufenweise größer, solange der Bereich klein bleibt.
+  // Weiß und Iris werden je einzeln angetippt. Bei Bewegung: nächster Pixel dieser Farbe im Umkreis (far), Größe ×¼…×4 der gemerkten.
+  const EYT=[0.001,0.002,0.004,0.007,0.011];
+  function eyeCellC(W,H,G,ent,Lv,px,py,lim,c,far,sz,op,t0){const X=Math.round(px),Y=Math.round(py),lo=sz?sz*op/4:3,hi=sz?Math.min(lim,sz*op*4):lim;
+    const run=(s,t)=>eyeFlood(W,H,G,Lv,s,hi,0.3,i=>G[i]<0||!ent[i]||dist(ent[i].l,c)>t);
+    const ts=t0?EYT.filter(t=>t<=t0+1e-9):EYT,cand=[];const F=Math.max(2,far||0);
+    for(let dy=-F;dy<=F;dy++)for(let dx=-F;dx<=F;dx++){const x=X+dx,y=Y+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(G[i]<0||!ent[i])continue;const d=dist(ent[i].l,c);if(d<=ts[ts.length-1])cand.push([dx*dx+dy*dy,i]);}
+    cand.sort((a,b)=>a[0]-b[0]);const tried=new Set();let k=0;
+    for(const[,i]of cand){if(tried.has(i))continue;if(++k>6)break;let best=null,bt=0;for(const t of ts){const r=run(i,t);if(!r)break;if(best&&r.length>best.length*1.8)break;best=r;bt=t;}   // sprunghaft größer = ausgelaufen → vorige Stufe
+      if(best&&best.length>=lo){best.t=bt;return best;}if(best)best.forEach(j=>tried.add(j));tried.add(i);}
+    return null;}
   const eyeLv=ent=>{const L=new Float32Array(ent.length);for(let i=0;i<ent.length;i++)L[i]=ent[i]?ent[i].l[0]:0;return L;};
   function eyeRun(W,H,G,ent,ey,opaque){const b=eyeBox(W,H,G),mask=new Uint8Array(W*H),lim=Math.max(12,opaque*0.015),Lv=eyeLv(ent),far=Math.max(3,Math.round(Math.max(b.bw,b.bh)*0.15));
-    const cells=ey.map(e=>{const c=eyeCell(W,H,G,ent,Lv,b.x0+e.c[0]*b.bw,b.y0+e.c[1]*b.bh,lim,e.l,far,e.n,opaque);if(c)for(const i of c)mask[i]=1;return c;});return{mask,cells,b};}
+    const cells=ey.map(e=>{const c=e.m==='c'?eyeCellC(W,H,G,ent,Lv,b.x0+e.c[0]*b.bw,b.y0+e.c[1]*b.bh,lim,e.l,far,e.n,opaque,e.t):eyeCell(W,H,G,ent,Lv,b.x0+e.c[0]*b.bw,b.y0+e.c[1]*b.bh,lim,e.l,far,e.n,opaque);if(c)for(const i of c)mask[i]=1;return c;});return{mask,cells,b};}
   function areaCell(W,H,G,Lv,px,py,ok,th,lim){const n=W*H,R=Math.max(2,Math.round(Math.max(W,H)/80)),X=Math.round(px),Y=Math.round(py),in_=i=>ok.has(G[i])&&Lv[i]>=th;let s=-1,bd=1e9;
     for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const x=X+dx,y=Y+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(!in_(i))continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;s=i;}}
     if(s<0)return null;const mem=[s],seen=new Uint8Array(n);seen[s]=1;
@@ -7481,13 +7493,25 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   // v550: früher ein einziger Zeiger LIVE = zuletzt geladenes Modell – nur das lief weiter. Mit zwei 3D-Modellen (Sen-Long + Mega-Sen-Long,
   // Nutzer) fror das jeweils andere ein. Jetzt läuft jedes Modell, das gerade in einer Ansicht steht; neue bekommen ihr erstes Bild (PEND).
   const PEND=new Set();
-  function liveTick(t){const on=new Set();slots.forEach(s=>{if(s.r&&s.r.live)on.add(s.r.live);});PEND.forEach(L=>{if(L.n.k>=0)PEND.delete(L);else on.add(L);});on.forEach(L=>liveStep(L,t));}
+  // 👁 Augen am 3D-Modell (v556): wie am Artwork je Bild gesucht (eyeRun) – hier je Einzelbild des Live-Modells, einmal gerechnet und als kleiner
+  // Ausschnitt gemerkt (L.eyC, Schlüssel = Augen-Liste). Für die Suche reichen Deckkraft (G: -1 / 0) und OKLab je Pixel.
+  function liveFrame(L){const W=L.n.front.width,H=L.n.front.height,d=L.n.fx.getImageData(0,0,W,H).data,n=W*H,G=new Int8Array(n),ent=new Array(n);let op=0;
+    for(let i=0;i<n;i++){const p=i*4;if(d[p+3]<40){G[i]=-1;ent[i]=null;continue;}op++;ent[i]={l:lab(d[p],d[p+1],d[p+2])};}return{W,H,G,ent,op};}
+  function eyeLive(L,par){const ey=par&&par.ey;if(!ey||!ey.length||L.n.k<0)return null;const key=JSON.stringify(ey);if(!L.eyC||L.eyC.key!==key)L.eyC={key,m:new Map()};
+    const k=L.n.k;if(L.eyC.m.has(k))return L.eyC.m.get(k);let em=null;
+    try{const f=liveFrame(L);if(f.op){const r=eyeRun(f.W,f.H,f.G,f.ent,ey,f.op);let x0=f.W,y0=f.H,x1=-1,y1=-1;
+      for(let i=0;i<r.mask.length;i++)if(r.mask[i]){const x=i%f.W,y=(i/f.W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+      // 1 Pixel Rand dazu: geglättete Kanten zwischen Weiß, Iris und Pupille würden sonst als Saum umgefärbt
+      if(x1>=0){x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(f.W-1,x1+1);y1=Math.min(f.H-1,y1+1);const w=x1-x0+1,h=y1-y0+1,dd=new Uint8Array(w*h),M=(x,y)=>x>=0&&y>=0&&x<f.W&&y<f.H&&r.mask[y*f.W+x];
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x0+x,Y=y0+y;if(M(X,Y)||M(X-1,Y)||M(X+1,Y)||M(X,Y-1)||M(X,Y+1))dd[y*w+x]=255;}em={x:x0,y:y0,w,h,d:dd};}}}catch(e){em=null;}
+    L.eyC.m.set(k,em);return em;}
+  function liveTick(t){const on=new Set();slots.forEach(s=>{if(s.r&&s.r.live)on.add(s.r.live);});if(MAIN.freeze&&MAIN.r&&MAIN.r.live)on.delete(MAIN.r.live);PEND.forEach(L=>{if(L.n.k>=0)PEND.delete(L);else on.add(L);});on.forEach(L=>liveStep(L,t));}
   function liveStep(L,t){if(L.busy||t<(L.next||0))return;
     L.busy=true;Promise.all([L.n.step(),L.s?L.s.step():null]).then(()=>{L.busy=false;L.next=Math.max(performance.now(),(L.next||0)+L.n.dur);
       slots.forEach(s=>{if(s.r&&s.r.live===L)s.dirty=true;});}).catch(()=>{L.busy=false;});}
-  const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,upSrc=null,upVer=-1;
+  const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,tEye,upSrc=null,upVer=-1,upEye=null;
     const VS='attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
-    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform float uK[16];uniform float uSoft;uniform float uFeat;uniform vec4 uF1[16];uniform vec4 uF2[16];uniform vec4 uP[16];uniform vec3 uQ[16];uniform float uDen;uniform vec2 uPx;uniform float uSf[16];
+    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform float uK[16];uniform float uSoft;uniform float uFeat;uniform vec4 uF1[16];uniform vec4 uF2[16];uniform vec4 uP[16];uniform vec3 uQ[16];uniform float uDen;uniform vec2 uPx;uniform float uSf[16];uniform sampler2D uEye;uniform vec4 uEyR;uniform float uEyOn;
       float lin(float c){return c<=0.04045?c/12.92:pow((c+0.055)/1.055,2.4);}
       float gam(float c){return c<=0.0031308?12.92*c:1.055*pow(max(c,0.),1./2.4)-0.055;}
       vec3 toLab(vec3 c){vec3 r=vec3(lin(c.r),lin(c.g),lin(c.b));
@@ -7511,6 +7535,8 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
       // Fläche eines Nachbar-Pixels (−1 = durchsichtig)
       float grpAt(vec2 p){vec4 c=texture2D(uImg,p);if(c.a<0.004)return -1.;vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,p);bool hs=uHasSh>.5&&sh.a>.1;float i=grp(n,hs?toLab(sh.rgb):n,hs,-1.).x;return sfOf(i);}
       void main(){vec4 c=texture2D(uImg,uv);if(c.a<0.004){gl_FragColor=vec4(0.);return;}
+        // 👁 angetippte Augen (v556): Maske dieses Einzelbilds (kleiner Ausschnitt uEyR) → exakt original
+        if(uEyOn>.5){vec2 q=(uv-uEyR.xy)/uEyR.zw;if(q.x>=0.&&q.y>=0.&&q.x<=1.&&q.y<=1.&&texture2D(uEye,q).r>.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}}
         vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,uv);bool hs=uHasSh>.5&&sh.a>.1;vec3 s=hs?toLab(sh.rgb):n;
         vec4 r=grp(n,s,hs,-1.);float i1=r.x,i2=r.y,d1=r.z,d2=r.w;
         // Sprenkel glätten (v555, Sen-Long: cremefarbene Stellen liegen zwischen blassem Grün und Weiß, Pixel kippten nesterweise → gelbe Punkte).
@@ -7530,17 +7556,18 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
       const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o));return o;};
       const pg=g.createProgram();g.attachShader(pg,sh(g.VERTEX_SHADER,VS));g.attachShader(pg,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(pg);if(!g.getProgramParameter(pg,g.LINK_STATUS))throw new Error('link');g.useProgram(pg);
       const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const ap=g.getAttribLocation(pg,'p');g.enableVertexAttribArray(ap);g.vertexAttribPointer(ap,2,g.FLOAT,false,0,0);
-      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uK','uSoft','uFeat','uF1','uF2','uP','uQ','uDen','uPx','uSf'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
+      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uK','uSoft','uFeat','uF1','uF2','uP','uQ','uDen','uPx','uSf','uEye','uEyR','uEyOn'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
       const mk=()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER].forEach(p=>g.texParameteri(g.TEXTURE_2D,p,g.NEAREST));
         g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return t;};
-      g.activeTexture(g.TEXTURE1);tSh=mk();g.activeTexture(g.TEXTURE0);tImg=mk();g.uniform1i(loc.uImg,0);g.uniform1i(loc.uSh,1);
+      g.activeTexture(g.TEXTURE2);tEye=mk();g.activeTexture(g.TEXTURE1);tSh=mk();g.activeTexture(g.TEXTURE0);tImg=mk();g.uniform1i(loc.uImg,0);g.uniform1i(loc.uSh,1);g.uniform1i(loc.uEye,2);
       g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);ok=true;}catch(e){console.warn('WebGL',e);ok=false;}return ok;}
-    function render(src,shs,ver,par){if(!init())return null;
+    function render(src,shs,ver,par,em){if(!init())return null;
+      if(em&&upEye!==em){g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,tEye);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage2D(g.TEXTURE_2D,0,g.LUMINANCE,em.w,em.h,0,g.LUMINANCE,g.UNSIGNED_BYTE,em.d);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.activeTexture(g.TEXTURE0);upEye=em;}
       if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height;g.viewport(0,0,c.width,c.height);upSrc=null;}
       if(upSrc!==src||upVer!==ver){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,tSh);if(shs)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,shs);
         g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tImg);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src);upSrc=src;upVer=ver;}
       g.uniform1f(loc.uHasSh,shs?1:0);g.uniform1f(loc.uN,par.N);g.uniform1f(loc.uWL,par.wL);g.uniform3fv(loc.uM,par.M);g.uniform3fv(loc.uS,par.S);
-      g.uniform1fv(loc.uK,par.K);g.uniform1f(loc.uFeat,par.feat?1:0);g.uniform4fv(loc.uF1,par.F1);g.uniform4fv(loc.uF2,par.F2);g.uniform1f(loc.uSoft,0);g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.uniform1f(loc.uDen,par.dn?1:0);if(par.Sf)g.uniform1fv(loc.uSf,par.Sf);g.uniform2f(loc.uPx,1/c.width,1/c.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
+      g.uniform1fv(loc.uK,par.K);g.uniform1f(loc.uFeat,par.feat?1:0);g.uniform4fv(loc.uF1,par.F1);g.uniform4fv(loc.uF2,par.F2);g.uniform1f(loc.uSoft,0);g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.uniform1f(loc.uDen,par.dn?1:0);if(par.Sf)g.uniform1fv(loc.uSf,par.Sf);g.uniform1f(loc.uEyOn,em?1:0);if(em)g.uniform4f(loc.uEyR,em.x/c.width,em.y/c.height,em.w/c.width,em.h/c.height);g.uniform2f(loc.uPx,1/c.width,1/c.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
     return{ok:init,render};})();
   function liveProt(pr,ps){const F=ps.F,Gq=ps.g;const key=JSON.stringify(F.map(f=>f.gi))+Gq.length+(Gq[0]?Gq[0].m[0]:0);if(pr.protKey===key)return pr.prot;
     const sf=new Int16Array(Gq.length);F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const tot=new Float64Array(F.length),dc=new Float64Array(F.length),o=Object.assign({},popts('3d',pr),{protect:true,F});
@@ -7555,7 +7582,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     const K=new Float32Array(16).fill(1);Gq.slice(0,16).forEach((gg,i)=>{if(gg.sp)K[i]=1.6;});
     const F1=new Float32Array(64),F2=new Float32Array(64),feat=!!(Gq[0]&&Gq[0].f);if(feat)Gq.slice(0,16).forEach((gg,i)=>{for(let q=0;q<4;q++)F1[i*4+q]=gg.f[q];for(let q=0;q<3;q++)F2[i*4+q]=gg.f[4+q];});
     const Sf=new Float32Array(16).fill(-1);F.forEach((f,fi)=>f.gi.forEach(i=>{if(i<16)Sf[i]=fi;}));
-    return{P:Pp,Q,M,S:Sg,K,F1,F2,feat,N:Math.min(16,Gq.length),wL:0.3,dn:v&&v.dn?1:0,Sf};}
+    return{P:Pp,Q,M,S:Sg,K,F1,F2,feat,N:Math.min(16,Gq.length),wL:0.3,dn:v&&v.dn?1:0,Sf,ey:v&&v.ey&&v.ey.length?v.ey:null};}
 
   /* ---------- Bilder je Rolle (Original / Shiny / Variante) ---------- */
   const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[ImageData],delays,px}
@@ -7584,7 +7611,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     if(role==='custom'&&own(v,src))await ensureSrc(src,false,Q);const k=at(()=>rkey(id,src,role,v));if(rendered.has(k))return rendered.get(k);
     const pr=await getPair(id,src),m=role==='shiny'?pr.s:pr.n;if(!m)throw new Error('fehlt');
     if(pr.live){if(role==='shiny'&&!pr.live.s)throw new Error('fehlt');const n=pr.n,out={live:pr.live,pr,role,v,W:pr.live.rc.w,H:pr.live.rc.h,bx:n.bx/pr.sc,by:n.by/pr.sc,bw:n.bw/pr.sc,bh:n.bh/pr.sc,px:false,frames:[null],delays:[1e9]};
-      if(role==='custom')out.par=at(()=>liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src),dn:own(v,src)&&P.S&&P.S[src]&&P.S[src].dn}));if(!pr.miss)rendered.set(k,out);return out;}
+      if(role==='custom')out.par=at(()=>liveParams(pr,{t:TT(v,src),F:FF(v,src),g:GG(v,src),dn:own(v,src)&&P.S&&P.S[src]&&P.S[src].dn,ey:EY(v,src)}));if(!pr.miss)rendered.set(k,out);return out;}
     const out={W:m.W,H:m.H,bx:m.bx,by:m.by,bw:m.bw,bh:m.bh,rad:m.rad,px:pr.px,delays:m.frames.map(x=>x.delay),frames:[]};
     if(role!=='custom')out.frames=m.frames.map(f=>f.img);
     else{const[o,ps,rc]=at(()=>[Object.assign(popts(src,pr),{F:FF(v,src)}),PS(v,src),{t:TT(v,src),F:FF(v,src)}]);
@@ -7611,7 +7638,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     const w=r.bw*sc,h=r.bh*sc,dx=(c.width-w)/2,dy=(c.height-h)/2;
     let src;
     if(r.live){const L=r.live;if(L.n.k<0)return;src=r.role==='shiny'?L.s.front:L.n.front;
-      if(r.role==='custom'){src=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.par);if(!src)return;}}
+      if(r.role==='custom'){src=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.par,eyeLive(L,r.par));if(!src)return;}}
     else src=r.frames[s.fi%r.frames.length];
     if(src instanceof ImageData){const t=tmp3(src.width,src.height);t.x.putImageData(src,0,0);src=t.c;}
     if(s.black){const t=tmp(r.W,r.H);t.x.clearRect(0,0,r.W,r.H);t.x.drawImage(src,0,0);t.x.globalCompositeOperation='source-in';t.x.fillStyle='#0b0b0d';t.x.fillRect(0,0,r.W,r.H);t.x.globalCompositeOperation='source-over';src=t.c;}
@@ -7917,20 +7944,21 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   function eyL(mk){const src=srcOf(P.id);if(src==='art'){if(mk)P.ey=P.ey||[];return P.ey||[];}const q=own(V(),src)&&P.S?P.S[src]:null;if(!q)return[];if(mk)q.ey=q.ey||[];return q.ey||[];}
   function eyeUI(){$('eyeX').hidden=!P||!eyL().length;}
   $('eye').onclick=()=>{if(!P)return;const src=srcOf(P.id);
-    if(!EYE&&src==='3d'){T.status('Beim 3D-Modell geht Augen-Antippen noch nicht – dort hilft „Augen & Glanzpunkte original lassen“.');return;}
     if(!EYE&&src!=='art'&&!(own(V(),src)&&P.S&&P.S[src])){T.status('Diese Farbvariante färbt Pixel wie das Artwork – Augen bitte am Artwork antippen.');return;}
-    setEye(!EYE);if(EYE)T.status('Auge antippen – bleibt original.');};
+    setEye(!EYE);if(EYE)T.status(src==='3d'?'3D: Augenweiß und Iris je einzeln antippen – bleiben original.':'Auge antippen – bleibt original.');};
   $('eyeX').onclick=()=>{if(!P)return;const L=eyL();L.length=0;eyeDone('Augen freigegeben – sie färben sich wieder mit.');};
   function eyeDone(msg){rendered.clear();CNT.clear();perTouch();eyeUI();T.status(msg);if(T.stepIdx<0&&!T.busy)preview();thumbs(1);}
   function doEye(res,m,j,px,py){const L=eyL(true),W=m.W,H=m.H;
-    const op=res.G.reduce((a,x)=>a+(x>=0?1:0),0),Lv=eyeLv(res.ent),c=eyeCell(W,H,res.G,res.ent,Lv,px,py,Math.max(12,op*0.015),null,0,0,op);
+    const op=res.G.reduce((a,x)=>a+(x>=0?1:0),0),Lv=eyeLv(res.ent),sc=m.live&&res.ent[j]?res.ent[j].l:null,c=sc?eyeCellC(W,H,res.G,res.ent,Lv,px,py,Math.max(12,op*0.015),sc,2,0,op,0):eyeCell(W,H,res.G,res.ent,Lv,px,py,Math.max(12,op*0.015),null,0,0,op);
     if(res.ecell){const hit=new Set(c||[j]);hit.add(j);const k=res.ecell.findIndex(e=>e&&e.some(i=>hit.has(i)));   // schon festgelegtes Auge → freigeben
       if(k>=0){L.splice(k,1);eyeDone('Auge freigegeben ('+L.length+' übrig).');return;}}
     if(!c){T.status('Hier ist kein kleiner Bereich mit geschlossenem Umriss – genauer aufs Auge zielen.');return;}
     const b=eyeBox(W,H,res.G);let sx=0,sy=0,nn=0;const cs=new Set(c);   // Mitte des hellen Teils (ohne Pupille) merken
     let cl=null;for(const i of c)if(Lv[i]>=0.48){sx+=i%W;sy+=(i/W)|0;nn++;const l=res.ent[i].l;if(!cl||l[0]>cl[0])cl=l;}
     let cx=nn?sx/nn:px,cy=nn?sy/nn:py;const ci=Math.round(cy)*W+Math.round(cx);if(!cs.has(ci)||Lv[ci]<0.48){cx=px;cy=py;}   // ringförmig: Tippstelle nehmen
-    L.push(Object.assign({c:[+((cx-b.x0)/b.bw).toFixed(4),+((cy-b.y0)/b.bh).toFixed(4)]},{n:+(c.length/op).toFixed(5)},cl?{l:cl.map(v=>+v.toFixed(3))}:{}));   // l = Farbe des hellsten Pixels (Augenweiß), n = Größe
+    if(sc){const mu=[0,0,0];for(const i of c)if(res.ent[i]&&dist(res.ent[i].l,sc)<=c.t){mu[0]+=res.ent[i].l[0];mu[1]+=res.ent[i].l[1];mu[2]+=res.ent[i].l[2];}const nn2=c.filter(i=>res.ent[i]&&dist(res.ent[i].l,sc)<=c.t).length||1;
+      L.push({c:[+((px-b.x0)/b.bw).toFixed(4),+((py-b.y0)/b.bh).toFixed(4)],n:+(c.length/op).toFixed(5),l:mu.map(v=>+(v/nn2).toFixed(3)),t:c.t,m:'c'});}
+    else L.push(Object.assign({c:[+((cx-b.x0)/b.bw).toFixed(4),+((cy-b.y0)/b.bh).toFixed(4)]},{n:+(c.length/op).toFixed(5)},cl?{l:cl.map(v=>+v.toFixed(3))}:{}));   // l = Farbe des hellsten Pixels (Augenweiß), n = Größe
     eyeDone('👁 Auge festgelegt ('+L.length+') – bleibt original. Weiteres antippen oder 👁 beenden.');
     const mk={det:new Uint8Array(W*H)};c.forEach(i=>mk.det[i]=1);setTimeout(()=>hlDet(mk,m),120);}
   // Lupe: zeigt beim Halten vergrößert, wo der Finger gerade ist – loslassen an der richtigen Stelle
@@ -8113,11 +8141,13 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     // kurzer Tipp: Farbgruppe an dieser Stelle
     const r=MAIN.r,b=MAIN.box;if(!r||!b)return;const rc=cv.getBoundingClientRect(),k=cv.width/rc.width;
     const px=Math.floor(((e.clientX-rc.left)*k-b.dx)/b.sc+r.bx),py=Math.floor(((e.clientY-rc.top)*k-b.dy)/b.sc+r.by);
-    if(r.live){const L=r.live,pr=r.pr;if(px<0||py<0||px>=r.W||py>=r.H||L.n.k<0)return;const d=L.n.fx.getImageData(px,py,1,1).data;if(d[3]<40){SEL=-1;swUI();return;}
+    if(r.live){const L=r.live,pr=r.pr;if(px<0||py<0||px>=r.W||py>=r.H||L.n.k<0)return;
+      if(EYE){loupe.style.display='none';const f=liveFrame(L),cur=eyL(),ec=cur.length?eyeRun(f.W,f.H,f.G,f.ent,cur,f.op).cells:null;
+        doEye({G:f.G,ent:f.ent,ecell:ec},{W:f.W,H:f.H,bx:r.bx,by:r.by,bw:r.bw,bh:r.bh,live:1},py*f.W+px,px,py);return;}
+      const d=L.n.fx.getImageData(px,py,1,1).data;if(d[3]<40){SEL=-1;swUI();return;}
       const e=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,nl=lab(d[0],d[1],d[2]),sl=e&&e[3]>25?lab(e[0],e[1],e[2]):null;
       let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(f=>f.gi.includes(gi));
       if(S.prot!==false&&liveProt(pr,PS(V(),srcOf(P.id))).has(fi)){SEL=-1;swUI();T.status('Geschütztes Detail (z. B. Auge) – bleibt original. Zum Umfärben „Augen & Glanzpunkte original lassen“ ausschalten.');hlLive(r,liveParams(pr,null,fi));return;}
-      if(EYE){setEye(false);T.status('Beim 3D-Modell geht Augen-Antippen noch nicht.');return;}
       if(CUT){setCut(false);T.status('Beim 3D-Modell geht „Stelle abtrennen“ nicht (es bewegt sich zu stark) – dort trennt die Erkennung schon sauber.');return;}
       if(JOIN){doJoin(fi);return;}SEL=fi;swUI();hlOn(SEL);return;}
     const{m,res}=await classify();if(px<0||py<0||px>=m.W||py>=m.H)return;
@@ -8188,7 +8218,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     try{let M=P;if(t.f!==P.id){M=QT.get(t.f);if(!M){M=await buildP(t.f);QT.set(t.f,M);}}if(run!==thRun)return;
       const v=t.r==='custom'?M.vars[Math.min(t.v??M.cur,M.vars.length-1)]:undefined,r=M===P?await render(t.f,t.s,t.r,v):await withP(M,()=>render(t.f,t.s,t.r,v));let im;
       if(r.live){const L=r.live;if(L.n.k<0&&!L.busy){L.busy=true;try{await Promise.all([L.n.step(),L.s?L.s.step():null]);}finally{L.busy=false;}}
-        if(L.n.k<0)return;im=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.role==='custom'?r.par:null);}
+        if(L.n.k<0)return;im=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.role==='custom'?r.par:null,r.role==='custom'?eyeLive(L,r.par):null);}
       else{im=r.frames[0];if(im instanceof ImageData){const q=tmp3(im.width,im.height);q.x.putImageData(im,0,0);im=q.c;}}
       if(!im||!c.isConnected)return;const x=c.getContext('2d'),sc=Math.min(c.width*0.9/r.bw,c.height*0.9/r.bh);x.clearRect(0,0,c.width,c.height);x.imageSmoothingEnabled=!r.px;
       x.drawImage(im,r.bx,r.by,r.bw,r.bh,(c.width-r.bw*sc)/2,(c.height-r.bh*sc)/2,r.bw*sc,r.bh*sc);}catch(e){}finally{if(run===thRun)el.classList.remove('ld');}}
