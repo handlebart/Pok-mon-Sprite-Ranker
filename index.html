@@ -1663,7 +1663,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 545</div>
+  <div id="verTag">Version 546</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7125,7 +7125,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     // Keine Ketten über Übergangs-Töne (v545, Hundemon 3D): Körper grau → im Shiny bläulich, Knochen weiß → bleiben weiß;
     // graue Rand-Pixel dazwischen passten zu beiden und zogen alles in EINE Fläche. Zusammengelegt wird nur, wenn kein Mitglied der
     // einen Fläche mit einem der anderen im Widerspruch steht: beide im Normal farblos, aber nur eines wird im Shiny farbig.
-    // Nur bei weichem Licht (3D, Artwork) – Pixel-Sprites haben keine Übergangs-Töne, dort würde es Lugias Weiß wieder zerteilen (v500).
+    // Nur 3D (v546, Grundsatz: Regeln nur dort, wo das Problem auftrat) – bei Pixel würde es Lugias Weiß wieder zerteilen (v500).
     const mem=G.map((_,i)=>[i]),sv=g=>Math.hypot(g.f[2],g.f[3]),nv=g=>Math.hypot(g.f[0],g.f[1]),
       ok=(x,y)=>{const A=G[x],B=G[y];return!soft||!(nv(A)<0.6&&nv(B)<0.6&&Math.abs(sv(A)-sv(B))>0.45);};
     for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(same(G[i],G[j])){const a=f(i),b=f(j);if(a===b)continue;
@@ -7476,10 +7476,10 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   function FF(v,src){if(!own(v,src))return P.Fa;return P.S&&P.S[src]?P.S[src].F:[];}
   function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
   const PS=(v,src)=>({g:GG(v,src),F:FF(v,src)}),CG=()=>GG(V(),srcOf(P.id));
-  function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g,1)};}
+  function detectArt(art,id){const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g)};}
   async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src),fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
-    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,!isPx(src));
+    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,src==='3d');
     Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice())};return Q.S[src];}
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}

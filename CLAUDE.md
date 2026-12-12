@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **545**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **546**
 
 ## 1. Was ist handlebart?
 
@@ -157,10 +157,15 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Flächen:** `surfacesF` fasst ähnliche Gruppen zu Flächen zusammen. Die Zahl der Flächen ergibt sich dadurch von selbst, es gibt keine feste Grenze.
 - **Helle, fast farblose Töne** werden zusammengefasst, wenn sie im Shiny dasselbe tun (seit v500, Fix für Lugias weiße Pixel-Schnipsel). Diese Regel gilt nur für helle Töne (L > 0,72). Sonst ketten sich über die Zusammenfassung Grau und Schwarz zusammen, und bei Gengar wurde alles eine Fläche.
 - **Dunkle Schatten grauer Körper (v533):** Im Normal grau, im Shiny gleicher Farbton wie der Körper, aber dunkel und blass (Mega-Glurak X: Nacken, hinteres Bein → dunkles Türkis, C 0,055–0,077 statt 0,09–0,11). Der Sättigungs-Vergleich (`feat[4]`, bei grauem Normal eine harte Stufe bei Shiny-C 0,04) trennte sie vom Körper. `surfacesF`: bei grauem Normal + Shiny-Farbton auf beiden Seiten deutlich (`sA,sB>0,3`) und < 30° auseinander wird `feat[4]` nicht verglichen. Im Container war die Schattenpartie schon beim Körper, am iPhone (Nutzer-Video, v532) als eigene Fläche „3 Stufen · 7 %“, die beim Würfeln grau blieb – genaue iPhone-Gruppen nicht nachgestellt (Export vom Nutzer erbeten). Ausweg von Hand: Fläche wählen → „⛓ Mit anderer Fläche verbinden“.
-- **Keine Ketten über Übergangs-Töne (v545, Nutzer-Video Hundemon 3D):** Körper grau → im Shiny bläulich, Knochen/Hörner weiß → bleiben weiß; trotzdem eine Fläche „10 Stufen · 92 %“. Grund: `surfacesF` legt per Union-Find paarweise zusammen; graue Rand-Gruppen (Shiny leicht bläulich, `sv≈0,5`) passten über die Schatten-Regel zum Körper und über das fehlende Sättigungsplus zu den Knochen → Kette. Jetzt wird nur zusammengelegt, wenn **kein Mitglied** der einen Fläche mit einem der anderen im Widerspruch steht: beide im Normal farblos (`|f[0..1]|<0,6`), Shiny-Farbigkeit `|f[2..3]|` unterscheidet sich um > 0,45. **Nur Artwork und 3D** (`surfacesF(g,soft)`): bei Pixel hätte die Regel Lugias Weiß wieder zerteilt (v500, Glanz-Weiß ↔ blaue Schatten). Geprüft an 6, 25, 94, 229, 249, 10034 (Artwork, 3D, Pixel): nur Hundemon 3D ändert sich (11+2+2 → 6+5+2+2). Bestehende Presets: am 3D einmal „Flächen neu erkennen“.
+- **Keine Ketten über Übergangs-Töne (v545, Nutzer-Video Hundemon 3D):** Körper grau → im Shiny bläulich, Knochen/Hörner weiß → bleiben weiß; trotzdem eine Fläche „10 Stufen · 92 %“. Grund: `surfacesF` legt per Union-Find paarweise zusammen; graue Rand-Gruppen (Shiny leicht bläulich, `sv≈0,5`) passten über die Schatten-Regel zum Körper und über das fehlende Sättigungsplus zu den Knochen → Kette. Jetzt wird nur zusammengelegt, wenn **kein Mitglied** der einen Fläche mit einem der anderen im Widerspruch steht: beide im Normal farblos (`|f[0..1]|<0,6`), Shiny-Farbigkeit `|f[2..3]|` unterscheidet sich um > 0,45. **Seit v546 nur 3D** (`surfacesF(g,soft)`, `soft = src==='3d'`; v545 galt sie auch fürs Artwork – unnötig, Grundsatz unten): bei Pixel hätte die Regel Lugias Weiß wieder zerteilt (v500, Glanz-Weiß ↔ blaue Schatten). Geprüft an 6, 25, 94, 229, 249, 10034 (Artwork, 3D, Pixel): nur Hundemon 3D ändert sich (11+2+2 → 6+5+2+2). Bestehende Presets: am 3D einmal „Flächen neu erkennen“.
 - **„🪄 Stelle abtrennen“** (Artwork und Pixel):
   - Halten friert die Animation ein und zeigt eine Lupe, Loslassen schneidet die Stelle ab.
   - Die abgetrennte Stelle wird über die Frames verfolgt: über die Nachbarflächen (Anteil ≥ 40 %) und die Position.
+
+**Grundsatz für neue Erkennungs-Regeln (Nutzer, 12.12.2026):**
+- **Bestehende Shorts dürfen sich nie ändern.** Das ist durch die Speicherung gesichert: Ein Preset (`S.per[id]`) enthält Gruppen und Flächen jeder Quelle (`g/F`, `S[src].g/F`); `loadMon`/`buildP` übernehmen sie und erkennen nicht neu. Neue Regeln wirken nur bei frischer Erkennung (neues Pokémon, Quelle zum ersten Mal geöffnet) oder „Flächen neu erkennen“. **Keine Migration einbauen, die gespeicherte Flächen neu berechnet** (wie früher `sv!==2` → `recalc`), ohne den Nutzer zu fragen.
+- **Regeln nur dort, wo das Problem auftrat:** nur die betroffene Quelle (3D / Pixel / Artwork), nicht pauschal. Betrifft es erkennbar nur ein Pokémon, lieber Pokémon-spezifisch lösen (Ausnahme je Nummer) als eine allgemeine Regel, die andere verändert.
+- **Vor dem Ausliefern abwägen und prüfen:** Flächen-Zahlen vorher/nachher für mehrere Pokémon und alle Quellen vergleichen (zuletzt 6, 25, 94, 229, 249, 10034); jede Änderung außerhalb des Ziels erklären oder vermeiden.
 
 **Flächenanteile (%):** `g.n` sind Stichproben-Zählungen der Erkennung, keine Pixelzahlen. Bis v520 bekam eine abgetrennte Stelle („Stelle abtrennen“) die volle Pixelzahl als `n` und wirkte dadurch viel zu groß (Prozente im Farbfeld und Farbanteile falsch; Nutzer bemerkte es an den Kreisen). Seit v521: Prozente im Farbfeld und Farbanteile zählen echte Pixel (`surfCounts`), Abtrennen rechnet `n` in den Stichproben-Maßstab um und zieht es von der Ursprungsgruppe ab. Alte Presets mit falschem `n` zeigen dadurch automatisch richtige Prozente. Test: `test/anteil1.py`.
 
@@ -233,7 +238,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v545)
+## 5. Zuletzt geändert (v497–v546)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -285,6 +290,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v543:** Clip: „Zurück auf Anfang“ hält den Clip an und setzt ihn an den Anfang; beim Mittippen „✕ Abbrechen“ (alte Zeiten bleiben) bzw. nach dem letzten Schritt „■ Fertig“; Zurückspulen am iPhone abgesichert.
 - **v544:** Ton-Wächter für alle Tools: Ton kommt nach Sperrbildschirm, App-Wechsel oder Ruckler von selbst wieder (beim nächsten Tippen), kein App-Neustart mehr nötig.
 - **v545:** Flächen-Erkennung (3D/Artwork): Körper und weiße Teile (Hundemons Knochen/Hörner) wurden über graue Übergangs-Töne zu einer Fläche verkettet – jetzt getrennt.
+- **v546:** Regel aus v545 gilt nur noch für 3D (nicht Artwork) – Grundsatz: Regeln nur dort, wo das Problem auftrat; gespeicherte Shorts bleiben immer unverändert.
 
 ## 6. Entscheidungen und Gründe
 
