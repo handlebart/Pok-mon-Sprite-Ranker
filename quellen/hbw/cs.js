@@ -465,7 +465,7 @@
   // zugeordnet, aus dem Speicher geladen (Neustart, Form-Station im Ablauf, Kartenwechsel) nach reiner Farbe → Flächen verschoben sich
   // ohne Zutun (Nutzer: Mega-Hundemon). Alte Presets ohne f bleiben bewusst, wie sie sind (Grundsatz: gespeicherte Shorts ändern sich nie).
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+nm(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
@@ -810,7 +810,7 @@
     <div id="shiny-ed" class="cs-ed" hidden>
       <div class="cs-edHead"><span class="a"></span>→<span class="b"></span><b id="shiny-edN"></b><button id="shiny-lock">🔓</button><button id="shiny-one">↺</button></div>
       <div class="bar"><button id="shiny-split">✂ Stufen einzeln</button><button id="shiny-join">⛓ Mit anderer Fläche verbinden</button></div>
-      <div class="bar"><button id="shiny-cut">🪄 Stelle abtrennen</button></div>
+      <div class="bar"><button id="shiny-cut">🪄 Stelle abtrennen</button><button id="shiny-sil">◌ Umrandung – kein Farbkreis</button></div>
       <p class="hint" id="shiny-cutHint" hidden>Finger aufs Bild, mit der Lupe zielen und auf der Stelle loslassen, die eigene Fläche werden soll.</p>
       <p class="hint" id="shiny-joinHint" hidden>Fläche antippen, die dazugehören soll.</p>
       <div class="cs-wheelW"><canvas id="shiny-wheel" width="520" height="520"></canvas></div>
@@ -886,12 +886,12 @@
   const pctTxt=q=>{const p=q*100;return p>=1?Math.round(p)+'%':p>=0.1?p.toFixed(1).replace('.',',')+'%':'<0,1%';};   // unter 1 % mit Nachkomma (Lugias Zunge ≈ 0,5 %, nicht 0 %)
   function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;const v=ED(),src=srcOf(P.id),cn=cntNow(src),nOf=(g,i)=>cn?cn[i]:g.n,tot=P.F.reduce((a,g,i)=>a+nOf(g,i),0)||1;
     if(!cn)surfCounts(src).then(r=>{if(r&&cntNow(src))swUI();}).catch(()=>{});
-    P.F.forEach((g,i)=>{const x=xform(g,v.t[i]),b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');
-      b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${g.gi.length>1?g.gi.length+' Stufen · ':''}${pctTxt(nOf(g,i)/tot)}</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
+    P.F.forEach((g,i)=>{const x=xform(g,v.t[i]),b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');const sl=g.gi.every(k=>{const q=CG()[k];return q&&q.ol;});
+      b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${sl?'◌ ':''}${g.gi.length>1?g.gi.length+' Stufen · ':''}${pctTxt(nOf(g,i)/tot)}</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
     edUI();}
   function edUI(){const e=$('ed');if(!P||SEL<0||SEL>=P.F.length){e.hidden=true;hlOff();return;}e.hidden=false;const v=ED(),g=P.F[SEL],t=v.t[SEL]||g.m,[L,C,h]=lch(t);
     e.querySelector('.a').style.background=grad(shades(g));e.querySelector('.b').style.background=grad(shades(g,xform(g,v.t[SEL])));$('edN').textContent='Fläche '+(SEL+1);
-    $('split').hidden=g.gi.length<2;$('split').textContent='✂ '+g.gi.length+' Stufen einzeln';
+    $('split').hidden=g.gi.length<2;{const G=CG(),o=g.gi.every(k=>G[k]&&G[k].ol);$('sil').classList.toggle('on',o);$('sil').textContent=o?'◌ Umrandung ✓ (kein Farbkreis)':'◌ Umrandung – kein Farbkreis';}$('split').textContent='✂ '+g.gi.length+' Stufen einzeln';
     WH.cur=[L,C,h];wheelDraw();$('lock').textContent=v.lock[SEL]?'🔒':'🔓';$('lock').classList.toggle('on',!!v.lock[SEL]);
 }
   function pick(i){if(JOIN){doJoin(i);return;}SEL=SEL===i?-1:i;swUI();if(SEL>=0)hlOn(SEL);}
@@ -991,6 +991,8 @@
     const keepA=SEL;remap([...P.F.filter(x=>x!==a&&x!==b).map(x=>x.gi),[...a.gi,...b.gi]],nf=>nf.gi.includes(a.gi[0])?keepA:oldIdx.get(nf.gi[0]));
     SEL=P.F.findIndex(x=>x.gi.includes(a.gi[0]));swUI();hlOn(SEL);}
   $('lock').onclick=()=>{const l=ED().lock;l[SEL]=!l[SEL];changed();};
+  // ◌ Umrandung (v554, Nutzer: Hundemons schwarze Linien 6 % bekamen einen Farbkreis): nur für die Farbanteile, färbt nichts anders
+  $('sil').onclick=()=>{if(!P||SEL<0||!P.F[SEL])return;const G=CG(),gi=P.F[SEL].gi,on=!gi.every(k=>G[k]&&G[k].ol);gi.forEach(k=>{if(G[k]){if(on)G[k].ol=1;else delete G[k].ol;}});changed();T.status(on?'Fläche '+(SEL+1)+' gilt als Umrandung – kein Farbkreis.':'Fläche '+(SEL+1)+' bekommt wieder einen Farbkreis.');};
   $('one').onclick=()=>{ED().t[SEL]=null;changed();};
   $('dH').onclick=()=>{if(!P)return;dice(ED(),'harm');changed();};
   $('dW').onclick=()=>{if(!P)return;dice(ED(),'wild');changed();};
@@ -1296,7 +1298,8 @@
   function palSurf(n){if(n&&n.Q&&n.Q!==P){const keep=P;P=n.Q;try{return palSurf0(n);}finally{P=keep;}}return palSurf0(n);}
   function palSurf0(n){if(!P||!n.src)return null;const v=n.v||V(),src=n.src,F=FF(v,src),G=GG(v,src);if(!F||!F.length||!G||!G.length)return null;
     const dark=f=>f.m[0]<0.27&&Math.hypot(f.m[1],f.m[2])<0.05;
-    const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>(dark(o.f)&&o.s<0.03)||o.s<0.0015);   // Schwarz unter 3 % = vermutlich Linien; winzige Reste (< 0,4 %) wären unsichtbar
+    const sil=f=>f.gi.length&&f.gi.every(k=>G[k]&&G[k].ol);   // v554: von Hand als Umrandung markiert (◌) → kein Farbkreis
+    const list=(FF0,cn)=>{const nn=(f,i)=>cn?cn[i]:f.n,tot0=FF0.reduce((a,f,i)=>a+nn(f,i),0)||1;const out=FF0.map((f,i)=>({f,i,s:nn(f,i)/tot0}));const ol=out.filter(o=>(dark(o.f)&&o.s<0.03)||o.s<0.0015||sil(o.f));   // Schwarz unter 3 % = vermutlich Linien; winzige Reste (< 0,4 %) wären unsichtbar
       const tot=1-ol.reduce((a,o)=>a+o.s,0)||1;return out.filter(o=>!ol.includes(o)).map(o=>(o.s/=tot,o)).sort((a,b)=>b.s-a.s);};
     const L=list(F,n.cnt).slice(0,16),   // jede Quelle zeigt alle ihre eigenen Farbflächen
 T0=n.role==='custom'?TT(v,src):null;
