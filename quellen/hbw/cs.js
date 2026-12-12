@@ -1223,6 +1223,30 @@ T0=n.role==='custom'?TT(v,src):null;
     for(let v=0;v<rows;v++)for(let u=0;u<cols;u++){const p=(v*cols+u)*4;if(dd[p+3]<110)continue;const a=dd[p+3]/255;
       cells.push({u:u/cols,v:v/rows,x:(n.x||0)+(b.dx+(u+.5)*cell-NS/2)*k,y:n.y+(b.dy+(v+.5)*cell-NS/2)*k,c:[dd[p]/a,dd[p+1]/a,dd[p+2]/a]});}
     return{cells,cs:cell*k};}
+  /* Clip-Wechsel „🔥 Pokémon“ (v539): die erste Station fliegt riesig herein, deckt für einen Moment die ganze Bühne ab – genau dann verschwindet
+     das Kamerabild (hide) – und schrumpft in ihren Kreis. Gezeichnet wird die Zeichenfläche der Station selbst (auch 3D/Pixel, animiert). */
+  T.clipMonOK=true;
+  async function jIntro(n,hide){const st=T.stage,W=st.clientWidth,H=st.clientHeight,d=Math.min(devicePixelRatio||1,2);
+    n.s.dirty=true;draw(n.s);const c0=n.s.c,N=c0.width,q=120;
+    // dichteste Stelle des Bildes (größter Abstand zum durchsichtigen Rand): dort deckt das Bild beim Vergrößern am schnellsten alles ab
+    const tc=document.createElement('canvas');tc.width=tc.height=q;const tx=tc.getContext('2d');tx.drawImage(c0,0,0,q,q);const a=tx.getImageData(0,0,q,q).data,Dd=new Float32Array(q*q);
+    for(let i=0;i<q*q;i++)Dd[i]=a[i*4+3]>200?1e9:0;
+    for(let y=0;y<q;y++)for(let x=0;x<q;x++){const i=y*q+x;if(!Dd[i])continue;let v=Dd[i];if(x)v=Math.min(v,Dd[i-1]+1);if(y)v=Math.min(v,Dd[i-q]+1);if(x&&y)v=Math.min(v,Dd[i-q-1]+1.414);if(y&&x<q-1)v=Math.min(v,Dd[i-q+1]+1.414);if(!x||!y||x===q-1||y===q-1)v=Math.min(v,1);Dd[i]=v;}
+    for(let y=q-1;y>=0;y--)for(let x=q-1;x>=0;x--){const i=y*q+x;if(!Dd[i])continue;let v=Dd[i];if(x<q-1)v=Math.min(v,Dd[i+1]+1);if(y<q-1)v=Math.min(v,Dd[i+q]+1);if(x<q-1&&y<q-1)v=Math.min(v,Dd[i+q+1]+1.414);if(y<q-1&&x)v=Math.min(v,Dd[i+q-1]+1.414);Dd[i]=v;}
+    let bi=0;for(let i=1;i<q*q;i++)if(Dd[i]>Dd[bi])bi=i;const rad=Dd[bi]*N/q;if(rad<N*0.02)return false;
+    const pc=[((bi%q)+0.5)*N/q,(Math.floor(bi/q)+0.5)*N/q];
+    const{z,cx,cy,camY,camX}=jView(),sF=ND*z/N,fx=cx+(n.x-camX)*z-ND/2*z+pc[0]*sF,fy=cy+(n.y-camY)*z-ND/2*z+pc[1]*sF;   // Endlage des Punkts im Kreis
+    const s0=Math.hypot(W,H)/2*1.1/rad,cv2=document.createElement('canvas');cv2.className='cs-intro';cv2.width=Math.round(W*d);cv2.height=Math.round(H*d);st.appendChild(cv2);
+    const x2=cv2.getContext('2d'),pxl=!!(n.r&&n.r.px),L=Math.log;
+    const put=(s,px,py)=>{x2.setTransform(d,0,0,d,0,0);x2.clearRect(0,0,W,H);x2.imageSmoothingEnabled=!pxl;x2.drawImage(c0,px-pc[0]*s,py-pc[1]*s,N*s,N*s);};
+    n.vis=0;n.ring=0;whoosh();
+    try{await tween(300,k=>{const e=k*k,s=Math.exp(L(sF*1.6)+(L(s0)-L(sF*1.6))*e);put(s,W/2,H*1.3+(H/2-H*1.3)*(1-(1-k)*(1-k)));});   // schnell herein, wächst bis alles bedeckt ist
+      put(s0,W/2,H/2);hide();await HBW.sleep(90);   // ganz kurz bedeckt – jetzt ist das Kamerabild weg
+      await tween(650,k=>{const e=ease(k),s=Math.exp(L(s0)+(L(sF)-L(s0))*e);put(s,W/2+(fx-W/2)*e,H/2+(fy-H/2)*e);});   // schrumpft in den Kreis
+      n.vis=1;n.s.dirty=true;}finally{cv2.remove();}
+    await tween(260,k=>{n.ring=ease(k);});return true;}
+  function whoosh(){if(!S.sOn)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{}).reveal??100)/100;g.connect(MG);BUS=g;
+    try{nz(c.currentTime+.01,.5,{vol:.13,f0:250,f1:3800,q:1.1,hold:.35,at:.28});}catch(e){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},1500);}
   async function jShow(n,ms){n.s.block=1;n.vis=0;n.ring=0;n.s.dirty=true;await tween(ms,k=>{n.vis=Math.min(1,k*1.6);n.ring=ease(k);n.s.block=1+34*(1-ease(k));n.s.dirty=true;});n.s.block=1;n.s.dirty=true;}
   async function jLeg(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
     // 1) Start: Bild verpixelt sich und zerfällt in die Wolke
@@ -1340,13 +1364,16 @@ T0=n.role==='custom'?TT(v,src):null;
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0)bgStart();
     if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.lines=[];
-      const n0=J.nodes[0];snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);palGrow(n0);return;}
+      const n0=J.nodes[0];
+      if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
+        snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);palGrow(n0);return;}
+      snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);palGrow(n0);return;}
     if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);palGrow(n);return;}
     if(s.a==='jfin'){await jFinale(false);return;}
   }
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return 720;if(s.a==='jl')return S.trans==='cloud'?2200:2750;if(s.a==='jfin')return 1150;return 0;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return T.clipMonSel&&T.clipMonSel()?1400:720;if(s.a==='jl')return S.trans==='cloud'?2200:2750;if(s.a==='jfin')return 1150;return 0;},
     reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');

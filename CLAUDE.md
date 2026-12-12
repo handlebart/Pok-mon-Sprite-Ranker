@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **538**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **539**
 
 ## 1. Was ist handlebart?
 
@@ -223,9 +223,10 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Mittippen:** 1. Tipp = Wechsel, dann je Schritt ein Tipp, danach optional „zurück zur Kamera“. Tippen auf Knopf oder Bühne. Feinschliff ±0,1/0,5 s; Warnung, wenn ein Schritt länger dauert als bis zum nächsten Tipp (`estimate`).
 - Wechsel: Schnitt / Blitz / Blende. Zeiten pro Clip-Dateiname in `hbw-<key>.clips` (max. 15). Video selbst wird nicht gespeichert.
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
-- Test: `test/clip1.py <video.webm>`.
+- Test: `test/clip1.py <video.webm>` (Video ≥ 10 s, sonst reichen die Schritte nicht).
+- **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v538)
+## 5. Zuletzt geändert (v497–v539)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -270,6 +271,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v536:** Custom-Shiny: eigener aufsteigender Ton, wenn die Farbkreise aufploppen (erste Station bzw. bei Pixelwolke jede), unter „Ton“ wählbar.
 - **v537:** Custom-Shiny: Modus „Abstimmung“ entfernt (wurde nicht genutzt).
 - **v538:** Custom-Shiny: „Gespeicherte Shorts“ statt einzelner Pokémon (Formen eines Shorts stehen darunter, werden mit gelöscht/exportiert). Stationen-Liste unter „Short“ und Gruppe „Varianten“ entfernt: an/aus, Abzweig und Variante jetzt im Menü ⋯ jeder Karte, Farbvarianten oben im Bearbeiten-Feld.
+- **v539:** Clip-Wechsel „🔥 Pokémon“: das Pokémon der ersten Station fliegt riesig herein, deckt kurz die ganze Bühne ab (dabei verschwindet das Kamerabild) und landet in seinem Kreis.
 
 ## 6. Entscheidungen und Gründe
 

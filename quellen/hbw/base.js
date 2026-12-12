@@ -233,7 +233,7 @@
         <div id="${key}-cBox" hidden>
           <div class="bar"><button class="pri big" id="${key}-cTap">👆 Zeiten mittippen</button><button id="${key}-cPlay">▶ Probe</button><button id="${key}-cRec">⏺ Für Aufnahme (Vollbild)</button><span class="hbw-clock" id="${key}-cTime"></span></div>
           <p class="hint" id="${key}-cTapHint" hidden></p>
-          <div class="bar">Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button></span></div>
+          <div class="bar">Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button><button data-x="mon" hidden>🔥 Pokémon</button></span></div>
           <div id="${key}-cList"></div>
           <p class="hint">Mittippen: Clip läuft von vorn. 1. Tipp = Wechsel zur Bühne, jeder weitere Tipp = nächster Schritt (z. B. genau, wenn du „Shiny“ sagst), ein Tipp nach dem letzten Schritt = zurück zur Kamera (optional). Getippt wird auf den großen Knopf oder direkt auf die Bühne. Danach unten fein verschieben. Die Zeiten werden pro Clip (Dateiname) gespeichert.</p>
         </div>`);
@@ -243,21 +243,29 @@
       const n=()=>T.steps?T.steps.count():0;
       const fmt=s=>{if(s==null)return'–';const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0').replace('.',',');};
       const store=()=>{if(!name||!D)return;delete C[name];C[name]=D;const k=Object.keys(C);while(k.length>15)delete C[k.shift()];const c=T.load({});c.clips=C;T.save(c);};
+      // „Pokémon“-Wechsel: das Video bleibt sichtbar, bis das Tool sein Pokémon groß hereinfliegen lässt und es in dem Moment, in dem es alles
+      // abdeckt, mit T.clipHide() ausblendet (Custom-Shiny: erste Station). Kommt das nicht (Tool lädt noch …), nach 4 s einfacher Schnitt.
+      let monAt=0;
       function setCam(on){
         const fx=(D&&D.fx)||'cut';vid.classList.toggle('fade',fx==='fade');
+        if(!on&&fx==='mon'&&T.clipMonOK&&!vid.classList.contains('off')){if(!monAt){monAt=performance.now();const me=monAt;setTimeout(()=>{if(monAt===me)vid.classList.add('off');},4000);}if(performance.now()-monAt<4000)return;}
+        if(on)monAt=0;
         if(!on&&fx==='flash'&&!vid.classList.contains('off'))T.flash();
         vid.classList.toggle('off',!on);}
+      T.clipMon=()=>!!(P&&D&&D.fx==='mon'&&T.clipMonOK&&monAt&&!vid.classList.contains('off'));
+      T.clipHide=()=>{vid.classList.add('off');};
+      T.clipMonSel=()=>!!(vid.src&&D&&D.fx==='mon'&&T.clipMonOK);   // für die Dauer-Schätzung der Tools
       function info(){
         const has=!!vid.src;$c('Box').hidden=!has;$c('Del').hidden=!has;
         if(has)$c('Info').textContent='Clip: '+name+(vid.duration?' · '+fmt(vid.duration):'');
-        if(D)$c('Fx').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(D.fx||'cut')));
+        if(D)$c('Fx').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.x===(D.fx||'cut'));if(b.dataset.x==='mon')b.hidden=!T.clipMonOK;});
         $c('Tap').textContent=P&&P.mode==='tap'?tapLabel():'👆 Zeiten mittippen';
         $c('Play').textContent=P&&P.mode!=='tap'?'■ Stopp':'▶ Probe';
         fl.innerHTML=P?'<button data-f="stop">■</button><button data-f="x">✕</button>':'<button data-f="play">▶</button><button data-f="x">✕</button>';
         fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')stop();else{stop();T.setBig(false);}});
       }
       function tapLabel(){const k=P.k,N=n();
-        if(k===0)return'👆 JETZT: Wechsel zur Bühne';if(k<=N)return'👆 JETZT: '+(T.steps.label(k-1)||('Schritt '+k));
+        if(k===0)return D&&D.fx==='mon'&&T.clipMonOK?'👆 JETZT: Pokémon fliegt rein':'👆 JETZT: Wechsel zur Bühne';if(k<=N)return'👆 JETZT: '+(T.steps.label(k-1)||('Schritt '+k));
         if(k===N+1)return'👆 Zurück zur Kamera (oder ■ Fertig)';return'■ Fertig';}
       function list(){
         const L=$c('List');if(!D){L.innerHTML='';return;}const N=n();
@@ -290,7 +298,7 @@
       function stop(silent){if(!P)return;const was=P.mode;P=null;vid.pause();$c('TapHint').hidden=true;if(!T.big)vid.hidden=true;
         if(was==='tap'){store();list();if(!silent)T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}info();}
       function tap(){if(!P||P.mode!=='tap')return;const t=+vid.currentTime.toFixed(2),N=n();
-        if(P.k===0){D.sw=t;setCam(false);}
+        if(P.k===0){D.sw=t;if(D.fx==='mon'&&T.clipMonOK){D.ts[0]=t;P.due=1;P.k++;}setCam(false);}   // Pokémon-Wechsel = zugleich 1. Schritt (es landet in der ersten Station)
         else if(P.k<=N){D.ts[P.k-1]=t;P.due=P.k;}
         else if(P.k===N+1){D.out=t;setCam(true);}
         else{stop();return;}
@@ -298,7 +306,7 @@
       function tick(){
         if(!P)return;const t=vid.currentTime,N=n();
         if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==!vid.classList.contains('off'))setCam(cam);
-          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;P.due=i;}
+          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if(D.fx==='mon'&&T.clipMonOK&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
         if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();
         const s=fmt(t)+' / '+fmt(vid.duration||0);if($c('Time').textContent!==s)$c('Time').textContent=s;
         if(vid.ended){const was=P.mode;P=null;if(!T.big)vid.hidden=true;if(was==='tap'){store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
@@ -316,7 +324,7 @@
       $c('Play').onclick=()=>{if(P&&P.mode!=='tap')stop();else start('play');};
       $c('Rec').onclick=()=>{T.setBig(true);vid.hidden=false;setCam(true);try{vid.currentTime=0.05;}catch(e){}stop(true);info();
         T.status('');};
-      $c('Fx').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!D)return;D.fx=b.dataset.x;store();info();});
+      $c('Fx').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!D)return;D.fx=b.dataset.x;if(D.fx==='mon'&&D.sw!=null&&n())D.ts[0]=D.sw;store();info();list();});
       T.stage.addEventListener('pointerdown',e=>{if(P&&P.mode==='tap'){e.preventDefault();tap();}});
       T.onActive(on=>{if(!on){stop(true);if(T.big)T.setBig(false);}});
       T.clipBusy=()=>!!P;
