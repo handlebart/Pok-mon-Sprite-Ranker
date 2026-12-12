@@ -176,7 +176,11 @@
     // 3D (Hundemon, v545) und Artwork (Mega-Hundemon, v547) – nicht Pixel: dort würde es Lugias Weiß wieder zerteilen (v500).
     // Greift nur, wenn es den Widerspruch gibt; gespeicherte Flächen werden nie neu berechnet.
     const mem=G.map((_,i)=>[i]),sv=g=>Math.hypot(g.f[2],g.f[3]),nv=g=>Math.hypot(g.f[0],g.f[1]),
-      ok=(x,y)=>{const A=G[x],B=G[y];return!soft||!(nv(A)<0.6&&nv(B)<0.6&&Math.abs(sv(A)-sv(B))>0.45);};
+      ok=(x,y)=>{const A=G[x],B=G[y];if(soft&&nv(A)<0.6&&nv(B)<0.6&&Math.abs(sv(A)-sv(B))>0.45)return false;
+        // 3D (v553, Alola-Knogga): Stirn-Symbol im Normal getönt (dunkles Lila-Grau), im Shiny grau – Schädel farblos, bleibt farblos.
+        // Über halb getönte Schatten-Stufen kettete es sich in die Schädel-Fläche. Beide im Shiny grau, im Normal eines klar getönt, das andere farblos → nicht in eine Fläche.
+        if(soft===2&&sv(A)<0.25&&sv(B)<0.25&&Math.max(nv(A),nv(B))>0.75&&Math.min(nv(A),nv(B))<0.3)return false;
+        return true;};
     for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(same(G[i],G[j])){const a=f(i),b=f(j);if(a===b)continue;
       if(mem[a].every(x=>mem[b].every(y=>ok(x,y)))){par[b]=a;mem[a].push(...mem[b]);}}
     const map=new Map();G.forEach((g,i)=>{const r=f(i);if(!map.has(r))map.set(r,[]);map.get(r).push(i);});return[...map.values()];}
