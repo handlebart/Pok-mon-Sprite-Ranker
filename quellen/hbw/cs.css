@@ -131,3 +131,19 @@
 #shinyView .cs-stR .vc,#shinyView .cs-stR .sb{padding:2px 9px;min-width:34px}
 #shinyView .cs-stR .vc.auto{opacity:.55}
 #shinyView .cs-stR .sb.on{background:#fdd835;color:#111;border-color:#fdd835}
+
+/* Karten = Stationen des Shorts (v531) */
+#shinyView .cs-card{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:pointer;min-width:0}
+#shinyView .cs-card b{font-size:12px}
+#shinyView .cs-card small{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#shinyView .cs-card.off{opacity:.4}
+#shinyView .cs-card.ro{border-style:dashed}
+#shinyView .cs-card.sd{border-left-width:5px;border-left-color:#d9b8ff}
+#shinyView .cs-card .sdm{position:absolute;left:6px;top:4px;font-size:15px;color:#d9b8ff}
+#shinyView .cs-card .x{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#2c303a;display:flex;align-items:center;justify-content:center;font-size:12px}
+#shinyView .cs-card.lift{transform:scale(1.07);border-color:#fdd835;box-shadow:0 10px 26px rgba(0,0,0,.6);z-index:3}
+#shinyView .cs-card.add{border-style:dashed;justify-content:center;min-height:120px}
+#shinyView .cs-card.add .pl{font-size:42px;line-height:1;color:#d9b8ff}
+#shinyView .cs-card.add.on::after{display:none}
+#shinyView .cs-add{background:#1a1726;border:1px solid #5b4a86;border-radius:14px;padding:8px 10px;margin:12px 0 4px}
+#shinyView .cs-add select{max-width:100%}

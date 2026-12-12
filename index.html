@@ -1191,6 +1191,22 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #shinyView .cs-stR .vc.auto{opacity:.55}
 #shinyView .cs-stR .sb.on{background:#fdd835;color:#111;border-color:#fdd835}
 
+/* Karten = Stationen des Shorts (v531) */
+#shinyView .cs-card{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:pointer;min-width:0}
+#shinyView .cs-card b{font-size:12px}
+#shinyView .cs-card small{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#shinyView .cs-card.off{opacity:.4}
+#shinyView .cs-card.ro{border-style:dashed}
+#shinyView .cs-card.sd{border-left-width:5px;border-left-color:#d9b8ff}
+#shinyView .cs-card .sdm{position:absolute;left:6px;top:4px;font-size:15px;color:#d9b8ff}
+#shinyView .cs-card .x{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#2c303a;display:flex;align-items:center;justify-content:center;font-size:12px}
+#shinyView .cs-card.lift{transform:scale(1.07);border-color:#fdd835;box-shadow:0 10px 26px rgba(0,0,0,.6);z-index:3}
+#shinyView .cs-card.add{border-style:dashed;justify-content:center;min-height:120px}
+#shinyView .cs-card.add .pl{font-size:42px;line-height:1;color:#d9b8ff}
+#shinyView .cs-card.add.on::after{display:none}
+#shinyView .cs-add{background:#1a1726;border:1px solid #5b4a86;border-radius:14px;padding:8px 10px;margin:12px 0 4px}
+#shinyView .cs-add select{max-width:100%}
+
 /* ===================== Kategorie-Quiz ===================== */
 #kqView .kq-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 #kqView .kq-vid[hidden]{display:none}
@@ -1628,7 +1644,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 530</div>
+  <div id="verTag">Version 531</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7234,6 +7250,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
 
   /* ---------- Pokémon-Daten (Gruppen + Varianten) ---------- */
   let P=null;   // {id,g:[{m,n}],vars:[{n,t:[],lock:[]}],cur}
+  let HOME=null;const HM=()=>HOME||(P?P.id:0);   // HOME = Pokémon des Shorts (Stationen/Karten); P = gerade bearbeitete Karte, kann eine Form daraus sein
   const LET='ABCD';
   function perGet(id){return S.per[id];}
   function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA}])):undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
@@ -7379,7 +7396,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     if(role!=='custom')out.frames=m.frames.map(f=>f.img);
     else{const o=Object.assign(popts(src,pr),{F:FF(v,src)});
       for(let i=0;i<m.frames.length;i++){out.frames.push(process(m.frames[i].img,pr.pair?pr.s.frames[i].img:null,PS(v,src),{t:TT(v,src),F:FF(v,src)},o).out);if(i%6===5)await HBW.sleep(0);}
-      const cs=[...rendered.keys()].filter(x=>x.includes('|custom|'));while(cs.length>=6)rendered.delete(cs.shift());}   // Speicher am iPhone schonen
+      const cs=[...rendered.keys()].filter(x=>x.includes('|custom|'));while(cs.length>=10)rendered.delete(cs.shift());}   // Speicher am iPhone schonen
     // Kleine Bilder (Artwork, Pixel) als eigene Zeichenflächen ablegen: Safari zeigt beim Umweg über eine gemeinsame
     // Hilfsfläche (putImageData → drawImage) manchmal ein altes Bild an – daher kam das falsche „Original“ in der Übersicht.
     if(out.W*out.H*out.frames.length<12e6)out.frames=out.frames.map(im=>{if(!(im instanceof ImageData))return im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').putImageData(im,0,0);return c;});
@@ -7551,8 +7568,10 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   T.group('Varianten',`<div class="bar" id="shiny-vars"></div><div class="bar"><button id="shiny-vAdd">＋ Variante</button><button id="shiny-vDup">⧉ Kopieren</button><button id="shiny-vDel">✕ Löschen</button></div>
     <div class="bar"><label><input type="checkbox" id="shiny-sep"> Artwork, Pixel &amp; 3D getrennt einfärben</label></div>
     <p class="hint" id="shiny-sepHint"></p>`);
-  T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Karte antippen = auf der Bühne bearbeiten.</p>
-    <div class="cs-cards" id="shiny-cards">${[['art','Custom · Artwork'],['px','Custom · Pixel'],['3d','Custom · 3D']].map(([k,n])=>`<button class="cs-card" data-s="${k}"><canvas width="240" height="240"></canvas><b>${n}</b><small></small>${k==='px'?'<span class="cs-alt" id="shiny-alt">⇄ Ausweichen</span>':''}</button>`).join('')}</div>
+  T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Jede Karte ist eine Station im Short. Antippen = bearbeiten · gedrückt halten und ziehen = Reihenfolge · ＋ = Station hinzufügen.</p>
+    <div class="cs-cards" id="shiny-cards"></div>
+    <div class="cs-add" id="shiny-stxBar" hidden><b>Neue Station</b><div class="bar"><select id="shiny-stxF" style="flex:1;min-width:110px"></select><select id="shiny-stxR"></select></div><div class="bar"><select id="shiny-stxP" title="Pixel-Sprite"></select><select id="shiny-stxV" title="Farbvariante"></select><button class="pri" id="shiny-stxGo">Hinzufügen</button><button id="shiny-stxX">✕</button></div></div>
+    <div class="bar"><button id="shiny-alt" hidden>⇄ Anderes Pixel-Sprite für diese Karte</button></div>
     <div class="cs-pxv" id="shiny-pxv" hidden><div class="cs-pxvH"><b>Pixel-Sprite wählen</b><button id="shiny-pxvX">✕</button></div>
       <p class="hint" style="margin:0 0 6px">Bei schwierigen Animationen auf ein Standbild ausweichen. Danach werden die Flächen neu an diesem Sprite erkannt und mit seinem Shiny abgeglichen – Pixel-Farben starten wieder beim Original.</p><div class="cs-pxvG" id="shiny-pxvG"></div></div>
     <div class="cs-edit"><div class="bar"><button class="pri" id="shiny-dH">🎲 Harmonisch</button><button id="shiny-dW">🎲 Bunt</button><button id="shiny-dR">↺ Original</button></div>
@@ -7573,9 +7592,9 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
     <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
-    <div id="shiny-stnBar"><div class="bar" style="margin-bottom:4px"><span>Stationen</span><span class="hint" style="margin:0">☰ ziehen = Reihenfolge · Häkchen = an/aus · ↱ = als Abzweig anbinden</span></div>
+    <div id="shiny-stnBar"><div class="bar" style="margin-bottom:4px"><span>Stationen</span><span class="hint" style="margin:0">Häkchen = an/aus · ↱ = als Abzweig anbinden · ☰ ziehen = Reihenfolge (wie bei den Karten)</span></div>
       <div class="cs-stl" id="shiny-stl"></div>
-      <div class="bar" id="shiny-stxBar" hidden><span>＋ Station</span><select id="shiny-stxF" style="flex:1;min-width:110px"></select><select id="shiny-stxR"></select><select id="shiny-stxP" title="Pixel-Sprite"></select><select id="shiny-stxV" title="Farbvariante"></select><button id="shiny-stxGo">Hinzufügen</button></div><p class="hint" id="shiny-stxH" style="margin:2px 0 0">Zwei verschiedene Custom-Farben auf derselben Quelle: vorher unter „Varianten“ eine weitere Variante anlegen. Anderes Pixel-Sprite: vorher auf der Pixel-Karte per ⇄ wählen und einfärben – jedes Sprite behält seine Farben.</p></div></div>
+      </div></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
     <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
     <div class="bar" id="shiny-voteBar2"><label style="flex:1">Aufruf <input id="shiny-voteT" style="width:100%"></label></div>
@@ -7591,23 +7610,22 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   /* Pokémon / Quelle */
   async function go(id,o){if(!id){T.status('Pokémon nicht gefunden.');return;}if(T.busy)return;
     try{await loadMon(id,o);}catch(e){T.status('Konnte '+nm(id)+' nicht laden.');return;}
-    $('q').value=HBW.nameOf(spOf(id));uiAll();T.reset();}
+    HOME=id;S.home=id;save();$('q').value=HBW.nameOf(spOf(id));uiAll();T.reset();}
   $('load').onclick=()=>go(idOfQ($('q').value));
   const FK={m:'💎 Mega',r:'🗺 Regionalform',g:'⬆ Gigadynamax',a:'✦ Andere Form'};
-  function formUI(){const L=P?FOF.get(spOf(P.id)):null;$('formBar').hidden=!L;if(!L)return;const sp=spOf(P.id);
+  function formUI(){const L=P?FOF.get(spOf(HM())):null;$('formBar').hidden=!L;if(!L)return;const sp=spOf(HM());
     $('form').innerHTML=`<option value="${sp}">Normalform</option>`+['m','r','g','a'].map(k=>{const q=L.filter(f=>f[3]===k);return q.length?`<optgroup label="${FK[k]}">${q.map(f=>`<option value="${f[0]}">${HBW.esc(f[2])}</option>`).join('')}</optgroup>`:'';}).join('');
-    $('form').value=String(P.id);}
+    $('form').value=String(HM());}
   $('form').onchange=()=>go(+$('form').value);
   $('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('load').click();});
   $('rand').onclick=()=>go(1+Math.floor(Math.random()*1025));
-  $('cards').querySelectorAll('.cs-card').forEach(b=>b.onclick=()=>{if(T.busy||b.disabled)return;if(S.src!==b.dataset.s){S.src=b.dataset.s;SEL=-1;save();uiAll();T.reset();}
-    const st=T.stage;if(st&&st.scrollIntoView)st.scrollIntoView({block:'start',behavior:'smooth'});});
   $('src').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.src=b.dataset.s;save();uiAll();T.reset();});
   function pxvUI(){const G=$('pxvG');if(!P){G.innerHTML='';return;}const id=P.id,cur=pxOpt(id)[0];
     G.innerHTML=PXV.filter(o=>id<=o[3]).map(o=>{const u=sh=>HBW.SPR+'versions/'+o[4]+(sh?'shiny/':'')+id+'.'+o[5];
       return`<button class="cs-pxvO${o[0]===cur?' on':''}" data-k="${o[0]}"><span><img src="${u(false)}" alt="" onerror="this.style.visibility='hidden'"><img src="${u(true)}" alt="" onerror="this.style.visibility='hidden'"></span><b>${o[1]}</b>${o[0]==='a'?'<small>Standard</small>':''}</button>`;}).join('');
     G.querySelectorAll('.cs-pxvO').forEach(b=>b.onclick=()=>setPxv(b.dataset.k));}
-  async function setPxv(k){if(!P||T.busy)return;const id=P.id;if(pxOpt(id)[0]===k){$('pxv').hidden=true;return;}
+  async function setPxv(k,quiet){if(!P||(T.busy&&!quiet))return;const id=P.id;if(pxOpt(id)[0]===k){$('pxv').hidden=true;return;}
+    if(!quiet){const L=stlGet(),ai=activeIdx(L);if(ai>=0){pin(L,id);L[ai].pv=k;S.stl=S.stl||{};S.stl[HM()]=L;}}   // ⇄ an einer Karte: nur diese Karte wechselt das Sprite
     const a0='px:'+pxOpt(id)[0],k0='px:'+k;S.pxv=S.pxv||{};S.pxv[id]=k;if(S.per[id])S.per[id].pv=k;save();
     [...rendered.keys()].forEach(x=>{if(x.startsWith(id+'|px|'))rendered.delete(x);});
     // jedes Sprite behält seine eigenen Flächen und Farben: altes beiseitelegen (px:<alt>), neues zurückholen (px:<neu>) – sonst frisch erkennen
@@ -7615,7 +7633,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     P.vars.forEach(v=>{[['ts'],['locks']].forEach(([f])=>{const o=v[f];if(!o)return;if(o.px&&o.px.length)o[a0]=o.px;delete o.px;if(o[k0]){o.px=o[k0];delete o[k0];}});});
     $('pxv').hidden=true;S.src='px';SEL=-1;save();
     try{T.status('Lade Pixel-Sprite ('+pxOpt(id)[2]+') …');await getPair(id,'px');if(own(V(),'px')&&!had)await ensureSrc('px',true);}catch(e){T.status('Dieses Sprite konnte nicht geladen werden.');}
-    perTouch();uiAll();thumbs('px');T.reset();}
+    if(quiet)return;perTouch();uiAll();thumbs(1);T.reset();}
   $('alt').onclick=e=>{e.stopPropagation();if(T.busy||!P||P.id>649)return;const o=$('pxv');o.hidden=!o.hidden;if(!o.hidden){pxvUI();o.scrollIntoView({block:'nearest',behavior:'smooth'});}};
   $('pxvX').onclick=()=>{$('pxv').hidden=true;};
   /* Varianten */
@@ -7646,7 +7664,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     WH.cur=[L,C,h];wheelDraw();$('lock').textContent=v.lock[SEL]?'🔒':'🔓';$('lock').classList.toggle('on',!!v.lock[SEL]);
 }
   function pick(i){if(JOIN){doJoin(i);return;}SEL=SEL===i?-1:i;swUI();if(SEL>=0)hlOn(SEL);}
-  let upT=0;function changed(){if(!P)return;swUI();clearTimeout(upT);upT=setTimeout(()=>{perTouch();if(T.stepIdx<0&&!T.busy)preview();thumbs(V().sep?srcOf(P.id):null);},60);}
+  let upT=0;function changed(){if(!P)return;swUI();clearTimeout(upT);upT=setTimeout(()=>{perTouch();if(T.stepIdx<0&&!T.busy)preview();thumbs(1);},60);}
   /* ---------- Farbrad (ohne Schieberegler): Mitte blass → außen kräftig, rundherum der Farbton; äußerer Ring = Helligkeit ---------- */
   const WH={c:null,x:null,L:-1,img:null,cur:[0.6,0.1,30]};const CMAX=0.3,WS=520,RD=192,RI=212,RO=252,A0=135,AS=270;
   function wheelDraw(){const c=$('wheel');if(!c)return;const x=c.getContext('2d'),[L,C,h]=WH.cur;
@@ -7729,20 +7747,20 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   const BASEK=['orig','shiny','art','px','3d'],RL={custom:'Custom',orig:'Original',shiny:'Shiny'},SRCN={art:'Artwork',px:'Pixel','3d':'3D'},LET2='ABCD',
     KMAP={orig:['orig','art'],shiny:['shiny','art'],art:['custom','art'],px:['custom','px'],'3d':['custom','3d']};
   // Eintrag: Grund-Station {k,on} oder freie Station {f?(Form, sonst dieses Pokémon),r,s,v?,on}; beide optional side (Abzweig) und v (Farbvariante)
-  const norm=o=>{const[r,s2]=o.k?KMAP[o.k]:[o.r,o.s],f=o.f||P.id;return{f,r,s:s2==='px'&&o.pv&&o.pv!==pxOpt(f)[0]?'px:'+o.pv:s2,v:o.v};};
+  const norm=o=>{const[r,s2]=o.k?KMAP[o.k]:[o.r,o.s],f=o.f||HM();return{f,r,s:s2==='px'&&o.pv&&o.pv!==pxOpt(f)[0]?'px:'+o.pv:s2,v:o.v};};
   const nVars=f=>f===P.id?P.vars.length:((((S.per||{})[f]||{}).vars)||[0]).length,curV=f=>f===P.id?P.cur:(((S.per||{})[f]||{}).cur||0);
   const stNA=o=>{const t=norm(o);return isPx(t.s)&&t.f>649;};
-  function stlGet(){if(!P)return[];const x=(S.stl||{})[P.id];if(x&&x.length)return x.map(o=>Object.assign({},o));
+  function stlGet(){if(!P)return[];const x=(S.stl||{})[HM()];if(x&&x.length)return x.map(o=>Object.assign({},o));
     const ord=Array.isArray(S.stnOrd)&&S.stnOrd.length===BASEK.length?S.stnOrd:BASEK;return ord.map(k=>({k,on:stOn(k)}));}
   function stlSave(L){if(!L.some(o=>o.on&&!stNA(o))){const o=L.find(o=>!stNA(o));if(o)o.on=true;}
     S.stnOrd=L.filter(o=>o.k).map(o=>o.k);S.stn=S.stn||{};L.forEach(o=>{if(o.k)S.stn[o.k]=!!o.on;});S.stl=S.stl||{};
-    if(L.some(o=>!o.k||o.side||o.v!=null))S.stl[P.id]=L;else delete S.stl[P.id];save();stlUI();if(!T.busy)T.reset();}
+    if(L.some(o=>!o.k||o.side||o.v!=null||o.pv))S.stl[HM()]=L;else delete S.stl[HM()];save();stlUI();if(!T.busy)T.reset();}
   function stName(o){const t=norm(o),n=nVars(t.f),vl=t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'';
     const sn=isPx(t.s)?'Pixel'+(o.pv?' ('+(PXV.find(q=>q[0]===o.pv)||PXV[0])[1]+')':''):SRCN[t.s];
-    return(t.f!==P.id?nm(t.f)+' · ':'')+(t.r==='custom'?'Custom · '+sn:RL[t.r]+(t.s!=='art'?' · '+sn:''))+vl;}
+    return(t.f!==HM()?nm(t.f)+' · ':'')+(t.r==='custom'?'Custom · '+sn:RL[t.r]+(t.s!=='art'?' · '+sn:''))+vl;}
   // kürzerer Name auf der Bühne: bei Formen nur der Formname (+ Rolle/Quelle, wenn nicht Custom · Artwork)
-  function stStage(o){const t=norm(o);if(t.f===P.id)return stName(o);const n=nVars(t.f);return nm(t.f)+(t.r!=='custom'?' · '+RL[t.r]:'')+(t.s!=='art'?' · '+SRCN[t.s]:'')+(t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'');}
-  const formCands=()=>{if(!P)return[];const sp=spOf(P.id),L=[[sp,HBW.nameOf(sp)+' (Normalform)']].concat((FOF.get(sp)||[]).map(f=>[f[0],f[2]]));return L.filter(x=>x[0]!==P.id);};
+  function stStage(o){const t=norm(o);if(t.f===HM())return stName(o);const n=nVars(t.f);return nm(t.f)+(t.r!=='custom'?' · '+RL[t.r]:'')+(t.s!=='art'?' · '+SRCN[t.s]:'')+(t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'');}
+  const formCands=()=>{if(!P)return[];const sp=spOf(HM()),L=[[sp,HBW.nameOf(sp)+' (Normalform)']].concat((FOF.get(sp)||[]).map(f=>[f[0],f[2]]));return L.filter(x=>x[0]!==HM());};
   function stlUI(){const box=$('stl');if(!box)return;const L=stlGet();
     box.innerHTML=L.map((o,i)=>{const na=P&&stNA(o),t=P?norm(o):null,nv=t?nVars(t.f):1,vc=t&&t.r==='custom'&&nv>1;
       return `<div class="cs-stR${o.k?'':' fx'}${na?' na':''}${o.side&&i?' sd':''}" data-i="${i}"><span class="h" title="Ziehen">☰</span><label><input type="checkbox"${o.on&&!na?' checked':''}${na?' disabled':''}> ${HBW.esc(P?stName(o):'')}${na?' <i>(gibt es hier nicht)</i>':''}</label>`+
@@ -7760,17 +7778,19 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
         const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);r.classList.remove('drag');
           const ord=[...box.children].map(q=>+q.dataset.i);if(ord.some((v,j)=>v!==j)){const L2=stlGet();stlSave(ord.map(j=>L2[j]));}};
         document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);});});
-    $('stxBar').hidden=!P;if(!P)return;const keep=$('stxF').value;
-    $('stxF').innerHTML=`<option value="0">${HBW.esc(nm(P.id))}</option>`+formCands().map(([id,n])=>`<option value="${id}">${HBW.esc(n)}</option>`).join('');
+    cardsUI();if(!P)return;const keep=$('stxF').value;
+    $('stxF').innerHTML=`<option value="0">${HBW.esc(nm(HM()))}</option>`+formCands().map(([id,n])=>`<option value="${id}">${HBW.esc(n)}</option>`).join('');
     if([...$('stxF').options].some(q=>q.value===keep))$('stxF').value=keep;stxOpts();}
-  function stxOpts(){if(!P)return;const f=+$('stxF').value||P.id,kr=$('stxR').value,px=f<=649;
+  function stxOpts(){if(!P)return;const f=+$('stxF').value||HM(),kr=$('stxR').value,px=f<=649;
     const O=[['custom|art','Custom · Artwork'],['custom|px','Custom · Pixel'],['custom|3d','Custom · 3D'],['orig|art','Original · Artwork'],['orig|px','Original · Pixel'],['orig|3d','Original · 3D'],['shiny|art','Shiny · Artwork'],['shiny|px','Shiny · Pixel'],['shiny|3d','Shiny · 3D']].filter(o=>px||!o[0].endsWith('|px'));
     $('stxR').innerHTML=O.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');if(O.some(o=>o[0]===kr))$('stxR').value=kr;
     const kp=$('stxP').value,isP=$('stxR').value.endsWith('|px');$('stxP').hidden=!isP;$('stxP').innerHTML=PXV.filter(o=>f<=o[3]).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');$('stxP').value=[...$('stxP').options].some(q=>q.value===kp)?kp:pxOpt(f)[0];
-    const n=nVars(f),cu=$('stxR').value.startsWith('custom');$('stxV').hidden=!(cu&&n>1);$('stxV').innerHTML=[...Array(n)].map((_,i)=>`<option value="${i}">Variante ${LET2[i]}</option>`).join('');$('stxV').value=String(curV(f));}
+    const n=nVars(f),cu=$('stxR').value.startsWith('custom'),nw=n<4;$('stxV').hidden=!(cu&&(n>1||nw));$('stxV').innerHTML=[...Array(n)].map((_,i)=>`<option value="${i}">Variante ${LET2[i]}</option>`).join('')+(nw?'<option value="n">＋ neue Variante</option>':'');$('stxV').value=String(curV(f));}
   $('stxF').onchange=stxOpts;$('stxR').onchange=stxOpts;
   $('stxGo').onclick=()=>{if(T.busy||!P)return;const f=+$('stxF').value,[r,src]=$('stxR').value.split('|'),o={r,s:src,on:true};if(f)o.f=f;
-    if(r==='custom')o.v=nVars(f||P.id)>1?+$('stxV').value:0;if(src==='px')o.pv=$('stxP').value;const L=stlGet();L.push(o);stlSave(L);};
+    const tf=f||HM();if(r==='custom'){const vs=$('stxV').value;if(vs==='n')o.vNew=true;else o.v=nVars(tf)>1?+vs||0:0;}   // neue Variante entsteht beim Öffnen der Karte (dann ist ihr Pokémon geladen)
+    if(src==='px')o.pv=$('stxP').value;const L=stlGet();L.push(o);ADD=false;$('stxBar').hidden=true;
+    if(r==='custom'){S.stl=S.stl||{};S.stl[HM()]=L;save();editCard(L.length-1);}else stlSave(L);};   // neue Custom-Karte gleich zum Bearbeiten öffnen
   $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
@@ -7794,11 +7814,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   $('bgV').oninput=()=>{S.bgV=+$('bgV').value;save();bgVol();};
   $('bgT').onclick=()=>{if(BG&&BG.test)bgStop(.5);else{bgStart(true);if(BG){BG.test=1;const B=BG;setTimeout(()=>{if(BG===B){bgStop(1.5);sndUI();}},12000);}}sndUI();};
   function uiAll(){formUI();$('src').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.src));
-    $('cards').querySelectorAll('.cs-card').forEach(b=>{const k=b.dataset.s,na=k==='px'&&P&&P.id>649;b.disabled=na;b.classList.toggle('on',k===S.src&&!na||(na&&false));
-      b.querySelector('small').textContent=na?'gibt es nur bis Gen 5':k==='art'?'offizielles Artwork':k==='px'?(P?pxOpt(P.id)[2]:'Schwarz & Weiß'):'';
-      if(k==='3d'&&P)srcInfo(P.id,'3d').then(i=>{b.querySelector('small').textContent=i.game;});});
-    {const a=$('alt');if(a)a.hidden=!P||P.id>649;if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
-    if(P&&P.id>649&&S.src==='px')$('cards').querySelector('[data-s="3d"]').classList.add('on');
+    {const a=$('alt');if(a)a.hidden=!P||P.id>649||srcOf(P.id)!=='px';if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
     $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
@@ -7871,20 +7887,62 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   main.addEventListener('pointerup',up);main.addEventListener('pointercancel',()=>{loupe.style.display='none';clearTimeout(pressT);if(pressed){pressed=false;preview();}});
 
   /* ---------- Vorschaubilder der Karten (zeigen die Custom-Fassung jeder Quelle) ---------- */
-  const thumbBusy={};
-  async function thumb(src){if(!P||thumbBusy[src])return;const b=$('cards').querySelector(`[data-s="${src}"]`),c=b&&b.querySelector('canvas');if(!c||b.disabled)return;
-    thumbBusy[src]=1;try{const r=await render(P.id,src,'custom',V());let im;
+  // Karte, die gerade bearbeitet wird: gleiches Pokémon, gleiche Quelle (bei Pixel: gerade gewähltes Sprite), gleiche Variante
+  function activeIdx(L){if(!P)return-1;L=L||stlGet();return L.findIndex(o=>{const t=norm(o);return t.f===P.id&&t.r==='custom'&&t.s===srcOf(P.id)&&(t.v??P.cur)===P.cur;});}
+  // Karten, die bisher der Bearbeitung „folgten“ (ohne feste Variante / festes Sprite), auf den jetzigen Stand festlegen
+  function pin(L,f){const cv=curV(f),pv=f<=649?pxOpt(f)[0]:null;L.forEach(o=>{const t=norm(o);if(t.f!==f)return;if(t.r==='custom'&&o.v==null)o.v=cv;if(isPx(t.s)&&!o.pv&&pv)o.pv=pv;});}
+  async function editCard(i){if(!P||(T.busy&&T.stepIdx>=0))return;for(let w=0;T.busy&&w<200;w++)await HBW.sleep(30);if(T.busy)return;const L=stlGet(),o=L[i];if(!o)return;const t=norm(o);
+    if(t.r!=='custom'){T.status(RL[t.r]+' zeigt die echten Farben – einfärben lassen sich nur Custom-Karten.');return;}
+    if(stNA(o)){T.status('Pixel-Sprites gibt es nur bis Gen 5.');return;}
+    pin(L,t.f);S.stl=S.stl||{};S.stl[HM()]=L;save();const o2=L[i];
+    if(t.f!==P.id){try{await loadMon(t.f);}catch(e){T.status('Konnte '+nm(t.f)+' nicht laden.');return;}}
+    if(o2.vNew){delete o2.vNew;if(P.vars.length<4){const nv={n:'',t:[],lock:[],sep:V().sep!==false};dice(nv,'harm');P.vars.push(nv);relabel();}o2.v=P.vars.length-1;S.stl[HM()]=L;save();}
+    S.src=isPx(t.s)?'px':t.s;SEL=-1;if(S.src==='px'&&o2.pv&&pxOpt(P.id)[0]!==o2.pv){await setPxv(o2.pv,true);}
+    if(o2.v!=null&&o2.v<P.vars.length)P.cur=o2.v;$('pxv').hidden=true;save();perTouch();uiAll();T.reset();
+    const st=T.stage;if(st&&st.scrollIntoView)st.scrollIntoView({block:'start',behavior:'smooth'});}
+  function cardName(o){const t=norm(o),sn=isPx(t.s)?'Pixel':SRCN[t.s];return(t.r==='custom'?'Custom':RL[t.r])+' · '+sn;}
+  function cardSub(o){const t=norm(o),a=[];if(stNA(o))return'gibt es nur bis Gen 5';if(t.f!==HM())a.push(nm(t.f));
+    if(isPx(t.s))a.push((PXV.find(q=>q[0]===(o.pv||pxOpt(t.f)[0]))||PXV[0])[1]);if(t.r==='custom'&&nVars(t.f)>1)a.push('Variante '+LET2[Math.min(t.v??curV(t.f),nVars(t.f)-1)]);
+    if(!o.on)a.push('aus');return a.join(' · ');}
+  let ADD=false,CDRAG=false;
+  function cardsUI(){const box=$('cards');if(!box)return;if(!P){box.innerHTML='';return;}const L=stlGet(),ai=activeIdx(L);
+    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}${o.k?'':'<span class="x" title="Station entfernen">✕</span>'}</div>`;}).join('')+
+      `<div class="cs-card add${ADD?' on':''}" id="shiny-cAdd"><span class="pl">＋</span><b>Station</b><small>hinzufügen</small></div>`;
+    $('cAdd').onclick=()=>{if(T.busy)return;ADD=!ADD;$('stxBar').hidden=!ADD;$('cAdd').classList.toggle('on',ADD);if(ADD){stxOpts();$('stxBar').scrollIntoView({block:'nearest',behavior:'smooth'});}};
+    box.querySelectorAll('.cs-card[data-i]').forEach(el=>{const i=+el.dataset.i;
+      el.addEventListener('pointerdown',e=>{if(T.busy||e.button>0)return;if(e.target.closest('.x')){e.preventDefault();return;}const sx=e.clientX,sy=e.clientY;let moved=false;CDRAG=false;
+        const tm=setTimeout(()=>{CDRAG=true;el.classList.add('lift');if(navigator.vibrate)navigator.vibrate(12);},380);   // gedrückt halten = Karte anheben
+        const mv=ev=>{if(!CDRAG){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>10){moved=true;clearTimeout(tm);}return;}
+          const tg=document.elementFromPoint(ev.clientX,ev.clientY),c=tg&&tg.closest('#shiny-cards .cs-card');
+          if(c&&c!==el&&!c.classList.contains('add')){const b=c.getBoundingClientRect(),af=ev.clientX>b.left+b.width/2;const ref=af?c.nextElementSibling:c;if(ref!==el&&el.nextElementSibling!==ref)box.insertBefore(el,ref);}};
+        const up=ev=>{clearTimeout(tm);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+          if(CDRAG){CDRAG=false;el.classList.remove('lift');const ord=[...box.querySelectorAll('.cs-card[data-i]')].map(q=>+q.dataset.i);if(ord.some((v,j)=>v!==j)){const L2=stlGet();stlSave(ord.map(j=>L2[j]));}}
+          else if(!moved&&ev.type==='pointerup')editCard(i);};
+        document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);});
+      el.addEventListener('contextmenu',e=>e.preventDefault());
+      const x=el.querySelector('.x');if(x)x.onclick=e=>{e.stopPropagation();if(T.busy)return;const L2=stlGet();L2.splice(i,1);stlSave(L2);};});
+    thumbs();}
+  // beim Ziehen nicht scrollen (iOS: nur ein nicht-passiver Listener kann das Scrollen verhindern)
+  $('cards').addEventListener('touchmove',e=>{if(CDRAG)e.preventDefault();},{passive:false});
+  $('stxX').onclick=()=>{ADD=false;$('stxBar').hidden=true;const a=$('cAdd');if(a)a.classList.remove('on');};
+  /* ---------- Vorschaubilder der Karten (zeigen die Station so, wie sie im Short erscheint) ---------- */
+  const QT=new Map();let thRun=0;
+  async function cardThumb(el,o,run){const c=el.querySelector('canvas');if(!c||stNA(o))return;const t=norm(o);
+    try{let M=P;if(t.f!==P.id){M=QT.get(t.f);if(!M){M=await buildP(t.f);QT.set(t.f,M);}}if(run!==thRun)return;
+      const v=t.r==='custom'?M.vars[Math.min(t.v??M.cur,M.vars.length-1)]:undefined,r=M===P?await render(t.f,t.s,t.r,v):await withP(M,()=>render(t.f,t.s,t.r,v));let im;
       if(r.live){const L=r.live;if(L.n.k<0&&!L.busy){L.busy=true;try{await Promise.all([L.n.step(),L.s?L.s.step():null]);}finally{L.busy=false;}}
-        if(L.n.k<0)return;im=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.par);}
-      else{im=r.frames[0];if(im instanceof ImageData){const t=tmp3(im.width,im.height);t.x.putImageData(im,0,0);im=t.c;}}
-      if(!im)return;const x=c.getContext('2d'),sc=Math.min(c.width*0.9/r.bw,c.height*0.9/r.bh);x.clearRect(0,0,c.width,c.height);x.imageSmoothingEnabled=!r.px;
-      x.drawImage(im,r.bx,r.by,r.bw,r.bh,(c.width-r.bw*sc)/2,(c.height-r.bh*sc)/2,r.bw*sc,r.bh*sc);}catch(e){}finally{thumbBusy[src]=0;}}
-  let thT=0;function thumbs(only){clearTimeout(thT);thT=setTimeout(()=>{(only?[only]:['art','px','3d']).forEach(k=>thumb(k));},only?350:50);}
+        if(L.n.k<0)return;im=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.role==='custom'?r.par:null);}
+      else{im=r.frames[0];if(im instanceof ImageData){const q=tmp3(im.width,im.height);q.x.putImageData(im,0,0);im=q.c;}}
+      if(!im||!c.isConnected)return;const x=c.getContext('2d'),sc=Math.min(c.width*0.9/r.bw,c.height*0.9/r.bh);x.clearRect(0,0,c.width,c.height);x.imageSmoothingEnabled=!r.px;
+      x.drawImage(im,r.bx,r.by,r.bw,r.bh,(c.width-r.bw*sc)/2,(c.height-r.bh*sc)/2,r.bw*sc,r.bh*sc);}catch(e){}}
+  // thumbs(): alle Karten; thumbs(1): nur die Karten des gerade bearbeiteten Pokémon (nach dem Einfärben)
+  let thT=0;function thumbs(only){clearTimeout(thT);thT=setTimeout(async()=>{const run=++thRun,L=stlGet();if(!only)QT.clear();
+      for(const el of $('cards').querySelectorAll('.cs-card[data-i]')){if(run!==thRun)return;const o=L[+el.dataset.i];if(!o)continue;if(only&&norm(o).f!==P.id)continue;await cardThumb(el,o,run);}},only?350:80);}
   /* ---------- Titel / Vorschau ---------- */
   function setTitle(){if(!P){ttl.style.visibility='hidden';return;}ttl.style.visibility='visible';
-    ttl.querySelector('.n').textContent=(S.title||'').trim()||nm(P.id);ttl.querySelector('.s').textContent=S.mode==='vote'?'Welches Custom-Shiny?':'Custom-Shiny';}
+    ttl.querySelector('.n').textContent=(S.title||'').trim()||nm(S.mode==='reveal'?HM():P.id);ttl.querySelector('.s').textContent=S.mode==='vote'?'Welches Custom-Shiny?':'Custom-Shiny';}
   async function preview(){if(!P)return;const r=await render(P.id,srcOf(P.id),'custom',V());show(MAIN,r);MAIN.block=1;MAIN.black=false;MAIN.alpha=1;
-    setLab('Variante '+V().n,'c');}
+    const L=stlGet(),ai=activeIdx(L);setLab(ai>=0?HBW.esc(stStage(L[ai])):'Variante '+V().n,'c');}
 
   /* ---------- Reise: Original-Artwork → (Pixelwolke) → Shiny-Artwork → Custom-Pixel → Custom-3D, von unten nach oben wie in der Zeitreise ---------- */
   T.layer.insertAdjacentHTML('beforeend','<canvas class="cs-world"></canvas>');
@@ -8105,12 +8163,12 @@ T0=n.role==='custom'?TT(v,src):null;
       vars:old&&old.vars?old.vars:[{n:'A',t:[],lock:[],sep:true}],cur:old?old.cur||0:0,fresh:!old};
     Object.defineProperty(Q,'F',{get(){return FF(V(),srcOf(P.id));}});if(Q.cur>=Q.vars.length)Q.cur=0;return Q;}
   async function withP(Q,fn){const keep=P;P=Q;try{return await fn();}finally{P=keep;}}
-  async function jNodes(){const id=P.id,L=[],QC=new Map();J.warn=[];
+  async function jNodes(){const id=HM(),L=[],QC=new Map();J.warn=[];
     for(const o of stlGet()){if(!o.on||stNA(o))continue;const t=norm(o);
-      try{let Q=null;if(t.f!==id){Q=QC.get(t.f);if(!Q){Q=await buildP(t.f);QC.set(t.f,Q);}if(t.r==='custom'&&Q.fresh&&!J.warn.includes(nm(t.f)))J.warn.push(nm(t.f));}
+      try{let Q=null;if(t.f!==P.id){Q=QC.get(t.f);if(!Q){Q=await buildP(t.f);QC.set(t.f,Q);}if(t.r==='custom'&&Q.fresh&&!J.warn.includes(nm(t.f)))J.warn.push(nm(t.f));}
         const M=Q||P,v=t.r==='custom'?M.vars[Math.min(t.v??M.cur,M.vars.length-1)]:undefined;
         if(!Q&&v&&pxK(t.s)&&!((v.ts||{})[t.s]||[]).some(x=>x)&&!J.warn.includes(stName(o)))J.warn.push(stName(o));   // anderes Sprite noch nicht eingefärbt
-        const r=Q?await withP(Q,()=>render(t.f,t.s,t.r,v)):await render(id,t.s,t.r,v);if(!r)continue;
+        const r=Q?await withP(Q,()=>render(t.f,t.s,t.r,v)):await render(t.f,t.s,t.r,v);if(!r)continue;
         L.push({name:stStage(o),col:t.r==='orig'?'#ffffff':t.r==='shiny'?'#fdd835':'#d9b8ff',cls:t.r==='orig'?'o':t.r==='shiny'?'s':'c',src:t.s,role:t.r,Q,v,r,side:!!o.side,
           snd:t.r==='orig'?null:t.r==='shiny'?'shiny':isPx(t.s)?'pop':'custom'});}catch(e){}}
     return L;}
@@ -8168,7 +8226,7 @@ T0=n.role==='custom'?TT(v,src):null;
       await preview();},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
   let started=false;
-  T.onActive(async on=>{if(!on)return;layout();if(!started){started=true;await HBW.names().catch(()=>{});try{await loadMon(S.id||6);}catch(e){}$('q').value=P?HBW.nameOf(spOf(P.id)):'';uiAll();}T.reset();});
+  T.onActive(async on=>{if(!on)return;layout();if(!started){started=true;await HBW.names().catch(()=>{});HOME=S.home||S.id||6;try{await loadMon(S.id||HOME);}catch(e){}if(!P){try{await loadMon(HOME);}catch(e){}}$('q').value=HBW.nameOf(spOf(HM()));uiAll();}T.reset();});
   T.onFormat(()=>{if(started&&!T.busy)requestAnimationFrame(()=>T.reset());});
 })();
 

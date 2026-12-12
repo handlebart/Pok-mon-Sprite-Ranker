@@ -26,9 +26,9 @@ async def main():
         await pg.screenshot(path=os.path.join(SHOTS,'p2.png'),clip={'x':0,'y':0,'width':430,'height':1100})
         # reload persistence
         await pg.reload();await pg.wait_for_timeout(300);await pg.evaluate("()=>showMainAppView('shiny')");await wait(pg);await pg.wait_for_timeout(800)
-        print('nach Reload:',await pg.inner_text('.cs-card[data-s="px"] small'))
+        print('nach Reload:',await pg.inner_text('#shiny-cards .cs-card[data-i="3"] small'))
         # back to anim
         await pg.click('#shiny-alt');await pg.wait_for_timeout(500);await pg.click('.cs-pxvO[data-k="a"]');await wait(pg)
-        print('zurück:',await pg.inner_text('.cs-card[data-s="px"] small'),await n(), e)
+        print('zurück:',await pg.inner_text('#shiny-cards .cs-card[data-i="3"] small'),await n(), e)
         await b.close()
 asyncio.run(main())

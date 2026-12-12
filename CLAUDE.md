@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **530**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **531**
 
 ## 1. Was ist handlebart?
 
@@ -103,7 +103,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 - Welche Stationen vorkommen, wählt man per Häkchen.
 - Übergang: **Liquid** oder **Pixelwolke**, umschaltbar.
-- Bedienung über Karten (Artwork / Pixel / 3D mit Vorschaubild). Antippen legt die Quelle auf die Bühne, der Bearbeitungsbereich erscheint darunter.
+- Bedienung über Karten. Seit v531 ist **jede Karte eine Station des Shorts** (siehe Stationen-Liste); antippen = auf der Bühne bearbeiten, der Bearbeitungsbereich erscheint darunter.
 - Farbwahl über ein großes Farbrad mit zuletzt benutzten Farben.
 - **🎨 Farbanteile als Abzweigung** (seit v517, `S.pal`, Standard aus): An jeder Station wächst **rechts** ein Ast mit bis zu 5 Kreisen in den Farben des Bildes; Kreis**fläche** ∝ Flächenanteil. Seit v520 aus den **erkannten Farbflächen des Tools** (`palSurf`): Original, Shiny und Custom·Artwork zeigen dieselben Artwork-Flächen in gleicher Zahl, Größe und Reihenfolge, nur die Farbe wechselt (Original `f.m`, Shiny = Mittel der `g.s`, Custom = `applyX(xform(f,t),f.m)` wie im Farbfeld). Seit v525 zeigt **jede Station alle eigenen Farbflächen** ihrer Quelle (Pixel/3D also eigene Anzahl; vorher bestimmte das Artwork die Anzahl für alle – Nutzer: „ergibt keinen Sinn“). Weggelassen werden nur Schwarz/Dunkelgrau unter 3 % (= Linien) und Reste unter 0,15 %; höchstens 16. Prozente im Farbfeld unter 1 % mit Nachkomma (`pctTxt`), seit v526 – Lugias Zunge ist 0,5 % (unabhängig am Artwork nachgezählt: 0,45 %), wurde vorher als „0%“ angezeigt. Anteile seit v521 aus **echten Pixeln** (`surfCounts(src)`: Bild 1 der Quelle klassifizieren und je Fläche zählen, gecacht; 3D live hat keine Einzelbilder → `g.n`). Seit v523 beim **Liquid**-Übergang: ca. 25 % zusätzliche Farbtropfen spalten sich vom Strom ab und fließen in die Kreise der nächsten Station (Menge je Kreis ∝ Kreisfläche, Zielfarbe = Kreisfarbe; Tropfen mit `pal:1` in `jLiquid`), die Kreise wachsen dabei (`b.pk` folgt dem Fließen); `palGrow` überspringt danach. Seit v524 kommen diese Tropfen aus den **Kreisen der alten Station** (die zerfließen mit dem Bild), fließen erst in den Hauptstrom (Weg: 0–35 % zur Strommitte, mit dem Strom hoch, ab 62 % abzweigen) und gehen oben in die neuen Kreise – Wunsch des Nutzers: mit der Masse hochfließen statt getrennt. Nur wenn Farbanteile an sind; Pixelwolke unverändert. Test: `test/palliq.py`. Rückfall ohne Flächen: `palOf` (k-means auf dem gezeichneten Bild). Grund: Nutzer fand unterschiedliche Kreiszahlen pro Station komisch. Ist der Schalter an, rückt die Reise nach links und die Stationen werden etwas kleiner (`PAL` in `jView`); Name der Station wandert mit. Wunsch des Nutzers: alles auf eine Seite. **Anordnung wählbar** (`S.palL`, seit v518): ┃ Gerade (Standard, Stiel neben der Station), ◜ Bogen (Kreise liegen außen am Ring, Station bleibt am größten), 🍇 Traube (dicht gepackt, hängt am kurzen Stiel), ⟋ Zweig (schräg nach rechts oben, Kreise abwechselnd links/rechts). `palLay` berechnet die Lage und verkleinert die Kreise, bis alles in `PAL.xm[mode]` (Breite) und `PAL.ym` (Höhe, damit nichts in die Nachbar-Station ragt) passt. Test: `test/pal1.py [id] [line|arc|grape|twig]`.
 
@@ -124,6 +124,14 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Eintrag: Grund-Station `{k,on}` oder frei `{f?,r,s,v?,on}`, beide optional `v` (Variante, Knopf A/B in der Zeile schaltet durch; blass = folgt der gerade bearbeiteten Variante) und `side`. `norm(o)` → `{f,r,s,v}`. Per-Pokémon-Liste, sobald ein Eintrag frei ist oder `v`/`side` hat.
 - **↱ Abzweig** (`side`): Station hängt rechts neben dem Hauptast; Weg: vorige Station → geschwungen nach rechts oben → Abzweig → geschwungen hoch zur nächsten Station am Hauptast; der Hauptast dazwischen wird blasser mitgezeichnet (`tr`). Mehrere Abzweige hintereinander bilden eine Kette rechts. `jPlace` (Lage, `x` je Station; mit Farbanteilen weiter rechts, damit die Kreise Platz haben), `jPath` (Bézier-Linienzug), `jLine`. Kamera folgt jetzt auch seitlich (`J.camX`), Überblick passt Breite und Höhe ein. Bühnen-Name bei Formen kurz (`stStage`).
 - Test: `test/stl2.py [pal 0|1] [liquid|cloud]`.
+
+### Karten = Stationen (seit v531, Wunsch des Nutzers)
+- Gruppe „Bearbeiten“: eine Karte je Station (`cardsUI`, Vorschaubild so, wie die Station im Short erscheint: `cardThumb`, auch Form-Karten über `buildP`), dazu eine **＋-Karte** → Feld „Neue Station“ (Pokémon/Form, Custom/Original/Shiny × Artwork/Pixel/3D, Pixel-Sprite, Variante inkl. „＋ neue Variante“). Neue Custom-Karte öffnet sich gleich zum Bearbeiten.
+- **Antippen** = bearbeiten (`editCard`): lädt bei Form-Karten die Form als `P`, setzt Quelle, Pixel-Sprite (`setPxv(k,quiet)`) und Variante. Original/Shiny-Karten nur mit Hinweis. **Gedrückt halten (380 ms) und ziehen** = Reihenfolge (Ereignisse am document, `touchmove` am Kartenfeld nicht-passiv → iOS scrollt beim Ziehen nicht). ✕ auf freien Karten = entfernen.
+- **`HOME`** (`S.home`, `HM()`): Pokémon, dem der Short gehört (Stationen, Titel im Ablauf, Formauswahl oben). `P` = gerade bearbeitete Karte, kann eine Form daraus sein. `go(id)` (Suche, Zufall, Formauswahl, Preset) setzt HOME neu; `editCard` nicht. `jNodes` baut aus HOME, nimmt `P` direkt, wenn die Station zu `P` gehört, sonst `buildP`.
+- Aktive Karte (`activeIdx`) = gleiches Pokémon, gleiche Quelle (Pixel: gewähltes Sprite), gleiche Variante. Beim Antippen werden Karten, die bisher „folgten“ (ohne `v`/`pv`), auf den jetzigen Stand festgelegt (`pin`), sonst würden sie beim Wechsel mitspringen. ⇄ unter den Karten wechselt nur das Sprite der aktiven Karte.
+- Die Liste unter „Ablauf“ bleibt für an/aus, ↱ Abzweig und Variante (A/B).
+- Render-Zwischenspeicher für Custom-Bilder von 6 auf 10 erhöht (mehr Karten). Test: `test/cards1.py`.
 
 ### Farbmodell
 - Die Farben werden in OKLab/OKLCH berechnet.
@@ -208,7 +216,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v530)
+## 5. Zuletzt geändert (v497–v531)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -245,6 +253,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v528:** Custom-Shiny: Stationen als Liste mit Drag & Drop; zusätzliche Form-Stationen (z. B. Alola-Knogga im Knogga-Short), frei wählbar Artwork/3D/Original/Shiny.
 - **v529:** Custom-Shiny: Stationen frei hinzufügen (Quelle + Farbvariante, auch mehrfach) und als Abzweig rechts anbinden (↱).
 - **v530:** Custom-Shiny: jedes Pixel-Sprite (Gen 2–5) behält eigene Flächen und Farben; mehrere Sprites als Stationen in einem Short.
+- **v531:** Custom-Shiny: Karten = Stationen. ＋-Karte zum Hinzufügen, antippen = bearbeiten (auch Formen, ohne den Short zu wechseln), gedrückt halten + ziehen = Reihenfolge.
 
 ## 6. Entscheidungen und Gründe
 

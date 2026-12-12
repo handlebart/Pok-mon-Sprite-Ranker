@@ -27,7 +27,7 @@ async def main():
         # Stationen: nur Original + drei Pixel-Sprites
         await pg.evaluate("()=>{[...document.querySelectorAll('#shiny-stl .cs-stR')].forEach(r=>{if(!/Original/.test(r.textContent)){const c=r.querySelector('input');if(c.checked){c.checked=false;c.onchange({target:c});}}})}");await wait(pg)
         for k in ['cr','pt','a']:
-            await pg.select_option('#shiny-stxF','0');await pg.select_option('#shiny-stxR','custom|px');await pg.select_option('#shiny-stxP',k);await pg.click('#shiny-stxGo');await wait(pg)
+            await pg.evaluate("()=>{const b=document.getElementById('shiny-stxBar');if(b.hidden)document.getElementById('shiny-cAdd').click();}");await pg.select_option('#shiny-stxF','0');await pg.select_option('#shiny-stxR','custom|px');await pg.select_option('#shiny-stxP',k);await pg.click('#shiny-stxGo');await wait(pg)
         print('Liste:',await pg.evaluate(rows));print('Status:',await pg.inner_text('#shiny-status'))
         for i in range(10):
             if await pg.evaluate("()=>document.getElementById('shiny-next').disabled"):break
