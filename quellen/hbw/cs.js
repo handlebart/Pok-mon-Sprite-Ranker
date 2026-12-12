@@ -159,7 +159,10 @@
       const A=a.f,B=b.f,cA=Math.hypot(A[0],A[1]),cB=Math.hypot(B[0],B[1]),sA=Math.hypot(A[2],A[3]),sB=Math.hypot(B[2],B[3]);
       if((cA>0.6)!==(cB>0.6)&&Math.abs(cA-cB)>0.3)return false;const chr=cA>0.6||cB>0.6;if(chr&&hdiff(H(A[0],A[1]),H(B[0],B[1]))>38)return false;if(!chr&&Math.abs(A[6]-B[6])>0.3)return false;   // Weiß im Licht ↔ Weiß im Schatten (grau) gehören zusammen; nur Schwarz ↔ Weiß bleibt getrennt
       if((sA>0.45)!==(sB>0.45)&&Math.abs(sA-sB)>0.3)return false;if(sA>0.3&&sB>0.3&&hdiff(H(A[2],A[3]),H(B[2],B[3]))>38)return false;
-      return Math.abs(A[4]-B[4])<0.25&&Math.abs(A[5]-B[5])<0.25;};
+      // im Normal grau, im Shiny gleicher Farbton: Schatten derselben Fläche (z. B. Mega-Glurak X: dunkle Schatten werden im Shiny dunkles, blasses Türkis) –
+      // die Sättigungs-Zunahme ist bei sehr dunklen Tönen kleiner, deshalb hier nicht vergleichen
+      const shade=!chr&&sA>0.3&&sB>0.3&&hdiff(H(A[2],A[3]),H(B[2],B[3]))<30;
+      return(shade||Math.abs(A[4]-B[4])<0.25)&&Math.abs(A[5]-B[5])<0.25;};
     for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(same(G[i],G[j]))par[f(j)]=f(i);
     const map=new Map();G.forEach((g,i)=>{const r=f(i);if(!map.has(r))map.set(r,[]);map.get(r).push(i);});return[...map.values()];}
 

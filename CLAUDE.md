@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **532**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **533**
 
 ## 1. Was ist handlebart?
 
@@ -146,6 +146,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Ausreißer-Durchgang:** Pixel, die schlecht zu ihrer Gruppe passen, bekommen eine eigene Gruppe, z. B. Lugias Rückenflossen.
 - **Flächen:** `surfacesF` fasst ähnliche Gruppen zu Flächen zusammen. Die Zahl der Flächen ergibt sich dadurch von selbst, es gibt keine feste Grenze.
 - **Helle, fast farblose Töne** werden zusammengefasst, wenn sie im Shiny dasselbe tun (seit v500, Fix für Lugias weiße Pixel-Schnipsel). Diese Regel gilt nur für helle Töne (L > 0,72). Sonst ketten sich über die Zusammenfassung Grau und Schwarz zusammen, und bei Gengar wurde alles eine Fläche.
+- **Dunkle Schatten grauer Körper (v533):** Im Normal grau, im Shiny gleicher Farbton wie der Körper, aber dunkel und blass (Mega-Glurak X: Nacken, hinteres Bein → dunkles Türkis, C 0,055–0,077 statt 0,09–0,11). Der Sättigungs-Vergleich (`feat[4]`, bei grauem Normal eine harte Stufe bei Shiny-C 0,04) trennte sie vom Körper. `surfacesF`: bei grauem Normal + Shiny-Farbton auf beiden Seiten deutlich (`sA,sB>0,3`) und < 30° auseinander wird `feat[4]` nicht verglichen. Im Container war die Schattenpartie schon beim Körper, am iPhone (Nutzer-Video, v532) als eigene Fläche „3 Stufen · 7 %“, die beim Würfeln grau blieb – genaue iPhone-Gruppen nicht nachgestellt (Export vom Nutzer erbeten). Ausweg von Hand: Fläche wählen → „⛓ Mit anderer Fläche verbinden“.
 - **„🪄 Stelle abtrennen“** (Artwork und Pixel):
   - Halten friert die Animation ein und zeigt eine Lupe, Loslassen schneidet die Stelle ab.
   - Die abgetrennte Stelle wird über die Frames verfolgt: über die Nachbarflächen (Anteil ≥ 40 %) und die Position.
@@ -217,7 +218,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v532)
+## 5. Zuletzt geändert (v497–v533)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -256,6 +257,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v530:** Custom-Shiny: jedes Pixel-Sprite (Gen 2–5) behält eigene Flächen und Farben; mehrere Sprites als Stationen in einem Short.
 - **v531:** Custom-Shiny: Karten = Stationen. ＋-Karte zum Hinzufügen, antippen = bearbeiten (auch Formen, ohne den Short zu wechseln), gedrückt halten + ziehen = Reihenfolge.
 - **v532:** Custom-Shiny: Shiny-Artwork wird deckungsgleich gemacht, wenn es ein anderer Bildausschnitt ist (viele Formen, z. B. Mega-Glurak X) – vorher zerfielen Farben in viele Flächen.
+- **v533:** Custom-Shiny: dunkle Schatten eines grauen Körpers bleiben bei der Körperfläche, wenn sie im Shiny denselben Farbton haben.
 
 ## 6. Entscheidungen und Gründe
 
