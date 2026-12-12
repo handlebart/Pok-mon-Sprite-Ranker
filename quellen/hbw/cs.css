@@ -39,8 +39,6 @@
 #shinyView .cs-cell .cl{position:absolute;left:50%;top:96%;transform:translateX(-50%);text-align:center}
 #shinyView .cs-cell.s .cl{color:#fdd835}
 #shinyView .cs-cell.v .cl{top:-2%;left:4%;transform:none;color:#fdd835;text-shadow:0 3px 12px rgba(0,0,0,.7)}
-#shinyView .cs-vote{position:absolute;left:4%;right:12%;bottom:9%;text-align:center;white-space:normal;font-size:6cqw;line-height:1.15;z-index:3;visibility:hidden}
-#shinyView .hbw-stage.v .cs-vote{right:4%;bottom:5%;font-size:3.4cqw}
 #shinyView .cs-hint{position:absolute;left:0;right:8%;bottom:3%;text-align:center;font:600 2.6cqw system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.55);z-index:3;pointer-events:none}
 #shinyView .hbw-stage.v .cs-hint{font-size:1.4cqw;right:0}
 /* Bedienung */

@@ -5,15 +5,16 @@
    Rechnen in OKLab (wahrnehmungsgerecht): Licht & Schatten bleiben erhalten, Übergänge bleiben weich. */
 (function(){
   const T=HBW.create({key:'shiny',title:'Custom-Shiny',icon:'✨',menu:true,autoSec:1.4,clip:true,
-    desc:'Eigene Shiny-Farben für jedes Pokémon – auf Artwork, animiertem 3D-Modell und Pixel-Sprite. Für Shorts: Original → Shiny → Custom oder Abstimmung zwischen mehreren Varianten.'});
+    desc:'Eigene Shiny-Farben für jedes Pokémon – auf Artwork, animiertem 3D-Modell und Pixel-Sprite. Für Shorts: Original → Shiny → Custom, Station für Station.'});
   const $=T.$;
   /* Sonderformen (Mega, Regional, Gigadynamax, andere) – eigene Nummern ab 10001, Daten aus hbw/csdata.js */
   const FORMS=window.CS_FORMS||[],FBY=new Map(FORMS.map(f=>[f[0],f])),FOF=new Map(),FNAME=new Map(FORMS.map(f=>[f[2].toLowerCase(),f[0]]));
   FORMS.forEach(f=>{if(!FOF.has(f[1]))FOF.set(f[1],[]);FOF.get(f[1]).push(f);});
   const nm=id=>FBY.has(+id)?FBY.get(+id)[2]:HBW.nameOf(id),spOf=id=>FBY.has(+id)?FBY.get(+id)[1]:+id;
   const idOfQ=t=>HBW.idOf(t)||FNAME.get(String(t||'').trim().toLowerCase())||null;
-  let S=T.load({id:6,src:'art',mode:'reveal',k:8,per:{},showOrig:true,sOn:true,vol:70,
-    title:'',vote:'Welches gefällt dir am besten? Schreib den Buchstaben in die Kommentare!'});
+  let S=T.load({id:6,src:'art',k:8,per:{},sOn:true,vol:70,title:''});
+  // Modus „Abstimmung“ entfernt (v537, Nutzer nutzt ihn nicht) – alte Einstellungen aufräumen
+  delete S.mode;delete S.vote;delete S.showOrig;{const c=T.load({});if(['mode','vote','showOrig'].some(k=>k in c)){delete c.mode;delete c.vote;delete c.showOrig;T.save(c);}}   // saveOwn führt zusammen, löscht also nichts
   // Musik hieß früher S.bg – derselbe Name wie der Bühnen-Hintergrund des Grundgerüsts; dadurch überschrieben sich beide (Fehler „BGM[type]“)
   if(S.bgm===undefined){S.bgm=['pad','lofi','chip','box','epic'].includes(S.bg)?S.bg:'off';}
   const save=()=>T.saveOwn(S);
@@ -543,8 +544,8 @@
   /* ---------- Bühne ---------- */
   T.layer.innerHTML=`<div class="cs-title hbw-t"><span class="n"></span><span class="s"></span></div>
     <div class="cs-main"><canvas class="cs-cv"></canvas><canvas class="cs-hl"></canvas><div class="cs-spark"></div><div class="cs-q hbw-t">?</div></div>
-    <div class="cs-lab hbw-t"></div><div class="cs-grid"></div><div class="cs-vote hbw-t"></div><div class="cs-hint">Antippen = Fläche wählen · gedrückt halten = Original</div>`;
-  const q=s=>T.layer.querySelector(s),ttl=q('.cs-title'),main=q('.cs-main'),cv=q('.cs-cv'),hl=q('.cs-hl'),spark=q('.cs-spark'),qm=q('.cs-q'),labEl=q('.cs-lab'),grid=q('.cs-grid'),vote=q('.cs-vote'),hint=q('.cs-hint');
+    <div class="cs-lab hbw-t"></div><div class="cs-grid"></div><div class="cs-hint">Antippen = Fläche wählen · gedrückt halten = Original</div>`;
+  const q=s=>T.layer.querySelector(s),ttl=q('.cs-title'),main=q('.cs-main'),cv=q('.cs-cv'),hl=q('.cs-hl'),spark=q('.cs-spark'),qm=q('.cs-q'),labEl=q('.cs-lab'),grid=q('.cs-grid'),hint=q('.cs-hint');
   const ctx=cv.getContext('2d');
   // Abspieler: jede Fläche zeigt ein „Bild“ (r) – animierte laufen in einer gemeinsamen Schleife
   const slots=new Set();
@@ -580,7 +581,7 @@
     [cv,hl].forEach(c=>{c.width=Math.round(sz*d);c.height=Math.round(sz*d);});
     Object.assign(labEl.style,{left:cx+'px',top:((sh?H*0.47:H*0.48)+sz*0.5+H*0.01)+'px',fontSize:(sh?W*0.085:H*0.075)+'px'});
     slots.forEach(s=>s.dirty=true);}
-  T.onResize(()=>{layout();if(!T.busy&&FIN.length)finale(true);});
+  T.onResize(()=>{layout();});
   // Reise-Zeichnung läuft in der Hauptschleife mit
 
   /* ---------- Ton (klein & eigen) ---------- */
@@ -736,15 +737,12 @@
     <div class="bar"><label><input type="checkbox" id="shiny-prot"> Kleine Details schützen (Augen, Pupillen, Glanzpunkte bleiben original)</label></div>
     <p class="hint">Die Flächen entstehen aus dem Vergleich mit dem offiziellen Shiny: Was dort getrennt umgefärbt wurde, ist auch hier getrennt. Hell- und Schattenstufen einer Farbe sind eine Fläche – du stellst eine Farbe ein, die Abstufungen folgen automatisch.</p>
     <div class="bar"><button id="shiny-kGo">↻ Flächen neu erkennen</button></div></div>`);
-  T.group('Short',`<div class="bar"><span class="seg" id="shiny-mode"><button data-m="reveal">Original → Shiny → Custom</button><button data-m="vote">Abstimmung</button></span></div>
-    <div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
+  T.group('Short',`<div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
     <div id="shiny-stnBar"><div class="bar" style="margin-bottom:4px"><span>Stationen</span><span class="hint" style="margin:0">Häkchen = an/aus · ↱ = als Abzweig anbinden · ☰ ziehen = Reihenfolge (wie bei den Karten)</span></div>
       <div class="cs-stl" id="shiny-stl"></div>
       </div></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
-    <div class="bar" id="shiny-voteBar"><label><input type="checkbox" id="shiny-showOrig"> Original zuerst zeigen</label></div>
-    <div class="bar" id="shiny-voteBar2"><label style="flex:1">Aufruf <input id="shiny-voteT" style="width:100%"></label></div>
 `);
   T.group('Ton',`<div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton an</label><label style="flex:1">Gesamt <input type="range" id="shiny-vol" min="0" max="100" style="width:100%"></label></div>
     <div class="bar"><span>Klangstil</span><span class="seg" id="shiny-spre">${Object.entries(SPRE).map(([k,[n]])=>`<button data-p="${k}">${n}</button>`).join('')}</span></div>
@@ -941,10 +939,7 @@
   $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();sndUI();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
-  $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.mode=b.dataset.m;save();uiAll();T.reset();});
   $('title').oninput=()=>{S.title=$('title').value;save();setTitle();};
-  $('voteT').oninput=()=>{S.vote=$('voteT').value;save();};
-  $('showOrig').onchange=()=>{S.showOrig=$('showOrig').checked;save();T.reset();};
   $('sOn').onchange=()=>{S.sOn=$('sOn').checked;save();if(S.sOn)au();else bgStop(.3);};
   $('vol').oninput=()=>{S.vol=+$('vol').value;save();if(MG)MG.gain.value=S.vol/100;};
   function sndUI(){$('spre').querySelectorAll('button').forEach(b=>{const p=SPRE[b.dataset.p][1];b.classList.toggle('on',SEV.every(([k])=>sv(k)===p[k]));});
@@ -964,8 +959,7 @@
     {const a=$('alt');if(a)a.hidden=!P||P.id>649||srcOf(P.id)!=='px';if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel-Sprites gibt es nur bis Gen 5 – für dieses Pokémon wird das 3D-Modell gezeigt.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D-Modell: '+i.game+' (immer das neueste, das es gibt).';});
-    $('mode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
-    $('voteBar').hidden=$('voteBar2').hidden=S.mode!=='vote';$('showOrig').checked=!!S.showOrig;$('transBar').hidden=$('stnBar').hidden=$('palBar').hidden=S.mode!=='reveal';$('pal').checked=!!S.pal;$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('voteT').value=S.vote||'';$('title').value=S.title||'';
+    $('pal').checked=!!S.pal;$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
@@ -1087,7 +1081,7 @@
       for(const el of $('cards').querySelectorAll('.cs-card[data-i]')){if(run!==thRun)return;const o=L[+el.dataset.i];if(!o)continue;if(only&&norm(o).f!==P.id)continue;await cardThumb(el,o,run);}},only?350:80);}
   /* ---------- Titel / Vorschau ---------- */
   function setTitle(){if(!P){ttl.style.visibility='hidden';return;}ttl.style.visibility='visible';
-    ttl.querySelector('.n').textContent=(S.title||'').trim()||nm(S.mode==='reveal'?HM():P.id);ttl.querySelector('.s').textContent=S.mode==='vote'?'Welches Custom-Shiny?':'Custom-Shiny';}
+    ttl.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl.querySelector('.s').textContent='Custom-Shiny';}
   async function preview(){if(!P)return;const r=await render(P.id,srcOf(P.id),'custom',V());show(MAIN,r);MAIN.block=1;MAIN.black=false;MAIN.alpha=1;
     const L=stlGet(),ai=activeIdx(L);setLab(ai>=0?HBW.esc(stStage(L[ai])):'Variante '+V().n,'c');}
 
@@ -1326,12 +1320,11 @@ T0=n.role==='custom'?TT(v,src):null;
   /* ---------- Ablauf ---------- */
   let STEPS=[],FIN=[];
   function steps(){if(!P)return[];const st=[];
-    if(S.mode==='reveal'){if(!J.nodes.length)return st;st.push({a:'j0',l:J.nodes[0].name});for(let i=1;i<J.nodes.length;i++)st.push({a:'jl',to:i,l:'→ '+J.nodes[i].name});if(J.nodes.length>1)st.push({a:'jfin',l:'Überblick'});}
-    else{if(S.showOrig)st.push({a:'orig',l:'Original'});P.vars.forEach((v,i)=>st.push({a:'var',v:i,l:'Variante '+v.n}));st.push({a:'fin',l:'Abstimmung'});}
+    if(!J.nodes.length)return st;st.push({a:'j0',l:J.nodes[0].name});for(let i=1;i<J.nodes.length;i++)st.push({a:'jl',to:i,l:'→ '+J.nodes[i].name});if(J.nodes.length>1)st.push({a:'jfin',l:'Überblick'});
     return st;}
   async function preload(){const src=srcOf(P.id);const jobs=[render(P.id,src,'orig'),render(P.id,src,'shiny').catch(()=>null)];P.vars.forEach(v=>jobs.push(render(P.id,src,'custom',v)));await Promise.all(jobs);
-    jClear();if(S.mode==='reveal'){jBuild(await jNodes());if(S.pal){const cA=await surfCounts('art').catch(()=>null);for(const n of J.nodes){n.cntA=cA;n.cnt=n.Q?await withP(n.Q,()=>surfCounts(n.src)).catch(()=>null):n.src==='art'?cA:await surfCounts(n.src).catch(()=>null);}}}}
-  function clearStage(){grid.innerHTML='';grid.className='cs-grid';FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];vote.style.visibility='hidden';main.classList.remove('gone');
+    jClear();{jBuild(await jNodes());if(S.pal){const cA=await surfCounts('art').catch(()=>null);for(const n of J.nodes){n.cntA=cA;n.cnt=n.Q?await withP(n.Q,()=>surfCounts(n.src)).catch(()=>null):n.src==='art'?cA:await surfCounts(n.src).catch(()=>null);}}}}
+  function clearStage(){grid.innerHTML='';grid.className='cs-grid';FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];main.classList.remove('gone');
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0)bgStart();
@@ -1340,35 +1333,9 @@ T0=n.role==='custom'?TT(v,src):null;
     if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);palGrow(n);return;}
     if(s.a==='jfin'){await jFinale(false);return;}
-    if(s.a==='orig'){const r=await render(P.id,src,'orig');snd('reveal');setLab('Original','o');await pixIn(MAIN,r,700);}
-    else if(s.a==='shiny'){const r=await render(P.id,src,'shiny').catch(()=>null);if(!r){setLab('Kein Shiny-Bild','s');return;}
-      snd('shiny');sparkle();await pixSwap(MAIN,r,600);setLab('Shiny <span class="st">✦</span>','s');}
-    else if(s.a==='custom'||s.a==='var'){const v=P.vars[s.v],r=await render(P.id,src,'custom',v);
-      if(s.a==='custom'){MAIN.black=true;qm.classList.add('on');setLab('Custom?','c');await pixSwap(MAIN,r,500);await HBW.sleep(450);
-        snd('custom');sparkle(34);qm.classList.remove('on');MAIN.black=false;MAIN.dirty=true;MAIN.block=24;await tween(520,k=>{MAIN.block=1+23*(1-ease(k));MAIN.dirty=true;});MAIN.block=1;setLab('Custom-Shiny','c');}
-      else{snd('pop');sparkle(18);if(MAIN.r)await pixSwap(MAIN,r,560);else await pixIn(MAIN,r,700);setLab('<span class="lt">'+v.n+'</span>','v');}}
-    else if(s.a==='fin')await finale(false);}
-  async function finale(instant){const src=srcOf(P.id),items=[];
-    if(S.mode==='reveal')items.push(['orig',null,'Original','o'],['shiny',null,'Shiny','s'],['custom',P.vars[P.cur],'Custom','c']);
-    else{P.vars.forEach(v=>items.push(['custom',v,v.n,'v']));}
-    FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];grid.innerHTML='';
-    const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',n=items.length,d=Math.min(devicePixelRatio||1,2);
-    let cols,rows;if(S.mode==='reveal'){cols=sh?1:3;rows=sh?3:1;}else{cols=n<=2?(sh?1:2):2;rows=Math.ceil(n/cols);if(!sh&&n>2){cols=n;rows=1;}}
-    const top=sh?H*0.17:H*0.2,bot=sh?(S.mode==='vote'?H*0.8:H*0.9):(S.mode==='vote'?H*0.82:H*0.92),cellH=(bot-top)/rows,cellW=W*(sh?0.9:0.94)/cols,sz=Math.min(cellW*0.86,cellH*0.78);
-    grid.className='cs-grid on '+(S.mode==='vote'?'vote':'reveal');
-    if(!instant){main.classList.add('gone');labEl.style.visibility='hidden';await HBW.sleep(260);}else{main.classList.add('gone');labEl.style.visibility='hidden';}
-    for(let k=0;k<n;k++){const[role,v,name,cls]=items[k],r=await render(P.id,src,role,v).catch(()=>null);if(!r)continue;
-      const c=document.createElement('div');c.className='cs-cell '+cls;let cx=(sh?W*0.46:W/2)+(k%cols-(cols-1)/2)*cellW,cy=top+cellH*(Math.floor(k/cols)+.45),z=sz;
-      if(sh&&S.mode==='reveal'){   // Shorts: Original + Shiny klein oben nebeneinander, Custom groß darunter
-        if(k<2){z=W*0.4;cx=W*0.46+(k?1:-1)*W*0.21;cy=H*0.29;}else{z=Math.min(W*0.8,H*0.42);cx=W*0.46;cy=H*0.6;}}
-      Object.assign(c.style,{left:(cx-z/2)+'px',top:(cy-z/2)+'px',width:z+'px',height:z+'px'});
-      c.innerHTML=`<canvas width="${Math.round(z*d)}" height="${Math.round(z*d)}"></canvas><div class="cl hbw-t" style="font-size:${Math.round(Math.max(14,(sh&&S.mode==='reveal'?W*0.06:z*(cls==='v'?.2:.13))))}px"><span class="in">${HBW.esc(name)}</span></div>`;
-      grid.appendChild(c);const sl=slot(c.querySelector('canvas'));FIN.push(sl);slots.add(sl);show(sl,r);
-      if(!instant){snd('pop');pop(c.firstChild);pop(c.lastChild.firstChild||c.lastChild);await HBW.sleep(230);}}
-    if(S.mode==='vote'){vote.textContent=S.vote||'';vote.style.visibility=S.vote?'visible':'hidden';if(!instant&&S.vote)pop(vote);}
-    if(!instant){snd('finale');bgEnd();}}
+  }
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return 720;if(s.a==='jl')return S.trans==='cloud'?2200:2750;if(s.a==='jfin')return 1150;return s.a==='orig'?750:s.a==='shiny'?650:s.a==='custom'?1600:s.a==='var'?650:260+(S.mode==='vote'?P.vars.length:3)*230+300;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;if(s.a==='j0')return 720;if(s.a==='jl')return S.trans==='cloud'?2200:2750;if(s.a==='jfin')return 1150;return 0;},
     reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');

@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **536**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **537**
 
 ## 1. Was ist handlebart?
 
@@ -102,6 +102,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 > Original → Shiny → Custom·Artwork → Custom·Pixel → Custom·3D → Überblick
 
 - Welche Stationen vorkommen, wählt man per Häkchen.
+- **Modus „Abstimmung“ (Varianten A/B/… nebeneinander, Aufruf zum Kommentieren) seit v537 entfernt** – Nutzer verwendet ihn nicht. Es gibt nur noch den Stationen-Ablauf; `S.mode/vote/showOrig` werden beim Start aus `hbw-shiny` gelöscht. Varianten bleiben (für Stationen mit verschiedenen Farben).
 - Übergang: **Liquid** oder **Pixelwolke**, umschaltbar.
 - Bedienung über Karten. Seit v531 ist **jede Karte eine Station des Shorts** (siehe Stationen-Liste); antippen = auf der Bühne bearbeiten, der Bearbeitungsbereich erscheint darunter.
 - Farbwahl über ein großes Farbrad mit zuletzt benutzten Farben.
@@ -220,7 +221,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v536)
+## 5. Zuletzt geändert (v497–v537)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -263,6 +264,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v534:** Custom-Shiny: graue Flächen nehmen die Zielfarbe gleichmäßig an – Pixel mit eigenem Farbstich (z. B. blaue Schatten) behalten ihn nur noch zu 25 % (Artwork, Pixel und 3D).
 - **v535:** Custom-Shiny: Pixel-Station zeigte kurz Original-Frames, wenn Form-Stationen im Short waren (interner Umschalter blieb zu lange auf der Form). Zwei Abzweige hintereinander haben mehr Abstand, Namen werden nicht mehr verdeckt.
 - **v536:** Custom-Shiny: eigener aufsteigender Ton, wenn die Farbkreise aufploppen (erste Station bzw. bei Pixelwolke jede), unter „Ton“ wählbar.
+- **v537:** Custom-Shiny: Modus „Abstimmung“ entfernt (wurde nicht genutzt).
 
 ## 6. Entscheidungen und Gründe
 
