@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **537**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **538**
 
 ## 1. Was ist handlebart?
 
@@ -101,7 +101,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 > Original → Shiny → Custom·Artwork → Custom·Pixel → Custom·3D → Überblick
 
-- Welche Stationen vorkommen, wählt man per Häkchen.
+- Welche Stationen vorkommen, steuern die Karten (seit v538 Menü ⋯ je Karte).
 - **Modus „Abstimmung“ (Varianten A/B/… nebeneinander, Aufruf zum Kommentieren) seit v537 entfernt** – Nutzer verwendet ihn nicht. Es gibt nur noch den Stationen-Ablauf; `S.mode/vote/showOrig` werden beim Start aus `hbw-shiny` gelöscht. Varianten bleiben (für Stationen mit verschiedenen Farben).
 - Übergang: **Liquid** oder **Pixelwolke**, umschaltbar.
 - Bedienung über Karten. Seit v531 ist **jede Karte eine Station des Shorts** (siehe Stationen-Liste); antippen = auf der Bühne bearbeiten, der Bearbeitungsbereich erscheint darunter.
@@ -116,7 +116,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Presets laufen über die Formnummer, also eigenes Preset je Form. **Pixel gibt es für Formen nicht** (Nummer > 649), nur Artwork und 3D.
 - Test: `test/form1.py`.
 
-### Stationen-Liste (seit v528)
+### Stationen-Liste (seit v528, seit v538 nur noch als Karten)
+- **v538: Die Liste `#shiny-stl` unter „Short“ ist weg** (doppelte Bedienung zu den Karten, Wunsch des Nutzers). Datenmodell (`S.stl`, `stlGet`/`stlSave`, `norm`) unverändert; an/aus, ↱ Abzweig, Variante und Entfernen sitzen im Karten-Menü ⋯ (siehe Karten). Was unten zur Liste steht, beschreibt die frühere Bedienung.
 - Statt Häkchen eine Liste (`#shiny-stl`): ☰ ziehen = Reihenfolge, Häkchen = an/aus, ✕ = Form-Station entfernen. Ziehen über `pointerdown` am Griff und `pointermove/up` am **document** (Pointer-Capture ging beim Umsortieren im DOM verloren).
 - **＋ Form-Station:** Form der Art wählen (auch die Normalform, wenn man gerade eine Form lädt) + Art: Custom·Artwork, Custom·3D, Original, Shiny. Beliebig viele, auch mehrere Formen.
 - Speicher: Grund-Reihenfolge + an/aus für alle Pokémon in `S.stnOrd`/`S.stn`; enthält die Liste Form-Stationen, wird sie pro Pokémon in `S.stl[id]` abgelegt (`stlGet`/`stlSave`).
@@ -132,8 +133,11 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Antippen** = bearbeiten (`editCard`): lädt bei Form-Karten die Form als `P`, setzt Quelle, Pixel-Sprite (`setPxv(k,quiet)`) und Variante. Original/Shiny-Karten nur mit Hinweis. **Gedrückt halten (380 ms) und ziehen** = Reihenfolge (Ereignisse am document, `touchmove` am Kartenfeld nicht-passiv → iOS scrollt beim Ziehen nicht). ✕ auf freien Karten = entfernen.
 - **`HOME`** (`S.home`, `HM()`): Pokémon, dem der Short gehört (Stationen, Titel im Ablauf, Formauswahl oben). `P` = gerade bearbeitete Karte, kann eine Form daraus sein. `go(id)` (Suche, Zufall, Formauswahl, Preset) setzt HOME neu; `editCard` nicht. `jNodes` baut aus HOME, nimmt `P` direkt, wenn die Station zu `P` gehört, sonst `buildP`.
 - Aktive Karte (`activeIdx`) = gleiches Pokémon, gleiche Quelle (Pixel: gewähltes Sprite), gleiche Variante. Beim Antippen werden Karten, die bisher „folgten“ (ohne `v`/`pv`), auf den jetzigen Stand festgelegt (`pin`), sonst würden sie beim Wechsel mitspringen. ⇄ unter den Karten wechselt nur das Sprite der aktiven Karte.
-- Die Liste unter „Ablauf“ bleibt für an/aus, ↱ Abzweig und Variante (A/B).
+- **Menü ⋯ je Karte (seit v538, `menuUI`, `MENU` = Index, Feld `#shiny-cMenu`):** ☑ Im Short / ☐ Ausgeblendet, ↱ Abzweig (nicht bei der ersten Karte), ✕ Entfernen (nur freie Karten), Variante A/B/… (Custom-Karten mit mehreren Varianten), Fertig. Das ✕ auf der Karte ist damit weg. Karte mit offenem Menü hat Klasse `mo`.
+- **Farbvarianten im Bearbeiten-Feld (seit v538):** Gruppe „Varianten“ entfernt; oben im Bearbeiten-Feld „Farbvariante [A][B] ＋ ⧉ ✕“. Wechseln/Neu/Kopieren = `cardVar(j)`: die aktive Karte bekommt Variante j, Karten, die bisher folgten, werden vorher festgelegt (`pin`) → andere Karten springen nicht mit. Löschen biegt Karten mit der gelöschten Variante auf die vorige um, höhere rücken nach. Schalter „getrennt einfärben“ nur noch sichtbar, wenn eine alte Variante `sep:false` hat (`#shiny-sepBar`).
+- Test-Helfer in `test/common.py`: `CROWS` (Karten als Zeilen), `cmenu(pg,text,'on'|'side'|'del'|'x'|'v:<i>')`, `cdrag(pg,von,nach)`; `stl1/stl2/px3` nutzen sie.
 - Render-Zwischenspeicher für Custom-Bilder von 6 auf 10 erhöht (mehr Karten). Test: `test/cards1.py`.
+- **Gespeicherte Shorts (seit v538, vorher „Vorbereitete Pokémon“):** Wunsch des Nutzers – mit Mega X/Y im Glurak-Short gab es drei Glurak-Presets. Jetzt ein Eintrag je Short (`shorts()`): Formen, die in `S.stl[home]` als Station stecken und keine eigenen Stationen haben, stehen unter ihrem Short („+ Mega-Glurak Y, Mega-Glurak X“, lila), nicht einzeln. Daten bleiben getrennt (`S.per[form]`, nötig wegen eigener Flächen). Löschen (`delShort`) entfernt Preset, Stationen und die Formen darin, sofern kein anderer Short sie nutzt. Export trägt `stl` mit; Import übernimmt Stationen eines Shorts, wenn sie lokal fehlen oder das Preset neuer war. Test: `test/shorts1.py`.
 - **`P` nie über Wartezeiten umstellen (v535).** `withP(Q,fn)` stellt `P` nur für den synchronen Start von `fn` um; `render` merkt sich `P` beim Aufruf (`Q`, Helfer `at`) und rechnet jeden Frame damit, `ensureSrc(src,force,Q)` ebenso. Vorher blieb `P` während `buildP`/`render` einer Form-Station umgestellt; die gleichzeitig laufende Pixel-Animation (wartet alle 6 Frames) las dann die Flächen der Form (keine) → einzelne Frames im Original, Station flackerte (Nutzer-Video: Glurak-Pixel mit Mega X/Y als Abzweig). Test: `test/flick1.py` (Hooks `window.__rend=()=>rendered;` nach `const rendered=new Map();` und `window.__race` vor `async function jNodes(){` – siehe Testkopf; alt 66/72 Original-Frames, neu 0).
 
 ### Farbmodell
@@ -221,7 +225,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v537)
+## 5. Zuletzt geändert (v497–v538)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -265,6 +269,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v535:** Custom-Shiny: Pixel-Station zeigte kurz Original-Frames, wenn Form-Stationen im Short waren (interner Umschalter blieb zu lange auf der Form). Zwei Abzweige hintereinander haben mehr Abstand, Namen werden nicht mehr verdeckt.
 - **v536:** Custom-Shiny: eigener aufsteigender Ton, wenn die Farbkreise aufploppen (erste Station bzw. bei Pixelwolke jede), unter „Ton“ wählbar.
 - **v537:** Custom-Shiny: Modus „Abstimmung“ entfernt (wurde nicht genutzt).
+- **v538:** Custom-Shiny: „Gespeicherte Shorts“ statt einzelner Pokémon (Formen eines Shorts stehen darunter, werden mit gelöscht/exportiert). Stationen-Liste unter „Short“ und Gruppe „Varianten“ entfernt: an/aus, Abzweig und Variante jetzt im Menü ⋯ jeder Karte, Farbvarianten oben im Bearbeiten-Feld.
 
 ## 6. Entscheidungen und Gründe
 

@@ -10,7 +10,7 @@ async def wait(pg):
         await pg.wait_for_timeout(250)
 bunt="()=>{const b=[...document.querySelectorAll('#shinyView button')].find(x=>x.textContent.includes('Bunt'));b.click();}"
 ts="()=>{const p=JSON.parse(localStorage.getItem('hbw-shiny')).per[6];return {S:Object.keys(p.S||{}),ts:Object.fromEntries(Object.entries(p.vars[0].ts||{}).map(([k,v])=>[k,(v||[]).filter(x=>x).length])),first:JSON.stringify(((p.vars[0].ts||{}).px||[])[0]||null)}}"
-rows="()=>[...document.querySelectorAll('#shiny-stl .cs-stR')].map(r=>(r.querySelector('input').checked?'☑ ':'☐ ')+r.querySelector('label').textContent.trim())"
+rows=CROWS
 async def pick(pg,k):
     await pg.click('#shiny-alt');await pg.wait_for_timeout(600);await pg.click(f'.cs-pxvO[data-k="{k}"]');await wait(pg);await pg.wait_for_timeout(500)
 async def main():
@@ -25,7 +25,8 @@ async def main():
         await pick(pg,'cr');c2=await pg.evaluate(ts);print('zurück Kristall, Farben gleich:',c2['first']==c1['first'],c2)
         await pick(pg,'a');a2=await pg.evaluate(ts);print('zurück animiert, Farben gleich:',a2['first']==a1['first'])
         # Stationen: nur Original + drei Pixel-Sprites
-        await pg.evaluate("()=>{[...document.querySelectorAll('#shiny-stl .cs-stR')].forEach(r=>{if(!/Original/.test(r.textContent)){const c=r.querySelector('input');if(c.checked){c.checked=false;c.onchange({target:c});}}})}");await wait(pg)
+        for m in ['Shiny','Custom · Artwork','Custom · Pixel','Custom · 3D']:
+            await cmenu(pg,m,'on');await wait(pg)
         for k in ['cr','pt','a']:
             await pg.evaluate("()=>{const b=document.getElementById('shiny-stxBar');if(b.hidden)document.getElementById('shiny-cAdd').click();}");await pg.select_option('#shiny-stxF','0');await pg.select_option('#shiny-stxR','custom|px');await pg.select_option('#shiny-stxP',k);await pg.click('#shiny-stxGo');await wait(pg)
         print('Liste:',await pg.evaluate(rows));print('Status:',await pg.inner_text('#shiny-status'))

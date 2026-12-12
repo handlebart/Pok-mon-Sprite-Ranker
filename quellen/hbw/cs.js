@@ -711,18 +711,17 @@
     <div class="bar" id="shiny-formBar" hidden><span>Form</span><select id="shiny-form" style="flex:1;min-width:160px"></select></div>
     <div class="bar" hidden><span class="seg" id="shiny-src"><button data-s="art">Artwork</button><button data-s="3d">3D animiert</button><button data-s="px">Pixel (Gen 5)</button></span></div>
     <p class="hint" id="shiny-srcHint"></p>
-    <div class="cs-pre"><b>Vorbereitete Pokémon</b><div id="shiny-preList"></div>
-      <div class="bar"><button id="shiny-exp">⇪ Exportieren</button><button id="shiny-imp">⇩ Übernehmen</button><input type="file" id="shiny-file" accept=".json,application/json" hidden></div><p class="hint" id="shiny-preMsg">Jedes Pokémon merkt sich seine Varianten automatisch. „Übernehmen“ führt zusammen (neuere Fassung gewinnt) – für den Austausch iPhone ↔ iPad.</p></div>`);
-  T.group('Varianten',`<div class="bar" id="shiny-vars"></div><div class="bar"><button id="shiny-vAdd">＋ Variante</button><button id="shiny-vDup">⧉ Kopieren</button><button id="shiny-vDel">✕ Löschen</button></div>
-    <div class="bar"><label><input type="checkbox" id="shiny-sep"> Artwork, Pixel &amp; 3D getrennt einfärben</label></div>
-    <p class="hint" id="shiny-sepHint"></p>`);
-  T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Jede Karte ist eine Station im Short. Antippen = bearbeiten · gedrückt halten und ziehen = Reihenfolge · ＋ = Station hinzufügen.</p>
-    <div class="cs-cards" id="shiny-cards"></div>
+    <div class="cs-pre"><b>Gespeicherte Shorts</b><div id="shiny-preList"></div>
+      <div class="bar"><button id="shiny-exp">⇪ Exportieren</button><button id="shiny-imp">⇩ Übernehmen</button><input type="file" id="shiny-file" accept=".json,application/json" hidden></div><p class="hint" id="shiny-preMsg">Jeder Short merkt sich seine Stationen und Farben – auch die der Formen darin (z. B. Mega-Glurak X im Glurak-Short). „Übernehmen“ führt zusammen (neuere Fassung gewinnt) – für iPhone ↔ iPad.</p></div>`);
+  T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Jede Karte ist eine Station im Short. Antippen = bearbeiten · gedrückt halten und ziehen = Reihenfolge · ⋯ = an/aus, Abzweig, Variante · ＋ = Station hinzufügen.</p>
+    <div class="cs-cards" id="shiny-cards"></div><div class="cs-add cs-cm" id="shiny-cMenu" hidden></div>
     <div class="cs-add" id="shiny-stxBar" hidden><b>Neue Station</b><div class="bar"><select id="shiny-stxF" style="flex:1;min-width:110px"></select><select id="shiny-stxR"></select></div><div class="bar"><select id="shiny-stxP" title="Pixel-Sprite"></select><select id="shiny-stxV" title="Farbvariante"></select><button class="pri" id="shiny-stxGo">Hinzufügen</button><button id="shiny-stxX">✕</button></div></div>
     <div class="bar"><button id="shiny-alt" hidden>⇄ Anderes Pixel-Sprite für diese Karte</button></div>
     <div class="cs-pxv" id="shiny-pxv" hidden><div class="cs-pxvH"><b>Pixel-Sprite wählen</b><button id="shiny-pxvX">✕</button></div>
       <p class="hint" style="margin:0 0 6px">Bei schwierigen Animationen auf ein Standbild ausweichen. Danach werden die Flächen neu an diesem Sprite erkannt und mit seinem Shiny abgeglichen – Pixel-Farben starten wieder beim Original.</p><div class="cs-pxvG" id="shiny-pxvG"></div></div>
-    <div class="cs-edit"><div class="bar"><button class="pri" id="shiny-dH">🎲 Harmonisch</button><button id="shiny-dW">🎲 Bunt</button><button id="shiny-dR">↺ Original</button></div>
+    <div class="cs-edit"><div class="bar cs-vrow"><span>Farbvariante</span><span id="shiny-vars" class="cs-vars"></span><button id="shiny-vAdd" title="Neue Farbvariante für diese Karte">＋</button><button id="shiny-vDup" title="Diese Variante kopieren">⧉</button><button id="shiny-vDel" title="Diese Variante löschen">✕</button></div>
+    <div class="bar" id="shiny-sepBar" hidden><label><input type="checkbox" id="shiny-sep"> Artwork, Pixel &amp; 3D getrennt einfärben</label></div><p class="hint" id="shiny-sepHint" hidden></p>
+    <div class="bar"><button class="pri" id="shiny-dH">🎲 Harmonisch</button><button id="shiny-dW">🎲 Bunt</button><button id="shiny-dR">↺ Original</button></div>
     <p class="hint">Im Bild auf eine Stelle tippen = diese Fläche wählen · Bild gedrückt halten = Original vergleichen · 🔒 = bleibt beim Würfeln.</p>
     <div id="shiny-sw" class="cs-sw"></div>
     <div id="shiny-ed" class="cs-ed" hidden>
@@ -739,9 +738,6 @@
     <div class="bar"><button id="shiny-kGo">↻ Flächen neu erkennen</button></div></div>`);
   T.group('Short',`<div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
-    <div id="shiny-stnBar"><div class="bar" style="margin-bottom:4px"><span>Stationen</span><span class="hint" style="margin:0">Häkchen = an/aus · ↱ = als Abzweig anbinden · ☰ ziehen = Reihenfolge (wie bei den Karten)</span></div>
-      <div class="cs-stl" id="shiny-stl"></div>
-      </div></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
 `);
   T.group('Ton',`<div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton an</label><label style="flex:1">Gesamt <input type="range" id="shiny-vol" min="0" max="100" style="width:100%"></label></div>
@@ -753,7 +749,7 @@
     <p class="hint">Die Musik startet mit dem ersten Schritt und klingt nach dem Überblick sanft aus.</p>`);
 
   /* Pokémon / Quelle */
-  async function go(id,o){if(!id){T.status('Pokémon nicht gefunden.');return;}if(T.busy)return;
+  async function go(id,o){if(!id){T.status('Pokémon nicht gefunden.');return;}if(T.busy)return;MENU=-1;
     try{await loadMon(id,o);}catch(e){T.status('Konnte '+nm(id)+' nicht laden.');return;}
     HOME=id;S.home=id;save();$('q').value=HBW.nameOf(spOf(id));uiAll();T.reset();}
   $('load').onclick=()=>go(idOfQ($('q').value));
@@ -783,16 +779,20 @@
   $('pxvX').onclick=()=>{$('pxv').hidden=true;};
   /* Varianten */
   function varsUI(){const c=$('vars');c.innerHTML='';if(!P)return;
-    P.vars.forEach((v,i)=>{const b=document.createElement('button');b.className='cs-var'+(i===P.cur?' on':'');b.textContent=v.n;b.onclick=()=>{P.cur=i;perTouch();uiAll();T.reset();};c.appendChild(b);});
-    const v=V(),src=srcOf(P.id),nm={art:'Artwork',px:'Pixel-Sprite','3d':'3D-Modell'}[src];$('sep').checked=!!v.sep;
+    P.vars.forEach((v,i)=>{const b=document.createElement('button');b.className='cs-var'+(i===P.cur?' on':'');b.textContent=v.n;b.onclick=()=>cardVar(i);c.appendChild(b);});
+    const v=V(),src=srcOf(P.id),nm={art:'Artwork',px:'Pixel-Sprite','3d':'3D-Modell'}[src];$('sep').checked=!!v.sep;$('sepBar').hidden=$('sepHint').hidden=!!v.sep;   // getrennt ist Standard – Schalter nur noch für alte Presets
     $('sepHint').innerHTML=v.sep?`Du bearbeitest gerade <b>nur das ${nm}</b> – mit eigenen Flächen, erkannt am ${nm} selbst. Andere Quelle oben unter „Pokémon“ wählen, um sie einzeln einzufärben.`:'Jede Änderung gilt für Artwork, Pixel und 3D gleichzeitig.';
     $('vAdd').disabled=P.vars.length>=4;$('vDup').disabled=P.vars.length>=4;$('vDel').disabled=P.vars.length<2;}
   $('sep').onchange=()=>{const v=V();v.sep=$('sep').checked;if(v.sep){v.ts={};v.locks={};}else{delete v.ts;delete v.locks;}
     SEL=-1;rendered.clear();perTouch();uiAll();T.reset();};
   const relabel=()=>P.vars.forEach((v,i)=>v.n=LET[i]);
-  $('vAdd').onclick=()=>{if(!P||P.vars.length>=4)return;const v={n:'',t:[],lock:[],sep:V().sep!==false};dice(v,'harm');P.vars.push(v);relabel();P.cur=P.vars.length-1;perTouch();uiAll();T.reset();};
-  $('vDup').onclick=()=>{if(!P||P.vars.length>=4)return;const v=JSON.parse(JSON.stringify(V()));P.vars.push(v);relabel();P.cur=P.vars.length-1;perTouch();uiAll();T.reset();};
-  $('vDel').onclick=()=>{if(!P||P.vars.length<2)return;P.vars.splice(P.cur,1);relabel();P.cur=Math.max(0,P.cur-1);perTouch();uiAll();T.reset();};
+  // Variante wechseln = die gerade bearbeitete Karte bekommt diese Variante; Karten, die bisher „folgten“, bleiben auf ihrer (pin)
+  function cardVar(j){if(!P)return;const L=stlGet(),ai=activeIdx(L);pin(L,P.id);if(ai>=0)L[ai].v=j;P.cur=j;perTouch();uiAll();const b=T.busy;stlSave(L);if(b)T.reset();}   // wie früher: auch während des Ladens neu aufbauen
+  $('vAdd').onclick=()=>{if(!P||P.vars.length>=4)return;const v={n:'',t:[],lock:[],sep:V().sep!==false};dice(v,'harm');P.vars.push(v);relabel();cardVar(P.vars.length-1);};
+  $('vDup').onclick=()=>{if(!P||P.vars.length>=4)return;const v=JSON.parse(JSON.stringify(V()));P.vars.push(v);relabel();cardVar(P.vars.length-1);};
+  $('vDel').onclick=()=>{if(!P||P.vars.length<2)return;const d=P.cur,L=stlGet();pin(L,P.id);
+    L.forEach(o=>{const t=norm(o);if(t.f!==P.id||t.r!=='custom'||o.v==null)return;if(o.v===d)o.v=Math.max(0,d-1);else if(o.v>d)o.v--;});   // Karten mit gelöschter Variante → vorige
+    P.vars.splice(d,1);relabel();P.cur=Math.max(0,d-1);perTouch();uiAll();const b=T.busy;stlSave(L);if(b)T.reset();};
   /* Farben */
   let SEL=-1;
   const shades=(f,x)=>f.gi.map(i=>{const g=CG()[i];return g?css(x?applyX(x,g.m):g.m):'#000';});
@@ -906,23 +906,7 @@
   // kürzerer Name auf der Bühne: bei Formen nur der Formname (+ Rolle/Quelle, wenn nicht Custom · Artwork)
   function stStage(o){const t=norm(o);if(t.f===HM())return stName(o);const n=nVars(t.f);return nm(t.f)+(t.r!=='custom'?' · '+RL[t.r]:'')+(t.s!=='art'?' · '+SRCN[t.s]:'')+(t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'');}
   const formCands=()=>{if(!P)return[];const sp=spOf(HM()),L=[[sp,HBW.nameOf(sp)+' (Normalform)']].concat((FOF.get(sp)||[]).map(f=>[f[0],f[2]]));return L.filter(x=>x[0]!==HM());};
-  function stlUI(){const box=$('stl');if(!box)return;const L=stlGet();
-    box.innerHTML=L.map((o,i)=>{const na=P&&stNA(o),t=P?norm(o):null,nv=t?nVars(t.f):1,vc=t&&t.r==='custom'&&nv>1;
-      return `<div class="cs-stR${o.k?'':' fx'}${na?' na':''}${o.side&&i?' sd':''}" data-i="${i}"><span class="h" title="Ziehen">☰</span><label><input type="checkbox"${o.on&&!na?' checked':''}${na?' disabled':''}> ${HBW.esc(P?stName(o):'')}${na?' <i>(gibt es hier nicht)</i>':''}</label>`+
-        (vc?`<button class="vc${o.v==null?' auto':''}" title="Farbvariante wechseln">${LET2[Math.min(o.v??curV(t.f),nv-1)]}</button>`:'')+
-        (i?`<button class="sb${o.side?' on':''}" title="Als Abzweig anbinden: geht von der vorigen Station nach rechts weg und dann hoch zur nächsten">↱</button>`:'')+
-        (o.k?'':'<button class="x" title="Station entfernen">✕</button>')+'</div>';}).join('');
-    box.querySelectorAll('.cs-stR').forEach(r=>{const i=+r.dataset.i;
-      r.querySelector('input').onchange=e=>{if(T.busy){e.target.checked=!e.target.checked;return;}const L2=stlGet();L2[i].on=e.target.checked;stlSave(L2);};
-      const x=r.querySelector('.x');if(x)x.onclick=()=>{if(T.busy)return;const L2=stlGet();L2.splice(i,1);stlSave(L2);};
-      const vc=r.querySelector('.vc');if(vc)vc.onclick=()=>{if(T.busy)return;const L2=stlGet(),t=norm(L2[i]),n=nVars(t.f);L2[i].v=((L2[i].v??curV(t.f))+1)%n;stlSave(L2);};
-      const sb=r.querySelector('.sb');if(sb)sb.onclick=()=>{if(T.busy)return;const L2=stlGet();if(L2[i].side)delete L2[i].side;else L2[i].side=true;stlSave(L2);};
-      const h=r.querySelector('.h');h.addEventListener('pointerdown',e=>{if(T.busy)return;e.preventDefault();r.classList.add('drag');   // Ereignisse am Dokument: beim Umhängen der Zeile ginge ein Pointer-Capture verloren
-        const mv=ev=>{const oth=[...box.children].filter(q=>q!==r),k=oth.findIndex(q=>{const b=q.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
-          if(k<0){if(box.lastElementChild!==r)box.appendChild(r);}else if(oth[k]!==r.nextElementSibling)box.insertBefore(r,oth[k]);};
-        const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);r.classList.remove('drag');
-          const ord=[...box.children].map(q=>+q.dataset.i);if(ord.some((v,j)=>v!==j)){const L2=stlGet();stlSave(ord.map(j=>L2[j]));}};
-        document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);});});
+  function stlUI(){
     cardsUI();if(!P)return;const keep=$('stxF').value;
     $('stxF').innerHTML=`<option value="0">${HBW.esc(nm(HM()))}</option>`+formCands().map(([id,n])=>`<option value="${id}">${HBW.esc(n)}</option>`).join('');
     if([...$('stxF').options].some(q=>q.value===keep))$('stxF').value=keep;stxOpts();}
@@ -963,17 +947,32 @@
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
-  function preUI(){const L=$('preList');const ids=Object.keys(S.per).map(Number).sort((a,b)=>(S.per[a].t0||0)-(S.per[b].t0||0));
-    if(!ids.length){L.innerHTML='<p class="hint" style="margin:4px 0">Noch keine.</p>';return;}
-    L.innerHTML=ids.map(id=>`<div class="cs-preI${P&&P.id===id?' cur':''}" data-id="${id}"><img src="${HBW.SPR+id}.png" alt=""><span><b>${HBW.esc(nm(id))}</b><small>${(S.per[id].vars||[]).length} Variante(n)</small></span><button class="x">✕</button></div>`).join('');
+  // Gespeicherte Shorts (v538): ein Eintrag je Short. Formen, die nur als Station in einem Short stecken (S.stl[home] mit f), erscheinen nicht einzeln,
+  // sondern unter ihrem Short. Ihre Farben bleiben technisch eigene Presets (S.per[form]) – nur Anzeige, Löschen und Export laufen gemeinsam.
+  function shorts(){const stl=S.stl||{},kids=new Map(),homes=new Set(Object.keys(S.per).map(Number));
+    Object.keys(stl).forEach(h=>{h=+h;const ch=[...new Set((stl[h]||[]).filter(o=>o.f&&o.f!==h).map(o=>o.f))].filter(f=>S.per[f]);if(ch.length){kids.set(h,ch);homes.add(h);}});
+    const inner=new Set();kids.forEach(ch=>ch.forEach(f=>{if(!(stl[f]&&stl[f].length))inner.add(f);}));
+    const t=id=>(S.per[id]&&(S.per[id].t0||S.per[id].t))||0;
+    return[...homes].filter(h=>!inner.has(h)).map(h=>({h,kids:kids.get(h)||[]})).sort((a,b)=>t(a.h)-t(b.h));}
+  function preUI(){const L=$('preList'),G=shorts();
+    if(!G.length){L.innerHTML='<p class="hint" style="margin:4px 0">Noch keine.</p>';return;}
+    L.innerHTML=G.map(({h,kids})=>{const n=(S.stl&&S.stl[h]?S.stl[h]:[]).filter(o=>o.on).length,nv=((S.per[h]||{}).vars||[]).length;
+      return `<div class="cs-preI${HOME===h?' cur':''}" data-id="${h}"><img src="${HBW.SPR+h}.png" alt=""><span><b>${HBW.esc(nm(h))}</b>`+
+        (kids.length?`<small class="k">+ ${HBW.esc(kids.map(nm).join(', '))}</small>`:'')+`<small>${n?n+' Stationen · ':''}${nv||1} Variante${nv>1?'n':''}</small></span><button class="x">✕</button></div>`;}).join('');
     L.querySelectorAll('.cs-preI').forEach(el=>{const id=+el.dataset.id;el.onclick=e=>{const x=e.target.closest('.x');
-      if(x){if(x.classList.contains('sure')){delete S.per[id];save();preUI();}else{x.classList.add('sure');x.textContent='Löschen?';setTimeout(()=>{x.classList.remove('sure');x.textContent='✕';},2500);}return;}
-      if(!P||id!==P.id)go(id);};});}
-  $('exp').onclick=()=>{const d=new Date(),ds=d.toISOString().slice(0,10),txt=JSON.stringify({app:'handlebart',kind:'custom-shiny',version:1,per:S.per});
-    if(typeof hbSaveFile==='function')hbSaveFile('custom-shiny-'+ds+'.json',txt);$('preMsg').textContent=Object.keys(S.per).length+' Pokémon exportiert.';};
+      if(x){if(x.classList.contains('sure')){delShort(id);}else{x.classList.add('sure');x.textContent='Löschen?';setTimeout(()=>{x.classList.remove('sure');x.textContent='✕';},2500);}return;}
+      if(HOME!==id)go(id);};});}
+  // Short löschen: eigenes Preset + Stationen + Formen darin (sofern kein anderer Short sie nutzt)
+  function delShort(h){const g=shorts().find(x=>x.h===h),stl=S.stl||{};delete S.per[h];
+    (g?g.kids:[]).forEach(f=>{const used=Object.keys(stl).some(o=>+o!==h&&(stl[o]||[]).some(q=>q.f===f));if(!used&&!(stl[f]&&stl[f].length))delete S.per[f];});
+    delete stl[h];save();preUI();}
+  $('exp').onclick=()=>{const d=new Date(),ds=d.toISOString().slice(0,10),txt=JSON.stringify({app:'handlebart',kind:'custom-shiny',version:1,per:S.per,stl:S.stl||{}});
+    if(typeof hbSaveFile==='function')hbSaveFile('custom-shiny-'+ds+'.json',txt);$('preMsg').textContent=shorts().length+' Shorts exportiert.';};
   $('imp').onclick=()=>$('file').click();
   $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!j||j.kind!=='custom-shiny'){$('preMsg').textContent='Keine Custom-Shiny-Datei.';return;}
-    let n=0,u=0,k=0;Object.keys(j.per).forEach(id=>{const a=j.per[id],b=S.per[id],w=o=>o.t||o.t0||0;if(b&&w(b)>=w(a)){k++;return;}b?u++:n++;S.per[id]=a;});save();preUI();
+    let n=0,u=0,k=0;const took=new Set();Object.keys(j.per).forEach(id=>{const a=j.per[id],b=S.per[id],w=o=>o.t||o.t0||0;if(b&&w(b)>=w(a)){k++;return;}b?u++:n++;S.per[id]=a;took.add(+id);});
+    S.stl=S.stl||{};Object.keys(j.stl||{}).forEach(h=>{if(!S.stl[h]||took.has(+h))S.stl[h]=j.stl[h];});   // Stationen eines Shorts kommen mit (seit v538)
+    save();preUI();
     $('preMsg').textContent=`Übernommen: ${n} neu, ${u} aktualisiert, ${k} unverändert.`;if(P&&S.per[P.id])go(P.id);}).catch(()=>{$('preMsg').textContent='Datei konnte nicht gelesen werden.';});};
 
   /* ---------- Antippen / Vergleichen auf der Bühne ---------- */
@@ -1045,13 +1044,13 @@
   function cardSub(o){const t=norm(o),a=[];if(stNA(o))return'gibt es nur bis Gen 5';if(t.f!==HM())a.push(nm(t.f));
     if(isPx(t.s))a.push((PXV.find(q=>q[0]===(o.pv||pxOpt(t.f)[0]))||PXV[0])[1]);if(t.r==='custom'&&nVars(t.f)>1)a.push('Variante '+LET2[Math.min(t.v??curV(t.f),nVars(t.f)-1)]);
     if(!o.on)a.push('aus');return a.join(' · ');}
-  let ADD=false,CDRAG=false;
+  let ADD=false,CDRAG=false,MENU=-1;
   function cardsUI(){const box=$('cards');if(!box)return;if(!P){box.innerHTML='';return;}const L=stlGet(),ai=activeIdx(L);
-    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}${o.k?'':'<span class="x" title="Station entfernen">✕</span>'}</div>`;}).join('')+
+    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
       `<div class="cs-card add${ADD?' on':''}" id="shiny-cAdd"><span class="pl">＋</span><b>Station</b><small>hinzufügen</small></div>`;
     $('cAdd').onclick=()=>{if(T.busy)return;ADD=!ADD;$('stxBar').hidden=!ADD;$('cAdd').classList.toggle('on',ADD);if(ADD){stxOpts();$('stxBar').scrollIntoView({block:'nearest',behavior:'smooth'});}};
     box.querySelectorAll('.cs-card[data-i]').forEach(el=>{const i=+el.dataset.i;
-      el.addEventListener('pointerdown',e=>{if(T.busy||e.button>0)return;if(e.target.closest('.x')){e.preventDefault();return;}const sx=e.clientX,sy=e.clientY;let moved=false;CDRAG=false;
+      el.addEventListener('pointerdown',e=>{if(T.busy||e.button>0)return;if(e.target.closest('.mn')){e.preventDefault();return;}const sx=e.clientX,sy=e.clientY;let moved=false;CDRAG=false;
         const tm=setTimeout(()=>{CDRAG=true;el.classList.add('lift');if(navigator.vibrate)navigator.vibrate(12);},380);   // gedrückt halten = Karte anheben
         const mv=ev=>{if(!CDRAG){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>10){moved=true;clearTimeout(tm);}return;}
           const tg=document.elementFromPoint(ev.clientX,ev.clientY),c=tg&&tg.closest('#shiny-cards .cs-card');
@@ -1061,8 +1060,20 @@
           else if(!moved&&ev.type==='pointerup')editCard(i);};
         document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);});
       el.addEventListener('contextmenu',e=>e.preventDefault());
-      const x=el.querySelector('.x');if(x)x.onclick=e=>{e.stopPropagation();if(T.busy)return;const L2=stlGet();L2.splice(i,1);stlSave(L2);};});
-    thumbs();}
+      el.querySelector('.mn').onclick=e=>{e.stopPropagation();if(T.busy)return;MENU=MENU===i?-1:i;cardsUI();};});
+    menuUI();thumbs();}
+  // Menü einer Karte (⋯): im Short an/aus, ↱ Abzweig, Farbvariante, entfernen – ersetzt die frühere Stationen-Liste unter „Short“ (v538)
+  function menuUI(){const m=$('cMenu');if(!m)return;const L=P?stlGet():[],o=L[MENU];if(!o){m.hidden=true;MENU=-1;return;}
+    const t=norm(o),na=stNA(o),cu=t.r==='custom'&&!na,n=cu?nVars(t.f):0,cv=cu?Math.min(t.v??curV(t.f),n-1):0;m.hidden=false;
+    m.innerHTML=`<b>${HBW.esc(stName(o))}</b><div class="bar"><button data-a="on" class="${o.on&&!na?'on':''}"${na?' disabled':''}>${o.on&&!na?'☑ Im Short':'☐ Ausgeblendet'}</button>`+
+      (MENU?`<button data-a="side" class="${o.side?'on':''}" title="Station hängt rechts neben dem Weg: geht von der vorigen Station ab und führt hoch zur nächsten">↱ Abzweig</button>`:'')+
+      (o.k?'':'<button data-a="del">✕ Entfernen</button>')+'<button data-a="x">Fertig</button></div>'+
+      (cu&&n>1?`<div class="bar"><span>Variante</span>${[...Array(n)].map((_,j)=>`<button data-v="${j}" class="cs-var${j===cv?' on':''}">${LET2[j]}</button>`).join('')}</div>`:'');
+    m.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;const L2=stlGet(),q=L2[MENU];if(!q)return;const a=b.dataset.a;
+      if(a==='x'){MENU=-1;cardsUI();return;}
+      if(a==='on')q.on=!q.on;else if(a==='side'){if(q.side)delete q.side;else q.side=true;}else if(a==='del'){L2.splice(MENU,1);MENU=-1;}
+      else if(b.dataset.v!=null){const j=+b.dataset.v,act=activeIdx(L2)===MENU;q.v=j;if(act&&norm(q).f===P.id){P.cur=j;perTouch();stlSave(L2);uiAll();return;}}
+      stlSave(L2);});}
   // beim Ziehen nicht scrollen (iOS: nur ein nicht-passiver Listener kann das Scrollen verhindern)
   $('cards').addEventListener('touchmove',e=>{if(CDRAG)e.preventDefault();},{passive:false});
   $('stxX').onclick=()=>{ADD=false;$('stxBar').hidden=true;const a=$('cAdd');if(a)a.classList.remove('on');};
