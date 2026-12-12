@@ -1644,7 +1644,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 533</div>
+  <div id="verTag">Version 534</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7000,9 +7000,12 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   // Bunte Fläche: Farbton jedes Pixels wird zum Zielfarbton gezogen (Abweichungen nur gedämpft übernommen),
   // Sättigung relativ zur Fläche, aber gestaucht – so werden matte Schattenpixel (z. B. olivgrün im 3D-Modell) nicht knallig verstärkt.
   function xform(f,t){if(!t)return null;const[SL,SC,Sh]=lch(f.m),[TL,TC,Th]=lch(t);
-    if(SC>0.035)return{k:'c',dL:TL-SL,TC,Th:Th*Math.PI/180,Sh:Sh*Math.PI/180,SC,hk:Math.max(0.2,Math.min(1,SC/0.12))};return{k:'a',d:[t[0]-f.m[0],t[1]-f.m[1],t[2]-f.m[2]]};}
+    if(SC>0.035)return{k:'c',dL:TL-SL,TC,Th:Th*Math.PI/180,Sh:Sh*Math.PI/180,SC,hk:Math.max(0.2,Math.min(1,SC/0.12))};return{k:'a',d:[t[0]-f.m[0],t[1]-f.m[1],t[2]-f.m[2]],t:[t[1],t[2]],m:[f.m[1],f.m[2]]};}
+  // graue Fläche: Helligkeit wie bisher verschieben, eigenen Farbstich der Pixel aber nur zu TINT übernehmen (v534) – sonst blieben z. B. die
+  // marineblauen Schatten von Mega-Glurak X blau, während der neutral graue Rest die Zielfarbe annahm
+  const TINT=0.25;
   // eigene Farbabweichung eines Pixels nur schwach übernehmen (max. ±15°) – sonst kippen olivfarbene Schatten in Lila/Grün
-  function applyX(x,l){if(!x)return l;if(x.k==='a')return[l[0]+x.d[0],l[1]+x.d[1],l[2]+x.d[2]];
+  function applyX(x,l){if(!x)return l;if(x.k==='a')return x.t?[l[0]+x.d[0],x.t[0]+TINT*(l[1]-x.m[0]),x.t[1]+TINT*(l[2]-x.m[1])]:[l[0]+x.d[0],l[1]+x.d[1],l[2]+x.d[2]];
     const C=Math.hypot(l[1],l[2]),rel=Math.min(2.5,C/x.SC),C2=x.TC*Math.pow(rel,0.7);let dv=Math.atan2(l[2],l[1])-x.Sh;dv=Math.atan2(Math.sin(dv),Math.cos(dv));
     dv=Math.max(-0.26,Math.min(0.26,dv*x.hk*0.5*Math.min(1,rel)));const h=x.Th+dv;return[l[0]+x.dL,C2*Math.cos(h),C2*Math.sin(h)];}
 
@@ -7342,7 +7345,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
         return clamp(vec3(gam(4.0767416621*l-3.3077115913*m+0.2309699292*s),gam(-1.2684380046*l+2.6097574011*m-0.3413193965*s),gam(-0.0041960863*l-0.7034186147*m+1.7076147010*s)),0.,1.);}
       vec4 par(float i){vec4 r=vec4(0.);for(int k=0;k<16;k++){if(float(k)==i)r=uP[k];}return r;}
       vec3 parQ(float i){vec3 r=vec3(0.);for(int k=0;k<16;k++){if(float(k)==i)r=uQ[k];}return r;}
-      vec3 app(float i,vec3 L){vec4 p=par(i);if(p.x<0.5||p.x>2.5)return L;vec3 q=parQ(i);if(p.x<1.5){float C=length(L.yz),rel=min(2.5,C/q.y),C2=p.z*pow(rel,0.7),dv=atan(L.z,L.y)-q.x;dv=atan(sin(dv),cos(dv));dv=clamp(dv*q.z*0.5*min(1.,rel),-0.26,0.26);float h=p.w+dv;return vec3(L.x+p.y,C2*cos(h),C2*sin(h));}return L+q;}
+      vec3 app(float i,vec3 L){vec4 p=par(i);if(p.x<0.5||p.x>2.5)return L;vec3 q=parQ(i);if(p.x<1.5){float C=length(L.yz),rel=min(2.5,C/q.y),C2=p.z*pow(rel,0.7),dv=atan(L.z,L.y)-q.x;dv=atan(sin(dv),cos(dv));dv=clamp(dv*q.z*0.5*min(1.,rel),-0.26,0.26);float h=p.w+dv;return vec3(L.x+p.y,C2*cos(h),C2*sin(h));}return vec3(L.x+p.y,p.zw+${TINT.toFixed(3)}*(L.yz-q.xy));}
       void main(){vec4 c=texture2D(uImg,uv);if(c.a<0.004){gl_FragColor=vec4(0.);return;}
         // Gruppe wie am Artwork: Normalfarbe + Veränderung zum Shiny (gleiches Einzelbild des Shiny-Modells)
         vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,uv);bool hs=uHasSh>.5&&sh.a>.1;vec3 s=hs?toLab(sh.rgb):n;
@@ -7382,7 +7385,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     F.forEach((f,fi)=>f.gi.forEach(i=>{if(i>=16)return;
       if(maskSurf!=null){Pp[i*4]=fi===maskSurf?(prot.has(fi)?6:4):5;return;}
       if(prot.has(fi)){Pp[i*4]=3;return;}const x=xform(f,v.t[fi]);if(!x)return;
-      if(x.k==='c'){Pp[i*4]=1;Pp[i*4+1]=x.dL;Pp[i*4+2]=x.TC;Pp[i*4+3]=x.Th;Q[i*3]=x.Sh;Q[i*3+1]=x.SC;Q[i*3+2]=x.hk;}else{Pp[i*4]=2;Q[i*3]=x.d[0];Q[i*3+1]=x.d[1];Q[i*3+2]=x.d[2];}}));
+      if(x.k==='c'){Pp[i*4]=1;Pp[i*4+1]=x.dL;Pp[i*4+2]=x.TC;Pp[i*4+3]=x.Th;Q[i*3]=x.Sh;Q[i*3+1]=x.SC;Q[i*3+2]=x.hk;}else{Pp[i*4]=2;Pp[i*4+1]=x.d[0];Pp[i*4+2]=x.t[0];Pp[i*4+3]=x.t[1];Q[i*3]=x.m[0];Q[i*3+1]=x.m[1];Q[i*3+2]=0.;}}));
     const M=new Float32Array(48),Sg=new Float32Array(48);Gq.slice(0,16).forEach((gg,i)=>{for(let q=0;q<3;q++){M[i*3+q]=gg.m[q];Sg[i*3+q]=(gg.s||gg.m)[q];}});
     const K=new Float32Array(16).fill(1);Gq.slice(0,16).forEach((gg,i)=>{if(gg.sp)K[i]=1.6;});
     const F1=new Float32Array(64),F2=new Float32Array(64),feat=!!(Gq[0]&&Gq[0].f);if(feat)Gq.slice(0,16).forEach((gg,i)=>{for(let q=0;q<4;q++)F1[i*4+q]=gg.f[q];for(let q=0;q<3;q++)F2[i*4+q]=gg.f[4+q];});

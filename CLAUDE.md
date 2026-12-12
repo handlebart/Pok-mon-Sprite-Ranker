@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 11.12.2026 · letzte ausgelieferte Version: **533**
+Stand: 11.12.2026 · letzte ausgelieferte Version: **534**
 
 ## 1. Was ist handlebart?
 
@@ -138,7 +138,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Die Farben werden in OKLab/OKLCH berechnet.
 - Jede Fläche bekommt eine eigene Umrechnung. Der Farbton wird zum Ziel gezogen, die Abweichung einzelner Pixel ist auf ±15° gedämpft.
 - Die Sättigung wird gestaucht (`TC·rel^0.7`), die Helligkeit verschoben.
-- Farblose Flächen werden über eine Verschiebung eingefärbt.
+- Farblose Flächen werden über eine Verschiebung eingefärbt: Helligkeit wird verschoben, Farbe = Zielfarbe + nur noch 25 % (`TINT`) des eigenen Farbstichs eines Pixels (seit v534; vorher 100 % → Mega-Glurak X: marineblaue Schatten im grauen Körper blieben blau, während der Rest die Zielfarbe annahm; Nutzer-Video). Gleiche Rechnung im 3D-Shader (`app`, Modus 2: `Pp` = dL, Ziel-a/b; `Q` = Mittel-a/b der Fläche).
 
 ### Flächen-Erkennung
 - **Merkmale:** Erkannt wird nach einem lichtunabhängigen Merkmalsvektor (`feat`, 7 Werte). Darin stecken Farbton normal, Farbton Shiny, Sättigungs- und Helligkeitsverhältnis Normal↔Shiny sowie die Helligkeit nur bei farblosen Tönen. So zerfällt ein Körper nicht in Licht und Schatten, und der **Abgleich mit dem Shiny** trennt die Teile.
@@ -218,7 +218,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>`.
 
-## 5. Zuletzt geändert (v497–v533)
+## 5. Zuletzt geändert (v497–v534)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -258,6 +258,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v531:** Custom-Shiny: Karten = Stationen. ＋-Karte zum Hinzufügen, antippen = bearbeiten (auch Formen, ohne den Short zu wechseln), gedrückt halten + ziehen = Reihenfolge.
 - **v532:** Custom-Shiny: Shiny-Artwork wird deckungsgleich gemacht, wenn es ein anderer Bildausschnitt ist (viele Formen, z. B. Mega-Glurak X) – vorher zerfielen Farben in viele Flächen.
 - **v533:** Custom-Shiny: dunkle Schatten eines grauen Körpers bleiben bei der Körperfläche, wenn sie im Shiny denselben Farbton haben.
+- **v534:** Custom-Shiny: graue Flächen nehmen die Zielfarbe gleichmäßig an – Pixel mit eigenem Farbstich (z. B. blaue Schatten) behalten ihn nur noch zu 25 % (Artwork, Pixel und 3D).
 
 ## 6. Entscheidungen und Gründe
 
