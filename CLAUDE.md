@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 12.12.2026 · letzte ausgelieferte Version: **550**
+Stand: 12.12.2026 · letzte ausgelieferte Version: **551**
 
 ## 1. Was ist handlebart?
 
@@ -142,6 +142,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Test-Helfer in `test/common.py`: `CROWS` (Karten als Zeilen), `cmenu(pg,text,'on'|'side'|'del'|'x'|'v:<i>')`, `cdrag(pg,von,nach)`; `stl1/stl2/px3` nutzen sie.
 - **Ladekreis (seit v542):** Karten tragen beim Aufbau die Klasse `ld` (drehender Ring über dem Vorschaubild, `::before`), `cardThumb` nimmt sie im `finally` ab. `thumbs(1)` zeichnet außer den Karten von `P` auch alle, die noch `ld` haben (vorher konnte ein schnelles `thumbs(1)` den vollen Durchlauf abbrechen → leere Karten). Test: `test/ld1.py`.
 - Render-Zwischenspeicher für Custom-Bilder von 6 auf 10 erhöht (mehr Karten). Test: `test/cards1.py`.
+- **✓ Fertig-Markierung (seit v551, Wunsch des Nutzers – Überblick bei vielen Shorts):** Knopf ○/✓ in jeder Zeile der gespeicherten Shorts; fertige Zeile grün (`.cs-preI.done`), „✓ fertig“ im Untertitel, darunter „x von y fertig“. Gespeichert in `S.done[home]=Zeit` (nicht in `S.per`, das `perTouch` komplett neu schreibt); Löschen entfernt die Markierung; Export trägt `done` mit, Import übernimmt sie für vorhandene Shorts. Test: `test/done1.py`.
 - **Gespeicherte Shorts (seit v538, vorher „Vorbereitete Pokémon“):** Wunsch des Nutzers – mit Mega X/Y im Glurak-Short gab es drei Glurak-Presets. Jetzt ein Eintrag je Short (`shorts()`): Formen, die in `S.stl[home]` als Station stecken und keine eigenen Stationen haben, stehen unter ihrem Short („+ Mega-Glurak Y, Mega-Glurak X“, lila), nicht einzeln. Daten bleiben getrennt (`S.per[form]`, nötig wegen eigener Flächen). Löschen (`delShort`) entfernt Preset, Stationen und die Formen darin, sofern kein anderer Short sie nutzt. Export trägt `stl` mit; Import übernimmt Stationen eines Shorts, wenn sie lokal fehlen oder das Preset neuer war. Test: `test/shorts1.py`.
 - **`P` nie über Wartezeiten umstellen (v535).** `withP(Q,fn)` stellt `P` nur für den synchronen Start von `fn` um; `render` merkt sich `P` beim Aufruf (`Q`, Helfer `at`) und rechnet jeden Frame damit, `ensureSrc(src,force,Q)` ebenso. Vorher blieb `P` während `buildP`/`render` einer Form-Station umgestellt; die gleichzeitig laufende Pixel-Animation (wartet alle 6 Frames) las dann die Flächen der Form (keine) → einzelne Frames im Original, Station flackerte (Nutzer-Video: Glurak-Pixel mit Mega X/Y als Abzweig). Test: `test/flick1.py` (Hooks `window.__rend=()=>rendered;` nach `const rendered=new Map();` und `window.__race` vor `async function jNodes(){` – siehe Testkopf; alt 66/72 Original-Frames, neu 0).
 
@@ -164,7 +165,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Erkennung je Bild (`eyeRun`/`eyeCell`/`eyeFlood` vor `process`): Füllen über helle Pixel, Grenze = dunkel (L < Schwelle). Artwork-Umrisse sind weich und oft offen → Schwelle stufenweise 0,30/0,36/0,42/0,48, bis der Bereich ≤ 1,5 % des Pokémon ist (und bei gespeicherter Größe ×¼…×4). Eingeschlossene dunkle Stellen (Pupille) und dunkle Linien mit ≥ 2 Nachbarn im Auge gehören dazu, der Körper ringsum nicht. Bei Animationen: Startpunkt = nächster Pixel in Augenweiß-Farbe im Umkreis 15 % (Kopf bewegt sich gegenüber dem Rechteck), bis 6 Kandidaten.
   - Ergebnis: Mega-Hundemon-Artwork beide Augen (53/41 Pixel) original. Hundemon-Pixel (57 Bilder): Auge in 53 gefunden, beim Bellen (4 Bilder) nicht → dort kurz umgefärbt. **3D geht noch nicht** (Shader färbt live je Fläche; Hinweis im Status).
   - Test: `test/eye1.py [id] [src] x,y …` (Hooks im Testkopf).
-- **„🪄 Stelle abtrennen“** (Artwork und Pixel):
+- **„🪄 Stelle abtrennen“ am Artwork = ganzer umrandeter Bereich (seit v551, Nutzer: Knogga – Kopf, Knochen in der Hand und Bauch eine Fläche, weil im Shiny alle weiß/creme bleiben; Abtrennen zog nur Pixel-Brocken = eine Farbstufe):** `doArea`: Füllen ab der Tippstelle über Pixel derselben Fläche (Gruppen `gs` zum Zeitpunkt des Schnitts), Grenze = dunkler Umriss (Schwelle 0,30 → 0,48 stufenweise, kleinere Teile ≤ 70 % der Fläche zuerst, dann ≤ 95 %); eingeschlossene Linien (Bauch-Streifen) und der weiche Rand gehören dazu. Neue Gruppe mit `reg.ar={c,gs,th,n}`; `process` wendet sie nach der alten `reg`-Zuordnung an (`areaCell`), die alte überspringt `ar`. Findet sich kein abgegrenzter Teil (oder es wäre die ganze Fläche), bleibt das alte Verhalten. **Pixel unverändert** (alte Verfolgung über Nachbarn), 3D geht weiterhin nicht. Knogga: Kopf, oberer Knochen, rechter Knochen, Bauch je eine Fläche, nach Neuladen gleich. Knochen-Stücke an der Hand sind eigene umrandete Teile → einzeln abtrennen und mit ⛓ verbinden. Test: `test/cut5.py` (Hooks im Kopf).
+- **„🪄 Stelle abtrennen“** (Pixel; bis v550 auch Artwork):
   - Halten friert die Animation ein und zeigt eine Lupe, Loslassen schneidet die Stelle ab.
   - Die abgetrennte Stelle wird über die Frames verfolgt: über die Nachbarflächen (Anteil ≥ 40 %) und die Position.
 
@@ -248,7 +250,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v550)
+## 5. Zuletzt geändert (v497–v551)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -305,6 +307,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v548:** Karten-Menü ⋯ lässt sich am iPhone antippen (größere Trefferfläche oben rechts, reagiert beim Loslassen statt auf Klick).
 - **v549:** Custom-Shiny: „👁 Augen antippen“ – angetippte Augen bleiben exakt original, auch wenn sie in großen Flächen liegen (Artwork + Pixel, 3D noch nicht).
 - **v550:** Custom-Shiny: zwei 3D-Modelle (z. B. Sen-Long + Mega) laufen beide weiter statt einzufrieren. Flächen verschoben sich nach Neustart/Kartenwechsel/im Ablauf (Artwork-Merkmale wurden nicht gespeichert) – behoben für neu erkannte Artworks; Shiny-Bild wird bei Ladefehler neu versucht statt still weggelassen.
+- **v551:** Custom-Shiny: gespeicherte Shorts als ✓ fertig markieren (grün). „Stelle abtrennen“ am Artwork nimmt den ganzen umrandeten Bereich (Knogga: Kopf, Knochen, Bauch einzeln).
 
 ## 6. Entscheidungen und Gründe
 

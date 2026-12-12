@@ -73,6 +73,12 @@
 #shinyView .cs-preI small{color:#a9adb8;font-size:11px}
 #shinyView .cs-preI .x{padding:3px 7px;font-size:12px;border-radius:8px;background:#2a2f3a;border:none;color:#cfd5e0}
 #shinyView .cs-preI .x.sure{background:#b3261e;color:#fff}
+#shinyView .cs-preI .bt{display:flex;gap:4px}
+#shinyView .cs-preI .dn{padding:3px 8px;font-size:13px;border-radius:8px;background:#2a2f3a;border:none;color:#cfd5e0;min-width:30px}
+#shinyView .cs-preI.done{background:#13291d;border-color:#22c55e}
+#shinyView .cs-preI.done.cur{border-color:#f59e0b;box-shadow:inset 0 0 0 1px #22c55e}
+#shinyView .cs-preI.done .dn{background:#22c55e;color:#06210f;font-weight:700}
+#shinyView .cs-preI small i.ok{font-style:normal;color:#4ade80;font-weight:700}
 #shinyView [hidden]{display:none!important}
 #shinyView .cs-lab .in,#shinyView .cs-cell .cl .in{display:inline-block}
 #shinyView #shiny-join.on{background:#f59e0b;color:#111}
