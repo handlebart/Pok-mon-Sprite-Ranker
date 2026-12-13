@@ -897,7 +897,7 @@
       <div class="bar"><button id="shiny-exp">⇪ Exportieren</button><button id="shiny-imp">⇩ Übernehmen</button><input type="file" id="shiny-file" accept=".json,application/json" hidden></div><p class="hint" id="shiny-preMsg">„Übernehmen“ führt iPhone ↔ iPad zusammen, neuere Fassung gewinnt.</p></div>`);
   T.group('Bearbeiten',`<p class="hint" style="margin-top:0">Tippen = bearbeiten · halten + ziehen = Reihenfolge · ⋯ = Optionen</p>
     <div class="cs-cards" id="shiny-cards"></div><div class="cs-add cs-cm" id="shiny-cMenu" hidden></div>
-    <div class="cs-add" id="shiny-stxBar" hidden><b>Neue Station</b><div class="bar"><select id="shiny-stxF" style="flex:1;min-width:110px"></select><select id="shiny-stxR"></select></div><div class="bar"><select id="shiny-stxP" title="Pixel-Sprite"></select><select id="shiny-stxV" title="Farbvariante"></select><button class="pri" id="shiny-stxGo">Hinzufügen</button><button id="shiny-stxX">✕</button></div></div>
+    <div class="cs-add" id="shiny-stxBar" hidden><b>Neue Station</b><div class="bar"><select id="shiny-stxF" style="flex:1;min-width:110px"></select><select id="shiny-stxR"></select></div><div class="bar" id="shiny-stxQW" hidden><input id="shiny-stxQ" list="shiny-allN" placeholder="Pokémon oder Form, z. B. Bisaflor" style="flex:1;min-width:140px" autocomplete="off"><button id="shiny-stxQGo">Übernehmen</button></div><datalist id="shiny-allN"></datalist><div class="bar"><select id="shiny-stxP" title="Pixel-Sprite"></select><select id="shiny-stxV" title="Farbvariante"></select><button class="pri" id="shiny-stxGo">Hinzufügen</button><button id="shiny-stxX">✕</button></div></div>
     <div class="bar"><button id="shiny-alt" hidden>⇄ Anderes Pixel-Sprite für diese Karte</button></div>
     <div class="cs-pxv" id="shiny-pxv" hidden><div class="cs-pxvH"><b>Pixel-Sprite wählen</b><button id="shiny-pxvX">✕</button></div>
       <p class="hint" style="margin:0 0 6px">Standbild statt Animation – jedes Sprite hat eigene Flächen und Farben.</p><div class="cs-pxvG" id="shiny-pxvG"></div></div>
@@ -1143,20 +1143,29 @@
     return(t.f!==HM()?nm(t.f)+' · ':'')+(t.r==='custom'?'Custom · '+sn:RL[t.r]+(t.s!=='art'?' · '+sn:''))+vl;}
   // kürzerer Name auf der Bühne: bei Formen nur der Formname (+ Rolle/Quelle, wenn nicht Custom · Artwork)
   function stStage(o){const t=norm(o);if(t.f===HM())return stName(o,1);const n=nVars(t.f);return nm(t.f)+(t.r!=='custom'?' · '+RL[t.r]:'')+(t.s!=='art'?' · '+SRCN[t.s]:'')+(t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'');}
-  const formCands=()=>{if(!P)return[];const sp=spOf(HM()),L=[[sp,HBW.nameOf(sp)+' (Normalform)']].concat((FOF.get(sp)||[]).map(f=>[f[0],f[2]]));return L.filter(x=>x[0]!==HM());};
+  // Station mit beliebigem Pokémon (v564, Nutzer: im Bisasam-Short auch Bisaflor zeigen, bei Solgaleo die Necrozma-Fusion): „＋ Anderes Pokémon …“
+  // in der Auswahl → Namensfeld (Arten + Formen). Das Pokémon wird wie eine Form zur Station (o.f), bekommt sein eigenes Preset S.per[f] und steht
+  // in „Gespeicherte Shorts“ unter dem Short (shorts() kids). Pokémon, die schon als Station im Short stecken, stehen gleich in der Auswahl.
+  let STXX=0;
+  const formCands=()=>{if(!P)return[];const sp=spOf(HM()),L=[[sp,HBW.nameOf(sp)+' (Normalform)']].concat((FOF.get(sp)||[]).map(f=>[f[0],f[2]]));
+    const ex=[...new Set([...(S.stl&&S.stl[HM()]||[]).map(o=>o.f).filter(Boolean),STXX].filter(Boolean))];ex.forEach(f=>{if(!L.some(x=>x[0]===f))L.push([f,nm(f)]);});return L.filter(x=>x[0]!==HM());};
+  function allNames(){const d=$('allN');if(d.childElementCount)return;HBW.names().then(list=>{d.innerHTML=list.map(x=>`<option value="${HBW.esc(x[1])}">`).join('')+FORMS.map(f=>`<option value="${HBW.esc(f[2])}">`).join('');}).catch(()=>{});}
+  function stxPick(){const id=idOfQ($('stxQ').value);if(!id||!(id<=1025||FBY.has(id))){T.status('Pokémon nicht gefunden – Name aus der Liste wählen.');return;}
+    STXX=id;$('stxQW').hidden=true;$('stxQ').value='';stlUI();$('stxF').value=String(id);stxOpts();}
   function stlUI(){
     cardsUI();if(!P)return;const keep=$('stxF').value;
-    $('stxF').innerHTML=`<option value="0">${HBW.esc(nm(HM()))}</option>`+formCands().map(([id,n])=>`<option value="${id}">${HBW.esc(n)}</option>`).join('');
+    $('stxF').innerHTML=`<option value="0">${HBW.esc(nm(HM()))}</option>`+formCands().map(([id,n])=>`<option value="${id}">${HBW.esc(n)}</option>`).join('')+'<option value="q">＋ Anderes Pokémon …</option>';
     if([...$('stxF').options].some(q=>q.value===keep))$('stxF').value=keep;stxOpts();}
   function stxOpts(){if(!P)return;const f=+$('stxF').value||HM(),kr=$('stxR').value,px=f<=649;
     const O=[['custom|art','Custom · Artwork'],['custom|px','Custom · Pixel'],['custom|3d','Custom · 3D'],['orig|art','Original · Artwork'],['orig|px','Original · Pixel'],['orig|3d','Original · 3D'],['shiny|art','Shiny · Artwork'],['shiny|px','Shiny · Pixel'],['shiny|3d','Shiny · 3D']].filter(o=>px||!o[0].endsWith('|px'));
     $('stxR').innerHTML=O.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');if(O.some(o=>o[0]===kr))$('stxR').value=kr;
     const kp=$('stxP').value,isP=$('stxR').value.endsWith('|px');$('stxP').hidden=!isP;$('stxP').innerHTML=PXV.filter(o=>f<=o[3]).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');$('stxP').value=[...$('stxP').options].some(q=>q.value===kp)?kp:pxOpt(f)[0];
     const n=nVars(f),cu=$('stxR').value.startsWith('custom'),nw=n<4;$('stxV').hidden=!(cu&&(n>1||nw));$('stxV').innerHTML=[...Array(n)].map((_,i)=>`<option value="${i}">Variante ${LET2[i]}</option>`).join('')+(nw?'<option value="n">＋ neue Variante</option>':'');$('stxV').value=String(curV(f));}
-  $('stxF').onchange=stxOpts;$('stxR').onchange=stxOpts;
+  $('stxF').onchange=()=>{if($('stxF').value==='q'){$('stxQW').hidden=false;allNames();$('stxF').value='0';$('stxQ').focus();}else $('stxQW').hidden=true;stxOpts();};$('stxR').onchange=stxOpts;
+  $('stxQGo').onclick=stxPick;$('stxQ').onchange=stxPick;$('stxQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();stxPick();}};
   $('stxGo').onclick=()=>{if(T.busy||!P)return;const f=+$('stxF').value,[r,src]=$('stxR').value.split('|'),o={r,s:src,on:true};if(f)o.f=f;
     const tf=f||HM();if(r==='custom'){const vs=$('stxV').value;if(vs==='n')o.vNew=true;else o.v=nVars(tf)>1?+vs||0:0;}   // neue Variante entsteht beim Öffnen der Karte (dann ist ihr Pokémon geladen)
-    if(src==='px')o.pv=$('stxP').value;const L=stlGet();L.push(o);ADD=false;$('stxBar').hidden=true;
+    if(src==='px')o.pv=$('stxP').value;const L=stlGet();L.push(o);ADD=false;STXX=0;$('stxQW').hidden=true;$('stxBar').hidden=true;
     if(r==='custom'){S.stl=S.stl||{};S.stl[HM()]=L;save();editCard(L.length-1);}else stlSave(L);};   // neue Custom-Karte gleich zum Bearbeiten öffnen
   $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();sndUI();T.reset();};
@@ -1193,28 +1202,38 @@
     const inner=new Set();kids.forEach(ch=>ch.forEach(f=>{if(!(stl[f]&&stl[f].length))inner.add(f);}));
     const t=id=>(S.per[id]&&(S.per[id].t0||S.per[id].t))||0;
     return[...homes].filter(h=>!inner.has(h)).map(h=>({h,kids:kids.get(h)||[]})).sort((a,b)=>t(a.h)-t(b.h));}
-  function preUI(){const L=$('preList'),G=shorts();
-    if(!G.length){L.innerHTML='<p class="hint" style="margin:4px 0">Noch keine.</p>';return;}
-    L.innerHTML=G.map(({h,kids})=>{const n=(S.stl&&S.stl[h]?S.stl[h]:[]).filter(o=>o.on).length,nv=((S.per[h]||{}).vars||[]).length;
-      const dn=S.done&&S.done[h];
-      return `<div class="cs-preI${HOME===h?' cur':''}${dn?' done':''}" data-id="${h}"><img src="${HBW.SPR+h}.png" alt=""><span><b>${HBW.esc(nm(h))}</b>`+
-        (kids.length?`<small class="k">+ ${HBW.esc(kids.map(nm).join(', '))}</small>`:'')+`<small>${dn?'<i class="ok">✓ fertig</i> · ':''}${n?n+' Stationen · ':''}${nv||1} Variante${nv>1?'n':''}</small></span><span class="bt"><button class="dn" title="${dn?'Doch nicht fertig':'Als fertig markieren'}">${dn?'✓':'○'}</button><button class="x">✕</button></span></div>`;}).join('')+
-      (G.length>1?`<p class="hint" style="margin:6px 0 0">${G.filter(g=>S.done&&S.done[g.h]).length} von ${G.length} fertig · ○/✓ = als fertig markieren</p>`:'');
+  // 🎬 gedreht (v564, Nutzer: aufgenommene/hochgeladene Shorts aus dem Blickfeld, Presets bleiben): S.shot[home]=Zeitpunkt. Solche Shorts stehen nicht
+  // mehr in der Liste, sondern im aufklappbaren „Archiv“ darunter (neueste zuerst); ↩ holt sie zurück. Nur Anzeige – S.per/S.stl bleiben unberührt.
+  let ARCH=false;
+  function preUI(){const L=$('preList'),A=shorts(),sh=h=>S.shot&&S.shot[h],G=A.filter(g=>!sh(g.h)),R=A.filter(g=>sh(g.h)).sort((a,b)=>sh(b.h)-sh(a.h));
+    if(!A.length){L.innerHTML='<p class="hint" style="margin:4px 0">Noch keine.</p>';return;}
+    const item=({h,kids},ar)=>{const n=(S.stl&&S.stl[h]?S.stl[h]:[]).filter(o=>o.on).length,nv=((S.per[h]||{}).vars||[]).length;
+      const dn=S.done&&S.done[h],d=ar?new Date(sh(h)):null;
+      return `<div class="cs-preI${HOME===h?' cur':''}${dn&&!ar?' done':''}${ar?' arch':''}" data-id="${h}"><img src="${HBW.SPR+h}.png" alt=""><span><b>${HBW.esc(nm(h))}</b>`+
+        (kids.length?`<small class="k">+ ${HBW.esc(kids.map(nm).join(', '))}</small>`:'')+`<small>${ar?'<i class="gd">🎬 '+d.getDate()+'.'+(d.getMonth()+1)+'.</i> · ':dn?'<i class="ok">✓ fertig</i> · ':''}${n?n+' Stationen · ':''}${nv||1} Variante${nv>1?'n':''}</small></span><span class="bt">`+
+        (ar?`<button class="un" title="Zurück in die Liste">↩</button>`:`<button class="dn" title="${dn?'Doch nicht fertig':'Als fertig markieren'}">${dn?'✓':'○'}</button><button class="sh" title="Als gedreht markieren – kommt ins Archiv">🎬</button>`)+`<button class="x">✕</button></span></div>`;};
+    L.innerHTML=(G.length?G.map(g=>item(g,0)).join(''):'<p class="hint" style="margin:4px 0">Alle Shorts sind gedreht 🎉</p>')+
+      (G.length>1?`<p class="hint" style="margin:6px 0 0">${G.filter(g=>S.done&&S.done[g.h]).length} von ${G.length} fertig · ○/✓ = als fertig markieren · 🎬 = gedreht → Archiv</p>`:'')+
+      (R.length?`<button class="cs-archT" type="button">${ARCH?'▾':'▸'} Archiv – gedreht (${R.length})</button>`+(ARCH?R.map(g=>item(g,1)).join(''):''):'');
+    const at=L.querySelector('.cs-archT');if(at)at.onclick=()=>{ARCH=!ARCH;preUI();};
     L.querySelectorAll('.cs-preI').forEach(el=>{const id=+el.dataset.id;el.onclick=e=>{const x=e.target.closest('.x');
       if(e.target.closest('.dn')){S.done=S.done||{};if(S.done[id])delete S.done[id];else S.done[id]=Date.now();save();preUI();return;}   // ✓ fertig (v551, Überblick bei vielen Shorts)
+      if(e.target.closest('.sh')){S.shot=S.shot||{};S.shot[id]=Date.now();save();preUI();$('preMsg').textContent=nm(id)+' ist jetzt im Archiv (gedreht) – Farben und Stationen bleiben erhalten.';return;}
+      if(e.target.closest('.un')){if(S.shot)delete S.shot[id];save();preUI();return;}
       if(x){if(x.classList.contains('sure')){delShort(id);}else{x.classList.add('sure');x.textContent='Löschen?';setTimeout(()=>{x.classList.remove('sure');x.textContent='✕';},2500);}return;}
       if(HOME!==id)go(id);};});}
   // Short löschen: eigenes Preset + Stationen + Formen darin (sofern kein anderer Short sie nutzt)
   function delShort(h){const g=shorts().find(x=>x.h===h),stl=S.stl||{};delete S.per[h];
     (g?g.kids:[]).forEach(f=>{const used=Object.keys(stl).some(o=>+o!==h&&(stl[o]||[]).some(q=>q.f===f));if(!used&&!(stl[f]&&stl[f].length))delete S.per[f];});
-    delete stl[h];if(S.done)delete S.done[h];save();preUI();}
-  $('exp').onclick=()=>{const d=new Date(),ds=d.toISOString().slice(0,10),txt=JSON.stringify({app:'handlebart',kind:'custom-shiny',version:1,per:S.per,stl:S.stl||{},done:S.done||{}});
+    delete stl[h];if(S.done)delete S.done[h];if(S.shot)delete S.shot[h];save();preUI();}
+  $('exp').onclick=()=>{const d=new Date(),ds=d.toISOString().slice(0,10),txt=JSON.stringify({app:'handlebart',kind:'custom-shiny',version:1,per:S.per,stl:S.stl||{},done:S.done||{},shot:S.shot||{}});
     if(typeof hbSaveFile==='function')hbSaveFile('custom-shiny-'+ds+'.json',txt);$('preMsg').textContent=shorts().length+' Shorts exportiert.';};
   $('imp').onclick=()=>$('file').click();
   $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!j||j.kind!=='custom-shiny'){$('preMsg').textContent='Keine Custom-Shiny-Datei.';return;}
     let n=0,u=0,k=0;const took=new Set();Object.keys(j.per).forEach(id=>{const a=j.per[id],b=S.per[id],w=o=>o.t||o.t0||0;if(b&&w(b)>=w(a)){k++;return;}b?u++:n++;S.per[id]=a;took.add(+id);});
     S.stl=S.stl||{};Object.keys(j.stl||{}).forEach(h=>{if(!S.stl[h]||took.has(+h))S.stl[h]=j.stl[h];});   // Stationen eines Shorts kommen mit (seit v538)
     if(j.done){S.done=S.done||{};Object.keys(j.done).forEach(h=>{if(S.per[h]&&!S.done[h])S.done[h]=j.done[h];});}   // fertig-Markierung kommt mit
+    if(j.shot){S.shot=S.shot||{};Object.keys(j.shot).forEach(h=>{if((S.per[h]||(S.stl&&S.stl[h]))&&!S.shot[h])S.shot[h]=j.shot[h];});}   // gedreht/Archiv kommt mit (v564)
     save();preUI();
     $('preMsg').textContent=`Übernommen: ${n} neu, ${u} aktualisiert, ${k} unverändert.`;if(P&&S.per[P.id])go(P.id);}).catch(()=>{$('preMsg').textContent='Datei konnte nicht gelesen werden.';});};
 
