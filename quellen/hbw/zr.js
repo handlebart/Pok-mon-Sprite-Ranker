@@ -119,6 +119,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     <div class="bar"><button id="zeitreise-one">Eine pro Generation</button><button id="zeitreise-all">Alle</button></div>`);
   T.group('Darstellung',`<div class="bar"><span class="seg" id="zeitreise-view"><button data-v="std">Standard</button><button data-v="tree">🌳 Verzweigung</button><button data-v="cloud">✨ Pixelwolke</button></span></div>
     <div class="bar" id="zeitreise-cloudBar"><label>Prägung nach <input type="range" id="zeitreise-cHold" min="0.3" max="3" step="0.1"> <b id="zeitreise-cHoldL"></b></label></div>
+    <div class="bar" id="zeitreise-gmBar"><label><input type="checkbox" id="zeitreise-gm"> 📚 Generationen-Modus – ein Tipp deckt eine ganze Generation auf (die Wolke teilt sich auf alle Stationen, Formen und Münzen)</label></div>
     <p class="hint" id="zeitreise-cloudHint">Pixelwolke: Das Pokémon formt sich, wird als Prägung in den Kreis gestanzt und fliegt als Pixelwolke zur nächsten Station – es läuft immer nur eine Animation. Einlauf-Animationen werden erst nach ihrem Ablauf geprägt, Modelle nach der eingestellten Zeit.</p>
     <p class="hint">Verzweigung: pro Generation steht die Hauptedition auf dem Stamm, Nebenversionen (Gelb, Kristall, Platin …) wachsen als Seitenzweige. Die Kamera fliegt mit, am Ende zoomt sie auf den ganzen Baum.</p>
     <div class="bar"><label><input type="checkbox" id="zeitreise-intro"> Offizielles Artwork als Einstieg (erst verdeckt, dann in Farbe – danach startet Gen 1)</label></div>
@@ -161,10 +162,11 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   $('intro').checked=S.intro;$('intro').onchange=()=>{S.intro=$('intro').checked;save();T.reset();};
   $('loop').checked=S.loop;$('loop').onchange=()=>{S.loop=$('loop').checked;save();T.reset();};
   function viewUI(){$('view').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
-    $('cloudBar').hidden=$('cloudHint').hidden=S.view!=='cloud';
+    $('cloudBar').hidden=$('cloudHint').hidden=$('gmBar').hidden=S.view!=='cloud';
     $('fam').parentNode.lastChild.textContent=S.view==='cloud'?' Am Ende Rauszoom – der Baum fällt zusammen, erstes und letztes Sprite bleiben':isTree()?' Am Ende Kamerafahrt zurück durch alle Generationen':' Am Ende Familienfoto mit allen Versionen';}
   {const hl=()=>$('cHoldL').textContent=(S.cHold??1).toLocaleString('de-DE',{minimumFractionDigits:1})+' s';$('cHold').value=S.cHold??1;hl();
     $('cHold').oninput=()=>{S.cHold=+$('cHold').value;hl();save();if(T.updDur)T.updDur();};}
+  $('gm').checked=!!S.gm;$('gm').onchange=()=>{if(T.busy){$('gm').checked=!!S.gm;return;}S.gm=$('gm').checked;save();T.reset();};
   $('view').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.view=b.dataset.v;save();viewUI();T.reset();});
   $('anim').checked=S.anim;$('anim').onchange=()=>{S.anim=$('anim').checked;save();if(S.id)build();};
   [['xgen','xgen',false],['spark','fxSpark',true],['punch','fxPunch',false]].forEach(([id,k,d])=>{if(S[k]===undefined)S[k]=d;$(id).checked=S[k];
@@ -785,10 +787,18 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   const NS='http://www.w3.org/2000/svg';
   let TR=null;   // {nodes:[], byK:{}, cam:{x,y,s}}
   const treeList=()=>seq();
+  // Generationen-Modus (nur Pixelwolke): ein Schritt = eine Zeile des Baums. Münzen gehören zur Generation ihres Kreises, Formen zu der ihrer Station.
+  const GM=()=>S.view==='cloud'&&!!S.gm;
+  function gsteps(){const L=seq(),m=new Map(),st={};L.forEach(x=>{if(!x.coinStep&&!x.isForm)st[x.k]=x;});
+    const parGen=k=>{const a=AV.find(y=>y.k===k&&S.sel[y.k]);if(!a)return null;const ld=a.leadK&&AV.find(y=>y.k===a.leadK);return (ld||a).gen;};
+    const keyOf=x=>x.coinStep?x.lead.gen:x.isForm?(parGen(x.parentK)||x.gen):x.gen;
+    L.forEach(x=>{const g=keyOf(x);if(!m.has(g))m.set(g,{genStep:true,gen:g,k:'gen/'+g,items:[]});m.get(g).items.push(x);});
+    return [...m.values()];}
+  const steps=()=>GM()?gsteps():seq();
   function isTree(){return S.view==='tree'||S.view==='cloud';}
   function treeBuild(L){
     world.innerHTML='';const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','zr-lines');world.appendChild(svg);
-    const hasF=L.some(a=>a.isForm),G=hasF?690:540,SX=370,SX2=320,SY=180,SY2=150,NT=370,NSd=275,NF=215;
+    const gm=GM(),hasF=L.some(a=>a.isForm),G=gm?(hasF?1000:900):hasF?690:540,SX=370,SX2=320,SY=180,SY2=150,NT=370,NSd=275,NF=215;
     const gens=[...new Set(L.map(a=>a.gen))].sort((a,b)=>a-b);
     const nodes=[],byK={},junc={},OV=0.2;   // OV = Überlappung der 8er-Kreise
     const stations=[];L.forEach(a=>{if(a.isForm||a.coinStep)return;stations.push(a);if(a.grp)a.grp.slice(1).forEach(m=>stations.push(m));});
@@ -805,8 +815,10 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
         let prev=main?byK[main.k]:{x:0,y,size:0,main:true,isJ:true};
         // Fächer: jede Nebenedition zweigt DIREKT von der Hauptedition ab (nicht als Kette hintereinander) – neuere weiter oben
         const sideL=inGen.filter(a=>a!==main&&(KIND[a.k]||'vz')===kind),fanN=sideL.filter(a=>!a.leadK).length;
-        const FAN=kind==='jp'?[[-35*Math.PI/180,Math.hypot(SX,SY)]]:fanN<=1?[[Math.atan2(SY,SX),Math.hypot(SX,SY)]]:fanN===2?[[-2,685],[32,400]]:[[-30,760],[0,700],[32,400]];
-        if(fanN>1)FAN.forEach(f=>f[0]=f[0]*Math.PI/180);
+        // Generationen-Modus (Hochformat): Nebeneditionen schräg ÜBER der Hauptedition statt weit daneben – die ganze Generation passt größer ins Bild
+        const P=(dx,dy)=>[Math.atan2(-dy,dx),Math.hypot(dx,dy)];
+        const FAN=gm?(kind==='jp'?[P(360,40)]:fanN<=1?[P(250,-420)]:fanN===2?[P(470,-30),P(250,-420)]:[P(470,-30),P(580,-420),P(250,-420)]):kind==='jp'?[[-35*Math.PI/180,Math.hypot(SX,SY)]]:fanN<=1?[[Math.atan2(SY,SX),Math.hypot(SX,SY)]]:fanN===2?[[-2,685],[32,400]]:[[-30,760],[0,700],[32,400]];
+        if(fanN>1&&!gm)FAN.forEach(f=>f[0]=f[0]*Math.PI/180);
         const base=prev;let fi=0;
         sideL.forEach((a,k)=>{
           const n={a,size:NSd,main:false,gen:g,ti,k,side:kind};
@@ -924,9 +936,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function camApply(){const c=TR.cam,an=camAnchor();world.style.transform=`translate(${an.cx-c.x*c.s}px,${an.cy-c.y*c.s}px) scale(${c.s})`;}
   function camFor(n){const W=T.stage.clientWidth,H=T.stage.clientHeight,frac=T.fmt==='shorts'?(n.main?0.5:n.form?0.4:0.44):(n.main?0.32:n.form?0.25:0.27);
     return{x:n.x,y:n.y+n.size*0.06,s:Math.min(W,H*1.2)*frac/n.size};}
-  function camAll(list){const W=T.stage.clientWidth,H=T.stage.clientHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  function camAll(list,maxS){const W=T.stage.clientWidth,H=T.stage.clientHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     list.forEach(n=>{const hw=(n.w||n.size)*.6;x0=Math.min(x0,n.x-hw);x1=Math.max(x1,n.x+hw);y0=Math.min(y0,n.y-n.size*.6);y1=Math.max(y1,n.y+n.size*.85);});
-    const sh=T.fmt==='shorts',aw=W*(sh?.84:.46),ah=H*(sh?.52:.86),s=Math.min(aw/(x1-x0),ah/(y1-y0));
+    const sh=T.fmt==='shorts',aw=W*(sh?.84:.46),ah=H*(sh?.52:.86),s=Math.min(aw/(x1-x0),ah/(y1-y0),maxS||1e9);
     const an=camAnchor(),midY=sh?H*0.555:H*0.5;return{x:(x0+x1)/2,y:(y0+y1)/2-(midY-an.cy)/s,s};}
   function camFly(to,ms,dip){TM.set('Kamera',1);TM.target=to;const a=Object.assign({},TR.cam);return tween(ms,k=>{const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     const ls=Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e;TR.cam={x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e,s:Math.exp(ls)*(1-(dip||0)*Math.sin(Math.PI*k))};camApply();}).then(()=>{TM.set('Kamera',0);if(TM.target===to)TM.target=null;});}
@@ -1070,9 +1082,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   function dissolve(n){if(!n)return;clearTimeout(n.a._ot);n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);if(n.a.el)n.a.el.classList.remove('on');n.el.classList.add('emb');if(n.el.classList.contains('pressed'))n.el.classList.add('stamped');}
   async function stamp(n){embDraw(n);zs('stamp');n.el.classList.remove('press','thud');void n.el.offsetWidth;n.el.classList.add('press','thud','pressed');TM.ev('Prägung: '+n.a.name);await HBW.sleep(480);n.el.classList.remove('press');}
   const holdMs=a=>a.once&&a.animated?(a.onceMs||1500)+150:(S.cHold??1)*1000;
-  async function landReveal(n,a,D){   // Wolke liegt als Raster im Kreis → zum scharfen Sprite verfeinern, dann Animation übernehmen
+  async function landReveal(n,a,D,quiet){   // Wolke liegt als Raster im Kreis → zum scharfen Sprite verfeinern, dann Animation übernehmen
     const fp=a.animated&&a.el?aniFresh(a):null,B=420/PG;
-    zs(n.form?'form':'reveal',a.gen);cry(a,.05);
+    if(!quiet){zs(n.form?'form':'reveal',a.gen);cry(a,.05);}
     if(pc){pc.style.transition='opacity .28s ease';pc.style.opacity=0;setTimeout(()=>{pClear();pc.style.transition='none';pc.style.opacity=1;},300);}
     await tween(D*.6,k=>nodeDraw(n,B-(B-1)*ease(k),false,1));   // sofort voll deckend – nur die Wolke darüber blendet aus (kein Abdunkeln)
     if(a.animated&&a.el){await fp;await nextFrame();a.el.classList.add('on');if(a.once)a.atRest=false;TR.act=n;await nextFrame();await nextFrame();n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);
@@ -1113,6 +1125,42 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     TR.extra=(TR.extra||[]).concat(ns);
     await HBW.sleep(Math.max(...ns.map(n=>holdMs(n.a))));
     await Promise.all(ns.map(n=>stamp(n)));
+  }
+  // Generationen-Modus: alle Kreise der vorigen Generation zerfallen gemeinsam, die Wolke teilt sich auf alle Stationen + Formen dieser Generation.
+  // Formen bleiben gestrichelte Abzweigungen, Münzen drehen sich nach der Landung hinter ihrem Kreis heraus.
+  async function cloudGen(g,i){
+    const items=g.items,ns=[],coinJobs=[];
+    items.forEach(x=>{
+      if(x.coinStep){const n=TR.byK[x.lead.k];if(n)coinJobs.push([n,x.coins.map(m=>TR.byK[m.k]).filter(Boolean)]);return;}
+      (x.fgrp||[x]).forEach(f=>{const n=TR.byK[f.k];if(n)ns.push(n);});
+      if(x.grpShow){const n=TR.byK[x.k];if(n)coinJobs.push([n,x.grpShow.slice(1).map(m=>TR.byK[m.k]).filter(Boolean)]);}});
+    if(!ns.length&&!coinJobs.length)return;
+    const main=ns.find(n=>n.main)||ns.find(n=>!n.form)||ns[0]||coinJobs[0][0];
+    const com=(S.com[main.a.k]||'').trim();comEl.textContent=com;comEl.style.visibility=com?'visible':'hidden';if(com)pop(comEl);
+    if(i===0&&S.intro){await tween(450,k=>{view.alpha=1-k;redraw();});view.e=null;redraw();T.layer.classList.remove('intro');}
+    const D=(+S.dur||0.9)*1000,prev=(TR.gprev||[]).filter(n=>!ns.includes(n));
+    await Promise.all(ns.concat(prev).map(sampPrep));
+    TM.ev('Generation '+g.gen+': '+ns.map(n=>n.a.isForm?n.a.formLabel:n.a.name).join(' + '));
+    const box=ns.concat(...coinJobs.map(c=>[c[0]].concat(c[1])));
+    const fly=camFly(camAll(box,camFor({size:370,main:true,x:0,y:0}).s),1150,prev.length?.12:0);zs('cloud',1.15);if(ns.some(n=>n.form))zs('form');   // Zoom nie größer als bei einer einzelnen Hauptedition
+    (async()=>{const j=TR.junc[g.gen];if(!ns.some(n=>n.main)&&j&&j.ln&&!j.grown){j.grown=true;await grow(j.ln,j.len,450);}
+      ns.forEach(n=>{if(!n.ln)return;if(n.form){n.ln.style.transition='opacity .45s ease';n.ln.style.opacity=1;}else grow(n.ln,n.len,700);});})();
+    ns.forEach(n=>{n.el.classList.remove('sil','emb','stamped','pressed','hbw-pop');n.el.classList.add('on');void n.el.offsetWidth;n.el.classList.add('hbw-pop');n.shown=true;n.lab.classList.add('on');
+      n.cv.getContext('2d').clearRect(0,0,n.cv.width,n.cv.height);});
+    const dst=ns.map(sample);
+    if(prev.length){   // Wolke der vorigen Generation: gemischt und nach Zielgröße aufgeteilt
+      const all=[].concat(...prev.map(sample)).sort(()=>Math.random()-.5);prev.forEach(dissolve);
+      const tot=dst.reduce((s,d)=>s+d.length,0)||1;let o=0;
+      await cloudFlyN(ns.map((n,k)=>{const c=Math.max(1,Math.round(all.length*dst[k].length/tot)),part=all.slice(o,o+c);o+=c;return{src:part.length?part:all,dst:dst[k]};}),1150);}
+    else await cloudFlyN(ns.map((n,k)=>({src:scatter(dst[k],n),dst:dst[k],fadeIn:true})),1150);
+    await fly;
+    coinJobs.forEach(([n,cs],k)=>coinsOut(n,D*.6+120+k*250,cs));
+    await Promise.all(ns.map((n,k)=>landReveal(n,n.a,D,k>0)));
+    TR.gprev=ns;TR.carrier=main;TR.extra=[];
+    const cw=coinJobs.length?coinJobs.reduce((t,c)=>t+c[1].reduce((u,m,k)=>u+Math.max(260,520-k*90),0),0)+250*(coinJobs.length-1):0;
+    await HBW.sleep(Math.max(Math.max(0,cw-D*.6),...ns.map(n=>holdMs(n.a))));
+    if(ns.length){zs('stamp');await Promise.all(ns.map(n=>{embDraw(n);n.el.classList.remove('press','thud');void n.el.offsetWidth;n.el.classList.add('press','thud','pressed');
+      return HBW.sleep(480).then(()=>n.el.classList.remove('press'));}));}
   }
   // Finale: erstes Sprite wird schon VOR dem Rauszoom (außerhalb des Bildes) zurückgesetzt → Rauszoom → Mitte fällt weg,
   // gestrichelte Linie zwischen erstem (unten) und letztem (oben) → beide rücken zusammen, Anordnung wie im Baum
@@ -1163,7 +1211,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   async function cloudLoop(){zs('loop',1);world.style.transition='opacity .45s';world.style.opacity=0;
     world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>{x.style.transition='opacity .4s';x.style.opacity=0;});await HBW.sleep(480);
     cloudReset();treeBuild(treeList());treeIdle();world.style.opacity=1;await HBW.sleep(450);}
-  function cloudReset(){pClear();if(TR)TR.extra=[];if(world.parentNode)world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>x.remove());if(TR)TR.carrier=null;}
+  function cloudReset(){pClear();if(TR){TR.extra=[];TR.gprev=null;}if(world.parentNode)world.parentNode.querySelectorAll('.zr-finLab').forEach(x=>x.remove());if(TR)TR.carrier=null;}
 
   // lange Namen (z. B. „Cosplay-Pikachu“, „Verteidigungsform“) passend verkleinern statt über den Rand laufen
   function yFit(){['.y','.g'].forEach(c=>{const e=yEl.querySelector(c);if(!e)return;e.style.fontSize='';e.style.whiteSpace='nowrap';
@@ -1342,14 +1390,18 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
   /* ===================== Ablauf ===================== */
   const list=()=>seq();
   const introOff=()=>S.intro?1:0;
-  const count=()=>{const n=list().length;return n?n+introOff()+(S.fam?1:0)+(S.loop?1:0):0;};
+  const count=()=>{const n=steps().length;return n?n+introOff()+(S.fam?1:0)+(S.loop?1:0):0;};
   // geschätzte Dauer eines Schritts in ms (für die Gesamtdauer-Anzeige / Zieldauer) – entspricht den Zeiten in treeRun & Co.
   let estL=null,estT=0;
-  function estimate(i){const now=performance.now();if(!estL||now-estT>60){estL=list();estT=now;}const L=estL,tree=isTree(),D=(+S.dur||0.9)*1000;
+  function estimate(i){const now=performance.now();if(!estL||now-estT>60){estL=steps();estT=now;}const L=estL,tree=isTree(),D=(+S.dur||0.9)*1000;
     if(S.intro){if(i===0)return 1150;i--;}
     if(S.view==='cloud'){
-      if(i>=L.length){if(S.fam&&i===L.length){const n=L.filter(a=>!a.coinStep).length;return 600+1400+250+950+n*35+1100+500;}return 930;}
-      const a=L[i];if(a.coinStep){let t=0;a.coins.forEach((m,k)=>t+=Math.max(260,520-k*90));return 700+t+500;}
+      if(i>=L.length){if(S.fam&&i===L.length){const n=GM()?seq().filter(a=>!a.coinStep).length:L.filter(a=>!a.coinStep).length;return 600+1400+250+950+n*35+1100+500;}return 930;}
+      const a=L[i];
+      if(a.genStep){const its=expand(a.items.filter(x=>!x.coinStep)),cj=a.items.filter(x=>x.coinStep).map(x=>x.coins).concat(a.items.filter(x=>x.grpShow).map(x=>x.grpShow.slice(1)));
+        const cw=cj.length?cj.reduce((t,c)=>t+c.reduce((u,m,k)=>u+Math.max(260,520-k*90),0),0)+250*(cj.length-1):0;
+        return 1150+D*.6+(its.length?Math.max(cw-D*.6,...its.map(holdMs))+480:cw);}
+      if(a.coinStep){let t=0;a.coins.forEach((m,k)=>t+=Math.max(260,520-k*90));return 700+t+500;}
       const g=a.fgrp||[a],h=Math.max(...g.map(x=>holdMs(x)));return 1150+D*.6+h+480;}
     if(i>=L.length){
       if(S.fam&&i===L.length){if(tree){const g=new Set(L.map(a=>a.gen)).size;return 900+1100+Math.min(9000,900+Math.max(1,g-1)*1.05*650)+250;}
@@ -1362,7 +1414,9 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     return S.trans==='flash'?100:S.trans==='fade'?D:(i===0&&!S.intro?D*0.7:D);}
   T.flow({
     count,estimate,
-    label:i=>{const L=list();if(S.intro){if(i===0)return 'Offizielles Artwork aufdecken';i--;}if(i<L.length){const x=L[i],g=x.coinStep?x.coins:x.grpShow;if(x.fgrp)return 'Formen: '+x.fgrp.map(f=>f.formLabel).join(' + ');return (g?(x.coinStep?'Münze: ':'')+g.map(g=>`${g.year} ${g.name}`).join(' + '):x.isForm?`${x.formLabel} (${x.name})`:`${x.year||''} ${x.name}`).trim();}
+    label:i=>{const L=steps();if(S.intro){if(i===0)return 'Offizielles Artwork aufdecken';i--;}
+      if(i<L.length&&L[i].genStep)return 'Gen '+L[i].gen+': '+L[i].items.map(x=>x.coinStep?'Münze '+x.coins.map(c=>c.name).join(' + '):x.fgrp?x.fgrp.map(f=>f.formLabel).join(' + '):x.isForm?x.formLabel:x.grpShow?x.grpShow.map(c=>c.name).join(' + '):x.name).join(' · ');
+      if(i<L.length){const x=L[i],g=x.coinStep?x.coins:x.grpShow;if(x.fgrp)return 'Formen: '+x.fgrp.map(f=>f.formLabel).join(' + ');return (g?(x.coinStep?'Münze: ':'')+g.map(g=>`${g.year} ${g.name}`).join(' + '):x.isForm?`${x.formLabel} (${x.name})`:`${x.year||''} ${x.name}`).trim();}
       if(S.fam&&i===L.length)return S.view==='cloud'?'Finale: erstes & letztes Sprite':isTree()?'Gesamtbild':'Familienfoto';return 'Zurück zum Anfang (Schleife)';},
     reset:async()=>{
       AV.forEach(x=>{if(x._own){Object.assign(x,x._own);delete x._own;}});
@@ -1389,12 +1443,13 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
       else view={e:S.intro?ART:L[0],block:1,alpha:1,black:true},redraw();   // Teaser: Silhouette (Artwork bzw. erste Station)
     },
     run:async i=>{
-      const L=list(),tree=isTree();
+      const L=steps(),tree=isTree();
       if(S.intro){if(i===0)return introReveal();i--;}
       if(i>=L.length){
         if(S.fam&&i===L.length)return S.view==='cloud'?cloudEnd():tree?treeOverview():family();
         return S.view==='cloud'?cloudLoop():tree?treeLoop():stdLoop();
       }
+      if(L[i].genStep)return cloudGen(L[i],i);
       if(S.view==='cloud')return cloudRun(i);
       if(tree)return treeRun(i);
       if(L[i].coinStep){if(aniCur!==L[i].lead&&view.e!==L[i].lead)await show(L[i].lead);const g=L[i].coins,y0=g[0].year,y1=g[g.length-1].year;   // gleiches Bild, weitere Editionen: Jahr & Namen wechseln
