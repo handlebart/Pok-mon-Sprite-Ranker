@@ -40,6 +40,8 @@ async def main():
                 miss=await pg.evaluate("g=>__ZTR().nodes.filter(n=>n.gen===g&&!n.coin&&!n.shown).map(n=>n.a.name)",g)
                 assert not miss,(g,miss)
                 await st.screenshot(path=os.path.join(SHOTS,f'zrgen_{g}.png'))
+        fin=await pg.evaluate("()=>[...document.querySelectorAll('.zr-finLab')].map(d=>d.textContent)")
+        print('Finale',fin);assert any('Champions' in t for t in fin),fin
         assert not errs,errs
         print('OK',n,'Schritte')
         await b.close()

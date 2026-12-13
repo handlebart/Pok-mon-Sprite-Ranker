@@ -1156,7 +1156,7 @@ const an=camAnchor(),W=T.stage.clientWidth,H=T.stage.clientHeight,m=W*0.25,x=an.
     await fly;
     coinJobs.forEach(([n,cs],k)=>coinsOut(n,D*.6+120+k*250,cs));
     await Promise.all(ns.map((n,k)=>landReveal(n,n.a,D,k>0)));
-    TR.gprev=ns;TR.carrier=main;TR.extra=[];
+    TR.gprev=ns;const st=ns.filter(n=>!n.form);TR.carrier=st.length?st.reduce((p,q)=>q.a.tl>p.a.tl?q:p):main;TR.extra=[];   // fürs Finale: neueste Station der Generation (z. B. Champions statt Karmesin)
     const cw=coinJobs.length?coinJobs.reduce((t,c)=>t+c[1].reduce((u,m,k)=>u+Math.max(260,520-k*90),0),0)+250*(coinJobs.length-1):0;
     await HBW.sleep(Math.max(Math.max(0,cw-D*.6),...ns.map(n=>holdMs(n.a))));
     if(ns.length){zs('stamp');await Promise.all(ns.map(n=>{embDraw(n);n.el.classList.remove('press','thud');void n.el.offsetWidth;n.el.classList.add('press','thud','pressed');

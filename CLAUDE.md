@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 13.12.2026 · letzte ausgelieferte Version: **566**
+Stand: 13.12.2026 · letzte ausgelieferte Version: **567**
 
 ## 1. Was ist handlebart?
 
@@ -266,7 +266,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v566)
+## 5. Zuletzt geändert (v497–v567)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -340,6 +340,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v565:** Custom-Shiny 3D Gorgasonn #864 (Nutzer-Video: rosa Augen am iPhone in der blass-lila Fläche, erst nach „Stufen einzeln“ eigene 2 %; dazu Schale/Sockel und Äste fleckig vermischt). Neu: `STRICT3` (Menge von Pokémon-Nummern) → `surfacesF(G,soft,id)` gibt `kx` an `surfacesK` weiter; nur dann zwei Regeln in `ok()`: a) kräftig getönt (C > 0,06) ↔ blass getönt (0,012 < C < 0,045) mit Farbton normal > 25° → getrennt (Augen C 0,097/−11° ↔ Lila 0,02–0,04/−46…−52°, im Container knapp unter, am iPhone über der 38°-Grenze); b) in Normal und Shiny farblos, Verhältnis Shiny÷Normal-Helligkeit > 0,2 auseinander → getrennt (Schale 0,52–0,66 ↔ Äste 0,85–1,0; Ast-Gruppe 0,85 hing an der Schale, Toleranz in `same` 0,42). **Für alle 3D-Modelle hätten die Regeln 22 von 49 geprüften verändert → nur per Nummer** (Grundsatz). Gorgasonn jetzt bei 10 Startwerten stabil: Schale+Sockel ~60 %, Äste+Körper ~44 %, Augen ~2,4 % (manchmal 1–2 kleine Reste extra). Alle anderen 48 unverändert. Bestehendes Preset: „Flächen neu erkennen“. Test: `test/klumpen3d.py`. **Weitere Pokémon mit ähnlichem Problem: Nummer in `STRICT3` eintragen und vorher/nachher prüfen.**
 
 - **v566:** Sprite-Zeitreise: 📚 Generationen-Modus für die Pixelwolke – ein Tipp deckt eine ganze Generation auf, die Wolke teilt sich auf alle Stationen und Formen, Münzen drehen sich heraus; kompaktere Anordnung fürs Hochformat.
+
+- **v567:** Generationen-Modus: Finale zeigt die neueste Station der letzten Generation (Champions), nicht die Hauptedition (Karmesin) – `TR.carrier` = Station mit höchstem `tl` der Generation (Formen ausgenommen). Test `zrgen1.py` prüft das Finale.
 
 ## 6. Entscheidungen und Gründe
 
