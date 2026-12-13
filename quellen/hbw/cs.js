@@ -188,6 +188,14 @@
         // (116°, 104°) passten zu beiden Seiten und ketteten sie zusammen.
         if(kl&&nv(A)>0.6&&nv(B)>0.6&&sv(A)>0.6&&sv(B)>0.6){const hn=g=>Math.atan2(g.f[1],g.f[0])*180/Math.PI,hs=g=>Math.atan2(g.f[3],g.f[2])*180/Math.PI,sd=(x,y)=>{let d=y-x;while(d>180)d-=360;while(d<-180)d+=360;return d;};
           if(hdiff(hn(A),hn(B))>30&&Math.abs(sd(sd(hn(A),hs(A)),sd(hn(B),hs(B))))>25)return false;}
+        // 3D-Klumpen (v563, Galar-Arktos #10169: alles eine Fläche 100 %), ebenfalls nur mit kl:
+        // a) Shiny-Helligkeit ÷ Normal-Helligkeit ist unabhängig vom Licht (Schatten dunkelt beide gleich). Unterscheidet sie sich um mehr als Faktor 1,6
+        //    (schwarzer Hals/Beine → im Shiny weiß 2,4 ↔ Federn 1,1), sind es verschiedene Teile.
+        // b) Beide getönt, Farbton > 20° auseinander UND Helligkeit > 0,1 → verschiedene Teile (dunkellila Schweif −68° L 0,43 ↔ helllila Federn −42° L 0,66;
+        //    Kappalores braune Streifen 65° L 0,67 ↔ Fell 86–90° L 0,78–0,85). Schattierung derselben Farbe behält den Farbton (Federn L 0,54…0,84 alle −42°).
+        //    Zusätzlich muss sich der Shiny-Farbton um > 10° unterscheiden: Bisasams Körper-Schatten driftet im Normal 170° → 190°, im Shiny nur 134–140° → bleibt eine Fläche.
+        if(kl&&A.m&&B.m){const ra=(A.s||A.m)[0]/Math.max(0.05,A.m[0]),rb=(B.s||B.m)[0]/Math.max(0.05,B.m[0]);if(Math.abs(Math.log(ra/rb))>0.47)return false;
+          const As=A.s||A.m,Bs=B.s||B.m;if(C(A.m)>0.03&&C(B.m)>0.03&&C(As)>0.03&&C(Bs)>0.03&&Math.abs(A.m[0]-B.m[0])>0.1&&hdiff(H(A.m[1],A.m[2]),H(B.m[1],B.m[2]))>20&&hdiff(H(As[1],As[2]),H(Bs[1],Bs[2]))>10)return false;}
         return true;};
     for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)if(same(G[i],G[j])){const a=f(i),b=f(j);if(a===b)continue;
       if(mem[a].every(x=>mem[b].every(y=>ok(x,y)))){par[b]=a;mem[a].push(...mem[b]);}}
