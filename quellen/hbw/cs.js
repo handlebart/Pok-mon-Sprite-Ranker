@@ -151,10 +151,12 @@
       const mem=out.filter(p=>fd(p.f,c)<0.12);if(mem.length<X.length*0.002)break;const g={f:c,m:[0,0,0],s:[0,0,0],n:mem.length};mem.forEach(p=>{for(let q=0;q<3;q++){g.m[q]+=p.m[q]/mem.length;g.s[q]+=p.s[q]/mem.length;}});G.push(g);}
     return G.sort((a,b)=>b.n-a.n);}
   // Flächen aus licht-unabhängigen Gruppen: nur wirklich gleich aufgebaute zusammenlegen
-  function surfacesF(G,soft){const F=surfacesK(G,soft,false);if(soft!==2)return F;
+  // 3D-Modelle mit eigenen, strengeren Regeln (kx in surfacesK). Nur hier eintragen, wenn das Problem bei genau diesem Pokémon auftrat.
+  const STRICT3=new Set([864]);
+  function surfacesF(G,soft,id){const kx=soft===2&&STRICT3.has(+id);const F=surfacesK(G,soft,false,kx);if(soft!==2)return F;
     // 3D-Klumpen (v562): nur wenn EINE Fläche ≥ 90 % des Pokémon ist, die Farbton-Regel unten zuschalten – alle anderen bleiben exakt wie bisher
-    const tot=G.reduce((a,g)=>a+g.n,0)||1,mx=Math.max(...F.map(f=>f.reduce((a,i)=>a+G[i].n,0)));return mx/tot>=0.9?surfacesK(G,soft,true):F;}
-  function surfacesK(G,soft,kl){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+    const tot=G.reduce((a,g)=>a+g.n,0)||1,mx=Math.max(...F.map(f=>f.reduce((a,i)=>a+G[i].n,0)));return mx/tot>=0.9?surfacesK(G,soft,true,kx):F;}
+  function surfacesK(G,soft,kl,kx){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
     // gleich, wenn: Farbton normal UND shiny ähnlich (Pixel-Künstler verschieben Schatten oft um 20–30° im Farbton), gleiches Shiny-Verhalten, bei Grau ähnliche Helligkeit
     const H=(x,y)=>Math.atan2(y,x)*180/Math.PI,C=m=>Math.hypot(m[1],m[2]),same=(a,b)=>{
       // fast farblos in Normal UND Shiny (z. B. Lugias Weiß mit leichtem Blaustich ↔ reines Weiß der Glanzlichter) → gleiche Fläche, wenn die Helligkeit passt
@@ -186,6 +188,13 @@
         // 3D-Klumpen (v562, nur mit kl – s. surfacesF; Kappalores #272: grüner Hut + gelber Körper eine Fläche 98 %): beide farbig in Normal und Shiny, Farbton normal > 30° auseinander
         // UND das Shiny verschiebt den Farbton unterschiedlich (> 25°: Hut 130° → 175°, Körper 65–92° bleibt) → verschiedene Teile. Übergangs-Töne
         // (116°, 104°) passten zu beiden Seiten und ketteten sie zusammen.
+        // NUR für Pokémon in STRICT3 (kx, v565 – Grundsatz: gleiche Regel für alle hätte 22 von 49 geprüften 3D-Modellen verändert).
+        // 3D (v565, Gorgasonn #864, Nutzer-Video: rosa Augen am iPhone in der blass-lila Fläche; Schale und Äste vermischt):
+        // a) kräftig getönt (C > 0,06) ↔ blass (C < 0,045), Farbton normal > 25° auseinander → nie eine Fläche (Augen C 0,097 −11° ↔ Lila C 0,02–0,04 −46…−52°;
+        //    lagen mit 35–41° knapp an der 38°-Grenze, am iPhone darunter).
+        // b) in Normal UND Shiny farblos: Helligkeit Shiny ÷ Normal unterscheidet sich um > 0,2 → nie eine Fläche (Schale weiß → Shiny dunkelgrau 0,52–0,66 ↔ Äste bleiben hell 0,85–1,0).
+        if(kx&&A.m&&B.m){const ca=C(A.m),cb=C(B.m);if(Math.max(ca,cb)>0.06&&Math.min(ca,cb)<0.045&&Math.min(ca,cb)>0.012&&hdiff(H(A.m[1],A.m[2]),H(B.m[1],B.m[2]))>25)return false;
+          if(nv(A)<0.6&&nv(B)<0.6&&sv(A)<0.6&&sv(B)<0.6&&Math.abs(A.f[5]-B.f[5])/0.6>0.2)return false;}
         if(kl&&nv(A)>0.6&&nv(B)>0.6&&sv(A)>0.6&&sv(B)>0.6){const hn=g=>Math.atan2(g.f[1],g.f[0])*180/Math.PI,hs=g=>Math.atan2(g.f[3],g.f[2])*180/Math.PI,sd=(x,y)=>{let d=y-x;while(d>180)d-=360;while(d<-180)d+=360;return d;};
           if(hdiff(hn(A),hn(B))>30&&Math.abs(sd(sd(hn(A),hs(A)),sd(hn(B),hs(B))))>25)return false;}
         // 3D-Klumpen (v563, Galar-Arktos #10169: alles eine Fläche 100 %), ebenfalls nur mit kl:
@@ -691,7 +700,7 @@
   function detectArt(art,id){if(art.miss)throw new Error('shiny');const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g,1)};}
   async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src);if(pr.miss)throw new Error('shiny');const fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
-    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,isPx(src)?0:src==='3d'?2:1);
+    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,isPx(src)?0:src==='3d'?2:1,Q.id);
     const ey=Q.S[src]&&Q.S[src].ey,ek=Q.S[src]&&Q.S[src].ek;Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice()),ey,dn:src==='3d'?1:undefined,ek};return Q.S[src];}   // Augen bleiben beim Neu-Erkennen
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}
