@@ -1147,11 +1147,14 @@
   function stlSave(L){if(!L.some(o=>o.on&&!stNA(o))){const o=L.find(o=>!stNA(o));if(o)o.on=true;}
     S.stnOrd=L.filter(o=>o.k).map(o=>o.k);S.stn=S.stn||{};L.forEach(o=>{if(o.k)S.stn[o.k]=!!o.on;});S.stl=S.stl||{};
     if(L.some(o=>!o.k||o.side||o.v!=null||o.pv))S.stl[HM()]=L;else delete S.stl[HM()];save();stlUI();if(!T.busy)T.reset();}
-  function stName(o,stage){const t=norm(o),n=nVars(t.f),vl=t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'';
+  // v570: Buchstabe der Variante auf der Bühne nur, wenn im Short noch eine Custom-Station desselben Pokémon mit derselben Quelle und anderer Variante steckt (Nutzer: „3D A“ ohne zweites 3D)
+  function varDup(o){const t=norm(o),n=nVars(t.f),vo=Math.min(o.v??curV(t.f),n-1);
+    return stlGet().some(x=>{if(!x.on||stNA(x))return false;const u=norm(x);return u.f===t.f&&u.r==='custom'&&u.s===t.s&&Math.min(x.v??curV(u.f),n-1)!==vo;});}
+  function stName(o,stage){const t=norm(o),n=nVars(t.f),vl=t.r==='custom'&&o.v!=null&&n>1&&(!stage||varDup(o))?' '+LET2[Math.min(o.v,n-1)]:'';
     const sn=isPx(t.s)?'Pixel'+(o.pv&&!stage?' ('+(PXV.find(q=>q[0]===o.pv)||PXV[0])[1]+')':''):SRCN[t.s];
     return(t.f!==HM()?nm(t.f)+' · ':'')+(t.r==='custom'?'Custom · '+sn:RL[t.r]+(t.s!=='art'?' · '+sn:''))+vl;}
   // kürzerer Name auf der Bühne: bei Formen nur der Formname (+ Rolle/Quelle, wenn nicht Custom · Artwork)
-  function stStage(o){const t=norm(o);if(t.f===HM())return stName(o,1);const n=nVars(t.f);return nm(t.f)+(t.r!=='custom'?' · '+RL[t.r]:'')+(t.s!=='art'?' · '+SRCN[t.s]:'')+(t.r==='custom'&&o.v!=null&&n>1?' '+LET2[Math.min(o.v,n-1)]:'');}
+  function stStage(o){const t=norm(o);if(t.f===HM())return stName(o,1);const n=nVars(t.f);return nm(t.f)+(t.r!=='custom'?' · '+RL[t.r]:'')+(t.s!=='art'?' · '+SRCN[t.s]:'')+(t.r==='custom'&&o.v!=null&&n>1&&varDup(o)?' '+LET2[Math.min(o.v,n-1)]:'');}
   // Station mit beliebigem Pokémon (v564, Nutzer: im Bisasam-Short auch Bisaflor zeigen, bei Solgaleo die Necrozma-Fusion): „＋ Anderes Pokémon …“
   // in der Auswahl → Namensfeld (Arten + Formen). Das Pokémon wird wie eine Form zur Station (o.f), bekommt sein eigenes Preset S.per[f] und steht
   // in „Gespeicherte Shorts“ unter dem Short (shorts() kids). Pokémon, die schon als Station im Short stecken, stehen gleich in der Auswahl.
