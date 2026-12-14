@@ -30,6 +30,8 @@
 .hbw-bgHost{position:absolute;inset:0;overflow:hidden}
 .hbw-bg{position:absolute;inset:0}
 .hbw-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 38%,rgba(0,0,0,.5) 100%)}
+.hbw-stage.hbw-light{background:#f3f4f6}
+.hbw-stage.hbw-light .hbw-vig{background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(60,64,80,.16) 100%)}
 .hbw-layer{position:absolute;inset:0}
 .hbw-safe{position:absolute;inset:0;pointer-events:none;z-index:50}
 .hbw-safe[hidden]{display:none}

@@ -142,14 +142,15 @@
     T.status=t=>{const s=T.$('status');if(s)s.textContent=t||'';};
 
     /* Format + Hintergrund */
-    const base=T.load({fmt:o.fmt||'shorts',bg:'loop',safe:false});if(!['loop','still','dark'].includes(base.bg))base.bg='loop';   // früher konnte hier die Custom-Shiny-Musik landen
+    const base=T.load({fmt:o.fmt||'shorts',bg:'loop',safe:false});if(!['loop','still','dark','light','lightStill'].includes(base.bg))base.bg='loop';   // früher konnte hier die Custom-Shiny-Musik landen
     T.fmt=base.fmt;
     const fg=T.group('Bühne',`<div class="bar"><span class="seg" id="${key}-fmt"><button data-f="shorts">Shorts 9:16</button><button data-f="video">Video 16:9</button></span>
-      <label>Hintergrund <select id="${key}-bgSel"><option value="loop">Muster bewegt</option><option value="still">Muster still</option><option value="dark">Dunkel ohne Muster</option></select></label>
+      <label>Hintergrund <select id="${key}-bgSel"><option value="loop">Muster bewegt</option><option value="still">Muster still</option><option value="dark">Dunkel ohne Muster</option><option value="light">Hell bewegt</option><option value="lightStill">Hell still</option></select></label>
       <label><input type="checkbox" id="${key}-safe"> Shorts-Sicherheitszonen</label></div>`);
     const saveBase=()=>{const cur=T.load({});cur.fmt=T.fmt;cur.bg=T.$('bgSel').value;cur.safe=T.$('safe').checked;T.save(cur);};
     T.$('bgSel').value=base.bg;T.$('safe').checked=!!base.safe;
-    const applyBg=()=>{T.bgHost.style.display=T.$('bgSel').value==='dark'?'none':'';};
+    T.light=()=>/^light/.test(T.$('bgSel').value);   // helles Muster: Bühne bekommt .hbw-light, Tools können Texte dunkel setzen
+    const applyBg=()=>{T.bgHost.style.display=T.$('bgSel').value==='dark'?'none':'';T.stage.classList.toggle('hbw-light',T.light());};
     T.$('bgSel').onchange=()=>{applyBg();saveBase();};
     T.$('safe').onchange=()=>{applySafe();saveBase();};
     function applySafe(){view.querySelector('.hbw-safe').hidden=!(T.$('safe').checked&&T.fmt==='shorts');}
@@ -159,7 +160,7 @@
     T.$('fmt').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!T.busy)T.setFormat(b.dataset.f);});
     applyBg();
     window.muLoop(T.bg,{canvas:true,tile:()=>Math.max(80,Math.round((T.stage.clientWidth||400)*(T.fmt==='shorts'?.34:.17))),sec:8,
-      active:()=>T.active&&T.$('bgSel').value!=='dark'&&!window.HBW_NOBG,still:()=>T.$('bgSel').value==='still'});
+      active:()=>T.active&&T.$('bgSel').value!=='dark'&&!window.HBW_NOBG,still:()=>/still$|Still$/.test(T.$('bgSel').value),light:T.light});
 
     /* Bühnengröße */
     const rsCbs=[];T.onResize=cb=>rsCbs.push(cb);
