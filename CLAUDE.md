@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 14.12.2026 · letzte ausgelieferte Version: **570**
+Stand: 14.12.2026 · letzte ausgelieferte Version: **571**
 
 ## 1. Was ist handlebart?
 
@@ -267,7 +267,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v570)
+## 5. Zuletzt geändert (v497–v571)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -349,6 +349,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v569:** Custom-Shiny auf hellem Hintergrund: Stationsringe, Stiele der Farbkreise und Verbindungslinien dunkler (Original grau, Shiny goldgelb, Custom lila).
 
 - **v570:** Custom-Shiny: Varianten-Buchstabe (A/B …) im Stationsnamen auf der Bühne nur noch, wenn im Short eine weitere eingeschaltete Custom-Station desselben Pokémon mit derselben Quelle und anderer Variante steckt (`varDup` in `cs.js`, wirkt in `stName(o,1)`/`stStage`; Karten und Menü ⋯ zeigen den Buchstaben weiter). Nutzer: Solgaleo „Custom · 3D A“ ohne zweites 3D. Test: `test/stv1.py` (Hook nur in `out.html`, siehe Testkopf).
+
+- **v571:** Custom-Shiny: drei Effekte unter Short → „Effekte“, alle Standard aus (`S.fxW/fxH/fxP`, fehlt der Schlüssel = aus → bestehende Shorts unverändert; Idee 3/5/8 aus der Vorschlagsliste). ◐ **Vorher/Nachher-Wischer** (nur Custom-Stationen): nach dem Landen zieht eine weiße Linie mit Griff durch den Kreis, links Original derselben Quelle (`n.ro` aus `jNodes`, Slot `WSL` übernimmt `fi/t` → Pixel-Animation synchron), 650 ms hin, 320 ms halten, 560 ms zurück (`fxWipe`/`fxWipeDraw`); `estimate` +1,53 s je Custom-Station. 🌈 **Holo-Glanz**: Regenbogen-Streifen gleitet diagonal über das Pokémon (`fxHolo`/`fxHoloDraw`, Offscreen `HO`, `source-in` + `screen`), nach dem Landen jeder Custom-Station und gestaffelt im Überblick. 💥 **Kamera-Ruck** (`punch`, `J.pk`): 380 ms kurzer Zoom + Wackeln bei jeder Landung (schwächer bei Original). Test: `test/fx1.py [liquid|cloud] [light]`.
 
 ## 6. Entscheidungen und Gründe
 
