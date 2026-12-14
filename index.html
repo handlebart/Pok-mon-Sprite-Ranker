@@ -1679,7 +1679,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 568</div>
+  <div id="verTag">Version 569</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -8450,12 +8450,12 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     // Verbindungslinien
     wx.lineCap='round';wx.lineJoin='round';J.lines.forEach(l=>{const a=J.nodes[l.a],b=J.nodes[l.b],p=l.ref?l.ref.p:l.p;if(p<=0)return;const L=jPath(a,b);
       let tl=0;for(let i=1;i<L.length;i++)tl+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);let rem=tl*p;
-      wx.strokeStyle=l.tr?'rgba(255,255,255,.3)':'rgba(255,255,255,.55)';wx.lineWidth=Math.max(2,7*z);wx.setLineDash([]);wx.beginPath();wx.moveTo(X(L[0][0]),Y(L[0][1]));
+      wx.strokeStyle=T.light&&T.light()?(l.tr?'rgba(60,64,80,.22)':'rgba(60,64,80,.45)'):l.tr?'rgba(255,255,255,.3)':'rgba(255,255,255,.55)';wx.lineWidth=Math.max(2,7*z);wx.setLineDash([]);wx.beginPath();wx.moveTo(X(L[0][0]),Y(L[0][1]));
       for(let i=1;i<L.length&&rem>0;i++){const sl=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]),t=Math.min(1,rem/(sl||1));rem-=sl;wx.lineTo(X(L[i-1][0]+(L[i][0]-L[i-1][0])*t),Y(L[i-1][1]+(L[i][1]-L[i-1][1])*t));}wx.stroke();});
     // Stationen
     J.nodes.forEach(n=>{const r=ND*0.53*z,sx=X(n.x),sy=Y(n.y);if(n.ring>0){
-        const g=wx.createRadialGradient(sx,sy,0,sx,sy,r);g.addColorStop(0,n.col+'40');g.addColorStop(0.7,n.col+'14');g.addColorStop(1,n.col+'00');
-        wx.globalAlpha=n.ring;wx.fillStyle=g;wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.fill();wx.lineWidth=Math.max(2,6*z);wx.strokeStyle=n.col;wx.globalAlpha=n.ring*0.85;wx.stroke();wx.globalAlpha=1;}
+        const g=wx.createRadialGradient(sx,sy,0,sx,sy,r),rc=lc(n.col);g.addColorStop(0,rc+'40');g.addColorStop(0.7,rc+'14');g.addColorStop(1,rc+'00');
+        wx.globalAlpha=n.ring;wx.fillStyle=g;wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.fill();wx.lineWidth=Math.max(2,6*z);wx.strokeStyle=rc;wx.globalAlpha=n.ring*0.85;wx.stroke();wx.globalAlpha=1;}
       if(n.vis>0){wx.save();if(n.fill){const f=n.fill;wx.beginPath();wx.moveTo(sx-ND*z,Y(n.y+ND));   // Füllstand mit Welle
           for(let k=0;k<=24;k++){const xw=-ND*0.6+k/24*ND*1.2;wx.lineTo(X(n.x+xw),Y(f.y+Math.sin(xw*0.05+(f.t||0)*7)*f.w));}wx.lineTo(sx+ND*z,Y(n.y+ND));wx.closePath();wx.clip();}
         wx.globalAlpha=n.vis;wx.imageSmoothingEnabled=true;wx.drawImage(n.s.c,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.restore();wx.globalAlpha=1;}
@@ -8545,10 +8545,12 @@ T0=n.role==='custom'?TT(v,src):null;
       for(const a of adj){const L=build(rs,a),xm=Math.max(...L.pts.map(q=>q.x+q.r));if(!first)first=L;
         if(xm<=PAL.xm[mode]*ND&&top(L.pts)<=YM&&!hit(L.pts))return L;}
       if(tries>12){const L=first;return L;}}}
+  // heller Hintergrund (v569): Ringe, Stiele und Verbindungslinien dunkler (Namen behalten ihre Farbe, haben Kontur)
+  const LCOL={'#ffffff':'#4a4e5c','#fdd835':'#d4a000','#d9b8ff':'#8b5fd0'},lc=c=>T.light&&T.light()?(LCOL[c]||c):c;
   function palDraw(n,X,Y,z){const P2=n.pal,k=n.pk||0;if(!P2||!P2.length||k<=0)return;const al=Math.min(1,n.vis);if(al<=0.01)return;
     const mode=palL(),pk=palKey();if(!n.pl||n.pl.mode!==pk){n.pl=palLay(P2,mode);n.pl.mode=pk;}const{pts,lines}=n.pl;
     const ka=Math.min(1,k*3.2),seg=lines.map(l=>{let s2=0;for(let i=1;i<l.length;i++)s2+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);return s2;}),tl=seg.reduce((a,b)=>a+b,0)||1;
-    wx.save();wx.lineCap='round';wx.lineJoin='round';wx.strokeStyle=n.col;wx.lineWidth=Math.max(1.5,5*z);wx.globalAlpha=al*0.8;
+    wx.save();wx.lineCap='round';wx.lineJoin='round';wx.strokeStyle=lc(n.col);wx.lineWidth=Math.max(1.5,5*z);wx.globalAlpha=al*0.8;
     let left=ka*tl;lines.forEach((l,j)=>{if(left<=0)return;let rem=Math.min(seg[j],left);left-=seg[j];wx.beginPath();wx.moveTo(X(n.x+l[0][0]),Y(n.y+l[0][1]));
       for(let i=1;i<l.length&&rem>0;i++){const sl=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]),t=Math.min(1,rem/(sl||1));rem-=sl;
         wx.lineTo(X(n.x+l[i-1][0]+(l[i][0]-l[i-1][0])*t),Y(n.y+l[i-1][1]+(l[i][1]-l[i-1][1])*t));}wx.stroke();});
