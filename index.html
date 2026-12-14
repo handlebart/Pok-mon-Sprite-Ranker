@@ -1210,6 +1210,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #shinyView .cs-card.ro{border-style:dashed}
 #shinyView .cs-card.sd{border-left-width:5px;border-left-color:#d9b8ff}
 #shinyView .cs-card .sdm{position:absolute;left:6px;top:4px;font-size:15px;color:#d9b8ff}
+#shinyView .cs-card .wpm{position:absolute;left:6px;bottom:30px;font-size:14px;color:#d9b8ff;text-shadow:0 0 3px #000}
 #shinyView .cs-card .mn{position:absolute;right:3px;top:3px;width:34px;height:28px;border-radius:14px;background:#2c303a;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;line-height:1;color:#e6e8ee}
 #shinyView .cs-card.mo{border-color:#b388ff;box-shadow:0 0 0 2px rgba(179,136,255,.35)}
 #shinyView .cs-cm>b{display:block;color:#fff;margin-bottom:2px}
@@ -1679,7 +1680,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 571</div>
+  <div id="verTag">Version 572</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7969,7 +7970,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   T.group('Short',`<div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
-    <div class="bar" id="shiny-fxBar"><span>Effekte</span><label title="Nach dem Ankommen einer Custom-Station fährt eine Linie durch den Kreis: links Original, rechts Custom"><input type="checkbox" id="shiny-fxW"> ◐ Vorher/Nachher-Wischer</label><label title="Regenbogen-Schimmer läuft über jede Custom-Station und im Überblick"><input type="checkbox" id="shiny-fxH"> 🌈 Holo-Glanz</label><label title="Kurzer Zoom-Stoß mit leichtem Wackeln, wenn eine Station landet"><input type="checkbox" id="shiny-fxP"> 💥 Kamera-Ruck</label></div>
+    <div class="bar" id="shiny-fxBar"><span>Effekte</span><label title="Aussehen des Vorher/Nachher-Wischers – einschalten je Station im Karten-Menü ⋯">◐ Wischer <select id="shiny-fxWs"><option value="rb">🌈 Regenbogen-Kante</option><option value="liq">💧 Flüssig</option><option value="line">│ Linie mit Griff</option></select></label><label title="Regenbogen-Schimmer läuft über jede Custom-Station und im Überblick"><input type="checkbox" id="shiny-fxH"> 🌈 Holo-Glanz</label><label title="Kurzer Zoom-Stoß mit leichtem Wackeln, wenn eine Station landet"><input type="checkbox" id="shiny-fxP"> 💥 Kamera-Ruck</label></div>
 `);
   T.group('Ton',`<div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton an</label><label style="flex:1">Gesamt <input type="range" id="shiny-vol" min="0" max="100" style="width:100%"></label></div>
     <div class="bar"><span>Klangstil</span><span class="seg" id="shiny-spre">${Object.entries(SPRE).map(([k,[n]])=>`<button data-p="${k}">${n}</button>`).join('')}</span></div>
@@ -8183,7 +8184,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     const ord=Array.isArray(S.stnOrd)&&S.stnOrd.length===BASEK.length?S.stnOrd:BASEK;return ord.map(k=>({k,on:stOn(k)}));}
   function stlSave(L){if(!L.some(o=>o.on&&!stNA(o))){const o=L.find(o=>!stNA(o));if(o)o.on=true;}
     S.stnOrd=L.filter(o=>o.k).map(o=>o.k);S.stn=S.stn||{};L.forEach(o=>{if(o.k)S.stn[o.k]=!!o.on;});S.stl=S.stl||{};
-    if(L.some(o=>!o.k||o.side||o.v!=null||o.pv))S.stl[HM()]=L;else delete S.stl[HM()];save();stlUI();if(!T.busy)T.reset();}
+    if(L.some(o=>!o.k||o.side||o.wp||o.v!=null||o.pv))S.stl[HM()]=L;else delete S.stl[HM()];save();stlUI();if(!T.busy)T.reset();}
   // v570: Buchstabe der Variante auf der Bühne nur, wenn im Short noch eine Custom-Station desselben Pokémon mit derselben Quelle und anderer Variante steckt (Nutzer: „3D A“ ohne zweites 3D)
   function varDup(o){const t=norm(o),n=nVars(t.f),vo=Math.min(o.v??curV(t.f),n-1);
     return stlGet().some(x=>{if(!x.on||stNA(x))return false;const u=norm(x);return u.f===t.f&&u.r==='custom'&&u.s===t.s&&Math.min(x.v??curV(u.f),n-1)!==vo;});}
@@ -8217,7 +8218,8 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     if(src==='px')o.pv=$('stxP').value;const L=stlGet();L.push(o);ADD=false;STXX=0;$('stxQW').hidden=true;$('stxBar').hidden=true;
     if(r==='custom'){S.stl=S.stl||{};S.stl[HM()]=L;save();editCard(L.length-1);}else stlSave(L);};   // neue Custom-Karte gleich zum Bearbeiten öffnen
   $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
-  ['fxW','fxH','fxP'].forEach(k=>$(k).onchange=()=>{if(T.busy){$(k).checked=!!S[k];return;}S[k]=$(k).checked;save();if(k==='fxW')T.reset();});   // v571: Effekte, Standard aus
+  ['fxH','fxP'].forEach(k=>$(k).onchange=()=>{if(T.busy){$(k).checked=!!S[k];return;}S[k]=$(k).checked;save();});   // v571: Effekte, Standard aus
+  $('fxWs').onchange=()=>{S.fxWs=$('fxWs').value;save();};delete S.fxW;   // v572: Wischer je Station (Menü ⋯), hier nur das Aussehen
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();sndUI();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
   $('title').oninput=()=>{S.title=$('title').value;save();setTitle();};
@@ -8241,7 +8243,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     {const a=$('alt');if(a)a.hidden=!P||P.id>649||srcOf(P.id)!=='px';if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel nur bis Gen 5 – hier 3D.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D: '+i.game;});
-    $('pal').checked=!!S.pal;['fxW','fxH','fxP'].forEach(k=>$(k).checked=!!S[k]);$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('title').value=S.title||'';
+    $('pal').checked=!!S.pal;['fxH','fxP'].forEach(k=>$(k).checked=!!S[k]);$('fxWs').value=S.fxWs||'rb';$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
@@ -8369,7 +8371,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     if(!o.on)a.push('aus');return a.join(' · ');}
   let ADD=false,CDRAG=false,MENU=-1;
   function cardsUI(){const box=$('cards');if(!box)return;if(!P){box.innerHTML='';return;}const L=stlGet(),ai=activeIdx(L);
-    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}${na?'':' ld'}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
+    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}${na?'':' ld'}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}${o.wp&&t.r==='custom'?'<span class="wpm" title="Vorher/Nachher-Wischer">◐</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
       `<div class="cs-card add${ADD?' on':''}" id="shiny-cAdd"><span class="pl">＋</span><b>Station</b><small>hinzufügen</small></div>`;
     $('cAdd').onclick=()=>{if(T.busy)return;ADD=!ADD;$('stxBar').hidden=!ADD;$('cAdd').classList.toggle('on',ADD);if(ADD){stxOpts();$('stxBar').scrollIntoView({block:'nearest',behavior:'smooth'});}};
     box.querySelectorAll('.cs-card[data-i]').forEach(el=>{const i=+el.dataset.i;
@@ -8392,11 +8394,12 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     const t=norm(o),na=stNA(o),cu=t.r==='custom'&&!na,n=cu?nVars(t.f):0,cv=cu?Math.min(t.v??curV(t.f),n-1):0;m.hidden=false;
     m.innerHTML=`<b>${HBW.esc(stName(o))}</b><div class="bar"><button data-a="on" class="${o.on&&!na?'on':''}"${na?' disabled':''}>${o.on&&!na?'☑ Im Short':'☐ Ausgeblendet'}</button>`+
       (MENU?`<button data-a="side" class="${o.side?'on':''}" title="Station hängt rechts neben dem Weg: geht von der vorigen Station ab und führt hoch zur nächsten">↱ Abzweig</button>`:'')+
+      (cu?`<button data-a="wp" class="${o.wp?'on':''}" title="Nach dem Ankommen: Wischer zeigt links das Original, rechts das Custom">◐ Vorher/Nachher</button>`:'')+
       (o.k?'':'<button data-a="del">✕ Entfernen</button>')+'<button data-a="x">Fertig</button></div>'+
       (cu&&n>1?`<div class="bar"><span>Variante</span>${[...Array(n)].map((_,j)=>`<button data-v="${j}" class="cs-var${j===cv?' on':''}">${LET2[j]}</button>`).join('')}</div>`:'');
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;const L2=stlGet(),q=L2[MENU];if(!q)return;const a=b.dataset.a;
       if(a==='x'){MENU=-1;cardsUI();return;}
-      if(a==='on')q.on=!q.on;else if(a==='side'){if(q.side)delete q.side;else q.side=true;}else if(a==='del'){L2.splice(MENU,1);MENU=-1;}
+      if(a==='on')q.on=!q.on;else if(a==='side'){if(q.side)delete q.side;else q.side=true;}else if(a==='wp'){if(q.wp)delete q.wp;else q.wp=1;}else if(a==='del'){L2.splice(MENU,1);MENU=-1;}
       else if(b.dataset.v!=null){const j=+b.dataset.v,act=activeIdx(L2)===MENU;q.v=j;if(act&&norm(q).f===P.id){P.cur=j;perTouch();stlSave(L2);uiAll();return;}}
       stlSave(L2);});}
   // beim Ziehen nicht scrollen (iOS: nur ein nicht-passiver Listener kann das Scrollen verhindern)
@@ -8689,14 +8692,35 @@ T0=n.role==='custom'?TT(v,src):null;
   async function fxWipe(n){if(!n.ro)return;if(!WSL){const c=document.createElement('canvas');c.width=c.height=NS;WSL=slot(c);WSL.circ=true;}
     show(WSL,n.ro);WSL.fi=n.s.fi;WSL.t=n.s.t;slots.add(WSL);n.ws=WSL;n.wp=0;   // gleicher Takt wie die Custom-Station (Pixel-Animation)
     try{await tween(650,k=>{n.wp=ease(k)*0.85;});await HBW.sleep(320);await tween(560,k=>{n.wp=0.85*(1-ease(k));});}finally{n.wp=0;n.ws=null;slots.delete(WSL);}}
-  function fxWipeDraw(n,sx,sy,z,r){const L=sx-ND/2*z,Tp=sy-ND/2*z,S0=ND*z,lx=L+S0*n.wp;
-    wx.save();wx.beginPath();wx.rect(L,Tp,lx-L,S0);wx.clip();wx.globalAlpha=n.vis;wx.drawImage(n.ws.c,L,Tp,S0,S0);wx.restore();   // links der Linie: Original
-    const h=Math.sqrt(Math.max(0,r*r-(lx-sx)*(lx-sx)));if(h<2)return;
-    wx.save();wx.globalAlpha=Math.min(1,n.wp*8);wx.lineCap='round';wx.shadowColor='rgba(0,0,0,.55)';wx.shadowBlur=10*z;
-    wx.strokeStyle='#fff';wx.lineWidth=Math.max(2,6*z);wx.beginPath();wx.moveTo(lx,sy-h);wx.lineTo(lx,sy+h);wx.stroke();
-    const hr=Math.max(6,22*z);wx.fillStyle='#fff';wx.beginPath();wx.arc(lx,sy,hr,0,Math.PI*2);wx.fill();wx.shadowBlur=0;
-    wx.fillStyle='#222';wx.beginPath();wx.moveTo(lx-hr*0.2,sy-hr*0.38);wx.lineTo(lx-hr*0.62,sy);wx.lineTo(lx-hr*0.2,sy+hr*0.38);wx.fill();
-    wx.beginPath();wx.moveTo(lx+hr*0.2,sy-hr*0.38);wx.lineTo(lx+hr*0.62,sy);wx.lineTo(lx+hr*0.2,sy+hr*0.38);wx.fill();wx.restore();}
+  // Aussehen (S.fxWs): rb = Regenbogen-Kante mit Funkeln (Standard), liq = flüssige Welle mit Tropfen, line = Linie mit Griff (v571)
+  function fxWipeDraw(n,sx,sy,z,r){const L=sx-ND/2*z,Tp=sy-ND/2*z,S0=ND*z,lx=L+S0*n.wp,st=S.fxWs||'rb',tm=performance.now()/1000,
+      liq=st==='liq',A=liq?S0*0.035:0,wv=y=>lx+A*Math.sin((y-sy)/(S0*0.16)+tm*5)+A*0.45*Math.sin((y-sy)/(S0*0.07)-tm*7);
+    wx.save();wx.beginPath();if(liq){wx.moveTo(L,Tp);for(let y=Tp;y<=Tp+S0;y+=Math.max(2,S0/60))wx.lineTo(wv(y),y);wx.lineTo(L,Tp+S0);wx.closePath();}else wx.rect(L,Tp,lx-L,S0);
+    wx.clip();wx.globalAlpha=n.vis;wx.drawImage(n.ws.c,L,Tp,S0,S0);wx.restore();   // links der Kante: Original
+    const h=Math.sqrt(Math.max(0,r*r-(lx-sx)*(lx-sx)));if(h<2)return;const al=Math.min(1,n.wp*8)*n.vis;
+    wx.save();wx.globalAlpha=al;wx.lineCap='round';
+    if(st==='line'){wx.shadowColor='rgba(0,0,0,.55)';wx.shadowBlur=10*z;
+      wx.strokeStyle='#fff';wx.lineWidth=Math.max(2,6*z);wx.beginPath();wx.moveTo(lx,sy-h);wx.lineTo(lx,sy+h);wx.stroke();
+      const hr=Math.max(6,22*z);wx.fillStyle='#fff';wx.beginPath();wx.arc(lx,sy,hr,0,Math.PI*2);wx.fill();wx.shadowBlur=0;
+      wx.fillStyle='#222';wx.beginPath();wx.moveTo(lx-hr*0.2,sy-hr*0.38);wx.lineTo(lx-hr*0.62,sy);wx.lineTo(lx-hr*0.2,sy+hr*0.38);wx.fill();
+      wx.beginPath();wx.moveTo(lx+hr*0.2,sy-hr*0.38);wx.lineTo(lx+hr*0.62,sy);wx.lineTo(lx+hr*0.2,sy+hr*0.38);wx.fill();wx.restore();return;}
+    wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.clip();   // Kante bleibt im Kreis
+    if(liq){const g=wx.createLinearGradient(0,sy-r,0,sy+r);g.addColorStop(0,'#e9d6ff');g.addColorStop(0.5,'#b48cf0');g.addColorStop(1,'#8b5fd0');
+      const pth=()=>{wx.beginPath();for(let y=sy-h;y<=sy+h;y+=Math.max(2,S0/60))y===sy-h?wx.moveTo(wv(y),y):wx.lineTo(wv(y),y);};
+      wx.shadowColor='rgba(120,70,200,.6)';wx.shadowBlur=12*z;wx.strokeStyle=g;wx.lineWidth=Math.max(4,13*z);pth();wx.stroke();
+      wx.shadowBlur=0;wx.strokeStyle='rgba(255,255,255,.85)';wx.lineWidth=Math.max(1,3*z);wx.save();wx.translate(-3.5*z,0);pth();wx.stroke();wx.restore();
+      for(let i=0;i<7;i++){const ph=(tm*0.55+i/7)%1,y=sy-h+2*h*((i*0.37+0.11)%1),dx=(i%2?1:-1)*(6+ph*26)*z,rr=Math.max(1.5,(7-5*ph)*z*(1+(i%3)*0.3));   // Tropfen lösen sich von der Kante
+        wx.globalAlpha=al*(1-ph);wx.fillStyle=i%2?'#d9b8ff':'#fff';wx.beginPath();wx.arc(wv(y)+dx,y+ph*14*z,rr,0,Math.PI*2);wx.fill();}
+      wx.restore();return;}
+    const g=wx.createLinearGradient(0,sy-h,0,sy+h);['#ff5aa0','#ffdc50','#5affaa','#50c8ff','#be6eff'].forEach((c,i,a)=>g.addColorStop(i/(a.length-1),c));
+    wx.globalCompositeOperation='lighter';wx.globalAlpha=al*0.35;wx.strokeStyle=g;wx.lineWidth=Math.max(6,26*z);wx.beginPath();wx.moveTo(lx,sy-h);wx.lineTo(lx,sy+h);wx.stroke();   // weicher Schein
+    wx.globalCompositeOperation='source-over';wx.globalAlpha=al;wx.shadowColor='rgba(255,255,255,.9)';wx.shadowBlur=10*z;wx.lineWidth=Math.max(2,6*z);wx.stroke();
+    wx.shadowBlur=0;wx.strokeStyle='rgba(255,255,255,.9)';wx.lineWidth=Math.max(1,2*z);wx.stroke();
+    const star=(x,y,R)=>{wx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,q=k%2?R*0.28:R;wx[k?'lineTo':'moveTo'](x+Math.sin(a)*q,y-Math.cos(a)*q);}wx.closePath();wx.fill();};
+    wx.fillStyle='#fff';wx.shadowColor='rgba(255,255,255,.9)';wx.shadowBlur=8*z;
+    for(let i=0;i<6;i++){const tw=0.5+0.5*Math.sin(tm*6+i*2.1),y=sy-h*0.85+1.7*h*((i*0.41+0.07)%1);if(tw<0.15)continue;
+      wx.globalAlpha=al*tw;star(lx+(i%2?1:-1)*(8+i*2)*z,y,Math.max(3,(10+6*(i%3))*z*tw));}   // Funkeln wie beim Shiny
+    wx.restore();}
   function fxHolo(n,delay){if(!S.fxH)return;setTimeout(()=>{n.ho=0;tween(1400,k=>{n.ho=k;}).then(()=>{n.ho=null;});},delay||0);}
   const HOC=['rgba(255,80,160,.75)','rgba(255,220,80,.8)','rgba(90,255,170,.8)','rgba(80,200,255,.8)','rgba(190,110,255,.75)'];
   function fxHoloDraw(n,sx,sy,z,d){if(n.vis<=0.01)return;const w=Math.max(8,Math.ceil(ND*z*d));if(HO.width!==w||HO.height!==w){HO.width=HO.height=w;}
@@ -8705,7 +8729,7 @@ T0=n.role==='custom'?TT(v,src):null;
     g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(cl(p-bw-0.001),'rgba(255,255,255,0)');HOC.forEach((c,i)=>g.addColorStop(cl(p-bw+(i+0.5)*2*bw/HOC.length),c));
     g.addColorStop(cl(p+bw+0.001),'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,0)');HOX.fillStyle=g;HOX.fillRect(0,0,w,w);HOX.globalCompositeOperation='source-over';
     wx.save();wx.globalCompositeOperation='screen';wx.globalAlpha=n.vis*0.9;wx.drawImage(HO,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.restore();}
-  async function fxLand(n){if(n.cls!=='c')return;if(S.fxW&&n.ro)await fxWipe(n);fxHolo(n);}
+  async function fxLand(n){if(n.cls!=='c')return;if(n.ro)await fxWipe(n);fxHolo(n);}
   function jClear(){if(WSL)slots.delete(WSL);J.pk=null;J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
   // Preset einer anderen Form lesen, ohne das bearbeitete Pokémon zu wechseln (für Form-Stationen)
   async function buildP(id){const art=await getPair(id,'art'),old=perGet(id);let g,Fr,FA=null;
@@ -8722,7 +8746,7 @@ T0=n.role==='custom'?TT(v,src):null;
         const M=Q||P,v=t.r==='custom'?M.vars[Math.min(t.v??M.cur,M.vars.length-1)]:undefined;
         if(!Q&&v&&pxK(t.s)&&!((v.ts||{})[t.s]||[]).some(x=>x)&&!J.warn.includes(stName(o)))J.warn.push(stName(o));   // anderes Sprite noch nicht eingefärbt
         const r=Q?await withP(Q,()=>render(t.f,t.s,t.r,v)):await render(t.f,t.s,t.r,v);if(!r)continue;
-        let ro=null;if(S.fxW&&t.r==='custom')try{ro=Q?await withP(Q,()=>render(t.f,t.s,'orig')):await render(t.f,t.s,'orig');}catch(e){}   // Wischer: Original derselben Quelle
+        let ro=null;if(o.wp&&t.r==='custom')try{ro=Q?await withP(Q,()=>render(t.f,t.s,'orig')):await render(t.f,t.s,'orig');}catch(e){}   // Wischer: Original derselben Quelle
         L.push({name:stStage(o),col:t.r==='orig'?'#ffffff':t.r==='shiny'?'#fdd835':'#d9b8ff',cls:t.r==='orig'?'o':t.r==='shiny'?'s':'c',src:t.s,role:t.r,Q,v,r,side:!!o.side,ro,
           snd:t.r==='orig'?null:t.r==='shiny'?'shiny':isPx(t.s)?'pop':'custom'});}catch(e){}}
     return L;}
@@ -8748,7 +8772,7 @@ T0=n.role==='custom'?TT(v,src):null;
     if(s.a==='jfin'){await jFinale(false);J.nodes.filter(n=>n.cls==='c').forEach((n,i)=>fxHolo(n,i*140));return;}
   }
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>{const n=J.nodes[k];return S.fxW&&n&&n.cls==='c'&&n.ro?1530:0;};if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>{const n=J.nodes[k];return n&&n.cls==='c'&&n.ro?1530:0;};if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
     reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
