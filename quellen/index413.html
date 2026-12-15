@@ -552,6 +552,12 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #pringRoot #pringWrap.clipbg:not(.tglow) #pringTeamer{filter:drop-shadow(0 6px 16px rgba(0,0,0,.55))}
 #pringRoot #pringWrap.clipbg .mon{filter:brightness(0) drop-shadow(0 5px 9px rgba(0,0,0,.55))}
 #pringRoot #pringWrap.clipbg .mon.rev{filter:brightness(1) drop-shadow(0 5px 9px rgba(0,0,0,.55))}
+#pringRoot #pringWrap.clipbg #pringScene .zoomart{filter:drop-shadow(0 5px 9px rgba(0,0,0,.55))}
+#pringRoot #pringLoad.pre{opacity:0;transition:opacity .9s ease}
+#pringRoot #pringWrap.arr #pringLoad.pre{opacity:.8}
+#pringRoot .card .ntab{display:flex;gap:4px}
+#pokemonRingeView #pringRoot .card .ntab button{padding:4px 10px;font-size:12.5px}
+#pokemonRingeView #pringRoot .card .ntab button.on{background:#3a6df0;border-color:#3a6df0;color:#fff}
 #pringRoot #pringArr{position:absolute;inset:0;z-index:45;display:none;touch-action:none;cursor:move}
 #pringRoot #pringWrap.arr #pringArr{display:block}
 #pringRoot #pringArr i{position:absolute;border:2px dashed rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.5);font:700 12px system-ui;font-style:normal;color:#fff;
@@ -783,7 +789,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <button id="pringRingMinus">Ring ausblenden</button>
 <button id="pringRingOff">Alle Ringe ausblenden</button>
 <button id="pringAllSend">Alle zum Ring</button><button id="pringTeamBtn" class="pri">Teamer anzeigen</button></div></section>
-<section class="grp"><h3>Mittelkreis</h3><div class="bar"><button id="pringAllBack">Alle zurück in den Kreis</button><button id="pringAllOut">Alle aus Kreis</button><button id="pringAllSeq" class="pri">Alle nacheinander in den Kreis</button><select id="pringSeqGap" title="Zeitabstand zwischen den Pokémon"><option value="100">Abstand 0,1 s</option><option value="200">Abstand 0,2 s</option><option value="300">Abstand 0,3 s</option><option value="600" selected>Abstand 0,6 s</option><option value="1000">Abstand 1 s</option><option value="1500">Abstand 1,5 s</option></select></div></section>
+<section class="grp"><h3>Mittelkreis</h3><div class="bar"><button id="pringAllBack">Alle in den Kreis</button><button id="pringAllOut">Alle aus Kreis</button><button id="pringAllSeq" class="pri">Alle nacheinander in den Kreis</button><select id="pringSeqGap" title="Zeitabstand zwischen den Pokémon"><option value="100">Abstand 0,1 s</option><option value="200">Abstand 0,2 s</option><option value="300">Abstand 0,3 s</option><option value="600" selected>Abstand 0,6 s</option><option value="1000">Abstand 1 s</option><option value="1500">Abstand 1,5 s</option></select></div></section>
 <details class="grp wide takt" id="pringTakt" open><summary><h3>Ablauf-Takt</h3><span class="hint" id="pringTkHead">Voiceover laden, mitklopfen – danach läuft alles automatisch synchron</span></summary>
 <div class="bar tktop"><select id="pringTkSel"></select><button id="pringTkNew">＋ Neuer Ablauf</button>
 <input type="text" id="pringTkName" placeholder="Name, z. B. Entenhausen – Voiceover"><button id="pringTkSave">Speichern</button>
@@ -982,8 +988,10 @@ function updRing(){
   $('ringPlus').disabled=shown>=4;$('ringMinus').disabled=shown<=0;
 }
 // v576: Shorts – Mittelkreis erst mit dem ersten Ring (vorher redet der Nutzer im Clip)
+const ringsUp=()=>shown>0;   // (im Ladebalken heißt „shown“ etwas anderes)
 function midVis(){const mc=document.getElementById('pringMid');
-  mc.style.opacity=FMT!=='shorts'||shown>0||wrap.classList.contains('arr')?'':'0';}
+  const v=FMT!=='shorts'||shown>0||wrap.classList.contains('arr')||tg.classList.contains('on')||mons.some(m=>m.mode!=='out')?'':'0';
+  if(mc.style.opacity!==v)mc.style.opacity=v;}
 $('ringPlus').onclick=()=>{if(shown<4){shown++;updRing();}};
 $('ringMinus').onclick=()=>{if(shown>0){shown--;updRing();}};
 $('ringOff').onclick=()=>{shown=0;updRing();};
@@ -1220,25 +1228,34 @@ function makeCard(m){
   $('list').appendChild(c);sortList();
 }
 /* ---------- Steckbrief-Stichpunkte je Pokémon ---------- */
-function noteCount(m){const n=m.notes.filter(s=>s.trim()).length;const b=m.card.querySelector('.ntog');b.querySelector('span').textContent=n;b.classList.toggle('has',n>0);}
+// v577: eigene Stichpunkte fürs Short (m.notesS); leer = die aus dem Video
+const nOk=a=>(a||[]).filter(s=>s.trim());
+function effNotes(m){return FMT==='shorts'&&nOk(m.notesS).length?m.notesS:(m.notes||[]);}
+function noteCount(m){const n=nOk(effNotes(m)).length;const b=m.card.querySelector('.ntog');b.querySelector('span').textContent=n;b.classList.toggle('has',n>0);}
 function notesDirty(){const b=$('pSave');if(!b.classList.contains('dirty')){b.classList.add('dirty');}$('status').textContent='Stichpunkte geändert – zum Behalten „Vorauswahl speichern“.';}
 function renderNotes(m){
   const np=m.ui.np;np.innerHTML='';
-  m.notes.forEach((t,i)=>{
+  if(!m.nTab)m.nTab=FMT==='shorts'?'s':'v';m.notesS=m.notesS||[];
+  const L=m.nTab==='s'?m.notesS:m.notes;
+  const tb=document.createElement('div');tb.className='ntab';
+  tb.innerHTML=`<button data-t="v">▭ Video</button><button data-t="s">▯ Short${nOk(m.notesS).length?' ('+nOk(m.notesS).length+')':''}</button>`;
+  tb.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.t===m.nTab);b.onclick=()=>{m.nTab=b.dataset.t;renderNotes(m);};});
+  np.appendChild(tb);
+  L.forEach((t,i)=>{
     const r=document.createElement('div');r.className='nrow';
     r.innerHTML=`<input type="text" placeholder="z. B. Miraculix+++"><button data-n="up" title="nach oben">▲</button><button data-n="dn" title="nach unten">▼</button><button data-n="x" title="löschen">✕</button>`;
     const inp=r.querySelector('input');inp.value=t;
-    inp.oninput=()=>{m.notes[i]=inp.value;noteCount(m);notesDirty();};
-    r.querySelector('[data-n=up]').onclick=()=>{if(i>0){[m.notes[i-1],m.notes[i]]=[m.notes[i],m.notes[i-1]];renderNotes(m);notesDirty();}};
-    r.querySelector('[data-n=dn]').onclick=()=>{if(i<m.notes.length-1){[m.notes[i+1],m.notes[i]]=[m.notes[i],m.notes[i+1]];renderNotes(m);notesDirty();}};
-    r.querySelector('[data-n=x]').onclick=()=>{m.notes.splice(i,1);renderNotes(m);noteCount(m);notesDirty();};
+    inp.oninput=()=>{L[i]=inp.value;noteCount(m);notesDirty();};
+    r.querySelector('[data-n=up]').onclick=()=>{if(i>0){[L[i-1],L[i]]=[L[i],L[i-1]];renderNotes(m);notesDirty();}};
+    r.querySelector('[data-n=dn]').onclick=()=>{if(i<L.length-1){[L[i+1],L[i]]=[L[i],L[i+1]];renderNotes(m);notesDirty();}};
+    r.querySelector('[data-n=x]').onclick=()=>{L.splice(i,1);renderNotes(m);noteCount(m);notesDirty();};
     np.appendChild(r);
   });
   const add=document.createElement('button');add.className='nadd';add.textContent='+ Stichpunkt';
-  add.onclick=()=>{m.notes.push('');renderNotes(m);const ins=np.querySelectorAll('input');ins[ins.length-1].focus();};
+  add.onclick=()=>{L.push('');renderNotes(m);const ins=np.querySelectorAll('input');ins[ins.length-1].focus();};
   np.appendChild(add);
   const h=document.createElement('div');h.className='nhint';
-  h.innerHTML='+ am Ende = grün, − am Ende = rot (z. B. <b>Weisheit+</b>, <b>Größe−−</b>). Zeile mit <b>#</b> am Anfang = Überschrift.';
+  h.innerHTML=(m.nTab==='s'?'<b>Short:</b> leer = es gelten die Stichpunkte aus dem Video. ':'')+'+ am Ende = grün, − am Ende = rot (z. B. <b>Weisheit+</b>, <b>Größe−−</b>). Zeile mit <b>#</b> am Anfang = Überschrift.';
   np.appendChild(h);
 }
 // Gleichmäßige Verteilung: Alle Pokémon eines Rings werden pro Frame auf gleich große Winkelabstände (360°/Anzahl) gesetzt.
@@ -1253,7 +1270,7 @@ function back(m){m.mode='in';m.ret=true;m.ui.go.textContent='→ Ring';if(!rsBul
 function reveal(m,v){if(v&&!m.rev&&!rsBulk&&!(typeof Z!=='undefined'&&Z.busy))rs('reveal');m.rev=v;m.el.classList.toggle('rev',v);m.ui.col.textContent=v?'Silhouette':'Einfärben';}
 function setPix(m,v){m.pix=v;m.n=-1;m.ui.pix.textContent='Pixel: '+(v==='auto'?'Auto':v==='on'?'An':'Aus');}
 $('allSend').onclick=()=>{const n=mons.filter(m=>m.mode==='in').length;rsBulk=true;mons.forEach(m=>m.mode==='in'&&send(m));rsBulk=false;if(n)rs('ring',n);};
-$('allBack').onclick=()=>{const n=mons.filter(m=>m.mode==='ring').length;rsBulk=true;mons.forEach(m=>m.mode==='ring'&&back(m));rsBulk=false;if(n)rs('ringBack',n);};
+$('allBack').onclick=()=>{const n=mons.filter(m=>m.mode==='ring').length,o=mons.filter(m=>m.mode==='out');seqCancel();rsBulk=true;mons.forEach(m=>m.mode==='ring'&&back(m));o.forEach(m=>circleIn(m));rsBulk=false;if(n)rs('ringBack',n);else if(o.length)rs('seq',0);};
 // alle nacheinander (in Reihenfolge des Hinzufügens) mit Zeitabstand in den Kreis holen
 let seqT=[];
 function seqCancel(){seqT.forEach(clearTimeout);seqT=[];$('allSeq').disabled=false;}
@@ -1311,15 +1328,16 @@ $('pSave').onclick=()=>{
   const name=$('pName').value.trim();
   if(!name){$('status').textContent='Bitte einen Namen für die Vorauswahl eingeben.';return;}
   if(!mons.length){$('status').textContent='Es sind keine Pokémon zum Speichern vorhanden.';return;}
-  const p=getP();p[name]=mons.map(m=>{const o={id:m.id,name:m.name,ring:m.ring};if(m.partner)o.partner=mons.indexOf(m.partner);const nt=m.notes.filter(s=>s.trim());if(nt.length)o.notes=nt;return o;});
+  const p=getP();p[name]=mons.map(m=>{const o={id:m.id,name:m.name,ring:m.ring};if(m.partner)o.partner=mons.indexOf(m.partner);const nt=m.notes.filter(s=>s.trim());if(nt.length)o.notes=nt;const ns=nOk(m.notesS);if(ns.length)o.notesS=ns;return o;});
   if(setP(p)){$('pSave').classList.remove('dirty');refreshP(name);$('status').textContent=`Vorauswahl „${name}“ gespeichert (${mons.length} Pokémon).`;}
 };
 $('pLoad').onclick=()=>{
   const k=$('pSel').value,list=getP()[k];
   if(!list){$('status').textContent='Keine Vorauswahl ausgewählt.';return;}
   if(zoomBlocked())return;
-  clearAll();list.forEach(x=>{addMon(x.id,x.name,x.ring);const mm=mons[mons.length-1];mm.notes=Array.isArray(x.notes)?x.notes.map(String):[];noteCount(mm);});$('pSave').classList.remove('dirty');
+  clearAll();list.forEach(x=>{addMon(x.id,x.name,x.ring);const mm=mons[mons.length-1];mm.notes=Array.isArray(x.notes)?x.notes.map(String):[];mm.notesS=Array.isArray(x.notesS)?x.notesS.map(String):[];noteCount(mm);});$('pSave').classList.remove('dirty');
   list.forEach((x,i)=>{const a=mons[i],b=mons[x.partner];if(x.partner!=null&&a&&b&&a.ring===b.ring)linkPartner(a,b);});
+  if(FMT==='shorts'){rsBulk=true;mons.forEach(m=>circleOut(m));rsBulk=false;}   // v577: Shorts – Pokémon erst über „Alle in den Kreis“
   refreshPartners();
   $('pName').value=k;$('status').textContent=`Vorauswahl „${k}“ geladen.`;
 };
@@ -1339,7 +1357,7 @@ $('pFile').onchange=e=>{
     const j=JSON.parse(t),p=getP();let n=0;
     for(const k in j){if(Array.isArray(j[k])){
       const ok=j[k].map(x=>!!(x&&+x.id>0&&x.name&&x.ring>=0&&x.ring<4)),idx=[];let c=0;ok.forEach((v,i)=>idx[i]=v?c++:-1);
-      p[k]=j[k].filter((x,i)=>ok[i]).map(x=>{const o={id:+x.id,name:x.name,ring:+x.ring};if(Array.isArray(x.notes))o.notes=x.notes.map(String);
+      p[k]=j[k].filter((x,i)=>ok[i]).map(x=>{const o={id:+x.id,name:x.name,ring:+x.ring};if(Array.isArray(x.notes))o.notes=x.notes.map(String);if(Array.isArray(x.notesS))o.notesS=x.notesS.map(String);
         if(x.partner!=null&&idx[x.partner]>=0)o.partner=idx[x.partner];return o;});n++;}}
     setP(p);refreshP();$('status').textContent=`${n} Vorauswahl(en) importiert.`;
   }).catch(()=>{$('status').textContent='Datei konnte nicht gelesen werden.';});
@@ -1349,7 +1367,7 @@ refreshP();
 
 let last=performance.now();
 function tick(t){
-  const dt=Math.min(.05,(t-last)/1000);last=t;
+  const dt=Math.min(.05,(t-last)/1000);last=t;midVis();
   if(Z.busy||Z.on)return;
   const spin=$('spin').checked;
   if(spin)for(let i=0;i<4;i++)ringPhase[i]+=(.16+i*.03)*dt;
@@ -1684,7 +1702,7 @@ function notesFit(){
 }
 function notesPrepare(){
   const m=Z.m;Z.step=0;
-  Z.notes=(m&&m.notes?m.notes:[]).map(s=>s.trim()).filter(Boolean).map(parseNote);
+  Z.notes=(m?effNotes(m):[]).map(s=>s.trim()).filter(Boolean).map(parseNote);
   zText.innerHTML='';zText.classList.remove('out');zText.style.setProperty('--zfont',zFontFam());zText.classList.toggle('sys',(document.getElementById('pringZFont')||{}).value==='system-ui');
   const n=Z.notes.length;if(!n)return;
   const base=Math.min(FMT==='shorts'?140:96,Math.max(46,zText.clientHeight/(n*1.5)));
@@ -2097,6 +2115,7 @@ $('zoomSwap').onclick=zoomSwap;
     const dt=Math.min(.1,(t-(lastT||t))/1000);lastT=t;
     if(!on.checked||!box.offsetParent)return;
     box.classList.toggle('zhide',!!(Z.on||Z.busy));
+    box.classList.toggle('pre',FMT==='shorts'&&!ringsUp()&&!tg.classList.contains('on'));   // v577: kommt mit Ringen/Teamer
     {const sh=FMT==='shorts';if(box.classList.contains('s')!==sh){box.classList.toggle('s',sh);box.classList.toggle('v',!sh);}}
     // Reihenfolge, in der die Pokémon gezählt wurden (für die Farben der Abschnitte)
     const now=mons.filter(counted);
@@ -2368,7 +2387,8 @@ $('tkImpF').onchange=async()=>{const f=$('tkImpF').files[0];$('tkImpF').value=''
   let j;try{j=JSON.parse(await f.text());}catch(e){tkStatus('Datei konnte nicht gelesen werden.');return;}
   if(!j||!j.handlebartTakt||!Array.isArray(j.ev)||!j.name){tkStatus('Das ist keine Ablauf-Datei.');return;}
   const P=getP(),list=P[j.kader];if(!list){tkStatus('Kader „'+j.kader+'“ fehlt in den Vorauswahlen – bitte zuerst anlegen.');return;}
-  let pn=0;if(j.patch)for(const i in j.patch){const x=list[+i],q=j.patch[i];if(x&&x.name===q.name&&JSON.stringify(x.notes||[])!==JSON.stringify(q.notes)){x.notes=q.notes.slice();pn++;}}
+  let pn=0;if(j.patch)for(const i in j.patch){const x=list[+i],q=j.patch[i];if(x&&x.name===q.name){let c=0;if(JSON.stringify(x.notes||[])!==JSON.stringify(q.notes||[])){x.notes=(q.notes||[]).slice();c=1;}
+    if(q.notesS&&JSON.stringify(x.notesS||[])!==JSON.stringify(q.notesS)){x.notesS=q.notesS.slice();c=1;}pn+=c;}}
   if(pn){setP(P);try{refreshP(j.kader);}catch(e){}}
   const o=tkGet();if(o[j.name]&&!confirm('Ablauf „'+j.name+'“ gibt es schon – überschreiben?'))return;
   o[j.name]={kader:j.kader,set:j.set||null,off:j.off!=null?j.off:0,ev:j.ev};
@@ -2523,6 +2543,7 @@ function tkStep(){
     else tkStatus('Alle Pokémon durch. Team-Pokémon per Karte ins Team holen, dann „Einklopfen beenden“.');
     return;}
   const m=mons[idx];
+  if(m.mode==='out'){tkClick($('allSeq'));return;}   // v577: Shorts-Kader startet leer → erst alle nacheinander in den Kreis
   if(shown<=m.ring){tkClick($('ringPlus'));return;}   // erst den Ring einblenden
   TK.stepDone.add(idx);
   tkClick(tkCard(m,'go'));
@@ -2558,7 +2579,7 @@ function tkWarn(){
     if(e.k==='c'&&e.a==='go'){late(i,outEnd-e.t,'Rauszoomen läuft noch');partnerOn.add(e.i);}
     else if(e.k==='c'&&e.a==='zoom'){late(i,outEnd-e.t,'Rauszoomen läuft noch');
       const x=l[e.i],pair=x&&x.partner!=null&&partnerOn.has(x.partner);
-      ready=e.t+(pair?4.4:2.7)*z;inZ=true;shownN=0;nn=(x&&x.notes?x.notes.length:0);}
+      ready=e.t+(pair?4.4:2.7)*z;inZ=true;shownN=0;nn=x?nOk(FMT==='shorts'&&nOk(x.notesS).length?x.notesS:x.notes).length:0;}
     else if(inZ&&(e.k==='tap'||(e.k==='b'&&e.id==='zNext'))){late(i,ready-e.t,'Zoom noch nicht fertig');
       if(shownN<nn)shownN++;else out(e.t);}
     else if(inZ&&e.k==='b'&&e.id==='zoomSwap'){late(i,ready-e.t,'Zoom noch nicht fertig');ready=Math.max(ready,e.t+0.8*z);}
@@ -2594,7 +2615,7 @@ tkKaderFill();tkTab(TK.ev.length?3:1);
 $('tkExp').onclick=async()=>{
   if(!TK.ev.length){tkStatus('Kein Ablauf geladen – erst einen Ablauf auswählen.');return;}
   const name=$('tkName').value.trim()||$('tkSel').value||'Ablauf';
-  const pl=getP()[TK.kader]||[],patch={};pl.forEach((x,i)=>{if(x&&x.notes&&x.notes.length)patch[i]={name:x.name,notes:x.notes.slice()};});
+  const pl=getP()[TK.kader]||[],patch={};pl.forEach((x,i)=>{if(x&&((x.notes&&x.notes.length)||(x.notesS&&x.notesS.length))){patch[i]={name:x.name,notes:(x.notes||[]).slice()};if(x.notesS&&x.notesS.length)patch[i].notesS=x.notesS.slice();}});
   const j={handlebartTakt:1,name,kader:TK.kader,set:TK.set||null,off:+$('tkOff').value,ev:TK.ev,patch};
   const fn=name.replace(/[–—]/g,'-').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()+'.json';
   const blob=new Blob([JSON.stringify(j)],{type:'application/json'});
@@ -2731,8 +2752,8 @@ function vglPrev(){const cv=vq('canvas'),x=cv.getContext('2d');vq('.vempty').hid
 async function vglEdit(m){
   VE.m=m;const k=vglK(m),c=vglAll()[k];VE.c=c?{...c}:{x:0,y:0,z:1,cap:'',when:0};VE.img=null;VE.blob=null;VE.changed=false;
   vq('.vn').textContent=m.name;vq('.vz').value=VE.c.z;vq('.vcap').value=VE.c.cap||'';
-  const n=(m.notes||[]).filter(s=>s.trim()).length,w=vq('.vwhen');w.innerHTML='<option value="0">mit dem Zoom</option>';
-  (m.notes||[]).filter(s=>s.trim()).forEach((t,i)=>w.add(new Option('mit Stichpunkt '+(i+1)+' („'+t.trim().slice(0,24)+'“)',String(i+1))));
+  const n=nOk(effNotes(m)).length,w=vq('.vwhen');w.innerHTML='<option value="0">mit dem Zoom</option>';
+  nOk(effNotes(m)).forEach((t,i)=>w.add(new Option('mit Stichpunkt '+(i+1)+' („'+t.trim().slice(0,24)+'“)',String(i+1))));
   w.value=String(Math.min(+VE.c.when||0,n));vq('.vdel').hidden=!c;
   vdlg.hidden=false;vglPrev();
   if(c){try{const b=await vglImgGet(k);if(b&&VE.m===m){VE.blob=b;VE.img=await vglLoadImg(b);vglPrev();}}catch(e){}}

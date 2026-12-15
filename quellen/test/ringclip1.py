@@ -20,7 +20,8 @@ async def main():
         await pg.set_input_files('#pringClipF',CLIP);await pg.wait_for_timeout(800)
         st=await J("()=>({cls:document.getElementById('pringWrap').className,bg:document.getElementById('pringBg').value,info:document.getElementById('pringClipInfo').textContent,vo:document.getElementById('pringTkVoInfo').textContent,voBtn:document.getElementById('pringTkVo').hidden})")
         print(st);assert 'clipbg' in st['cls'] and 'noclip' not in st['cls'] and st['bg']=='clip' and '0:30' in st['info'] and 'Kamera-Clip' in st['vo'] and st['voBtn'],st
-        op=await J("()=>getComputedStyle(document.getElementById('pringMid')).opacity");print('Mittelkreis vor den Ringen',op);assert op=='0',op
+        await pg.wait_for_timeout(700);op=await J("()=>getComputedStyle(document.getElementById('pringMid')).opacity");print('Mittelkreis vor den Ringen',op);assert op=='0',op
+        await J("()=>document.getElementById('pringAllBack').click()")   # v577: Shorts-Kader startet leer
         for i in range(4):await J("()=>document.getElementById('pringRingPlus').click()")
         await pg.wait_for_timeout(700);op=await J("()=>getComputedStyle(document.getElementById('pringMid')).opacity");print('mit Ringen',op);assert op=='1',op
         await J("()=>document.getElementById('pringAllSend').click()");await J("()=>document.getElementById('pringTeamBtn').click()")
