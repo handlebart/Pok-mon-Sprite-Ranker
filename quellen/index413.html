@@ -2667,6 +2667,7 @@ window.pringSetActive=function(active){
     <label><input type="checkbox" id="au-cdOn" checked> Countdown 3-2-1 vor jeder Regel</label>
     <select id="au-cdSpeed" title="Dauer pro Zahl"><option value="800">0,8 s pro Zahl</option><option value="1000" selected>1 s pro Zahl</option><option value="1200">1,2 s pro Zahl</option><option value="tap">3 · 2 · 1 einzeln mittippen</option></select>
   </div>
+  <div class="bar"><label><input type="checkbox" id="au-wipOn"> Übrige wippen nach dem Rausfliegen (Zeichen: neu wählen)</label></div>
   <p class="hint" id="au-status">Lade Namensliste …</p>
 </section>
 <section class="grp" id="au-taBox"><h2>Clip &amp; Takt</h2>
@@ -3248,6 +3249,14 @@ function fall(m,delay){
       if(y<H+60)requestAnimationFrame(st);else{el.remove();res();}};
     requestAnimationFrame(st);},delay);});
 }
+/* Übrige wippen einmal kurz (Option, seit v574): Hinweis „aus denen neu wählen“. Läuft am Bild, nicht an der Kachel
+   (deren transform hält die Position), wird nicht abgewartet → Schrittdauer/Takt unverändert. */
+function wiggle(list){
+  list.forEach((m,i)=>{const im=m.el.querySelector('img');if(!im)return;
+    im.animate([{transform:'translateY(0) scale(1) rotate(0)'},{transform:'translateY(-9%) scale(1.08,.94) rotate(-4deg)',offset:.3},
+      {transform:'translateY(0) scale(.96,1.05) rotate(3deg)',offset:.6},{transform:'translateY(-3%) scale(1.02) rotate(-1deg)',offset:.8},{transform:'translateY(0) scale(1) rotate(0)'}],
+      {duration:520,delay:150+i*70,easing:'ease-out'});});
+}
 function sparkles(m){
   const cx=m.x+m.s/2,cy=m.y+m.s*0.42;
   for(let i=0;i<28;i++){const d=document.createElement('div');d.className='spark';stage.appendChild(d);
@@ -3339,7 +3348,7 @@ async function doStep(s){
       const win=mons.filter(m=>m.alive);
       setText($('sub'),'');await setText($('title'),$('tWin').value);
       await wait(300);sfx('win');win.forEach(sparkles);await wait(700);setText($('sub'),$('tFoot').value);
-    }else{setText($('title'),rtitle(s.r+1));setText($('sub'),'');}
+    }else{setText($('title'),rtitle(s.r+1));setText($('sub'),'');if($('wipOn').checked)wiggle(mons.filter(m=>m.alive));}
   }
 }
 function validate(){
@@ -3646,10 +3655,10 @@ refreshG();loadDraft();renderChips();bindLive();
   txts.forEach(x=>x.oninput=()=>{v.text=x.value;apply(v);save();});
 })();
 soundState();
-(function(){const K='auslese-countdown';try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c){$('cdOn').checked=c.on;$('cdSpeed').value=c.speed;if(c.intro!=null)$('introOn').checked=c.intro;}}catch(e){}
-  const sv=()=>{try{localStorage.setItem(K,JSON.stringify({on:$('cdOn').checked,speed:$('cdSpeed').value,intro:$('introOn').checked}));}catch(e){}
+(function(){const K='auslese-countdown';try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c){$('cdOn').checked=c.on;$('cdSpeed').value=c.speed;if(c.intro!=null)$('introOn').checked=c.intro;$('wipOn').checked=!!c.wip;}}catch(e){}
+  const sv=()=>{try{localStorage.setItem(K,JSON.stringify({on:$('cdOn').checked,speed:$('cdSpeed').value,intro:$('introOn').checked,wip:$('wipOn').checked}));}catch(e){}
     if(stepIdx>=0&&!busy){const cur=steps[stepIdx];steps=buildSteps();stepIdx=Math.max(0,steps.findIndex(x=>x.t===cur.t&&x.r===cur.r&&x.n===cur.n));updUI();}};
-  $('cdOn').onchange=sv;$('cdSpeed').onchange=sv;$('introOn').onchange=()=>{if(stepIdx>=0){$('introOn').checked=!$('introOn').checked;status('Intro-Option erst nach „Zurück auf Anfang“ ändern.');return;}sv();if(mode==='game')setColorNow(idleBg());};})();
+  $('cdOn').onchange=sv;$('cdSpeed').onchange=sv;$('wipOn').onchange=sv;$('introOn').onchange=()=>{if(stepIdx>=0){$('introOn').checked=!$('introOn').checked;status('Intro-Option erst nach „Zurück auf Anfang“ ändern.');return;}sv();if(mode==='game')setColorNow(idleBg());};})();
 
 /* ---------- Deutsche Namen (PokeAPI, danach im Browser gespeichert) ---------- */
 async function loadNames(){
