@@ -1711,7 +1711,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 577</div>
+  <div id="verTag">Version 578</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -5048,8 +5048,10 @@ window.regionOpen=function(){
     T.updDur=function(){
       const bar=T.$('durBar');if(!bar||!T.steps||!T.steps.estimate)return;bar.hidden=false;T.$('durHint').hidden=false;
       const n=T.steps.count(),out=T.$('durInfo');if(!n){out.textContent='';return;}
-      let sum=120;for(let i=0;i<n;i++)sum+=T.steps.estimate(i)||0;
       const tg=+T.$('target').value||0,inp=T.$('autoSec'),fmt=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
+      const est=()=>{let s=120;for(let i=0;i<n;i++)s+=T.steps.estimate(i)||0;return s;};let sum=est();
+      // Schätzung kann von der Pause abhängen (Custom-Shiny: Wischer zählt in die Pause) → bei Zieldauer ein paar Runden angleichen
+      if(tg>0)for(let k=0;k<4;k++){const q=Math.max(0.2,Math.round((tg*1000-sum)/Math.max(1,n-1)/100)/10);if(+inp.value===q)break;inp.value=q;sum=est();}
       const last=T.lastRun?` · letzter Durchlauf: ${fmt(T.lastRun/1000)} s`:'';
       if(tg>0){const p=(tg*1000-sum)/Math.max(1,n-1)/1000;inp.disabled=true;
         if(p<0.2){const min=(sum+0.2*1000*(n-1))/1000;inp.value=0.2;out.innerHTML=`<b style="color:#ff8a65">Zu kurz:</b> mindestens ca. ${fmt(min)} s nötig (bei 0,2 s Pause). Kürzerer Übergang oder weniger Stationen helfen.${last}`;}
@@ -8956,8 +8958,11 @@ T0=n.role==='custom'?TT(v,src):null;
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);palGrow(n);await fxLand(n);return;}
     if(s.a==='jfin'){await jFinale(false);J.nodes.filter(n=>n.cls==='c').forEach((n,i)=>fxHolo(n,i*140));return;}
   }
+  // Vorher/Nachher-Wischer (1,53 s) zählt in die „Pause nach jedem Schritt“ (v578, Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station)
+  const wpMs=k=>{const n=J.nodes[k];return n&&n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>{const n=J.nodes[k];return n&&n.cls==='c'&&n.ro?1530:0;};if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
+    pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit
     reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');

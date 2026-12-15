@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 15.12.2026 · letzte ausgelieferte Version: **577**
+Stand: 15.12.2026 · letzte ausgelieferte Version: **578**
 
 ## 1. Was ist handlebart?
 
@@ -273,7 +273,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v577)
+## 5. Zuletzt geändert (v497–v578)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -365,6 +365,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v575:** Pokémon-Ringe (Shorts): Kamera-Clip als Hintergrund (ersetzt das Voiceover im Ablauf-Takt), Ringe/Teamer/Ladebalken per „✥ Anordnen“ frei verschieben und skalieren.
 - **v576:** Ringe (Shorts): Teamer folgt immer den Ringen (eine gemeinsame Lage); Mittelkreis erscheint erst mit dem ersten Ring.
 - **v577:** Ringe (Shorts): Kader startet leer (Pokémon kommen über „Alle in den Kreis“ / „nacheinander“, Mittelkreis mit ihnen), Ladebalken blendet mit Ringen/Teamer ein, eigene Short-Stichpunkte je Pokémon, Schatten flackert nach dem Zoom nicht mehr.
+- **v578:** Custom-Shiny: Vorher/Nachher-Wischer zählt in die „Pause nach jedem Schritt“ (Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station – die Pause lief erst nach den 1,53 s Wischer). `T.steps.pause(i)` = max(0, Pause − 1,53 s) für Stationen mit Wischer, `estimate` zählt nur den Überhang (`wpMs`, `pauseSec`); `T.updDur` gleicht bei Zieldauer die Pause in bis zu 4 Runden an (Schätzung hängt jetzt von der Pause ab). Clip-Mittippen unverändert. Test: `test/wp578.py [liquid|cloud] [Pause] [Zieldauer]` (alt 6,0 s → neu 4,6 s bei 1,4 s Pause).
 
 ## 6. Entscheidungen und Gründe
 

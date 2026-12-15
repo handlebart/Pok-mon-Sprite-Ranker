@@ -1734,8 +1734,11 @@ T0=n.role==='custom'?TT(v,src):null;
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);palGrow(n);await fxLand(n);return;}
     if(s.a==='jfin'){await jFinale(false);J.nodes.filter(n=>n.cls==='c').forEach((n,i)=>fxHolo(n,i*140));return;}
   }
+  // Vorher/Nachher-Wischer (1,53 s) zählt in die „Pause nach jedem Schritt“ (v578, Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station)
+  const wpMs=k=>{const n=J.nodes[k];return n&&n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>{const n=J.nodes[k];return n&&n.cls==='c'&&n.ro?1530:0;};if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
+    pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit
     reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');

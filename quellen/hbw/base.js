@@ -201,8 +201,10 @@
     T.updDur=function(){
       const bar=T.$('durBar');if(!bar||!T.steps||!T.steps.estimate)return;bar.hidden=false;T.$('durHint').hidden=false;
       const n=T.steps.count(),out=T.$('durInfo');if(!n){out.textContent='';return;}
-      let sum=120;for(let i=0;i<n;i++)sum+=T.steps.estimate(i)||0;
       const tg=+T.$('target').value||0,inp=T.$('autoSec'),fmt=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
+      const est=()=>{let s=120;for(let i=0;i<n;i++)s+=T.steps.estimate(i)||0;return s;};let sum=est();
+      // Schätzung kann von der Pause abhängen (Custom-Shiny: Wischer zählt in die Pause) → bei Zieldauer ein paar Runden angleichen
+      if(tg>0)for(let k=0;k<4;k++){const q=Math.max(0.2,Math.round((tg*1000-sum)/Math.max(1,n-1)/100)/10);if(+inp.value===q)break;inp.value=q;sum=est();}
       const last=T.lastRun?` · letzter Durchlauf: ${fmt(T.lastRun/1000)} s`:'';
       if(tg>0){const p=(tg*1000-sum)/Math.max(1,n-1)/1000;inp.disabled=true;
         if(p<0.2){const min=(sum+0.2*1000*(n-1))/1000;inp.value=0.2;out.innerHTML=`<b style="color:#ff8a65">Zu kurz:</b> mindestens ca. ${fmt(min)} s nötig (bei 0,2 s Pause). Kürzerer Übergang oder weniger Stationen helfen.${last}`;}
