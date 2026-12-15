@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 15.12.2026 · letzte ausgelieferte Version: **574**
+Stand: 15.12.2026 · letzte ausgelieferte Version: **575**
 
 ## 1. Was ist handlebart?
 
@@ -78,6 +78,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 - **Pokémon-Ringe:**
   - Hauptwerkzeug für die Long-Format-Themen-Teams: Mittelkreis, vier farbige Ringe, Teamer und Steckbrief-Ansicht.
   - Video 16:9 und Shorts 9:16, mit einem Aufnahme-Modus (Bühne fest, Bedienung scrollt darunter).
+  - **Kamera-Clip + Anordnen (seit v575, nur Shorts, Wunsch des Nutzers):** Unter „Aufnahme“ „🎬 Kamera-Clip laden“ (nur pro Sitzung, nie gespeichert; `CLIP`, `<video id="pringClipV">` unter allen Ebenen). Hintergrund „🎬 Kamera-Clip“ (`bg:'clip'`, nur Shorts): kein eigener Hintergrund, Ringe/Mittelkreis/Teamer/Pokémon nur mit Schatten (`.clipbg`, setzt zusätzlich `loopbg` für die weißen Teamer-Linien). Im Ablauf-Takt ersetzt der Clip das Voiceover: `TK.au` = Clip, sonst `TK.voA` (`auPick()`), Uhr = `currentTime` des Clips, kein Sync-Blitz, `set.clip` = Dateiname (nur Hinweis). Zoom/Steckbrief deckt wie bisher die ganze Bühne ab, Ton läuft weiter. **✥ Anordnen:** Ringe (+ Mittelkreis + Pokémon darin), Teamer (+ Team-Pokémon) und Ladebalken je `{x,y,s}` in `pring-lay-shorts` (`LAY`, `layOf`, `layPt`, `layApply`): SVG-Gruppen per `transform`, Pokémon rechnen in `tick` weiter im Grundraum und werden über `layPt` angezeigt (`m.qx/qy/qs`, Wechsel Ring↔Team gleitet 0,7 s), Zoom-Kamera nutzt die angezeigte Lage (`qp`). Ziehen mit dem Finger, zwei Finger = Größe, Regler 30–160 %, „⇔ mittig“ = x 0, zurücksetzen. Video 16:9 unverändert. Test: `test/ringclip1.py <video.webm>`.
 - **Pokémon-Auslese:** für das Short-Format „Wie viele Runden überlebst du?“. Pro Runde fliegen Pokémon raus, Farben Rot → Orange → Gelb → Grün. Dein Ton kommt aus dem Kamera-Clip.
   - **Kamera-Clip statt Magenta (seit v573, Wunsch des Nutzers):** Modus „Intro-Aufnahme“ (Magenta-Bühne zum Chroma-Key in CapCut) und Voiceover-Datei entfernt. Gruppe „Clip & Takt“: 🎬 Clip laden (nur pro Sitzung, nie gespeichert; `CL` in `index413.html`), `<video id="au-clip">` liegt unter allen Bühnen-Ebenen – sichtbar, solange Hintergrund `'clip'` (= keine Ebene) ist. „Intro mit Kamera-Clip“: Silhouetten-Intro direkt über dem Clip, danach deckt der Schnurrbart-Übergang den Clip ab, Ton läuft weiter. Intro-Variante zusätzlich „Nichts (nur Clip)“. „● Mittippen“ startet den Clip im Tipp (iOS), Uhr = `currentTime` des Clips; „▶ Abspielen“ läuft synchron zum Clip (kein Blitz/Vorlauf mehr). Takt in der Folge: `{ev,dur,intro,cd,cdSpeed,clip}` (`clip` = Dateiname, nur Hinweis). Ohne Takt (Hand-Ablauf mit „Start/Weiter“) startet der Clip mit dem ersten Schritt.
   - **Countdown „3 · 2 · 1 einzeln mittippen“** (`cdSpeed:'tap'`, `stepsFor`): Regel-Runde wird zu Überschrift → 3 → 2 → 1 → Regel + Auskreuzen. Beim Abspielen dauert jede Zahl so lange wie der getippte Abstand (`cdHint`, 0,25–2,5 s; Aufploppen/Ausblenden gleich schnell), beim Mittippen/Hand bleibt sie stehen bis zur nächsten. Alte Abläufe (fester Countdown) unverändert.
@@ -271,7 +272,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v574)
+## 5. Zuletzt geändert (v497–v575)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -360,6 +361,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 - **v573:** Pokémon-Auslese: Magenta-Intro und Voiceover-Datei raus, stattdessen Kamera-Clip (Silhouetten über dem Clip, Schnurrbart-Übergang, Ton läuft weiter), Mittippen + Abspielen synchron zur Clip-Zeit; Countdown 3·2·1 einzeln mittippbar (Zahlen folgen deinem Zählen).
 - **v574:** Pokémon-Auslese: Option „Übrige wippen nach dem Rausfliegen“ (Zeichen zum Neu-Wählen).
+- **v575:** Pokémon-Ringe (Shorts): Kamera-Clip als Hintergrund (ersetzt das Voiceover im Ablauf-Takt), Ringe/Teamer/Ladebalken per „✥ Anordnen“ frei verschieben und skalieren.
 
 ## 6. Entscheidungen und Gründe
 
