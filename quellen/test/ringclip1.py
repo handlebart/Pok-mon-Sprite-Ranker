@@ -1,4 +1,4 @@
-# v575 Ringe Shorts: Kamera-Clip als Hintergrund (ersetzt Voiceover im Takt) + Anordnen (Ringe/Teamer/Ladebalken)
+# v575/576 Ringe Shorts: Kamera-Clip als Hintergrund (ersetzt Voiceover im Takt) + Anordnen (Ringe mit Teamer / Ladebalken), Mittelkreis erst mit dem ersten Ring
 # Aufruf: python3 ringclip1.py <video.webm>
 import asyncio,sys,os,json
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +20,9 @@ async def main():
         await pg.set_input_files('#pringClipF',CLIP);await pg.wait_for_timeout(800)
         st=await J("()=>({cls:document.getElementById('pringWrap').className,bg:document.getElementById('pringBg').value,info:document.getElementById('pringClipInfo').textContent,vo:document.getElementById('pringTkVoInfo').textContent,voBtn:document.getElementById('pringTkVo').hidden})")
         print(st);assert 'clipbg' in st['cls'] and 'noclip' not in st['cls'] and st['bg']=='clip' and '0:30' in st['info'] and 'Kamera-Clip' in st['vo'] and st['voBtn'],st
+        op=await J("()=>getComputedStyle(document.getElementById('pringMid')).opacity");print('Mittelkreis vor den Ringen',op);assert op=='0',op
         for i in range(4):await J("()=>document.getElementById('pringRingPlus').click()")
+        await pg.wait_for_timeout(700);op=await J("()=>getComputedStyle(document.getElementById('pringMid')).opacity");print('mit Ringen',op);assert op=='1',op
         await J("()=>document.getElementById('pringAllSend').click()");await J("()=>document.getElementById('pringTeamBtn').click()")
         await pg.wait_for_timeout(1500)
         await J("()=>{const c=[...document.querySelectorAll('#pringList .card')];c[0].querySelector('[data-a=team]').click();c[1].querySelector('[data-a=team]').click();}")
@@ -37,19 +39,12 @@ async def main():
         for k in range(1,11):await pg.mouse.move(sx,sy+500*u*k/10);await pg.wait_for_timeout(20)
         await pg.mouse.up()
         await J("()=>{const s=document.getElementById('pringArrS');s.value=70;s.oninput()}")
-        # Teamer wählen, kleiner, nach oben
-        await J("()=>document.querySelector('#pringArrSel [data-k=team]').click()")
-        await J("()=>{const s=document.getElementById('pringArrS');s.value=55;s.oninput()}")
-        await pg.mouse.move(cx,cy-60*u);await pg.mouse.down()
-        for k in range(1,11):await pg.mouse.move(cx+150*u*k/10,cy-60*u-560*u*k/10);await pg.wait_for_timeout(20)
-        await pg.mouse.up()
         await J("()=>document.querySelector('#pringArrSel [data-k=load]').click()")
         await J("()=>{const s=document.getElementById('pringArrS');s.value=60;s.oninput()}")
         await w.screenshot(path=os.path.join(SHOTS,'ringclip_arr.png'))
         await J("()=>document.getElementById('pringArrDone').click()");await pg.wait_for_timeout(1500)
         lay=json.loads(await J("()=>localStorage.getItem('pring-lay-shorts')"));print('lay',lay)
         assert abs(lay['rings']['y']-500)<30 and abs(lay['rings']['s']-.7)<.01,lay
-        assert lay['team']['s']==.55 and lay['team']['y']<-500 and lay['team']['x']>100,lay
         assert lay['load']['s']==.6,lay
         # Lage prüfen: Team-Pokémon im Teamer, Ring-Pokémon in den Ringen
         r=await J("""()=>{const w=document.getElementById('pringWrap').getBoundingClientRect();const c=e=>{const r=e.getBoundingClientRect();return[(r.left+r.width/2-w.left)/w.width*1170,(r.top+r.height/2-w.top)/w.width*1170,r.width/w.width*1170]};
@@ -59,8 +54,9 @@ async def main():
         team=[m for m in r['ms'] if ((m[0]-t[0])**2+(m[1]-t[1])**2)**.5<t[2]/2]
         ring=[m for m in r['ms'] if ((m[0]-g[0])**2+(m[1]-g[1])**2)**.5<g[2]/2]
         print('im Teamer',len(team),'in den Ringen',len(ring),'Größe Team',[round(m[2]) for m in team])
-        assert len(team)==2 and len(ring)==8,(team,ring)
-        assert all(abs(m[2]-150*.55)<4 for m in team),team
+        assert abs(t[0]-g[0])<3 and abs(t[1]-g[1])<3,'Teamer nicht auf den Ringen'
+        assert len(ring)==10,ring
+        assert sum(1 for m in ring if abs(m[2]-150*.7)<4)==2,ring
         await w.screenshot(path=os.path.join(SHOTS,'ringclip_1.png'))
         # Zoom auf ein Ring-Pokémon und zurück
         await J("()=>[...document.querySelectorAll('#pringList .card')][4].querySelector('[data-a=zoom]').click()")
@@ -84,6 +80,7 @@ async def main():
         # Format Video: Clip aus, Anordnung wirkt nicht
         await J("()=>document.querySelector('#pringFmt [data-f=video]').click()");await pg.wait_for_timeout(600)
         v=await J("()=>({cls:document.getElementById('pringWrap').className,tr:document.getElementById('pringRings').getAttribute('transform'),vo:document.getElementById('pringTkVoInfo').textContent,opt:document.querySelector('#pringBg option[value=clip]').hidden})")
+        assert await J("()=>document.getElementById('pringMid').style.opacity")=='','Mittelkreis im Video-Format versteckt'
         print(v);assert 'clipbg' not in v['cls'] and not v['tr'] and 'Kamera' not in v['vo'] and v['opt'],v
         await J("()=>document.querySelector('#pringFmt [data-f=shorts]').click()");await pg.wait_for_timeout(600)
         v=await J("()=>({cls:document.getElementById('pringWrap').className,tr:document.getElementById('pringRings').getAttribute('transform')})")
