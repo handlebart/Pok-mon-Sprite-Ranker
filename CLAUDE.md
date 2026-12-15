@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 14.12.2026 · letzte ausgelieferte Version: **572**
+Stand: 15.12.2026 · letzte ausgelieferte Version: **573**
 
 ## 1. Was ist handlebart?
 
@@ -78,7 +78,10 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 - **Pokémon-Ringe:**
   - Hauptwerkzeug für die Long-Format-Themen-Teams: Mittelkreis, vier farbige Ringe, Teamer und Steckbrief-Ansicht.
   - Video 16:9 und Shorts 9:16, mit einem Aufnahme-Modus (Bühne fest, Bedienung scrollt darunter).
-- **Pokémon-Auslese:** für das Short-Format „Wie viele Runden überlebst du?“. Pro Runde fliegen Pokémon raus, Farben Rot → Orange → Gelb → Grün. Dazu kommt ein Voiceover.
+- **Pokémon-Auslese:** für das Short-Format „Wie viele Runden überlebst du?“. Pro Runde fliegen Pokémon raus, Farben Rot → Orange → Gelb → Grün. Dein Ton kommt aus dem Kamera-Clip.
+  - **Kamera-Clip statt Magenta (seit v573, Wunsch des Nutzers):** Modus „Intro-Aufnahme“ (Magenta-Bühne zum Chroma-Key in CapCut) und Voiceover-Datei entfernt. Gruppe „Clip & Takt“: 🎬 Clip laden (nur pro Sitzung, nie gespeichert; `CL` in `index413.html`), `<video id="au-clip">` liegt unter allen Bühnen-Ebenen – sichtbar, solange Hintergrund `'clip'` (= keine Ebene) ist. „Intro mit Kamera-Clip“: Silhouetten-Intro direkt über dem Clip, danach deckt der Schnurrbart-Übergang den Clip ab, Ton läuft weiter. Intro-Variante zusätzlich „Nichts (nur Clip)“. „● Mittippen“ startet den Clip im Tipp (iOS), Uhr = `currentTime` des Clips; „▶ Abspielen“ läuft synchron zum Clip (kein Blitz/Vorlauf mehr). Takt in der Folge: `{ev,dur,intro,cd,cdSpeed,clip}` (`clip` = Dateiname, nur Hinweis). Ohne Takt (Hand-Ablauf mit „Start/Weiter“) startet der Clip mit dem ersten Schritt.
+  - **Countdown „3 · 2 · 1 einzeln mittippen“** (`cdSpeed:'tap'`, `stepsFor`): Regel-Runde wird zu Überschrift → 3 → 2 → 1 → Regel + Auskreuzen. Beim Abspielen dauert jede Zahl so lange wie der getippte Abstand (`cdHint`, 0,25–2,5 s; Aufploppen/Ausblenden gleich schnell), beim Mittippen/Hand bleibt sie stehen bis zur nächsten. Alte Abläufe (fester Countdown) unverändert.
+  - Alte Voiceovers bleiben in der IndexedDB `auslese-vo` (Sicherung erfasst sie weiter), werden aber nicht mehr benutzt. Test: `test/au1.py <video.webm>` (≥ 30 s).
 - **Pokémon-Region:** spielweltartige Alpen-Karte mit Routen. Als Nächstes geplant: Island.
 - **Sprite-Zeitreise** (HBW, `zr`):
   - Ein Pokémon durch alle Generationen.
@@ -267,7 +270,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v572)
+## 5. Zuletzt geändert (v497–v573)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -353,6 +356,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v571:** Custom-Shiny: drei Effekte unter Short → „Effekte“, alle Standard aus (`S.fxW/fxH/fxP`, fehlt der Schlüssel = aus → bestehende Shorts unverändert; Idee 3/5/8 aus der Vorschlagsliste). ◐ **Vorher/Nachher-Wischer** (nur Custom-Stationen): nach dem Landen zieht eine weiße Linie mit Griff durch den Kreis, links Original derselben Quelle (`n.ro` aus `jNodes`, Slot `WSL` übernimmt `fi/t` → Pixel-Animation synchron), 650 ms hin, 320 ms halten, 560 ms zurück (`fxWipe`/`fxWipeDraw`); `estimate` +1,53 s je Custom-Station. 🌈 **Holo-Glanz**: Regenbogen-Streifen gleitet diagonal über das Pokémon (`fxHolo`/`fxHoloDraw`, Offscreen `HO`, `source-in` + `screen`), nach dem Landen jeder Custom-Station und gestaffelt im Überblick. 💥 **Kamera-Ruck** (`punch`, `J.pk`): 380 ms kurzer Zoom + Wackeln bei jeder Landung (schwächer bei Original). Test: `test/fx1.py [liquid|cloud] [light]`.
 
 - **v572:** Wischer nicht mehr global, sondern **je Station** (Nutzer: „würde ich selten allgemein anhaben“): Karten-Menü ⋯ „◐ Vorher/Nachher“ (nur Custom-Karten) → `o.wp=1` im Stationseintrag (`stlSave` speichert die Liste dann pro Pokémon), Karte zeigt ◐ (`.wpm`). Globaler Schalter `S.fxW` entfernt (wird beim Start gelöscht). Unter Short → Effekte nur noch das **Aussehen** (`S.fxWs`): 🌈 Regenbogen-Kante (Standard; Regenbogen-Linie mit Schein und funkelnden ✦-Sternen), 💧 Flüssig (Kante wellt sich lila, Tropfen lösen sich ab – passt zu Liquid), │ Linie mit Griff (alt, Nutzer mochte die Pfeile nicht). Test: `test/fx1.py [liquid|cloud] [light] [rb|liq|line]` (Artwork per Speicher, 3D per Menü ⋯).
+
+- **v573:** Pokémon-Auslese: Magenta-Intro und Voiceover-Datei raus, stattdessen Kamera-Clip (Silhouetten über dem Clip, Schnurrbart-Übergang, Ton läuft weiter), Mittippen + Abspielen synchron zur Clip-Zeit; Countdown 3·2·1 einzeln mittippbar (Zahlen folgen deinem Zählen).
 
 ## 6. Entscheidungen und Gründe
 
