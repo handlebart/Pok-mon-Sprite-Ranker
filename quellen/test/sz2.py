@@ -1,0 +1,36 @@
+# v579: Szenario-Team mit Kamera-Clip: mittippen (Start nach 1 s, dann alle 1,8 s ein Schritt), Probe abspielen,
+# prüfen: Clip die ganze Zeit sichtbar unter den Einblendungen, Einblendungen erst ab dem 1. Tipp, alle Schritte laufen.
+# Aufruf: python3 sz2.py <video.webm>  (≥ 25 s)
+import asyncio,sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from common import *
+from playwright.async_api import async_playwright
+CLIP=sys.argv[1]
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(**LAUNCH);pg=await b.new_page(viewport={'width':430,'height':1500})
+        e=[];pg.on('pageerror',lambda x:e.append(str(x)))
+        await setup(pg);await pg.goto('file://'+OUT)
+        await pg.evaluate("n=>localStorage.setItem('deNames',JSON.stringify(n))",names())
+        await pg.reload();await pg.wait_for_timeout(300);await pg.evaluate("()=>showMainAppView('szenario')");await pg.wait_for_timeout(1000)
+        await pg.set_input_files('#szenario-cFile',CLIP);await pg.wait_for_timeout(800)
+        st=pg.locator('#szenarioView .hbw-stage')
+        S="()=>{const v=document.querySelector('#szenarioView .hbw-clip'),l=document.querySelector('#szenarioView .hbw-layer');return {vid:!v.hidden&&!v.paused,t:+v.currentTime.toFixed(1),hide:l.classList.contains('hbw-hide'),step:document.getElementById('szenario-stepInfo').textContent}}"
+        n=await pg.evaluate("()=>document.getElementById('szenario-stepInfo').textContent");print(n)
+        await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")   # Mittippen starten
+        await pg.wait_for_timeout(1000);await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")   # 1. Tipp = Karte
+        for i in range(9):
+            await pg.wait_for_timeout(1800);await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")
+        await pg.wait_for_timeout(300);print('nach Tippen:',await pg.inner_text('#szenario-cTap'))
+        await pg.evaluate("()=>document.getElementById('szenario-cPlay').click()")   # ■ Fertig
+        await pg.wait_for_timeout(500)
+        print('Zeiten:',await pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-szenario')).clips"))
+        await pg.evaluate("()=>document.getElementById('szenario-cPlay').click()")   # ▶ Probe
+        await pg.wait_for_timeout(500);a=await pg.evaluate(S);print('Probe 0,5 s:',a);assert a['vid'] and a['hide']
+        await st.screenshot(path=os.path.join(SHOTS,'sz2_0.png'))
+        await pg.wait_for_timeout(5000);a=await pg.evaluate(S);print('Probe 5,5 s:',a);assert a['vid'] and not a['hide'] and 'Schritt 3/10' in a['step']
+        await st.screenshot(path=os.path.join(SHOTS,'sz2_1.png'))
+        await pg.wait_for_timeout(15500);a=await pg.evaluate(S);print('Probe 21 s:',a);assert 'Fertig' in a['step']
+        await pg.wait_for_timeout(1500);await st.screenshot(path=os.path.join(SHOTS,'sz2_2.png'))
+        print('Fehler:',e);assert not e;await b.close()
+asyncio.run(main())

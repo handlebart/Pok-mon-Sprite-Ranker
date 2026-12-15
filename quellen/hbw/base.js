@@ -264,16 +264,18 @@
        die Schritte des Ablaufs starten zu den getippten Zeiten. Optional am Ende zurück zur Kamera. */
     function clipSetup(after){
       const vid=document.createElement('video');vid.className='hbw-clip';vid.playsInline=true;vid.setAttribute('playsinline','');vid.preload='auto';vid.hidden=true;
-      T.stage.insertBefore(vid,view.querySelector('.hbw-flash'));
-      const g=T.group('🎬 Einstieg & Voiceover (Clip)',`
+      const BG=!!o.clipBg;   // v579: Clip liegt die ganze Zeit UNTER den Einblendungen (Szenario-Team); „Wechsel“ = Einblendungen starten
+      if(BG){vid.classList.add('bgc');T.stage.classList.add('hbw-clipbg');T.stage.insertBefore(vid,T.layer);}
+      else T.stage.insertBefore(vid,view.querySelector('.hbw-flash'));
+      const g=T.group(BG?'🎬 Kamera-Clip':'🎬 Einstieg & Voiceover (Clip)',`
         <div class="bar"><button class="pri" id="${key}-cLoad">🎞 Clip laden</button><input type="file" id="${key}-cFile" accept="video/*" hidden><button id="${key}-cDel" hidden>✕ Clip entfernen</button></div>
-        <p class="hint" id="${key}-cInfo">Dein Einstieg vor der Kamera – danach Bühne, dein Ton läuft weiter.</p>
+        <p class="hint" id="${key}-cInfo">${BG?'Du bist die ganze Zeit im Bild, die Einblendungen liegen darüber.':'Dein Einstieg vor der Kamera – danach Bühne, dein Ton läuft weiter.'}</p>
         <div id="${key}-cBox" hidden>
           <div class="bar"><button class="pri big" id="${key}-cTap">👆 Zeiten mittippen</button><button id="${key}-cPlay">▶ Probe</button><button id="${key}-cRec">⏺ Für Aufnahme (Vollbild)</button><span class="hbw-clock" id="${key}-cTime"></span></div>
           <p class="hint" id="${key}-cTapHint" hidden></p>
-          <div class="bar">Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button><button data-x="mon" hidden>🔥 Pokémon</button></span></div>
+          <div class="bar"${BG?' hidden':''}>Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button><button data-x="mon" hidden>🔥 Pokémon</button></span></div>
           <div id="${key}-cList"></div>
-          <p class="hint">1. Tipp = Bühne, dann je Tipp ein Schritt, danach optional zurück zur Kamera. Knopf oder Bühne antippen. Vertippt? ✕ Abbrechen – die alten Zeiten bleiben. Zeiten werden pro Clip gespeichert.</p>
+          <p class="hint">${BG?'Je Tipp ein Schritt (der 1. bringt die Karte), danach optional alles ausblenden.':'1. Tipp = Bühne, dann je Tipp ein Schritt,'} ${BG?'':'danach optional zurück zur Kamera.'} Knopf oder Bühne antippen. Vertippt? ✕ Abbrechen – die alten Zeiten bleiben. Zeiten werden pro Clip gespeichert.</p>
         </div>`);
       after.after(g);
       const $c=id=>T.$('c'+id);
@@ -284,7 +286,10 @@
       // „Pokémon“-Wechsel: das Video bleibt sichtbar, bis das Tool sein Pokémon groß hereinfliegen lässt und es in dem Moment, in dem es alles
       // abdeckt, mit T.clipHide() ausblendet (Custom-Shiny: erste Station). Kommt das nicht (Tool lädt noch …), nach 4 s einfacher Schnitt.
       let monAt=0;
+      const camIs=()=>BG?T.layer.classList.contains('hbw-hide'):!vid.classList.contains('off');
+      const camFree=()=>{if(BG)T.layer.classList.remove('hbw-hide');};   // ohne laufenden Clip: Einblendungen sichtbar (Bearbeiten)
       function setCam(on){
+        if(BG){T.layer.classList.toggle('hbw-hide',!!on);return;}
         const fx=(D&&D.fx)||'cut';vid.classList.toggle('fade',fx==='fade');
         if(!on&&fx==='mon'&&T.clipMonOK&&!vid.classList.contains('off')){if(!monAt){monAt=performance.now();const me=monAt;setTimeout(()=>{if(monAt===me)vid.classList.add('off');},4000);}if(performance.now()-monAt<4000)return;}
         if(on)monAt=0;
@@ -300,24 +305,25 @@
         $c('Tap').textContent=P&&P.mode==='tap'?tapLabel():'👆 Zeiten mittippen';
         $c('Play').textContent=P?(P.mode==='tap'?(P.k>n()?'■ Fertig':'✕ Abbrechen'):'■ Stopp'):'▶ Probe';
         fl.innerHTML=P?'<button data-f="stop">■</button><button data-f="x">✕</button>':'<button data-f="play">▶</button><button data-f="x">✕</button>';
-        fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')stop();else{stop();T.setBig(false);}});
+        fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')stop();else{stop();T.setBig(false);vid.hidden=true;camFree();}});
       }
       function tapLabel(){const k=P.k,N=n();
+        if(k===0&&BG)return'👆 JETZT: '+(T.steps.label(0)||'Start');
         if(k===0)return D&&D.fx==='mon'&&T.clipMonOK?'👆 JETZT: Pokémon fliegt rein':'👆 JETZT: Wechsel zur Bühne';if(k<=N)return'👆 JETZT: '+(T.steps.label(k-1)||('Schritt '+k));
-        if(k===N+1)return'👆 Zurück zur Kamera (oder ■ Fertig)';return'■ Fertig';}
+        if(k===N+1)return BG?'👆 Alles ausblenden (oder ■ Fertig)':'👆 Zurück zur Kamera (oder ■ Fertig)';return'■ Fertig';}
       function list(){
         const L=$c('List');if(!D){L.innerHTML='';return;}const N=n();
         const row=(lab,k,v,rm)=>`<div class="hbw-crow"><span>${lab}</span><b class="hbw-clock">${fmt(v)}</b>${v==null?'':[-.5,-.1,.1,.5].map(d=>`<button data-k="${k}" data-d="${d}">${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')}</button>`).join('')}${rm&&v!=null?`<button data-k="${k}" data-rm="1">✕</button>`:''}</div>`;
-        let h=row('Wechsel zur Bühne','sw',D.sw);
-        for(let i=0;i<N;i++){h+=row((i+1)+'. '+HBW.esc(T.steps.label(i)||''),i,D.ts[i]);
+        let h=BG?'':row('Wechsel zur Bühne','sw',D.sw);
+        for(let i=0;i<N;i++){if(BG&&i===0){h+=row('1. '+HBW.esc(T.steps.label(0)||''),'sw',D.sw);continue;}h+=row((i+1)+'. '+HBW.esc(T.steps.label(i)||''),i,D.ts[i]);
           const est=T.steps.estimate?T.steps.estimate(i)/1000:0,nx=i+1<N?D.ts[i+1]:null;
           if(est&&D.ts[i]!=null&&nx!=null&&nx-D.ts[i]<est-.05)h+=`<p class="hint" style="color:#ffd08a;margin:0 0 4px">⚠ Schritt ${i+1} dauert ca. ${HBW.num(est)} s – Schritt ${i+2} startet deshalb später als getippt.</p>`;}
-        h+=row('Zurück zur Kamera','out',D.out,true);
+        h+=row(BG?'Alles ausblenden':'Zurück zur Kamera','out',D.out,true);
         const miss=[...Array(N).keys()].filter(i=>D.ts[i]==null).length;
         if(miss&&D.sw!=null)h+=`<p class="hint" style="color:#ffd08a">${miss} Schritt(e) noch ohne Zeit – die laufen dann nicht. Einfach neu mittippen.</p>`;
         L.innerHTML=h;
         L.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,d=+b.dataset.d;
-          const get=()=>k==='sw'?D.sw:k==='out'?D.out:D.ts[+k],set=v=>{v=Math.max(0,Math.round(v*10)/10);if(k==='sw')D.sw=v;else if(k==='out')D.out=v;else D.ts[+k]=v;};
+          const get=()=>k==='sw'?D.sw:k==='out'?D.out:D.ts[+k],set=v=>{v=Math.max(0,Math.round(v*10)/10);if(k==='sw'){D.sw=v;if(BG)D.ts[0]=v;}else if(k==='out')D.out=v;else D.ts[+k]=v;};
           set(get()+d);store();list();});
         L.querySelectorAll('button[data-rm]').forEach(b=>b.onclick=()=>{D.out=null;store();list();});
       }
@@ -333,10 +339,10 @@
         if(mode==='tap')requestAnimationFrame(()=>$c('Tap').scrollIntoView({behavior:'smooth',block:'center'}));
         info();requestAnimationFrame(tick);
       }
-      function stop(silent){if(!P)return;const was=P.mode;P=null;vid.pause();$c('TapHint').hidden=true;if(!T.big)vid.hidden=true;
+      function stop(silent){if(!P)return;const was=P.mode;P=null;vid.pause();$c('TapHint').hidden=true;if(!T.big){vid.hidden=true;camFree();}
         if(was==='tap'){D0=null;store();list();if(!silent)T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}info();}
       function tap(){if(!P||P.mode!=='tap')return;const t=+vid.currentTime.toFixed(2),N=n();
-        if(P.k===0){D.sw=t;if(D.fx==='mon'&&T.clipMonOK){D.ts[0]=t;P.due=1;P.k++;}setCam(false);}   // Pokémon-Wechsel = zugleich 1. Schritt (es landet in der ersten Station)
+        if(P.k===0){D.sw=t;if(BG||(D.fx==='mon'&&T.clipMonOK)){D.ts[0]=t;P.due=1;P.k++;}setCam(false);}   // Pokémon-Wechsel bzw. Clip unter den Einblendungen: 1. Tipp = zugleich 1. Schritt   // Pokémon-Wechsel = zugleich 1. Schritt (es landet in der ersten Station)
         else if(P.k<=N){D.ts[P.k-1]=t;P.due=P.k;}
         else if(P.k===N+1){D.out=t;setCam(true);}
         else{stop();return;}
@@ -344,23 +350,23 @@
       function tick(){
         if(!P)return;const t=vid.currentTime,N=n();
         {const el=(performance.now()-P.t0)/1000;if(el<1.5&&P.k===0&&t>el+0.8){try{vid.currentTime=0;}catch(e){}}}   // iOS ignoriert das Zurückspulen manchmal
-        if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==!vid.classList.contains('off'))setCam(cam);
-          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if(D.fx==='mon'&&T.clipMonOK&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
+        if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==camIs())setCam(cam);
+          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if((BG||(D.fx==='mon'&&T.clipMonOK))&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
         if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();
         const s=fmt(t)+' / '+fmt(vid.duration||0);if($c('Time').textContent!==s)$c('Time').textContent=s;
-        if(vid.ended){const was=P.mode;P=null;if(!T.big)vid.hidden=true;if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
+        if(vid.ended){const was=P.mode;P=null;if(!T.big){vid.hidden=true;camFree();}if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
         requestAnimationFrame(tick);
       }
       $c('Load').onclick=()=>$c('File').click();
       $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true);
         if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);name=f.name;
         D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:'cut',sw:null,out:null,ts:[]};D.ts=D.ts||[];
-        vid.hidden=true;setCam(true);vid.onloadedmetadata=()=>{try{vid.currentTime=0.05;}catch(_){}info();};
+        vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{try{vid.currentTime=0.05;}catch(_){}info();};
         T.status(C[name]?'Clip geladen – gespeicherte Zeiten übernommen.':'Clip geladen. Jetzt „Zeiten mittippen“.');info();list();};
       $c('Del').onclick=()=>{stop(true);vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
-        $c('Info').textContent='Clip entfernt.';info();list();};
+        $c('Info').textContent='Clip entfernt.';camFree();info();list();};
       $c('Tap').onclick=()=>{if(P&&P.mode==='tap')tap();else start('tap');};
-      function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);try{vid.currentTime=0.05;}catch(e){}setCam(true);list();info();}
+      function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);try{vid.currentTime=0.05;}catch(e){}setCam(true);if(!T.big)camFree();list();info();}
       T.clipStop=()=>{if(!P)return false;const tap=P.mode==='tap';cancel();T.status(tap?'Mittippen abgebrochen – die alten Zeiten bleiben.':'Clip gestoppt.');return true;};
       $c('Play').onclick=()=>{if(P&&P.mode==='tap'&&P.k>n())stop();else if(P)T.clipStop();else start('play');};   // alle Schritte getippt: speichern statt abbrechen
       $c('Rec').onclick=()=>{T.setBig(true);vid.hidden=false;setCam(true);try{vid.currentTime=0.05;}catch(e){}stop(true);info();

@@ -87,6 +87,9 @@
 .hbw-clip[hidden]{display:none}
 .hbw-clip.off{opacity:0;pointer-events:none}
 .hbw-clip.fade{transition:opacity .35s ease}
+.hbw-clip.bgc{z-index:auto}
+.hbw-clipbg .hbw-layer{transition:opacity .45s ease}
+.hbw-layer.hbw-hide{opacity:0}
 .hbw-clock{font:700 14px ui-monospace,Menlo,monospace;color:#fdd835}
 .hbw-crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0;font-size:14px;color:#d6d9e0}
 .hbw-crow>span{flex:1 1 160px;min-width:0}

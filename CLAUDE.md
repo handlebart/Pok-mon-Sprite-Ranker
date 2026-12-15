@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 15.12.2026 · letzte ausgelieferte Version: **578**
+Stand: 15.12.2026 · letzte ausgelieferte Version: **579**
 
 ## 1. Was ist handlebart?
 
@@ -35,6 +35,7 @@ quellen/hbw/zr.*           # Sprite-Zeitreise
 quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
 quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
 quellen/hbw/cs.*           # Custom-Shiny; csdata.js = Sonderformen (Mega, Regional, Gigadynamax, andere) mit deutschen Namen, erzeugt mit hbw/csdata.py
+quellen/hbw/sz.*           # Szenario-Team (Werkstatt, seit v579)
 quellen/hbw/kq.*           # Kategorie-Quiz (Hauptmenü); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
 quellen/hbw/zrcard.py, cscard.py, kqcard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
@@ -46,7 +47,7 @@ quellen/test/              # Playwright-Tests (Python, Chromium), common.py leit
 
 **Bauen** (im Ordner `quellen/`, N = neue Versionsnummer):
 ```
-python3 build.py index413.html ../index.html zr zl gv cs kq
+python3 build.py index413.html ../index.html zr zl gv cs kq sz
 sed -i 's#<div id="verTag">Version 414</div>#<div id="verTag">Version N</div>#' ../index.html
 ```
 Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor dem Tool-Skript ein.
@@ -54,7 +55,7 @@ Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor d
 
 **Testen** (im Ordner `quellen/`):
 ```
-python3 build.py index413.html out.html zr zl gv cs kq
+python3 build.py index413.html out.html zr zl gv cs kq sz
 cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
 ```
 - Die Tests lesen `quellen/out.html` (änderbar über `HB_OUT`) und legen Screenshots in `test/shots/` ab (`HB_SHOTS`).
@@ -95,6 +96,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 - **Kategorie-Quiz** (HBW, `kq`, seit v504, seit v515 im Hauptmenü): Nachfolger von „Kannst du dieses Team bauen?“ aus dem Archiv. Siehe Abschnitt 4b.
 
 **In der Werkstatt:**
+- **Szenario-Team** (`sz`, seit v579, Prototyp): Short-Format „Welche Pokémon nimmst du mit …?“ (Spin-off der Themen-Teams, Nutzer wählt allein, nur Shorts). Szenario = Titel + Symbol + Bedingung („nur Gen 1“) + 2–6 Rollen (Symbol, Name, Pokémon, Beleg, Kandidaten). Vorlagen: Insel, Zombie, Umzug, Banküberfall, Everest, Restaurant; Beispiel-Szenario Insel ist vorbelegt. **Hauptelement = Team-Karte** (Wunsch des Nutzers: „muss klar im Vordergrund stehen“): eckige Karte wie ein Missions-Ausweis im unteren Drittel (Höhe/Größe per Regler, Standard 44 %, rechts bis 81 % = frei von den YouTube-Knöpfen), Raster mit Fächern (Rolle oben, Pokémon, Name). Ablauf: Karte fährt rein → je Rolle optional „Kandidaten“ (bis 4 groß über der Karte, Reihenfolge fest gemischt) → „Pick“ (Rest fliegt raus, Gewählter groß + Blase Rolle/Name/Beleg; das große Pokémon sitzt immer direkt über der Karte, `bottom` aus `--y`) → beim nächsten Schritt fliegt es per FLIP ins Fach (`flyPending`, `PEND`) → Ende: Clip abgedunkelt, Karte zur Mitte, Stempel „Überlebenschance x %“, Schluss-Text. Daten in `hbw-szenario` (`list`, `cur`, `y`, `sz`, `snd`), klein. Kurze WebAudio-Töne (`ac()` prüft `__dead`). **Clip unter den Einblendungen:** neue Grundgerüst-Option `HBW.create({clipBg:true})` – Video liegt unter `.hbw-layer` (`.bgc`), nie ausgeblendet; „Wechsel“ blendet stattdessen die Ebene ein (`.hbw-hide` bis zum 1. Tipp, du redest erst), 1. Tipp = zugleich 1. Schritt (wie „🔥 Pokémon“), Wechsel-Auswahl versteckt, „Zurück zur Kamera“ heißt „Alles ausblenden“. Andere Tools unverändert. Ideen für später: Kandidaten-Duell ausbauen, Budget-Regel (Basiswert-Punkte), Bedarfs-Balken, Szenario-Ereignisse, ✥ Anordnen. Tests: `test/sz1.py [video.webm]`, `test/sz2.py <video.webm>` (Mittippen + Probe mit Clip).
 - Pokémon in Zahlen (`zl`).
 - Größenvergleich (`gv`), mit absurden selbst gewählten Vergleichen wie Glurak gegen Cent-Stücke.
 
@@ -273,7 +275,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v578)
+## 5. Zuletzt geändert (v497–v579)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -366,6 +368,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v576:** Ringe (Shorts): Teamer folgt immer den Ringen (eine gemeinsame Lage); Mittelkreis erscheint erst mit dem ersten Ring.
 - **v577:** Ringe (Shorts): Kader startet leer (Pokémon kommen über „Alle in den Kreis“ / „nacheinander“, Mittelkreis mit ihnen), Ladebalken blendet mit Ringen/Teamer ein, eigene Short-Stichpunkte je Pokémon, Schatten flackert nach dem Zoom nicht mehr.
 - **v578:** Custom-Shiny: Vorher/Nachher-Wischer zählt in die „Pause nach jedem Schritt“ (Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station – die Pause lief erst nach den 1,53 s Wischer). `T.steps.pause(i)` = max(0, Pause − 1,53 s) für Stationen mit Wischer, `estimate` zählt nur den Überhang (`wpMs`, `pauseSec`); `T.updDur` gleicht bei Zieldauer die Pause in bis zu 4 Runden an (Schätzung hängt jetzt von der Pause ab). Clip-Mittippen unverändert. Test: `test/wp578.py [liquid|cloud] [Pause] [Zieldauer]` (alt 6,0 s → neu 4,6 s bei 1,4 s Pause).
+- **v579:** Neues Werkstatt-Tool **Szenario-Team** (Prototyp, siehe Abschnitt 3): Team-Karte füllt sich Rolle für Rolle, Kandidaten + Beleg, Stempel „Überlebenschance“ am Ende, Kamera-Clip die ganze Zeit darunter (Grundgerüst-Option `clipBg`).
 
 ## 6. Entscheidungen und Gründe
 
