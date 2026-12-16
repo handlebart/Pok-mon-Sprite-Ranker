@@ -9,19 +9,19 @@
   const E=HBW.esc;
   /* ---------- Vorlagen ---------- */
   const TPL={
-    insel:{t:'Einsame Insel',ic:'i:insel',r:[['feuer','Feuer'],['wasser','Trinkwasser'],['nahrung','Nahrung'],['haus','Unterkunft'],['boot','Transport'],['schutz','Schutz']]},
+    // v585: Insel-Team mit Pokédex-Belegen (Nutzer): Pokémon + Beleg stehen gleich in der Vorlage
+    insel:{t:'Einsame Insel',ic:'i:insel',r:[['feuer','Feuer',126,'Erwärmt die Umgebung mit seinem Atem'],['wasser','Trinkwasser',788,'Macht schmutziges Wasser klar'],
+      ['fisch','Nahrung',167,'Sein Faden wird zum Fischernetz'],['heiler','Heilung',113,'Seine Eier ersparen den Arzt'],
+      ['schutz','Schutz',68,'Vier Arme – Angriff und Abwehr zugleich'],['licht','Licht & Signal',181,'Leuchtfeuer für Verschollene']]},
     zombie:{t:'Zombie-Apokalypse',ic:'i:zombie',r:[['wache','Wache'],['heiler','Heiler'],['kampf','Kämpfer'],['spaeher','Späher'],['auto','Fahrzeug'],['moral','Moral']]},
     umzug:{t:'Umzug',ic:'i:umzug',r:[['kraft','Schlepper'],['lkw','Fahrer'],['werkzeug','Aufbau'],['sauber','Putzen'],['kiste','Packer'],['stern','Motivation']]},
     bank:{t:'Banküberfall',ic:'i:bank',r:[['laptop','Hacker'],['tresor','Tresor'],['blitz','Fahrer'],['megafon','Ablenkung'],['geist','Tarnung'],['kraft','Muskeln']]},
     berg:{t:'Mount Everest',ic:'i:berg',r:[['wind','Sauerstoff'],['rucksack','Träger'],['eis','Lawinen'],['sonne','Wärme'],['karabiner','Seil'],['rettung','Rettung']]},
     resto:{t:'Eigenes Restaurant',ic:'i:restaurant',r:[['koch','Koch'],['kellner','Kellner'],['spuelen','Spüler'],['tuer','Türsteher'],['liefern','Lieferant'],['geld','Kasse']]},
   };
-  const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',end:'Wen hättest du genommen?',roles:v.r.map(([ic,n])=>({ic:'i:'+ic,n,p:null,w:''}))};};
+  const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',end:'Wen hättest du genommen?',roles:v.r.map(([ic,n,p,w])=>({ic:'i:'+ic,n,p:p||null,w:w||''}))};};
   // Beispiel, damit man sofort etwas sieht (Belege frei anpassbar)
-  const demo=()=>{const s=fromTpl('insel');
-    [[6,'Flammenwurf – Feuer in Sekunden'],[9,'Hydropumpe aus den Kanonen'],[357,'Früchte wachsen an seinem Hals'],
-     [68,'Vier Arme – Hütte an einem Tag'],[131,'Trägt Menschen übers Meer'],[143,'Liegt einfach vor dem Eingang']]
-      .forEach(([p,w],i)=>Object.assign(s.roles[i],{p,w}));return s;};
+  const demo=()=>fromTpl('insel');
   /* ---------- Symbole (eigene Linien-Symbole aus szdata.js; v579/v580 hatten Emojis → umgestellt) ---------- */
   const ICO=window.SZ_ICONS||{};
   const EMO={'🏝':'insel','🧟':'zombie','📦':'kiste','💰':'bank','🏔':'berg','🍽':'restaurant','🔥':'feuer','💧':'wasser','🍖':'nahrung','🏠':'haus','🚤':'boot','🛡':'schutz',
