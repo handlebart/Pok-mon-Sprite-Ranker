@@ -21,11 +21,11 @@ async def main():
         await pg.evaluate("n=>localStorage.setItem('deNames',JSON.stringify(n))",names())
         await pg.reload();await pg.wait_for_timeout(300);await pg.evaluate("()=>showMainAppView('szenario')");await pg.wait_for_timeout(1200)
         st=pg.locator('#szenarioView .hbw-stage')
-        await steps(pg,8);await pg.wait_for_timeout(5500)
+        await steps(pg,14);await pg.wait_for_timeout(5500)
         print('Ende, Stapel-Klasse:',await pg.evaluate("()=>document.querySelector('#szenarioView .sz-stk').className"))
         # (1) zurück + erneut: Stapel muss sichtbar sein
         await pg.evaluate("()=>document.getElementById('szenario-reset').click()");await pg.wait_for_timeout(800)
-        await steps(pg,3)
+        await steps(pg,4)
         op=await pg.evaluate("()=>getComputedStyle(document.querySelector('#szenarioView .sz-stk')).opacity");n=await pg.evaluate("()=>document.querySelectorAll('#szenarioView .sz-stk .sz-c').length")
         print('2. Durchlauf: Stapel-Deckkraft',op,'Karten',n);assert float(op)>0.9 and n==2
         await st.screenshot(path=os.path.join(SHOTS,'sz3_run2.png'))
@@ -44,7 +44,7 @@ async def main():
         assert lay['stk']['x']>40 and lay['stk']['y']<-20 and abs(lay['stk']['s']-0.7)<1e-6
         await st.screenshot(path=os.path.join(SHOTS,'sz3_arr1.png'))
         await pg.evaluate("()=>document.getElementById('szenario-arr').click()");await pg.wait_for_timeout(300)
-        await steps(pg,3);r=await pg.evaluate("()=>{const s=document.querySelector('#szenarioView .hbw-stage').getBoundingClientRect(),c=document.querySelector('#szenarioView .sz-stk .sz-c:last-child').getBoundingClientRect();return [(c.left+c.width/2-s.left)/s.width,(c.top+c.height/2-s.top)/s.height]}")
+        await steps(pg,4);r=await pg.evaluate("()=>{const s=document.querySelector('#szenarioView .hbw-stage').getBoundingClientRect(),c=document.querySelector('#szenarioView .sz-stk .sz-c:last-child').getBoundingClientRect();return [(c.left+c.width/2-s.left)/s.width,(c.top+c.height/2-s.top)/s.height]}")
         print('Karte landet im verschobenen Stapel bei',r);assert r[0]>0.5 and r[1]<0.5
         await st.screenshot(path=os.path.join(SHOTS,'sz3_run3.png'))
         await pg.evaluate("()=>document.getElementById('szenario-reset').click()");await pg.wait_for_timeout(800)

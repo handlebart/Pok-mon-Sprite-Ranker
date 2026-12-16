@@ -12,7 +12,7 @@ async def main():
         await pg.evaluate("n=>localStorage.setItem('deNames',JSON.stringify(n))",names())
         await pg.reload();await pg.wait_for_timeout(300);await pg.evaluate("()=>showMainAppView('szenario')");await pg.wait_for_timeout(1200)
         bad=0
-        for k in range(4):
+        for k in range(6):
             await pg.evaluate("""()=>{window.__f=[];const L=document.querySelector('#szenarioView .hbw-layer');
               const f=()=>{const big=L.querySelectorAll('.sz-fan .sz-c').length,mini=[...L.querySelectorAll('.sz-stk .sz-c')],last=mini[mini.length-1];
                 const vis=last?getComputedStyle(last).visibility+'/'+getComputedStyle(last).opacity:'-';window.__f.push(big+' '+mini.length+' '+vis);if(window.__f.length<200)requestAnimationFrame(f);};requestAnimationFrame(f);}""")

@@ -2,7 +2,9 @@
    Short-Format „Welche Pokémon nimmst du mit …?“: ein Szenario mit festen Rollen (Feuer, Wasser, …),
    je Rolle ein Pokémon. Seit v580 als Fächer: je Rolle eine Karte (Rolle, Pokémon, Beleg), die von rechts unten
    in die Mitte schwingt; die vorige wandert in den Stapel links unten. Seit v581 ohne Kandidaten, eigene Symbole. Ende: Stapel fächert auf → 2×3-Raster, Stempel „Überlebenschance“ zählt hoch und wird zu „?“.
-   Kamera-Clip liegt die ganze Zeit UNTER den Einblendungen (HBW.create clipBg). */
+   Kamera-Clip liegt die ganze Zeit UNTER den Einblendungen (HBW.create clipBg).
+   v588: Karten kommen verdeckt (Rückseite: Rollen-Symbol + Name) und drehen sich beim nächsten Tipp um; Überlebenschance (Zahl + Leiste)
+   kommt mit der Szenario-Karte und steigt mit jedem Pokémon (Rot → Gelb → Grün), am Ende 100 % → „? %“. Stimmung je Szenario als Option. */
 (function(){
   const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',autoSec:1.6,clip:true,clipBg:true,
     desc:'Welche Pokémon nimmst du mit? Je Rolle schwingt eine Karte in die Mitte, am Ende fächert das Team auf. Nur Shorts.'});
@@ -22,8 +24,10 @@
     berg:{t:'Mount Everest',ic:'i:berg',r:[['wind','Sauerstoff'],['rucksack','Träger'],['eis','Lawinen'],['sonne','Wärme'],['karabiner','Seil'],['rettung','Rettung']]},
     resto:{t:'Eigenes Restaurant',ic:'i:restaurant',r:[['koch','Koch'],['kellner','Kellner'],['spuelen','Spüler'],['tuer','Türsteher'],['liefern','Lieferant'],['geld','Kasse']]},
   };
-  const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',end:'Wen hättest du genommen?',roles:v.r.map(([ic,n,p,w])=>({ic:'i:'+ic,n,p:p||null,w:w||''}))};};
-  // Beispiel, damit man sofort etwas sieht (Belege frei anpassbar)
+    // v588: Stimmung (Farbstich + Effekt über dem Clip) – neue Szenarien aus Vorlage bekommen die passende, bestehende bleiben ohne
+  const MOODK={insel:'insel',zombie:'zombie',berg:'eis',bank:'nacht'};
+  const MOODS=[['','Keine'],['insel','☀️ Insel – warmes Licht, Wellen'],['zombie','🧟 Zombie – grün, flackernder Rand'],['eis','❄️ Eis – kalt, Schnee'],['nacht','🌙 Nacht – dunkel, Scheinwerfer']];
+  const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',mood:MOODK[k]||'',roles:v.r.map(([ic,n,p,w])=>({ic:'i:'+ic,n,p:p||null,w:w||''}))};};
   const demo=()=>fromTpl('insel');
   /* ---------- Symbole (eigene Linien-Symbole aus szdata.js; v579/v580 hatten Emojis → umgestellt) ---------- */
   const ICO=window.SZ_ICONS||{};
@@ -33,13 +37,13 @@
     '🛵':'liefern','💶':'geld','⭐':'stern','❓':'frage'};
   const icK=ic=>ic&&ic.startsWith('i:')?ic.slice(2):null;
   const icon=(ic,cls)=>{const k=icK(ic);return k&&ICO[k]?`<svg class="szi ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k][1]}</svg>`:`<span class="sze ${cls||''}">${E(ic||'')}</span>`;};
-  let S=T.load({list:null,cur:0,lay:{},snd:true});
+  let S=T.load({list:null,cur:0,lay:{},snd:true,flip:true});
   if(!Array.isArray(S.list)||!S.list.length){S.list=[demo()];S.cur=0;}
   if(S.cur>=S.list.length)S.cur=0;
   if(!S.lay||typeof S.lay!=='object')S.lay={};
   // v581: Emojis der alten Vorlagen auf eigene Symbole umstellen (eigene Emojis bleiben)
   S.list.forEach(s=>{if(EMO[s.ic])s.ic='i:'+EMO[s.ic];(s.roles||[]).forEach(r=>{if(EMO[r.ic])r.ic='i:'+EMO[r.ic];});});
-  const save=()=>T.saveOwn({list:S.list,cur:S.cur,lay:S.lay,snd:S.snd});
+  const save=()=>T.saveOwn({list:S.list,cur:S.cur,lay:S.lay,snd:S.snd,flip:S.flip});
   const SC=()=>S.list[S.cur];
 
   /* ---------- Ton (kurz, WebAudio; Ton-Wächter: __dead prüfen) ---------- */
@@ -57,12 +61,12 @@
     fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+d*.55);fl.frequency.exponentialRampToValueAtTime(Math.max(80,f1*.6),t+d);
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.45);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
     src.connect(fl).connect(g).connect(c.destination);src.start(t,Math.random()*1.5);src.stop(t+d+.05);}catch(e){}}
-  const SND={pop:()=>{},
+  const SND={
     fly:()=>swoosh(.55,500,2600,.5,1.1),
     lock:()=>{swoosh(.16,1800,700,.22,.9);swoosh(.07,900,300,.35,.7,.12);},
     card:()=>{swoosh(.6,400,2200,.45,1);swoosh(.7,600,3000,.5,1.1,1.15);},
     stamp:()=>{swoosh(.18,300,120,.6,.6);tone(70,40,.3,'sine',.35);},
-    tick:()=>{},
+    flip:()=>{swoosh(.3,700,3800,.45,1.2);swoosh(.22,4000,7000,.12,2.5,.18);},
     q:()=>swoosh(.25,1200,500,.25,.9)};
 
   /* ---------- Bühne: Fächer ----------
@@ -71,10 +75,10 @@
      Vier Elemente sind anordbar (Lage/Größe über CSS-Variablen in left/top/font-size – keine Transforms an den Kästen,
      damit lay() über offsetLeft/Top stimmt; Bewegungen in Ebenen-Pixeln, auch in der skalierten Großansicht). */
   const COL=['#f57c00','#1e88e5','#43a047','#8d6e63','#00897b','#607d8b','#8e24aa','#c62828'];
-  T.layer.innerHTML=`<div class="sz-dim"></div><div class="sz-stk" data-l="stk"></div><div class="sz-fan" data-l="card"></div><div class="sz-grid" data-l="grid"></div>
-    <div class="sz-stamp" data-l="stamp"><small>Überlebens&shy;chance</small><b></b></div>`;
+  T.layer.innerHTML=`<div class="sz-mood"></div><div class="sz-dim"></div><div class="sz-stk" data-l="stk"></div><div class="sz-fan" data-l="card"></div><div class="sz-grid" data-l="grid"></div>
+    <div class="sz-stamp" data-l="stamp"><small>Überlebens&shy;chance</small><b></b><i class="sz-bar"><s></s></i></div>`;
   const L=s=>T.layer.querySelector(s);
-  const fan=L('.sz-fan'),stk=L('.sz-stk'),grid=L('.sz-grid'),stamp=L('.sz-stamp'),dim=L('.sz-dim');
+  const fan=L('.sz-fan'),stk=L('.sz-stk'),grid=L('.sz-grid'),stamp=L('.sz-stamp'),dim=L('.sz-dim'),mood=L('.sz-mood');
   const EL={card:fan,stk,stamp,grid};
   const LK=['card','stk','stamp','grid'],LN={card:'Karte (Mitte)',stk:'Stapel',stamp:'Überlebenschance',grid:'Team am Ende'};
   const art=id=>HBW.art(id);
@@ -83,12 +87,21 @@
   const col=i=>COL[i%COL.length];
   const head=(r,i)=>`<div class="h" style="--hf:${Math.min(1,Math.max(.62,9/Math.max(1,[...(r.n||'')].length+1)))}">${icon(r.ic)}<em>${E(r.n||'')}</em></div>`;
   const pickB=r=>`<div class="b"><img class="pk" src="${art(r.p)}" alt=""><div class="n">${E(HBW.nameOf(r.p))}</div><div class="w">${E(r.w||'')}</div></div>`;
-  function cardEl(i){const s=SC(),d=document.createElement('div');d.className='sz-c';d.dataset.i=i;
+  function cardEl(i,back){const s=SC(),d=document.createElement('div');d.className='sz-c';d.dataset.i=i;
     if(i<0){d.classList.add('sc');d.style.setProperty('--c','#fdd835');
       d.innerHTML=`<div class="h"><em>Szenario</em></div><div class="b"><div class="si">${icon(s.ic||'i:frage')}</div><div class="n">${E(s.t||'')}</div></div>`;return d;}
     const r=s.roles[i];d.style.setProperty('--c',col(i));
     d.innerHTML=head(r,i)+pickB(r);
+    // v588: verdeckt – Rückseite liegt über der Vorderseite, flip() nimmt sie in der Mitte der Drehung weg
+    if(back)d.insertAdjacentHTML('beforeend',`<div class="bk" style="--hf:${Math.min(1,Math.max(.55,8/Math.max(1,[...(r.n||'')].length+1)))}"><div class="bi">${icon(r.ic||'i:stern')}</div><div class="bn">${E(r.n||'')}</div><div class="bq">?</div></div>`);
     return d;}
+  // v588: Karte umdrehen (Drehung um die senkrechte Achse, Blitz beim Aufdecken)
+  async function flip(el){const bk=el&&el.querySelector('.bk');if(!bk)return;const pp=`perspective(${Math.round(el.offsetWidth*4)}px) `;SND.flip();
+    const a1=el.animate([{transform:pp+'rotateY(0deg)'},{transform:pp+'rotateY(90deg) scale(1.05)'}],{duration:210,easing:'cubic-bezier(.5,0,1,.7)',fill:'forwards'});
+    await a1.finished.catch(()=>{});bk.remove();const fx=document.createElement('div');fx.className='fx';el.appendChild(fx);
+    const a2=el.animate([{transform:pp+'rotateY(-90deg) scale(1.05)'},{transform:pp+'rotateY(7deg) scale(1.07)',offset:.6},{transform:pp+'rotateY(0deg) scale(1)'}],{duration:440,easing:'cubic-bezier(0,.45,.4,1)'});
+    a1.cancel();fx.animate([{opacity:.95},{opacity:0}],{duration:560,easing:'ease-out',fill:'forwards'});
+    await a2.finished.catch(()=>{});fx.remove();}
   // Lage im Ebenen-Raum (ohne Transform)
   function lay(el){let x=0,y=0,e=el;while(e&&e!==T.layer){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent;}return{x,y,w:el.offsetWidth,h:el.offsetHeight,cx:x+el.offsetWidth/2,cy:y+el.offsetHeight/2};}
   const LW=()=>T.layer.offsetWidth,LH=()=>T.layer.offsetHeight;
@@ -123,29 +136,42 @@
   function build(){const s=SC();applyLay();fan.innerHTML='';stk.innerHTML='';grid.innerHTML='';CUR=null;
     // v582: alle Klassen zurücksetzen – vorher blieb „gone“ am Stapel nach einem Durchlauf hängen → Stapel unsichtbar
     stk.className='sz-stk';stamp.className='sz-stamp';dim.className='sz-dim';grid.className='sz-grid';fan.className='sz-fan';
-    stamp.querySelector('b').textContent='';
+    stamp.querySelector('b').textContent='';CHT++;chanceSet(0);
+    mood.className='sz-mood'+(s.mood?' m-'+s.mood:'');
     const n=s.roles.filter(r=>r.p).length;grid.style.setProperty('--cols',n<=3?n:n===4?2:3);T.stage.classList.toggle('sz-s',T.fmt==='shorts');}
   function gridFill(){const s=SC();grid.innerHTML='';s.roles.forEach((r,i)=>{if(r.p)grid.appendChild(cardEl(i));});}
   const idle=()=>!T.busy&&!T.autoOn&&!(T.clipBusy&&T.clipBusy())&&T.stepIdx<0;
   let ARR=false;
   function preview(){if(!idle())return;build();if(ARR){renderArr();return;}gridFill();grid.classList.add('on');}
 
-  /* ---------- Stempel: zählt schnell hoch, dann „?“ (oder fester Wert) ---------- */
-  async function stampRun(){const s=SC(),b=stamp.querySelector('b'),fix=s.pct!==''&&s.pct!=null,to=fix?+s.pct:99;
-    b.textContent='0 %';stamp.classList.add('on');setTimeout(SND.stamp,120);await HBW.sleep(380);
-    const t0=performance.now(),D=fix?1000:1100;let last=-1;
-    while(true){const p=Math.min(1,(performance.now()-t0)/D),v=Math.round(to*(fix?1-Math.pow(1-p,2.2):p));
-      if(v!==last){b.textContent=v+' %';if(v%3===0)SND.tick();last=v;}if(p>=1)break;await HBW.sleep(30);}
-    if(!fix){await HBW.sleep(120);b.textContent='? %';b.classList.remove('q');void b.offsetWidth;b.classList.add('q');SND.q();await HBW.sleep(450);}}
+  /* ---------- Überlebenschance: Zahl + Leiste (v588) ----------
+     Kommt mit der Szenario-Karte (0 %), steigt mit jedem Pokémon bis 80 % des Ziels, Farbe Rot → Gelb → Grün (nach dem Wert).
+     Ende: bis zum Ziel (100 % bzw. eingetragener Wert), ohne Wert danach „? %“. */
+  let CHV=0,CHT=0;
+  const chTo=()=>{const s=SC();return s.pct!==''&&s.pct!=null?+s.pct:100;};
+  function chanceSet(v){CHV=v;stamp.querySelector('b').textContent=Math.round(v)+' %';const h=Math.max(0,Math.min(120,v*1.2));
+    stamp.style.setProperty('--sc',`hsl(${h.toFixed(0)} 92% ${(52-Math.sin(h/120*Math.PI)*4).toFixed(0)}%)`);stamp.style.setProperty('--p',v.toFixed(2));}
+  async function chanceTo(v,D){const tok=++CHT,v0=CHV,t0=performance.now();
+    while(true){if(tok!==CHT)return;const p=Math.min(1,(performance.now()-t0)/D);chanceSet(v0+(v-v0)*(1-Math.pow(1-p,2.2)));if(p>=1)return;await HBW.sleep(30);}}
+  const chOn=()=>SC().stamp!==false;
+  async function stampRun(){const s=SC(),b=stamp.querySelector('b'),fix=s.pct!==''&&s.pct!=null;
+    if(!stamp.classList.contains('on')){chanceSet(0);stamp.classList.add('on');}
+    await chanceTo(chTo(),fix?1000:1100);
+    if(!fix){await HBW.sleep(150);b.textContent='? %';b.classList.remove('q');void b.offsetWidth;b.classList.add('q');SND.q();await HBW.sleep(450);}}
 
   /* ---------- Ablauf ---------- */
   let STEPS=[];
-  function steps(){const s=SC(),st=[{a:'card',l:'Szenario: '+(s.t||'Szenario')}];
-    s.roles.forEach((r,i)=>{if(r.p)st.push({a:'pick',i,l:(r.n||'Rolle')+' · '+HBW.nameOf(r.p)});});
+  function steps(){const s=SC(),st=[{a:'card',l:'Szenario: '+(s.t||'Szenario')}],n=s.roles.filter(r=>r.p).length;let k=0;
+    s.roles.forEach((r,i)=>{if(!r.p)return;k++;const v=chTo()*.8*k/n,nm=r.n||'Rolle';
+      if(S.flip){st.push({a:'role',i,l:'Rolle: '+nm+' (verdeckt)'});st.push({a:'flip',i,v,l:'Aufdecken: '+HBW.nameOf(r.p)});}
+      else st.push({a:'pick',i,v,l:nm+' · '+HBW.nameOf(r.p)});});
     st.push({a:'end',l:'Ergebnis'});return st;}
   async function run(k){const st=STEPS[k];if(!st)return;const s=SC();
-    if(st.a==='card'){if(ARR)setArr(false);build();await next(cardEl(-1));return;}
-    if(st.a==='pick'){await next(cardEl(st.i));SND.pop();return;}
+    if(st.a==='card'){if(ARR)setArr(false);build();const p=next(cardEl(-1));
+      if(chOn()){await HBW.sleep(260);chanceSet(0);stamp.classList.add('on');setTimeout(SND.stamp,90);}await p;return;}
+    if(st.a==='role'){await next(cardEl(st.i,true));return;}
+    if(st.a==='flip'){const f=flip(CUR);await HBW.sleep(210);if(chOn())chanceTo(st.v,700);await f;return;}
+    if(st.a==='pick'){const p=next(cardEl(st.i));await HBW.sleep(500);if(chOn())chanceTo(st.v,700);await p;return;}
     if(st.a==='end'){const old=CUR;CUR=null;dim.classList.add('on');await toStack(old);
       gridFill();grid.classList.add('on');const cards=[...grid.children],minis=[...stk.children].filter(m=>+m.dataset.i>=0);
       // Fächer um die Mitte des Rasters, Drehpunkt darunter
@@ -161,8 +187,8 @@
   }
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
     estimate:i=>{const s=STEPS[i];if(!s)return 0;
-      if(s.a==='card')return 700;if(s.a==='pick')return 850;
-      const sc=SC();return 850+1900+(sc.stamp!==false?(sc.pct!==''&&sc.pct!=null?1400:2050):0);},
+      if(s.a==='card')return 700;if(s.a==='pick'||s.a==='role')return 850;if(s.a==='flip')return 650;
+      const sc=SC();return 850+1900+(sc.stamp!==false?(sc.pct!==''&&sc.pct!=null?1000:1750):0);},
     reset:async()=>{STEPS=steps();build();
       const s=SC();s.roles.forEach(r=>{if(r.p)HBW.loadImg(art(r.p)).catch(()=>{});});
       setTimeout(preview,60);},
@@ -176,12 +202,13 @@
     <p class="hint">Antippen lädt das Szenario mit seinem Team. Änderungen werden direkt darin gespeichert.</p>`);
   T.group('Szenario',`<div class="bar"><label style="flex:0 0 auto">Symbol <button id="szenario-ic" class="sz-icb" title="Symbol wählen"></button></label>
       <label style="flex:1 1 180px">Titel <input id="szenario-t" style="width:100%"></label></div>
-    <div class="bar"><label><input type="checkbox" id="szenario-stp"> Stempel „Überlebenschance“</label>
-      <label>Wert <input type="number" id="szenario-pct" min="0" max="100" step="1" placeholder="?" style="width:70px"> %</label></div>
-    <p class="hint">Wert leer: zählt schnell hoch und wird zu „? %“ – Frage an die Zuschauer.</p>`);
+    <div class="bar"><label><input type="checkbox" id="szenario-stp"> Überlebenschance (Zahl + Leiste)</label>
+      <label>Ziel <input type="number" id="szenario-pct" min="0" max="100" step="1" placeholder="?" style="width:70px"> %</label></div>
+    <p class="hint">Kommt mit der Szenario-Karte, steigt mit jedem Pokémon. Ziel leer: am Ende 100 % → „? %“ (Frage an die Zuschauer).</p>
+    <div class="bar"><label style="flex:1 1 200px">Stimmung <select id="szenario-mood" style="width:100%">${MOODS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label></div>`);
   T.group('Team',`<div id="szenario-roles"></div><div class="bar"><button id="szenario-add">＋ Rolle</button></div>
     <p class="hint">Je Rolle: Symbol (antippen = auswählen), Name, Pokémon, Beleg (steht auf der Karte).</p>`);
-  T.group('Anordnen',`<div class="bar"><button class="pri" id="szenario-arr">✥ Anordnen</button><label><input type="checkbox" id="szenario-snd"> Ton</label></div>
+  T.group('Anordnen',`<div class="bar"><button class="pri" id="szenario-arr">✥ Anordnen</button><label><input type="checkbox" id="szenario-snd"> Ton</label><label><input type="checkbox" id="szenario-flip"> Karten verdeckt</label></div>
     <div id="szenario-arrBox" hidden>
       <div class="bar"><span class="seg" id="szenario-arrSel"></span></div>
       <div class="bar"><label style="flex:1 1 200px">Größe <input type="range" id="szenario-arrS" min="40" max="160" step="1" style="width:100%"></label><b id="szenario-arrSv"></b></div>
@@ -206,7 +233,7 @@
       if(v==null){const t=prompt('Emoji eingeben',icK(cur)?'':(cur||''));if(t==null)return;v=t.trim();}
       d.remove();PICK=null;cb(v);};
     after.after(d);PICK=d;}
-  function headUI(){const s=SC();$('ic').innerHTML=icon(s.ic||'i:frage');$('t').value=s.t||'';$('pct').value=s.pct===''||s.pct==null?'':s.pct;$('stp').checked=s.stamp!==false;}
+  function headUI(){const s=SC();$('ic').innerHTML=icon(s.ic||'i:frage');$('t').value=s.t||'';$('pct').value=s.pct===''||s.pct==null?'':s.pct;$('stp').checked=s.stamp!==false;$('mood').value=s.mood||'';}
   const nm=id=>id?HBW.nameOf(id):'';
   function rolesUI(){const s=SC();if(PICK){PICK.remove();PICK=null;}
     $('roles').innerHTML=s.roles.map((r,i)=>`<div class="sz-row" data-i="${i}">
@@ -231,16 +258,18 @@
   $('t').oninput=()=>{SC().t=$('t').value;touched();};
   $('pct').oninput=()=>{const v=$('pct').value;SC().pct=v===''?'':Math.max(0,Math.min(100,Math.round(+v)));touched();};
   $('stp').onchange=()=>{SC().stamp=$('stp').checked;touched();};
+  $('mood').onchange=()=>{SC().mood=$('mood').value;touched();};
   $('ic').onclick=()=>pickIcon($('ic').closest('.bar'),SC().ic,v=>{SC().ic=v;headUI();touched();});
   $('add').onclick=()=>{SC().roles.push({ic:'i:stern',n:'Rolle',p:null,w:''});rolesUI();touched();};
   $('snd').checked=S.snd;$('snd').onchange=()=>{S.snd=$('snd').checked;save();};
+  $('flip').checked=S.flip!==false;$('flip').onchange=()=>{S.flip=$('flip').checked;if(!idle()){$('flip').checked=!S.flip;S.flip=!S.flip;T.status('Erst den Ablauf beenden (⟲ Zurück auf Anfang).');return;}touched();};
 
   /* ---------- ✥ Anordnen ---------- */
   let sel='card',drag=null;const r1=v=>Math.round(v*10)/10;
   function renderArr(){build();const s=SC(),ids=s.roles.map((r,i)=>r.p?i:-1).filter(i=>i>=0);
     fan.appendChild(cardEl(ids[0]!=null?ids[0]:-1));
     stk.appendChild(miniEl(-1));ids.slice(1,3).forEach(i=>stk.appendChild(miniEl(i)));
-    gridFill();grid.classList.add('on');stamp.querySelector('b').textContent=s.pct!==''&&s.pct!=null?s.pct+' %':'? %';stamp.classList.add('on','st');}
+    gridFill();grid.classList.add('on');chanceSet(chTo()*.6);stamp.querySelector('b').textContent=s.pct!==''&&s.pct!=null?s.pct+' %':'? %';stamp.classList.add('on','st');}
   function selUI(){$('arrSel').innerHTML=LK.map(k=>`<button data-k="${k}" class="${k===sel?'on':''}">${LN[k]}</button>`).join('');
     $('arrSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=b.dataset.k;selUI();});
     LK.forEach(k=>EL[k].classList.toggle('sz-sel',ARR&&k===sel));

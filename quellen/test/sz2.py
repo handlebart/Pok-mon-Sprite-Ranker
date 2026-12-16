@@ -1,4 +1,4 @@
-# v579: Szenario-Team mit Kamera-Clip: mittippen (Start nach 1 s, dann alle 1,8 s ein Schritt; v581: 8 Schritte, keine Kandidaten mehr), Probe abspielen,
+# v588: 14 Schritte (verdeckt + aufdecken), Tipps alle 1,5 s. v579: Szenario-Team mit Kamera-Clip: mittippen (Start nach 1 s, dann alle 1,8 s ein Schritt; v581: 8 Schritte, keine Kandidaten mehr), Probe abspielen,
 # prüfen: Clip die ganze Zeit sichtbar unter den Einblendungen, Einblendungen erst ab dem 1. Tipp, alle Schritte laufen.
 # Aufruf: python3 sz2.py <video.webm>  (≥ 25 s). v580: nach dem letzten Tipp 6 s warten (Ende mit Auffächern + Zählen ~5 s)
 import asyncio,sys,os
@@ -19,8 +19,8 @@ async def main():
         n=await pg.evaluate("()=>document.getElementById('szenario-stepInfo').textContent");print(n)
         await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")   # Mittippen starten
         await pg.wait_for_timeout(1000);await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")   # 1. Tipp = Karte
-        for i in range(7):
-            await pg.wait_for_timeout(1800);await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")
+        for i in range(13):
+            await pg.wait_for_timeout(1500);await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")
         await pg.wait_for_timeout(6000);print('nach Tippen:',await pg.inner_text('#szenario-cTap'))
         await pg.evaluate("()=>document.getElementById('szenario-cPlay').click()")   # ■ Fertig
         await pg.wait_for_timeout(500)
@@ -28,9 +28,9 @@ async def main():
         await pg.evaluate("()=>document.getElementById('szenario-cPlay').click()")   # ▶ Probe
         await pg.wait_for_timeout(500);a=await pg.evaluate(S);print('Probe 0,5 s:',a);assert a['vid'] and a['hide']
         await st.screenshot(path=os.path.join(SHOTS,'sz2_0.png'))
-        await pg.wait_for_timeout(5000);a=await pg.evaluate(S);print('Probe 5,5 s:',a);assert a['vid'] and not a['hide'] and 'Schritt 3/8' in a['step']
+        await pg.wait_for_timeout(4300);a=await pg.evaluate(S);print('Probe 4,8 s:',a);assert a['vid'] and not a['hide'] and 'Schritt 3/14' in a['step']
         await st.screenshot(path=os.path.join(SHOTS,'sz2_1.png'))
-        await pg.wait_for_timeout(15500);a=await pg.evaluate(S);print('Probe 21 s:',a);assert 'Fertig' in a['step']
+        await pg.wait_for_timeout(22000);a=await pg.evaluate(S);print('Probe 27 s:',a);assert 'Fertig' in a['step']
         await pg.wait_for_timeout(1500);await st.screenshot(path=os.path.join(SHOTS,'sz2_2.png'))
         print('Fehler:',e);assert not e;await b.close()
 asyncio.run(main())
