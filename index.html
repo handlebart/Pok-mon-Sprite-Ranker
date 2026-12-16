@@ -1791,7 +1791,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 586</div>
+  <div id="verTag">Version 587</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -9829,10 +9829,23 @@ window.SZ_ICONS={
   function tone(f0,f1,d,type,v){if(!S.snd)return;const c=ac();if(!c)return;try{if(c.state!=='running')c.resume();
     const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.25,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
-  const SND={pop:()=>tone(520,980,.16,'sine',.28),fly:()=>tone(300,900,.28,'triangle',.14),
-    lock:()=>{tone(880,880,.08,'square',.08);setTimeout(()=>tone(1320,1320,.12,'square',.07),70);},card:()=>tone(200,520,.35,'triangle',.18),
-    stamp:()=>{tone(110,55,.3,'sawtooth',.3);tone(70,40,.35,'sine',.4);},tick:()=>tone(1500,1500,.03,'square',.05),
-    q:()=>{tone(330,660,.18,'triangle',.22);setTimeout(()=>tone(660,440,.3,'triangle',.2),150);}};
+  // v587 (Nutzer: „Swoosh-Geräusche bei den Karten, nicht dieses ganze Gepiepse“): nur noch gefiltertes Rauschen –
+  // Wusch beim Hereinschwingen, leiser Wusch + Papier-Klapp beim Landen im Stapel, Doppel-Wusch beim Auffächern, dumpfer Stempel.
+  let NB=null;
+  function swoosh(d,f0,f1,v,q,dl){if(!S.snd)return;const c=ac();if(!c)return;try{if(c.state!=='running')c.resume();
+    if(!NB||NB.ctx!==c){const n=c.sampleRate*2,bf=c.createBuffer(1,n,c.sampleRate),x=bf.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;NB={ctx:c,b:bf};}
+    const t=c.currentTime+(dl||0),src=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();
+    src.buffer=NB.b;src.playbackRate.value=.9+Math.random()*.2;fl.type='bandpass';fl.Q.value=q||1.2;
+    fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+d*.55);fl.frequency.exponentialRampToValueAtTime(Math.max(80,f1*.6),t+d);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.45);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    src.connect(fl).connect(g).connect(c.destination);src.start(t,Math.random()*1.5);src.stop(t+d+.05);}catch(e){}}
+  const SND={pop:()=>{},
+    fly:()=>swoosh(.55,500,2600,.5,1.1),
+    lock:()=>{swoosh(.16,1800,700,.22,.9);swoosh(.07,900,300,.35,.7,.12);},
+    card:()=>{swoosh(.6,400,2200,.45,1);swoosh(.7,600,3000,.5,1.1,1.15);},
+    stamp:()=>{swoosh(.18,300,120,.6,.6);tone(70,40,.3,'sine',.35);},
+    tick:()=>{},
+    q:()=>swoosh(.25,1200,500,.25,.9)};
 
   /* ---------- Bühne: Fächer ----------
      Karten drehen um einen Punkt unter der Mitte-Karte: neue Karte kommt von rechts unten, die vorige schwingt nach links
