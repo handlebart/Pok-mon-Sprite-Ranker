@@ -445,3 +445,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Pokémon-Region** steckt als Base64-kodierte eigene HTML-Seite in `index413.html` (`REGION_SRC`) und läuft in einem iframe. Grund: globale Namen, eigenes CSS für `html/body` und Klassen-Kollisionen (`app`, `bar`, `grp`, `hint`, `pri`, `wide`). Im Code werden 34 Funktionen nachträglich überschrieben (z. B. `presNext` 6×). Ein Umbau zum normalen Tool ist möglich (IDs mit Vorsilbe, CSS unter `#regionView`, Code kapseln, `body.rec/presenting` auf die View verlegen, An-/Abmelde-Signal).
 - **Doppelungen:** Das Laden der deutschen Namen ist 4× fast gleich implementiert. Mehrere Bilder liegen mehrfach als Base64 in der Datei (ca. 370 KB).
 - Viele leere `catch(e){}` verschlucken Fehler.
+
+## 9. Thumbnails (Ordner `thumbnails/`)
+
+- `obelix.png` („Wer ist Obelix?“, 1280×720): links Ringe-Ausschnitt mit Silhouette, Text weiß „WER IST“ + gelb „OBELIX?“ mit schwarzer Kontur, rechts Nutzer freigestellt in Schwarz-Weiß mit orangem + schwarzem Rand, weißer Pfeil mit schwarzer Kontur.
+- 16.12.2026 korrigiert: Pfeilspitze schwarz umrandet (nur die Spitze, keine Ränder an den Ringen), beide Schnurrbart-Schlaufen aus einem echten Foto des Nutzers übernommen (vorher nachgezeichnet/verpfuscht). **Schnurrbart nie nachzeichnen** – echte Schlaufen aus Fotos nehmen (Nutzer trägt gezwirbelte Schlaufen nach oben).
