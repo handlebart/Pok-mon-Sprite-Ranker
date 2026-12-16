@@ -13,7 +13,10 @@
     insel:{t:'Einsame Insel',ic:'i:insel',r:[['feuer','Feuer',126,'Erwärmt die Umgebung mit seinem Atem'],['wasser','Trinkwasser',788,'Macht schmutziges Wasser klar'],
       ['fisch','Nahrung',167,'Sein Faden wird zum Fischernetz'],['heiler','Heilung',113,'Seine Eier ersparen den Arzt'],
       ['schutz','Schutz',68,'Vier Arme – Angriff und Abwehr zugleich'],['licht','Licht & Signal',181,'Leuchtfeuer für Verschollene']]},
-    zombie:{t:'Zombie-Apokalypse',ic:'i:zombie',r:[['wache','Wache'],['heiler','Heiler'],['kampf','Kämpfer'],['spaeher','Späher'],['auto','Fahrzeug'],['moral','Moral']]},
+    // v586: Zombie-Team mit Pokédex-Belegen
+    zombie:{t:'Zombie-Apokalypse',ic:'i:zombie',r:[['wache','Wache',84,'Ein Kopf hält immer Wache'],['heiler','Heiler',444,'Seine Schuppen heilen Unheilbares'],
+      ['kampf','Kämpfer',475,'Schwert-Ellbogen, um zu beschützen'],['spaeher','Späher',359,'Warnt vor drohenden Katastrophen'],
+      ['auto','Fahrzeug',967,'120 km/h – mit Mensch auf dem Rücken'],['moral','Moral',242,'Glücks-Ei bringt Traurige zum Lächeln']]},
     umzug:{t:'Umzug',ic:'i:umzug',r:[['kraft','Schlepper'],['lkw','Fahrer'],['werkzeug','Aufbau'],['sauber','Putzen'],['kiste','Packer'],['stern','Motivation']]},
     bank:{t:'Banküberfall',ic:'i:bank',r:[['laptop','Hacker'],['tresor','Tresor'],['blitz','Fahrer'],['megafon','Ablenkung'],['geist','Tarnung'],['kraft','Muskeln']]},
     berg:{t:'Mount Everest',ic:'i:berg',r:[['wind','Sauerstoff'],['rucksack','Träger'],['eis','Lawinen'],['sonne','Wärme'],['karabiner','Seil'],['rettung','Rettung']]},
