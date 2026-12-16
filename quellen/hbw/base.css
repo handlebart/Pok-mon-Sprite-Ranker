@@ -78,6 +78,7 @@
 /* Großansicht für die Aufnahme + Clip */
 .hbw-float{display:none}
 .hbw-view.hbw-big .hbw-float{display:flex;flex-direction:column;gap:10px;position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:70}
+.hbw-view.hbw-big.hbw-flTop .hbw-float{flex-direction:row;top:calc(env(safe-area-inset-top,0px) + 10px);right:16px;transform:none}
 .hbw-float button{width:54px;height:54px;border-radius:50%;border:1px solid #3a3f4c;background:rgba(29,31,37,.9);color:#fff;font:700 20px system-ui;cursor:pointer}
 .hbw-view.hbw-big .hbw-ctrl,.hbw-view.hbw-big .menu-back-button{display:none}
 .hbw-view.hbw-big .hbw-root{padding:12px;justify-content:center;align-items:center}

@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 16.12.2026 · letzte ausgelieferte Version: **589**
+Stand: 16.12.2026 · letzte ausgelieferte Version: **590**
 
 ## 1. Was ist handlebart?
 
@@ -281,10 +281,11 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Großansicht** (`T.setBig`, `.hbw-big`, `.hbw-float` mit ▶/■/✕) jetzt im Grundgerüst; „⏺ Für Aufnahme“ öffnet sie.
 - Test: `test/clip1.py <video.webm>` (Video ≥ 10 s, sonst reichen die Schritte nicht).
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
+- **Großansicht-Knöpfe (v590, Nutzer-Screenshot: ■/✕ rechts lagen am iPhone auf der Bühne):** `fit()` wählt, wo die Bühne größer wird: Knöpfe rechts daneben (Platz beidseits, iPad) oder als Reihe oben unter der Dynamic Island (`.hbw-flTop`, `T.root` bekommt `padding-top` = Safe-Area + 74 px, iPhone hoch). Knöpfe liegen nie auf der Bühne. Test: `test/float1.py`.
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v589)
+## 5. Zuletzt geändert (v497–v590)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -388,6 +389,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v587:** Szenario-Team: Wusch-Geräusche statt Pieptöne (Karten rein, Landen im Stapel, Auffächern, Stempel).
 - **v588:** Szenario-Team: Karten kommen verdeckt und drehen sich per Tipp um; Überlebenschance (Zahl + Leiste) kommt mit der Szenario-Karte und steigt mit jedem Pokémon, am Ende 100 % → „? %“; Stimmung je Szenario als Option (Insel, Zombie, Eis, Nacht).
 - **v589:** Clip (alle HBW-Tools): Schritte nach dem Clipende (z. B. Überblick) laufen noch; „⤓ Clipende“ für Schritte ohne Zeit, beim Mittippen automatisch.
+- **v590:** Großansicht: ■/✕ liegen nicht mehr auf der Bühne (iPhone: oben darüber, iPad: rechts daneben).
 
 ## 6. Entscheidungen und Gründe
 

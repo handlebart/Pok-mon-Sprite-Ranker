@@ -164,10 +164,16 @@
 
     /* Bühnengröße */
     const rsCbs=[];T.onResize=cb=>rsCbs.push(cb);
+    let saEl=null;function safeTop(){if(!saEl){saEl=document.createElement('div');saEl.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)';document.body.appendChild(saEl);}return saEl.offsetHeight||0;}
     function fit(){
       if(!T.active)return;
-      if(T.big){const W=innerWidth-90,H=innerHeight-24;let w,h;
-        if(T.fmt==='shorts'){h=Math.min(H,W*16/9);w=h*9/16;}else{w=Math.min(W,H*16/9);h=w*9/16;}
+      if(T.big){
+        // v590 (Nutzer: ■/✕ rechts lagen am iPhone hochkant auf der Bühne): Knöpfe entweder rechts neben (Platz beidseits, Bühne mittig)
+        // oder als Reihe oben über der Bühne (unter der Dynamic Island) – je nachdem, wo die Bühne größer wird. Sie liegen nie auf der Bühne.
+        const sa=safeTop(),ar=T.fmt==='shorts'?9/16:16/9,iw=innerWidth,ih=innerHeight;
+        const side=Math.min(iw-2*80,(ih-24)*ar),top=Math.min(iw-24,(ih-sa-78-12)*ar),up=top>side;
+        view.classList.toggle('hbw-flTop',up);T.root.style.paddingTop=up?(sa+74)+'px':'';
+        const w=up?top:side,h=w/ar;
         T.stage.style.width=Math.round(w)+'px';T.stage.style.height=Math.round(h)+'px';rsCbs.forEach(cb=>cb());return;}
       const vw=T.root.clientWidth-24-32,vh=T.root.clientHeight-76-32,portrait=vw<vh*0.9;
       T.root.classList.toggle('portrait',portrait);
@@ -257,7 +263,7 @@
 
     /* ---------- Großansicht für die Bildschirmaufnahme ---------- */
     const fl=document.createElement('div');fl.className='hbw-float';view.appendChild(fl);
-    T.setBig=on=>{T.big=!!on;view.classList.toggle('hbw-big',T.big);if(!T.big){T.stage.style.width=T.stage.style.height='';}fit();};
+    T.setBig=on=>{T.big=!!on;view.classList.toggle('hbw-big',T.big);if(!T.big){T.stage.style.width=T.stage.style.height='';T.root.style.paddingTop='';view.classList.remove('hbw-flTop');}fit();};
 
     /* ---------- Clip: eigener Einstieg vor der Kamera + Voiceover aus demselben Video ----------
        Das Video liegt über der Bühne. Ab „Wechsel“ wird es unsichtbar, sein Ton läuft weiter;
