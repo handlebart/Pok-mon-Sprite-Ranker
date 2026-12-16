@@ -29,29 +29,29 @@
 #szenarioView .sz-pick .szi{width:26px;height:26px;filter:none}
 #szenarioView .sz-pick .sze{font-size:22px;line-height:26px}
 #szenarioView .sz-pick i{font-style:normal;font-size:10px;opacity:.8;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-/* Mitte */
-#szenarioView .sz-fan .sz-c{left:calc(50cqw - 27em);top:var(--cy,30cqh);font-size:calc(var(--u) * var(--k,1) * .74);z-index:2}
+/* Anordbare Kästen: Lage --lx/--ly (cqw/cqh), Größe --ls; keine Transforms an den Kästen (Bewegungen rechnen mit offsetLeft/Top).
+   Grundlage seit v582 tiefer (Nutzer ist im Bild): Karte unten Mitte, Stapel links unten, Raster endet knapp über der Titel-Zone (82 %). */
+#szenarioView .sz-fan{position:absolute;z-index:3;width:calc(40 * var(--u) * var(--ls,1));height:calc(55.5 * var(--u) * var(--ls,1));
+  left:calc(50cqw - 20 * var(--u) * var(--ls,1) + var(--lx,0cqw));top:calc(48cqh + var(--ly,0cqh))}
+#szenarioView .sz-fan .sz-c{left:0;top:0;font-size:calc(var(--u) * .74 * var(--ls,1))}
 /* Stapel links unten */
-#szenarioView .sz-stk{position:absolute;left:max(3cqw,calc(50cqw - 47 * var(--u)));top:60cqh;width:24cqw;height:20cqh;transition:opacity .5s}
+#szenarioView .sz-stk{position:absolute;z-index:2;left:calc(3cqw + var(--lx,0cqw));top:calc(63cqh + var(--ly,0cqh));width:calc(25 * var(--u) * var(--ls,1));height:calc(31 * var(--u) * var(--ls,1));transition:opacity .5s}
 #szenarioView .sz-stk.gone{opacity:0}
-#szenarioView .sz-stk .sz-c{font-size:calc(var(--u) * .4);left:calc(var(--dx,0) * var(--u));top:calc(var(--dy,0) * var(--u));transition:opacity .2s}
+#szenarioView .sz-stk .sz-c{font-size:calc(var(--u) * .4 * var(--ls,1));left:calc(var(--dx,0) * var(--u) * var(--ls,1));top:calc(var(--dy,0) * var(--u) * var(--ls,1) + 1.5 * var(--u));transition:opacity .2s}
 #szenarioView .sz-stk .sz-c .w{display:none}
-#szenarioView .sz-cnt{position:absolute;z-index:3;left:calc(max(3cqw,calc(50cqw - 47 * var(--u))) + 19 * var(--u));top:59cqh;background:#fdd835;color:#111;
-  font:900 calc(4 * var(--u)) system-ui,sans-serif;border-radius:9em;padding:.1em .5em;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
-#szenarioView .sz-cnt.on{opacity:1;transform:none}
-/* Ende: Raster */
-#szenarioView .sz-grid{position:absolute;z-index:4;left:calc(50cqw - 46 * var(--u));width:calc(77 * var(--u));top:29cqh;display:grid;
-  grid-template-columns:repeat(var(--cols,3),1fr);gap:calc(2.5 * var(--u));justify-items:center;visibility:hidden}
+/* Ende: Raster (unten verankert) */
+#szenarioView .sz-grid{position:absolute;z-index:4;left:calc(42.5cqw - 38.5 * var(--u) * var(--ls,1) + var(--lx,0cqw));width:calc(77 * var(--u) * var(--ls,1));bottom:calc(19cqh - var(--ly,0cqh));display:grid;
+  grid-template-columns:repeat(var(--cols,3),1fr);gap:calc(2.5 * var(--u) * var(--ls,1));justify-items:center;visibility:hidden}
 #szenarioView .sz-grid.on{visibility:visible}
-#szenarioView .sz-grid .sz-c{position:relative;font-size:calc(var(--u) * .44)}
+#szenarioView .sz-grid .sz-c{position:relative;font-size:calc(var(--u) * .44 * var(--ls,1))}
 #szenarioView .sz-grid .sz-c .w{display:none}
 #szenarioView .sz-grid .sz-c .h{font-size:calc(6em * var(--hf,1))}
 #szenarioView .sz-grid .sz-c img.pk{width:42em;height:42em;margin-top:2em}
 #szenarioView .sz-grid .sz-c .n{font-size:9em}
 #szenarioView .sz-dim{position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.55);opacity:0;transition:opacity .8s;pointer-events:none}
 #szenarioView .sz-dim.on{opacity:1}
-#szenarioView .sz-stamp{position:absolute;z-index:6;left:calc(50cqw - 46 * var(--u));width:calc(77 * var(--u));top:8cqh;display:flex;flex-direction:column;align-items:center;
-  font-size:var(--u);opacity:0;pointer-events:none}
+#szenarioView .sz-stamp{position:absolute;z-index:6;left:calc(42.5cqw - 38.5 * var(--u) * var(--ls,1) + var(--lx,0cqw));width:calc(77 * var(--u) * var(--ls,1));top:calc(27cqh + var(--ly,0cqh));
+  display:flex;flex-direction:column;align-items:center;font-size:calc(var(--u) * var(--ls,1));opacity:0;pointer-events:none}
 #szenarioView .sz-stamp small,#szenarioView .sz-stamp b{color:#ff3b30;text-transform:uppercase;font-family:system-ui,sans-serif;background:rgba(20,0,0,.35)}
 #szenarioView .sz-stamp small{font-weight:900;font-size:3.6em;letter-spacing:.12em;border:.22em solid #ff3b30;border-bottom:0;border-radius:.4em .4em 0 0;padding:.25em .8em 0;transform:rotate(-7deg) translateY(.4em)}
 #szenarioView .sz-stamp b{font-weight:900;font-size:13em;line-height:1;border:.07em solid #ff3b30;border-radius:.12em;padding:.02em .3em;transform:rotate(-7deg);text-shadow:0 0 .1em rgba(255,59,48,.4);
@@ -60,6 +60,18 @@
 @keyframes szQ{from{transform:rotate(-7deg) scale(1.5)}}
 #szenarioView .sz-stamp.on{opacity:1;animation:szStamp .45s cubic-bezier(.5,0,.6,1.6)}
 @keyframes szStamp{from{transform:scale(2.4);opacity:0}60%{opacity:1}}
-#szenarioView .sz-end{position:absolute;z-index:6;left:calc(50cqw - 46 * var(--u));width:calc(77 * var(--u));top:72cqh;text-align:center;font:900 calc(5.6 * var(--u)) system-ui,sans-serif;color:#fff;
-  -webkit-text-stroke:.07em #111;paint-order:stroke;opacity:0;transform:translateY(2em);transition:opacity .5s,transform .5s}
-#szenarioView .sz-end.on{opacity:1;transform:none}
+/* ✥ Anordnen */
+#szenarioView.sz-arr .hbw-layer *{animation:none !important}
+#szenarioView.sz-arr .hbw-layer>[data-l]{pointer-events:auto;touch-action:none;cursor:move;outline:.4cqmin dashed rgba(255,255,255,.8);outline-offset:.4cqmin}
+#szenarioView.sz-arr .hbw-layer>.sz-sel{outline:.7cqmin solid #fdd835;z-index:9}
+#szenarioView.sz-arr .sz-grid .sz-c{opacity:.85}
+/* Szenarien als Karten */
+#szenarioView .sz-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:2px 0 8px}
+#szenarioView .sz-pc{display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;padding:8px 10px;border-radius:12px;background:#1d1f26;border:1px solid #3a3d48;min-height:0}
+#szenarioView .sz-pc.on{border-color:#fdd835;box-shadow:0 0 0 1px #fdd835 inset;background:#24252c}
+#szenarioView .sz-pc .t{display:flex;align-items:center;gap:8px;font-size:15px}
+#szenarioView .sz-pc .t .szi{width:22px;height:22px;color:#fdd835;filter:none}
+#szenarioView .sz-pc .t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#szenarioView .sz-pc .tm{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;min-height:30px;align-items:center}
+#szenarioView .sz-pc .tm img{width:100%;aspect-ratio:1;object-fit:contain}
+#szenarioView .sz-pc .tm i{grid-column:1/-1;font-size:12px;opacity:.6}

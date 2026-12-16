@@ -30,13 +30,13 @@
     '🛵':'liefern','💶':'geld','⭐':'stern','❓':'frage'};
   const icK=ic=>ic&&ic.startsWith('i:')?ic.slice(2):null;
   const icon=(ic,cls)=>{const k=icK(ic);return k&&ICO[k]?`<svg class="szi ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k][1]}</svg>`:`<span class="sze ${cls||''}">${E(ic||'')}</span>`;};
-  let S=T.load({list:null,cur:0,cy:30,sz:100,snd:true});
-  if(!(S.cy>=10&&S.cy<=45))S.cy=30;
+  let S=T.load({list:null,cur:0,lay:{},snd:true});
   if(!Array.isArray(S.list)||!S.list.length){S.list=[demo()];S.cur=0;}
   if(S.cur>=S.list.length)S.cur=0;
+  if(!S.lay||typeof S.lay!=='object')S.lay={};
   // v581: Emojis der alten Vorlagen auf eigene Symbole umstellen (eigene Emojis bleiben)
   S.list.forEach(s=>{if(EMO[s.ic])s.ic='i:'+EMO[s.ic];(s.roles||[]).forEach(r=>{if(EMO[r.ic])r.ic='i:'+EMO[r.ic];});});
-  const save=()=>T.saveOwn({list:S.list,cur:S.cur,cy:S.cy,sz:S.sz,snd:S.snd});
+  const save=()=>T.saveOwn({list:S.list,cur:S.cur,lay:S.lay,snd:S.snd});
   const SC=()=>S.list[S.cur];
 
   /* ---------- Ton (kurz, WebAudio; Ton-Wächter: __dead prüfen) ---------- */
@@ -44,23 +44,26 @@
   function tone(f0,f1,d,type,v){if(!S.snd)return;const c=ac();if(!c)return;try{if(c.state!=='running')c.resume();
     const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.25,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
-  const SND={pop:()=>tone(520,980,.16,'sine',.28),out:()=>tone(420,140,.22,'triangle',.18),fly:()=>tone(300,900,.28,'triangle',.14),
+  const SND={pop:()=>tone(520,980,.16,'sine',.28),fly:()=>tone(300,900,.28,'triangle',.14),
     lock:()=>{tone(880,880,.08,'square',.08);setTimeout(()=>tone(1320,1320,.12,'square',.07),70);},card:()=>tone(200,520,.35,'triangle',.18),
     stamp:()=>{tone(110,55,.3,'sawtooth',.3);tone(70,40,.35,'sine',.4);},tick:()=>tone(1500,1500,.03,'square',.05),
     q:()=>{tone(330,660,.18,'triangle',.22);setTimeout(()=>tone(660,440,.3,'triangle',.2),150);}};
 
   /* ---------- Bühne: Fächer ----------
-     Karten drehen um einen Punkt knapp unter dem Bild (P = 50 % / 108 % der Bühne): neue Karte kommt von rechts unten
-     in die Mitte, die vorige schwingt nach links und landet als kleine Karte im Stapel links unten. Ende: Stapel fächert
-     auf und klappt ins Raster (2×3), Stempel „Überlebenschance“ zählt hoch und wird zum Fragezeichen.
-     Bewegungen rechnen in Ebenen-Pixeln (offsetLeft/Top), damit sie auch in der Großansicht (skaliert) stimmen. */
+     Karten drehen um einen Punkt unter der Mitte-Karte: neue Karte kommt von rechts unten, die vorige schwingt nach links
+     und landet klein im Stapel. Ende: Stapel fächert auf und klappt ins Raster, Stempel zählt hoch und wird zu „? %“.
+     Vier Elemente sind anordbar (Lage/Größe über CSS-Variablen in left/top/font-size – keine Transforms an den Kästen,
+     damit lay() über offsetLeft/Top stimmt; Bewegungen in Ebenen-Pixeln, auch in der skalierten Großansicht). */
   const COL=['#f57c00','#1e88e5','#43a047','#8d6e63','#00897b','#607d8b','#8e24aa','#c62828'];
-  T.layer.innerHTML=`<div class="sz-dim"></div><div class="sz-stk"></div><div class="sz-cnt"></div><div class="sz-fan"></div><div class="sz-grid"></div>
-    <div class="sz-stamp"><small>Überlebens&shy;chance</small><b></b></div><div class="sz-end"></div>`;
+  T.layer.innerHTML=`<div class="sz-dim"></div><div class="sz-stk" data-l="stk"></div><div class="sz-fan" data-l="card"></div><div class="sz-grid" data-l="grid"></div>
+    <div class="sz-stamp" data-l="stamp"><small>Überlebens&shy;chance</small><b></b></div>`;
   const L=s=>T.layer.querySelector(s);
-  const fan=L('.sz-fan'),stk=L('.sz-stk'),cnt=L('.sz-cnt'),grid=L('.sz-grid'),stamp=L('.sz-stamp'),endT=L('.sz-end'),dim=L('.sz-dim');
+  const fan=L('.sz-fan'),stk=L('.sz-stk'),grid=L('.sz-grid'),stamp=L('.sz-stamp'),dim=L('.sz-dim');
+  const EL={card:fan,stk,stamp,grid};
+  const LK=['card','stk','stamp','grid'],LN={card:'Karte (Mitte)',stk:'Stapel',stamp:'Überlebenschance',grid:'Team am Ende'};
   const art=id=>HBW.art(id);
-  function geo(){T.layer.style.setProperty('--k',S.sz/100);T.layer.style.setProperty('--cy',S.cy+'cqh');}
+  const layGet=k=>S.lay[k]||(S.lay[k]={x:0,y:0,s:1});
+  function applyLay(){LK.forEach(k=>{const v=S.lay[k]||{},e=EL[k];e.style.setProperty('--lx',(v.x||0)+'cqw');e.style.setProperty('--ly',(v.y||0)+'cqh');e.style.setProperty('--ls',v.s||1);});}
   const col=i=>COL[i%COL.length];
   const head=(r,i)=>`<div class="h" style="--hf:${Math.min(1,Math.max(.62,9/Math.max(1,[...(r.n||'')].length+1)))}">${icon(r.ic)}<em>${E(r.n||'')}</em></div>`;
   const pickB=r=>`<div class="b"><img class="pk" src="${art(r.p)}" alt=""><div class="n">${E(HBW.nameOf(r.p))}</div><div class="w">${E(r.w||'')}</div></div>`;
@@ -72,31 +75,34 @@
     return d;}
   // Lage im Ebenen-Raum (ohne Transform)
   function lay(el){let x=0,y=0,e=el;while(e&&e!==T.layer){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent;}return{x,y,w:el.offsetWidth,h:el.offsetHeight,cx:x+el.offsetWidth/2,cy:y+el.offsetHeight/2};}
-  const LW=()=>T.layer.offsetWidth,LH=()=>T.layer.offsetHeight,U=()=>Math.min(LW()/100,LH()*.005625);
+  const LW=()=>T.layer.offsetWidth,LH=()=>T.layer.offsetHeight;
   const pose=(el,o,cx,cy,w,a)=>`translate(${cx-o.cx}px,${cy-o.cy}px) rotate(${a}deg) scale(${w/o.w})`;
-  // Drehung um Punkt P (Standard: unter der Bühnenmitte)
-  function arc(o,a,P){P=P||{x:LW()/2,y:LH()*1.08};const vx=o.cx-P.x,vy=o.cy-P.y,r=a*Math.PI/180;
+  // Drehung um Punkt P (Standard: unter der Mitte-Karte)
+  const piv=()=>{const f=lay(fan);return{x:f.cx,y:Math.max(LH()*1.08,f.y+f.h*1.6)};};
+  function arc(o,a,P){P=P||piv();const vx=o.cx-P.x,vy=o.cy-P.y,r=a*Math.PI/180;
     return{x:P.x+vx*Math.cos(r)-vy*Math.sin(r),y:P.y+vx*Math.sin(r)+vy*Math.cos(r)};}
   const arcT=(el,o,a)=>{const p=arc(o,a);return pose(el,o,p.x,p.y,o.w,a);};
-  let CUR=null,NSTK=0;   // CUR = Karte in der Mitte
+  let CUR=null;   // CUR = Karte in der Mitte
   function swingIn(el){fan.appendChild(el);const o=lay(el),A=[56,44,32,21,12,5,0];
     return el.animate(A.map(a=>({transform:arcT(el,o,a)})),{duration:680,easing:'cubic-bezier(.25,.85,.35,1)'}).finished.catch(()=>{});}
   const STR=n=>n<0?-14:-12+((n*7)%26);   // Drehung der kleinen Karten im Stapel
   function miniEl(i){const m=cardEl(i);m.classList.add('mini');const n=stk.children.length;
-    m.style.setProperty('--dx',(n*1.3)+'');m.style.setProperty('--dy',(-n*.7)+'');m.style.transform=`rotate(${STR(i<0?-1:n)}deg)`;return m;}
+    m.style.setProperty('--dx',(n*1.3)+'');m.style.setProperty('--dy',(-n*.7)+'');m.style.transform=`rotate(${STR(i<0?-1:n)}deg)`;m.dataset.r=STR(i<0?-1:n);return m;}
   async function toStack(el){if(!el)return;const i=+el.dataset.i,m=miniEl(i);m.style.opacity=0;stk.appendChild(m);
-    const o=lay(el),mo=lay(m),mr=STR(i<0?-1:stk.children.length-1);
+    const o=lay(el),mo=lay(m),mr=+m.dataset.r;
     const fr=[0,-9,-18,-26].map((a,k)=>({transform:arcT(el,o,a),offset:k*.15}));fr.push({transform:pose(el,o,mo.cx,mo.cy,mo.w,mr),offset:1});
     await el.animate(fr,{duration:820,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'}).finished.catch(()=>{});
-    m.style.opacity='';el.remove();if(i>=0){NSTK++;cnt.textContent=NSTK+'/'+SC().roles.filter(r=>r.p).length;cnt.classList.add('on');SND.lock();}}
+    m.style.opacity='';el.remove();if(i>=0)SND.lock();}
   async function next(el){const old=CUR;CUR=el;const a=toStack(old);await HBW.sleep(old?140:0);SND.fly();await swingIn(el);await a;}
-  function build(){const s=SC();geo();fan.innerHTML='';stk.innerHTML='';grid.innerHTML='';CUR=null;NSTK=0;
-    cnt.className='sz-cnt';cnt.textContent='';stamp.className='sz-stamp';endT.className='sz-end';dim.className='sz-dim';grid.className='sz-grid';
-    endT.textContent=s.end||'';stamp.querySelector('b').textContent='';
+  function build(){const s=SC();applyLay();fan.innerHTML='';stk.innerHTML='';grid.innerHTML='';CUR=null;
+    // v582: alle Klassen zurücksetzen – vorher blieb „gone“ am Stapel nach einem Durchlauf hängen → Stapel unsichtbar
+    stk.className='sz-stk';stamp.className='sz-stamp';dim.className='sz-dim';grid.className='sz-grid';fan.className='sz-fan';
+    stamp.querySelector('b').textContent='';
     const n=s.roles.filter(r=>r.p).length;grid.style.setProperty('--cols',n<=3?n:n===4?2:3);T.stage.classList.toggle('sz-s',T.fmt==='shorts');}
   function gridFill(){const s=SC();grid.innerHTML='';s.roles.forEach((r,i)=>{if(r.p)grid.appendChild(cardEl(i));});}
   const idle=()=>!T.busy&&!T.autoOn&&!(T.clipBusy&&T.clipBusy())&&T.stepIdx<0;
-  function preview(){if(!idle())return;build();gridFill();grid.classList.add('on');}
+  let ARR=false;
+  function preview(){if(!idle())return;build();if(ARR){renderArr();return;}gridFill();grid.classList.add('on');}
 
   /* ---------- Stempel: zählt schnell hoch, dann „?“ (oder fester Wert) ---------- */
   async function stampRun(){const s=SC(),b=stamp.querySelector('b'),fix=s.pct!==''&&s.pct!=null,to=fix?+s.pct:99;
@@ -112,51 +118,59 @@
     s.roles.forEach((r,i)=>{if(r.p)st.push({a:'pick',i,l:(r.n||'Rolle')+' · '+HBW.nameOf(r.p)});});
     st.push({a:'end',l:'Ergebnis'});return st;}
   async function run(k){const st=STEPS[k];if(!st)return;const s=SC();
-    if(st.a==='card'){build();await next(cardEl(-1));return;}
+    if(st.a==='card'){if(ARR)setArr(false);build();await next(cardEl(-1));return;}
     if(st.a==='pick'){await next(cardEl(st.i));SND.pop();return;}
     if(st.a==='end'){const old=CUR;CUR=null;dim.classList.add('on');await toStack(old);
       gridFill();grid.classList.add('on');const cards=[...grid.children],minis=[...stk.children].filter(m=>+m.dataset.i>=0);
-      cnt.classList.remove('on');
-      const g=lay(grid),u=U(),n=cards.length,fw=28*u,fh=fw/.72,Q={x:g.cx,y:LH()*1.0},cy=LH()*.46+fh/2;
+      // Fächer um die Mitte des Rasters, Drehpunkt darunter
+      const g=lay(grid),n=cards.length,cw=cards[0]?cards[0].offsetWidth:100,fw=cw*1.15,fh=fw/.72,r=fh*1.7,cy=g.cy,Q={x:g.cx,y:cy+r};
       SND.card();
       await Promise.all(cards.map((c,j)=>{const o=lay(c),m=minis.find(x=>+x.dataset.i===+c.dataset.i),mo=m?lay(m):o;
-        const a=(j-(n-1)/2)*10,p=arc({cx:Q.x,cy:cy},a,Q),mr=m?(parseFloat((m.style.transform.match(/-?[\d.]+/)||[0])[0])||0):0;
+        const a=(j-(n-1)/2)*10,p=arc({cx:Q.x,cy:cy},a,Q),mr=m?+m.dataset.r||0:0;
         return c.animate([{transform:pose(c,o,mo.cx,mo.cy,mo.w,mr),offset:0},{transform:pose(c,o,p.x,p.y,fw,a),offset:.35},{transform:pose(c,o,p.x,p.y,fw,a),offset:.62},{transform:'none',offset:1}],
           {duration:1900,easing:'ease-in-out'}).finished.catch(()=>{});}).concat([(async()=>{stk.classList.add('gone');})()]));
       SND.lock();
       if(s.stamp!==false)await stampRun();
-      if(s.end){endT.classList.add('on');await HBW.sleep(500);}return;}
+      return;}
   }
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
     estimate:i=>{const s=STEPS[i];if(!s)return 0;
       if(s.a==='card')return 700;if(s.a==='pick')return 850;
-      const sc=SC();return 850+1900+(sc.stamp!==false?(sc.pct!==''&&sc.pct!=null?1400:2050):0)+(sc.end?500:0);},
+      const sc=SC();return 850+1900+(sc.stamp!==false?(sc.pct!==''&&sc.pct!=null?1400:2050):0);},
     reset:async()=>{STEPS=steps();build();
       const s=SC();s.roles.forEach(r=>{if(r.p)HBW.loadImg(art(r.p)).catch(()=>{});});
       setTimeout(preview,60);},
     run:async i=>run(i)});
 
-/* ---------- Bedienung ---------- */
+  /* ---------- Bedienung ---------- */
   const tplOpts=Object.entries(TPL).map(([k,v])=>`<option value="${k}">${E(v.t)}</option>`).join('');
-  T.group('Szenario',`<div class="bar"><select id="szenario-sel" style="flex:1 1 200px"></select></div>
+  T.group('Szenarien',`<div id="szenario-list" class="sz-list"></div>
     <div class="bar"><select id="szenario-tpl"><option value="">＋ Neu aus Vorlage …</option>${tplOpts}<option value="leer">Leer (6 Rollen)</option></select>
       <button id="szenario-dup">⧉ Kopie</button><button id="szenario-del">✕ Löschen</button></div>
-    <div class="bar"><label style="flex:0 0 auto">Symbol <button id="szenario-ic" class="sz-icb" title="Symbol wählen"></button></label>
+    <p class="hint">Antippen lädt das Szenario mit seinem Team. Änderungen werden direkt darin gespeichert.</p>`);
+  T.group('Szenario',`<div class="bar"><label style="flex:0 0 auto">Symbol <button id="szenario-ic" class="sz-icb" title="Symbol wählen"></button></label>
       <label style="flex:1 1 180px">Titel <input id="szenario-t" style="width:100%"></label></div>
     <div class="bar"><label><input type="checkbox" id="szenario-stp"> Stempel „Überlebenschance“</label>
       <label>Wert <input type="number" id="szenario-pct" min="0" max="100" step="1" placeholder="?" style="width:70px"> %</label></div>
-    <p class="hint">Wert leer: zählt schnell hoch und wird zu „? %“ – Frage an die Zuschauer.</p>
-    <div class="bar"><label style="flex:1 1 180px">Schluss-Text <input id="szenario-end" style="width:100%"></label></div>`);
+    <p class="hint">Wert leer: zählt schnell hoch und wird zu „? %“ – Frage an die Zuschauer.</p>`);
   T.group('Team',`<div id="szenario-roles"></div><div class="bar"><button id="szenario-add">＋ Rolle</button></div>
     <p class="hint">Je Rolle: Symbol (antippen = auswählen), Name, Pokémon, Beleg (steht auf der Karte).</p>`);
-  T.group('Karten',`<div class="bar"><label style="flex:1 1 200px">Höhe (Mitte) <input type="range" id="szenario-cy" min="10" max="40" step="1" style="width:100%"></label>
-      <label style="flex:1 1 200px">Größe <input type="range" id="szenario-sz" min="70" max="115" step="1" style="width:100%"></label></div>
-    <div class="bar"><label><input type="checkbox" id="szenario-snd"> Ton</label></div>
-    <p class="hint">Tipp: Shorts-Sicherheitszonen unter „Bühne“ einschalten – unten nichts in den Titel-Bereich.</p>`);
-  T.order(['Ablauf','Szenario','Team','Kamera-Clip','Karten','Bühne'],['Bühne']);
+  T.group('Anordnen',`<div class="bar"><button class="pri" id="szenario-arr">✥ Anordnen</button><label><input type="checkbox" id="szenario-snd"> Ton</label></div>
+    <div id="szenario-arrBox" hidden>
+      <div class="bar"><span class="seg" id="szenario-arrSel"></span></div>
+      <div class="bar"><label style="flex:1 1 200px">Größe <input type="range" id="szenario-arrS" min="40" max="160" step="1" style="width:100%"></label><b id="szenario-arrSv"></b></div>
+      <div class="bar"><button id="szenario-arrC">⇔ mittig</button><button id="szenario-arrR">↺ Element</button><button id="szenario-arrRA">↺ Alles</button></div>
+    </div>
+    <p class="hint">„Anordnen“ zeigt Karte, Stapel, Stempel und Team auf einmal: oben wählen (hat beim Ziehen Vorrang) oder antippen, mit dem Finger verschieben, zwei Finger = Größe. Tipp: Shorts-Sicherheitszonen unter „Bühne“ einschalten.</p>`);
+  T.order(['Ablauf','Szenarien','Szenario','Team','Kamera-Clip','Anordnen','Bühne'],['Bühne']);
   const $=T.$;
-  const touched=()=>{save();STEPS=steps();T.updFlow();preview();};
-  function selUI(){$('sel').innerHTML=S.list.map((s,i)=>`<option value="${i}">${E((icK(s.ic)?'':(s.ic||'')+' ')+(s.t||'Szenario'))}</option>`).join('');$('sel').value=S.cur;}
+  const touched=()=>{save();STEPS=steps();T.updFlow();listUI();preview();};
+  // Szenarien als Karten (wie gedrehte Abläufe im Kategorie-Quiz): Symbol, Titel, Team-Bilder
+  function listUI(){$('list').innerHTML=S.list.map((s,i)=>{const ps=(s.roles||[]).filter(r=>r.p);
+      return `<button class="sz-pc${i===S.cur?' on':''}" data-i="${i}"><div class="t">${icon(s.ic||'i:frage')}<b>${E(s.t||'Szenario')}</b></div>
+        <div class="tm">${ps.map(r=>`<img src="${art(r.p)}" alt="" loading="lazy">`).join('')}${ps.length?'':'<i>noch kein Team</i>'}</div></button>`;}).join('');
+    $('list').querySelectorAll('.sz-pc').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i===S.cur)return;
+      if(!idle()){T.status('Erst den Ablauf beenden (⟲ Zurück auf Anfang).');return;}S.cur=i;headUI();rolesUI();touched();});}
   // Symbol-Auswahl: Raster unter der Zeile, antippen übernimmt; „Emoji …“ für eigene
   let PICK=null;
   function pickIcon(after,cur,cb){const was=PICK&&PICK._a===after;if(PICK){PICK.remove();PICK=null;}if(was)return;
@@ -166,9 +180,9 @@
       if(v==null){const t=prompt('Emoji eingeben',icK(cur)?'':(cur||''));if(t==null)return;v=t.trim();}
       d.remove();PICK=null;cb(v);};
     after.after(d);PICK=d;}
-  function headUI(){const s=SC();$('ic').innerHTML=icon(s.ic||'i:frage');$('t').value=s.t||'';$('pct').value=s.pct===''||s.pct==null?'':s.pct;$('end').value=s.end||'';$('stp').checked=s.stamp!==false;}
+  function headUI(){const s=SC();$('ic').innerHTML=icon(s.ic||'i:frage');$('t').value=s.t||'';$('pct').value=s.pct===''||s.pct==null?'':s.pct;$('stp').checked=s.stamp!==false;}
   const nm=id=>id?HBW.nameOf(id):'';
-  function rolesUI(){const s=SC();
+  function rolesUI(){const s=SC();if(PICK){PICK.remove();PICK=null;}
     $('roles').innerHTML=s.roles.map((r,i)=>`<div class="sz-row" data-i="${i}">
       <div class="bar"><button class="ri sz-icb" title="Symbol wählen">${icon(r.ic||'i:stern')}</button><input class="rn" value="${E(r.n||'')}" placeholder="Rolle" style="flex:1 1 90px">
         <input class="rp" list="hbwNames" value="${E(nm(r.p))}" placeholder="Pokémon" style="flex:1 1 120px">
@@ -183,21 +197,57 @@
       q('.up').onclick=()=>{const R=SC().roles;[R[i-1],R[i]]=[R[i],R[i-1]];rolesUI();touched();};
       q('.rm').onclick=()=>{SC().roles.splice(i,1);rolesUI();touched();};});
     $('add').disabled=s.roles.length>=6;}
-  $('sel').onchange=()=>{S.cur=+$('sel').value;headUI();rolesUI();touched();};
   $('tpl').onchange=()=>{const k=$('tpl').value;$('tpl').value='';if(!k)return;
-    const s=k==='leer'?{t:'Neues Szenario',ic:'i:frage',pct:'',end:'Wen hättest du genommen?',roles:Array.from({length:6},(_,i)=>({ic:'i:stern',n:'Rolle '+(i+1),p:null,w:''}))}:fromTpl(k);
-    S.list.push(s);S.cur=S.list.length-1;selUI();headUI();rolesUI();touched();};
-  $('dup').onclick=()=>{const c=JSON.parse(JSON.stringify(SC()));c.t=(c.t||'')+' (Kopie)';S.list.splice(S.cur+1,0,c);S.cur++;selUI();headUI();rolesUI();touched();};
-  $('del').onclick=()=>{if(!confirm('Szenario „'+(SC().t||'')+'“ löschen?'))return;S.list.splice(S.cur,1);if(!S.list.length)S.list=[fromTpl('insel')];S.cur=Math.max(0,S.cur-1);selUI();headUI();rolesUI();touched();};
-  [['t','t'],['end','end']].forEach(([id,k])=>$(id).oninput=()=>{SC()[k]=$(id).value;if(id!=='end')selUI();touched();});
+    const s=k==='leer'?{t:'Neues Szenario',ic:'i:frage',pct:'',roles:Array.from({length:6},(_,i)=>({ic:'i:stern',n:'Rolle '+(i+1),p:null,w:''}))}:fromTpl(k);
+    S.list.push(s);S.cur=S.list.length-1;headUI();rolesUI();touched();};
+  $('dup').onclick=()=>{const c=JSON.parse(JSON.stringify(SC()));c.t=(c.t||'')+' (Kopie)';S.list.splice(S.cur+1,0,c);S.cur++;headUI();rolesUI();touched();};
+  $('del').onclick=()=>{if(!confirm('Szenario „'+(SC().t||'')+'“ löschen?'))return;S.list.splice(S.cur,1);if(!S.list.length)S.list=[fromTpl('insel')];S.cur=Math.max(0,S.cur-1);headUI();rolesUI();touched();};
+  $('t').oninput=()=>{SC().t=$('t').value;touched();};
   $('pct').oninput=()=>{const v=$('pct').value;SC().pct=v===''?'':Math.max(0,Math.min(100,Math.round(+v)));touched();};
   $('stp').onchange=()=>{SC().stamp=$('stp').checked;touched();};
-  $('ic').onclick=()=>pickIcon($('ic').closest('.bar'),SC().ic,v=>{SC().ic=v;headUI();selUI();touched();});
+  $('ic').onclick=()=>pickIcon($('ic').closest('.bar'),SC().ic,v=>{SC().ic=v;headUI();touched();});
   $('add').onclick=()=>{SC().roles.push({ic:'i:stern',n:'Rolle',p:null,w:''});rolesUI();touched();};
-  [['cy','cy'],['sz','sz']].forEach(([id,k])=>{$(id).value=S[k];$(id).oninput=()=>{S[k]=+$(id).value;geo();save();};});
   $('snd').checked=S.snd;$('snd').onchange=()=>{S.snd=$('snd').checked;save();};
+
+  /* ---------- ✥ Anordnen ---------- */
+  let sel='card',drag=null;const r1=v=>Math.round(v*10)/10;
+  function renderArr(){build();const s=SC(),ids=s.roles.map((r,i)=>r.p?i:-1).filter(i=>i>=0);
+    fan.appendChild(cardEl(ids[0]!=null?ids[0]:-1));
+    stk.appendChild(miniEl(-1));ids.slice(1,3).forEach(i=>stk.appendChild(miniEl(i)));
+    gridFill();grid.classList.add('on');stamp.querySelector('b').textContent=s.pct!==''&&s.pct!=null?s.pct+' %':'? %';stamp.classList.add('on','st');}
+  function selUI(){$('arrSel').innerHTML=LK.map(k=>`<button data-k="${k}" class="${k===sel?'on':''}">${LN[k]}</button>`).join('');
+    $('arrSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=b.dataset.k;selUI();});
+    LK.forEach(k=>EL[k].classList.toggle('sz-sel',ARR&&k===sel));
+    const v=layGet(sel);$('arrS').value=Math.round((v.s||1)*100);$('arrSv').textContent=Math.round((v.s||1)*100)+' %';}
+  function setArr(on){if(on&&!idle()){T.status('Erst den Ablauf beenden (⟲ Zurück auf Anfang).');return;}
+    ARR=on;T.view.classList.toggle('sz-arr',on);$('arrBox').hidden=!on;$('arr').textContent=on?'✓ Fertig':'✥ Anordnen';$('arr').classList.toggle('pri',!on);
+    if(on)renderArr();else preview();selUI();}
+  $('arr').onclick=()=>setArr(!ARR);
+  const ptrs=new Map();let pinch=null;
+  T.layer.addEventListener('pointerdown',e=>{if(!ARR)return;
+    // ausgewähltes Element hat Vorrang (Elemente überlappen sich), sonst das oberste unter dem Finger
+    const sr=EL[sel].getBoundingClientRect(),inSel=e.clientX>=sr.left&&e.clientX<=sr.right&&e.clientY>=sr.top&&e.clientY<=sr.bottom;
+    const el=inSel?EL[sel]:e.target.closest('[data-l]');if(!el&&!ptrs.size)return;e.preventDefault();
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{T.layer.setPointerCapture(e.pointerId);}catch(_){}
+    if(ptrs.size===2){drag=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:layGet(sel).s||1};return;}
+    if(!el)return;sel=el.dataset.l;selUI();const r=T.stage.getBoundingClientRect(),v=layGet(sel);
+    drag={k:sel,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:v.x||0,y:v.y||0,w:r.width,h:r.height};});
+  T.layer.addEventListener('pointermove',e=>{if(!ARR||!ptrs.has(e.pointerId))return;e.preventDefault();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],v=layGet(sel);v.s=Math.max(.4,Math.min(1.6,Math.round(pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d*100)/100));applyLay();selUI();return;}
+    if(!drag||e.pointerId!==drag.id)return;const v=layGet(drag.k);
+    let x=r1(drag.x+(e.clientX-drag.sx)/drag.w*100),y=r1(drag.y+(e.clientY-drag.sy)/drag.h*100);
+    if(Math.abs(x)<1.2)x=0;if(Math.abs(y)<1.2)y=0;   // rastet an der Ausgangsstelle ein
+    v.x=x;v.y=y;applyLay();});
+  const endP=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&e.pointerId===drag.id)drag=null;if(!ptrs.size)save();};
+  T.layer.addEventListener('pointerup',endP);T.layer.addEventListener('pointercancel',endP);
+  $('arrS').oninput=()=>{const v=layGet(sel);v.s=+$('arrS').value/100;$('arrSv').textContent=$('arrS').value+' %';applyLay();save();};
+  $('arrC').onclick=()=>{const v=layGet(sel),e=EL[sel],o=lay(e);if(!o.w)return;
+    v.x=r1((v.x||0)+(LW()/2-o.cx)/LW()*100);if(Math.abs(v.x)<.3)v.x=0;applyLay();save();};
+  $('arrR').onclick=()=>{delete S.lay[sel];applyLay();selUI();save();};
+  $('arrRA').onclick=()=>{if(!confirm('Alle Elemente zurück an ihren Platz?'))return;S.lay={};applyLay();selUI();save();};
+
   T.onFormat(()=>{if(idle())preview();});
-  T.onActive(on=>{if(!on)return;HBW.names().then(()=>{rolesUI();selUI();preview();}).catch(()=>T.status('Deutsche Namen konnten nicht geladen werden.'));
+  T.onActive(on=>{if(!on){if(ARR)setArr(false);return;}HBW.names().then(()=>{rolesUI();listUI();preview();}).catch(()=>T.status('Deutsche Namen konnten nicht geladen werden.'));
     STEPS=steps();T.updFlow();T.reset2();});
-  selUI();headUI();rolesUI();STEPS=steps();
+  applyLay();listUI();headUI();rolesUI();STEPS=steps();
 })();
