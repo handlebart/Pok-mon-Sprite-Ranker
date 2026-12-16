@@ -1,8 +1,7 @@
 /* ===================== SZENARIO-TEAM (Werkstatt, seit v579) =====================
    Short-Format „Welche Pokémon nimmst du mit …?“: ein Szenario mit festen Rollen (Feuer, Wasser, …),
    je Rolle ein Pokémon. Seit v580 als Fächer: je Rolle eine Karte (Rolle, Pokémon, Beleg), die von rechts unten
-   in die Mitte schwingt; die vorige wandert in den Stapel links unten. Kandidaten stehen klein auf der Karte und
-   fliegen raus. Ende: Stapel fächert auf → 2×3-Raster, Stempel „Überlebenschance“ zählt hoch und wird zu „?“.
+   in die Mitte schwingt; die vorige wandert in den Stapel links unten. Seit v581 ohne Kandidaten, eigene Symbole. Ende: Stapel fächert auf → 2×3-Raster, Stempel „Überlebenschance“ zählt hoch und wird zu „?“.
    Kamera-Clip liegt die ganze Zeit UNTER den Einblendungen (HBW.create clipBg). */
 (function(){
   const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',autoSec:1.6,clip:true,clipBg:true,
@@ -10,23 +9,33 @@
   const E=HBW.esc;
   /* ---------- Vorlagen ---------- */
   const TPL={
-    insel:{t:'Einsame Insel',ic:'🏝',r:[['🔥','Feuer'],['💧','Trinkwasser'],['🍖','Nahrung'],['🏠','Unterkunft'],['🚤','Transport'],['🛡','Schutz']]},
-    zombie:{t:'Zombie-Apokalypse',ic:'🧟',r:[['🗼','Wache'],['💊','Heiler'],['⚔️','Kämpfer'],['🔭','Späher'],['🚙','Fahrzeug'],['😄','Moral']]},
-    umzug:{t:'Umzug',ic:'📦',r:[['💪','Schlepper'],['🚚','Fahrer'],['🔧','Aufbau'],['🧽','Putzen'],['📦','Packer'],['🎉','Motivation']]},
-    bank:{t:'Banküberfall',ic:'💰',r:[['💻','Hacker'],['🔓','Tresor'],['🏎','Fahrer'],['🎭','Ablenkung'],['👻','Tarnung'],['💪','Muskeln']]},
-    berg:{t:'Mount Everest',ic:'🏔',r:[['🌬','Sauerstoff'],['🎒','Träger'],['❄️','Lawinen'],['🔥','Wärme'],['🪢','Seil'],['🚁','Rettung']]},
-    resto:{t:'Eigenes Restaurant',ic:'🍽',r:[['👨‍🍳','Koch'],['🍷','Kellner'],['🧼','Spüler'],['🚪','Türsteher'],['🛵','Lieferant'],['💶','Kasse']]},
+    insel:{t:'Einsame Insel',ic:'i:insel',r:[['feuer','Feuer'],['wasser','Trinkwasser'],['nahrung','Nahrung'],['haus','Unterkunft'],['boot','Transport'],['schutz','Schutz']]},
+    zombie:{t:'Zombie-Apokalypse',ic:'i:zombie',r:[['wache','Wache'],['heiler','Heiler'],['kampf','Kämpfer'],['spaeher','Späher'],['auto','Fahrzeug'],['moral','Moral']]},
+    umzug:{t:'Umzug',ic:'i:umzug',r:[['kraft','Schlepper'],['lkw','Fahrer'],['werkzeug','Aufbau'],['sauber','Putzen'],['kiste','Packer'],['stern','Motivation']]},
+    bank:{t:'Banküberfall',ic:'i:bank',r:[['laptop','Hacker'],['tresor','Tresor'],['blitz','Fahrer'],['megafon','Ablenkung'],['geist','Tarnung'],['kraft','Muskeln']]},
+    berg:{t:'Mount Everest',ic:'i:berg',r:[['wind','Sauerstoff'],['rucksack','Träger'],['eis','Lawinen'],['sonne','Wärme'],['karabiner','Seil'],['rettung','Rettung']]},
+    resto:{t:'Eigenes Restaurant',ic:'i:restaurant',r:[['koch','Koch'],['kellner','Kellner'],['spuelen','Spüler'],['tuer','Türsteher'],['liefern','Lieferant'],['geld','Kasse']]},
   };
-  const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',end:'Wen hättest du genommen?',roles:v.r.map(([ic,n])=>({ic,n,p:null,c:[],w:''}))};};
+  const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',end:'Wen hättest du genommen?',roles:v.r.map(([ic,n])=>({ic:'i:'+ic,n,p:null,w:''}))};};
   // Beispiel, damit man sofort etwas sieht (Belege frei anpassbar)
   const demo=()=>{const s=fromTpl('insel');
-    [[6,[59,38],'Flammenwurf – Feuer in Sekunden'],[9,[],'Hydropumpe aus den Kanonen'],[357,[],'Früchte wachsen an seinem Hals'],
-     [68,[],'Vier Arme – Hütte an einem Tag'],[131,[130],'Trägt Menschen übers Meer'],[143,[],'Liegt einfach vor dem Eingang']]
-      .forEach(([p,c,w],i)=>Object.assign(s.roles[i],{p,c,w}));return s;};
-  let S=T.load({list:null,cur:0,cy:28,sz:100,snd:true});
-  if(!(S.cy>=10&&S.cy<=40))S.cy=28;
+    [[6,'Flammenwurf – Feuer in Sekunden'],[9,'Hydropumpe aus den Kanonen'],[357,'Früchte wachsen an seinem Hals'],
+     [68,'Vier Arme – Hütte an einem Tag'],[131,'Trägt Menschen übers Meer'],[143,'Liegt einfach vor dem Eingang']]
+      .forEach(([p,w],i)=>Object.assign(s.roles[i],{p,w}));return s;};
+  /* ---------- Symbole (eigene Linien-Symbole aus szdata.js; v579/v580 hatten Emojis → umgestellt) ---------- */
+  const ICO=window.SZ_ICONS||{};
+  const EMO={'🏝':'insel','🧟':'zombie','📦':'kiste','💰':'bank','🏔':'berg','🍽':'restaurant','🔥':'feuer','💧':'wasser','🍖':'nahrung','🏠':'haus','🚤':'boot','🛡':'schutz',
+    '🗼':'wache','💊':'heiler','⚔️':'kampf','🔭':'spaeher','🚙':'auto','😄':'moral','💪':'kraft','🚚':'lkw','🔧':'werkzeug','🧽':'sauber','🎉':'stern','💻':'laptop','🔓':'tresor',
+    '🏎':'blitz','🎭':'megafon','👻':'geist','🌬':'wind','🎒':'rucksack','❄️':'eis','🪢':'karabiner','🚁':'rettung','👨‍🍳':'koch','🍷':'kellner','🧼':'spuelen','🚪':'tuer',
+    '🛵':'liefern','💶':'geld','⭐':'stern','❓':'frage'};
+  const icK=ic=>ic&&ic.startsWith('i:')?ic.slice(2):null;
+  const icon=(ic,cls)=>{const k=icK(ic);return k&&ICO[k]?`<svg class="szi ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k][1]}</svg>`:`<span class="sze ${cls||''}">${E(ic||'')}</span>`;};
+  let S=T.load({list:null,cur:0,cy:30,sz:100,snd:true});
+  if(!(S.cy>=10&&S.cy<=45))S.cy=30;
   if(!Array.isArray(S.list)||!S.list.length){S.list=[demo()];S.cur=0;}
   if(S.cur>=S.list.length)S.cur=0;
+  // v581: Emojis der alten Vorlagen auf eigene Symbole umstellen (eigene Emojis bleiben)
+  S.list.forEach(s=>{if(EMO[s.ic])s.ic='i:'+EMO[s.ic];(s.roles||[]).forEach(r=>{if(EMO[r.ic])r.ic='i:'+EMO[r.ic];});});
   const save=()=>T.saveOwn({list:S.list,cur:S.cur,cy:S.cy,sz:S.sz,snd:S.snd});
   const SC=()=>S.list[S.cur];
 
@@ -53,13 +62,13 @@
   const art=id=>HBW.art(id);
   function geo(){T.layer.style.setProperty('--k',S.sz/100);T.layer.style.setProperty('--cy',S.cy+'cqh');}
   const col=i=>COL[i%COL.length];
-  const head=(r,i)=>`<div class="h" style="--hf:${Math.min(1,Math.max(.62,9/Math.max(1,[...(r.n||'')].length+1)))}"><span>${E(r.ic||'')}</span><em>${E(r.n||'')}</em></div>`;
+  const head=(r,i)=>`<div class="h" style="--hf:${Math.min(1,Math.max(.62,9/Math.max(1,[...(r.n||'')].length+1)))}">${icon(r.ic)}<em>${E(r.n||'')}</em></div>`;
   const pickB=r=>`<div class="b"><img class="pk" src="${art(r.p)}" alt=""><div class="n">${E(HBW.nameOf(r.p))}</div><div class="w">${E(r.w||'')}</div></div>`;
-  function cardEl(i,mode,ids){const s=SC(),d=document.createElement('div');d.className='sz-c';d.dataset.i=i;
+  function cardEl(i){const s=SC(),d=document.createElement('div');d.className='sz-c';d.dataset.i=i;
     if(i<0){d.classList.add('sc');d.style.setProperty('--c','#fdd835');
-      d.innerHTML=`<div class="h"><em>Szenario</em></div><div class="b"><div class="si">${E(s.ic||'❓')}</div><div class="n">${E(s.t||'')}</div></div>`;return d;}
+      d.innerHTML=`<div class="h"><em>Szenario</em></div><div class="b"><div class="si">${icon(s.ic||'i:frage')}</div><div class="n">${E(s.t||'')}</div></div>`;return d;}
     const r=s.roles[i];d.style.setProperty('--c',col(i));
-    d.innerHTML=head(r,i)+(mode==='cand'?`<div class="b"><div class="cg n${ids.length}">${ids.map(id=>`<div class="ci" data-id="${id}"><img src="${art(id)}" alt=""><i>${E(HBW.nameOf(id))}</i></div>`).join('')}</div></div>`:pickB(r));
+    d.innerHTML=head(r,i)+pickB(r);
     return d;}
   // Lage im Ebenen-Raum (ohne Transform)
   function lay(el){let x=0,y=0,e=el;while(e&&e!==T.layer){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent;}return{x,y,w:el.offsetWidth,h:el.offsetHeight,cx:x+el.offsetWidth/2,cy:y+el.offsetHeight/2};}
@@ -73,7 +82,7 @@
   function swingIn(el){fan.appendChild(el);const o=lay(el),A=[56,44,32,21,12,5,0];
     return el.animate(A.map(a=>({transform:arcT(el,o,a)})),{duration:680,easing:'cubic-bezier(.25,.85,.35,1)'}).finished.catch(()=>{});}
   const STR=n=>n<0?-14:-12+((n*7)%26);   // Drehung der kleinen Karten im Stapel
-  function miniEl(i){const m=cardEl(i,'pick');m.classList.add('mini');const n=stk.children.length;
+  function miniEl(i){const m=cardEl(i);m.classList.add('mini');const n=stk.children.length;
     m.style.setProperty('--dx',(n*1.3)+'');m.style.setProperty('--dy',(-n*.7)+'');m.style.transform=`rotate(${STR(i<0?-1:n)}deg)`;return m;}
   async function toStack(el){if(!el)return;const i=+el.dataset.i,m=miniEl(i);m.style.opacity=0;stk.appendChild(m);
     const o=lay(el),mo=lay(m),mr=STR(i<0?-1:stk.children.length-1);
@@ -85,7 +94,7 @@
     cnt.className='sz-cnt';cnt.textContent='';stamp.className='sz-stamp';endT.className='sz-end';dim.className='sz-dim';grid.className='sz-grid';
     endT.textContent=s.end||'';stamp.querySelector('b').textContent='';
     const n=s.roles.filter(r=>r.p).length;grid.style.setProperty('--cols',n<=3?n:n===4?2:3);T.stage.classList.toggle('sz-s',T.fmt==='shorts');}
-  function gridFill(){const s=SC();grid.innerHTML='';s.roles.forEach((r,i)=>{if(r.p)grid.appendChild(cardEl(i,'pick'));});}
+  function gridFill(){const s=SC();grid.innerHTML='';s.roles.forEach((r,i)=>{if(r.p)grid.appendChild(cardEl(i));});}
   const idle=()=>!T.busy&&!T.autoOn&&!(T.clipBusy&&T.clipBusy())&&T.stepIdx<0;
   function preview(){if(!idle())return;build();gridFill();grid.classList.add('on');}
 
@@ -100,26 +109,11 @@
   /* ---------- Ablauf ---------- */
   let STEPS=[];
   function steps(){const s=SC(),st=[{a:'card',l:'Szenario: '+(s.t||'Szenario')}];
-    s.roles.forEach((r,i)=>{if(!r.p)return;const cs=(r.c||[]).filter(x=>x&&x!==r.p);
-      if(cs.length)st.push({a:'cand',i,l:(r.n||'Rolle')+' · Kandidaten'});st.push({a:'pick',i,l:(r.n||'Rolle')+' · '+HBW.nameOf(r.p)});});
+    s.roles.forEach((r,i)=>{if(r.p)st.push({a:'pick',i,l:(r.n||'Rolle')+' · '+HBW.nameOf(r.p)});});
     st.push({a:'end',l:'Ergebnis'});return st;}
-  const candIds=(r,i)=>{const ids=[r.p,...r.c.filter(x=>x&&x!==r.p)].slice(0,4);
-    // Reihenfolge fest gemischt (Probe = Aufnahme), damit der Gewählte nicht immer vorne steht
-    return ids.sort((x,y)=>((x*7919+i*31)%97)-((y*7919+i*31)%97));};
   async function run(k){const st=STEPS[k];if(!st)return;const s=SC();
     if(st.a==='card'){build();await next(cardEl(-1));return;}
-    if(st.a==='cand'){const r=s.roles[st.i],ids=candIds(r,st.i),el=cardEl(st.i,'cand',ids);
-      el.querySelectorAll('.ci').forEach((c,j)=>{c.style.animationDelay=(450+j*110)+'ms';setTimeout(SND.pop,450+j*110);});
-      await next(el);await HBW.sleep(ids.length*110);return;}
-    if(st.a==='pick'){const r=s.roles[st.i];
-      if(CUR&&+CUR.dataset.i===st.i&&CUR.querySelector('.cg')){const el=CUR,me=el.querySelector(`.ci[data-id="${r.p}"]`);
-        el.querySelectorAll('.ci').forEach(c=>{if(c!==me)c.classList.add('out');});SND.out();await HBW.sleep(480);
-        const a=me?lay(me.querySelector('img')):null;el.querySelector('.b').outerHTML=pickB(r);
-        const im=el.querySelector('img.pk'),bb=lay(im);
-        if(a){el.querySelectorAll('.n,.w').forEach(x=>x.classList.add('lt'));
-          await im.animate([{transform:`translate(${a.cx-bb.cx}px,${a.cy-bb.cy}px) scale(${a.w/Math.max(1,bb.w)})`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.3,.9,.3,1)'}).finished.catch(()=>{});}
-        SND.pop();await HBW.sleep(250);return;}
-      await next(cardEl(st.i,'pick'));return;}
+    if(st.a==='pick'){await next(cardEl(st.i));SND.pop();return;}
     if(st.a==='end'){const old=CUR;CUR=null;dim.classList.add('on');await toStack(old);
       gridFill();grid.classList.add('on');const cards=[...grid.children],minis=[...stk.children].filter(m=>+m.dataset.i>=0);
       cnt.classList.remove('on');
@@ -135,26 +129,26 @@
   }
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
     estimate:i=>{const s=STEPS[i];if(!s)return 0;
-      if(s.a==='card')return 700;if(s.a==='cand')return 850+4*110;if(s.a==='pick')return STEPS[i-1]&&STEPS[i-1].a==='cand'?1250:850;
+      if(s.a==='card')return 700;if(s.a==='pick')return 850;
       const sc=SC();return 850+1900+(sc.stamp!==false?(sc.pct!==''&&sc.pct!=null?1400:2050):0)+(sc.end?500:0);},
     reset:async()=>{STEPS=steps();build();
-      const s=SC();s.roles.forEach(r=>[r.p,...(r.c||[])].forEach(id=>{if(id)HBW.loadImg(art(id)).catch(()=>{});}));
+      const s=SC();s.roles.forEach(r=>{if(r.p)HBW.loadImg(art(r.p)).catch(()=>{});});
       setTimeout(preview,60);},
     run:async i=>run(i)});
 
 /* ---------- Bedienung ---------- */
-  const tplOpts=Object.entries(TPL).map(([k,v])=>`<option value="${k}">${v.ic} ${E(v.t)}</option>`).join('');
+  const tplOpts=Object.entries(TPL).map(([k,v])=>`<option value="${k}">${E(v.t)}</option>`).join('');
   T.group('Szenario',`<div class="bar"><select id="szenario-sel" style="flex:1 1 200px"></select></div>
     <div class="bar"><select id="szenario-tpl"><option value="">＋ Neu aus Vorlage …</option>${tplOpts}<option value="leer">Leer (6 Rollen)</option></select>
       <button id="szenario-dup">⧉ Kopie</button><button id="szenario-del">✕ Löschen</button></div>
-    <div class="bar"><label style="flex:0 0 auto">Symbol <input id="szenario-ic" style="width:56px;text-align:center"></label>
+    <div class="bar"><label style="flex:0 0 auto">Symbol <button id="szenario-ic" class="sz-icb" title="Symbol wählen"></button></label>
       <label style="flex:1 1 180px">Titel <input id="szenario-t" style="width:100%"></label></div>
     <div class="bar"><label><input type="checkbox" id="szenario-stp"> Stempel „Überlebenschance“</label>
       <label>Wert <input type="number" id="szenario-pct" min="0" max="100" step="1" placeholder="?" style="width:70px"> %</label></div>
     <p class="hint">Wert leer: zählt schnell hoch und wird zu „? %“ – Frage an die Zuschauer.</p>
     <div class="bar"><label style="flex:1 1 180px">Schluss-Text <input id="szenario-end" style="width:100%"></label></div>`);
   T.group('Team',`<div id="szenario-roles"></div><div class="bar"><button id="szenario-add">＋ Rolle</button></div>
-    <p class="hint">Je Rolle: Symbol, Name, Pokémon, Beleg (erscheint groß beim Pokémon). Kandidaten (mit Komma) kommen vorher dazu und fliegen raus.</p>`);
+    <p class="hint">Je Rolle: Symbol (antippen = auswählen), Name, Pokémon, Beleg (steht auf der Karte).</p>`);
   T.group('Karten',`<div class="bar"><label style="flex:1 1 200px">Höhe (Mitte) <input type="range" id="szenario-cy" min="10" max="40" step="1" style="width:100%"></label>
       <label style="flex:1 1 200px">Größe <input type="range" id="szenario-sz" min="70" max="115" step="1" style="width:100%"></label></div>
     <div class="bar"><label><input type="checkbox" id="szenario-snd"> Ton</label></div>
@@ -162,37 +156,44 @@
   T.order(['Ablauf','Szenario','Team','Kamera-Clip','Karten','Bühne'],['Bühne']);
   const $=T.$;
   const touched=()=>{save();STEPS=steps();T.updFlow();preview();};
-  function selUI(){$('sel').innerHTML=S.list.map((s,i)=>`<option value="${i}">${E((s.ic||'')+' '+(s.t||'Szenario'))}</option>`).join('');$('sel').value=S.cur;}
-  function headUI(){const s=SC();$('ic').value=s.ic||'';$('t').value=s.t||'';$('pct').value=s.pct===''||s.pct==null?'':s.pct;$('end').value=s.end||'';$('stp').checked=s.stamp!==false;}
+  function selUI(){$('sel').innerHTML=S.list.map((s,i)=>`<option value="${i}">${E((icK(s.ic)?'':(s.ic||'')+' ')+(s.t||'Szenario'))}</option>`).join('');$('sel').value=S.cur;}
+  // Symbol-Auswahl: Raster unter der Zeile, antippen übernimmt; „Emoji …“ für eigene
+  let PICK=null;
+  function pickIcon(after,cur,cb){const was=PICK&&PICK._a===after;if(PICK){PICK.remove();PICK=null;}if(was)return;
+    const d=document.createElement('div');d.className='sz-pick';d._a=after;
+    d.innerHTML=Object.entries(ICO).map(([k,[n]])=>`<button data-k="${k}" title="${E(n)}" class="${cur==='i:'+k?'on':''}">${icon('i:'+k)}<i>${E(n)}</i></button>`).join('')+'<button data-k="" title="Eigenes Emoji"><span class="sze">😀</span><i>Emoji …</i></button>';
+    d.onclick=e=>{const b=e.target.closest('button');if(!b)return;let v=b.dataset.k?'i:'+b.dataset.k:null;
+      if(v==null){const t=prompt('Emoji eingeben',icK(cur)?'':(cur||''));if(t==null)return;v=t.trim();}
+      d.remove();PICK=null;cb(v);};
+    after.after(d);PICK=d;}
+  function headUI(){const s=SC();$('ic').innerHTML=icon(s.ic||'i:frage');$('t').value=s.t||'';$('pct').value=s.pct===''||s.pct==null?'':s.pct;$('end').value=s.end||'';$('stp').checked=s.stamp!==false;}
   const nm=id=>id?HBW.nameOf(id):'';
   function rolesUI(){const s=SC();
     $('roles').innerHTML=s.roles.map((r,i)=>`<div class="sz-row" data-i="${i}">
-      <div class="bar"><input class="ri" value="${E(r.ic||'')}" style="width:52px;text-align:center"><input class="rn" value="${E(r.n||'')}" placeholder="Rolle" style="flex:1 1 90px">
+      <div class="bar"><button class="ri sz-icb" title="Symbol wählen">${icon(r.ic||'i:stern')}</button><input class="rn" value="${E(r.n||'')}" placeholder="Rolle" style="flex:1 1 90px">
         <input class="rp" list="hbwNames" value="${E(nm(r.p))}" placeholder="Pokémon" style="flex:1 1 120px">
         <button class="up" title="nach oben"${i?'':' disabled'}>↑</button><button class="rm" title="Rolle entfernen"${s.roles.length>2?'':' disabled'}>✕</button></div>
-      <div class="bar"><input class="rw" value="${E(r.w||'')}" placeholder="Beleg, z. B. Flammenwurf" style="flex:2 1 160px">
-        <input class="rc" value="${E((r.c||[]).map(nm).join(', '))}" placeholder="Kandidaten (optional)" style="flex:1 1 140px"></div></div>`).join('');
+      <div class="bar"><input class="rw" value="${E(r.w||'')}" placeholder="Beleg, z. B. Flammenwurf" style="flex:1 1 200px"></div></div>`).join('');
     $('roles').querySelectorAll('.sz-row').forEach(row=>{const i=+row.dataset.i,r=()=>SC().roles[i],q=c=>row.querySelector(c);
-      q('.ri').oninput=()=>{r().ic=q('.ri').value.trim();touched();};
+      q('.ri').onclick=()=>pickIcon(q('.bar'),r().ic,v=>{r().ic=v;q('.ri').innerHTML=icon(v||'i:stern');touched();});
       q('.rn').oninput=()=>{r().n=q('.rn').value;touched();};
       q('.rw').oninput=()=>{r().w=q('.rw').value;touched();};
       q('.rp').onchange=()=>{const v=q('.rp').value.trim(),id=v?HBW.idOf(v):null;
         q('.rp').classList.toggle('bad',!!v&&!id);if(v&&!id){T.status('Pokémon „'+v+'“ nicht gefunden.');return;}r().p=id;T.status('');touched();};
-      q('.rc').onchange=()=>{const parts=q('.rc').value.split(/[,;]/).map(x=>x.trim()).filter(Boolean),ids=parts.map(x=>HBW.idOf(x)),bad=parts.filter((x,j)=>!ids[j]);
-        q('.rc').classList.toggle('bad',bad.length>0);T.status(bad.length?'Nicht gefunden: '+bad.join(', '):'');r().c=ids.filter(Boolean);touched();};
       q('.up').onclick=()=>{const R=SC().roles;[R[i-1],R[i]]=[R[i],R[i-1]];rolesUI();touched();};
       q('.rm').onclick=()=>{SC().roles.splice(i,1);rolesUI();touched();};});
     $('add').disabled=s.roles.length>=6;}
   $('sel').onchange=()=>{S.cur=+$('sel').value;headUI();rolesUI();touched();};
   $('tpl').onchange=()=>{const k=$('tpl').value;$('tpl').value='';if(!k)return;
-    const s=k==='leer'?{t:'Neues Szenario',ic:'❓',pct:'',end:'Wen hättest du genommen?',roles:Array.from({length:6},(_,i)=>({ic:'⭐',n:'Rolle '+(i+1),p:null,c:[],w:''}))}:fromTpl(k);
+    const s=k==='leer'?{t:'Neues Szenario',ic:'i:frage',pct:'',end:'Wen hättest du genommen?',roles:Array.from({length:6},(_,i)=>({ic:'i:stern',n:'Rolle '+(i+1),p:null,w:''}))}:fromTpl(k);
     S.list.push(s);S.cur=S.list.length-1;selUI();headUI();rolesUI();touched();};
   $('dup').onclick=()=>{const c=JSON.parse(JSON.stringify(SC()));c.t=(c.t||'')+' (Kopie)';S.list.splice(S.cur+1,0,c);S.cur++;selUI();headUI();rolesUI();touched();};
   $('del').onclick=()=>{if(!confirm('Szenario „'+(SC().t||'')+'“ löschen?'))return;S.list.splice(S.cur,1);if(!S.list.length)S.list=[fromTpl('insel')];S.cur=Math.max(0,S.cur-1);selUI();headUI();rolesUI();touched();};
-  [['ic','ic'],['t','t'],['end','end']].forEach(([id,k])=>$(id).oninput=()=>{SC()[k]=$(id).value;if(id!=='end')selUI();touched();});
+  [['t','t'],['end','end']].forEach(([id,k])=>$(id).oninput=()=>{SC()[k]=$(id).value;if(id!=='end')selUI();touched();});
   $('pct').oninput=()=>{const v=$('pct').value;SC().pct=v===''?'':Math.max(0,Math.min(100,Math.round(+v)));touched();};
   $('stp').onchange=()=>{SC().stamp=$('stp').checked;touched();};
-  $('add').onclick=()=>{SC().roles.push({ic:'⭐',n:'Rolle',p:null,c:[],w:''});rolesUI();touched();};
+  $('ic').onclick=()=>pickIcon($('ic').closest('.bar'),SC().ic,v=>{SC().ic=v;headUI();selUI();touched();});
+  $('add').onclick=()=>{SC().roles.push({ic:'i:stern',n:'Rolle',p:null,w:''});rolesUI();touched();};
   [['cy','cy'],['sz','sz']].forEach(([id,k])=>{$(id).value=S[k];$(id).oninput=()=>{S[k]=+$(id).value;geo();save();};});
   $('snd').checked=S.snd;$('snd').onchange=()=>{S.snd=$('snd').checked;save();};
   T.onFormat(()=>{if(idle())preview();});

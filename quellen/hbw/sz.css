@@ -1,4 +1,4 @@
-/* ===== Szenario-Team (v579, Fächer seit v580) ===== */
+/* ===== Szenario-Team (v579, Fächer seit v580, Symbole + kleinere Mitte seit v581) ===== */
 #szenarioView .sz-row{border:1px solid #3a3d48;border-radius:10px;padding:6px 8px;margin:0 0 8px;background:#1d1f26}
 #szenarioView .sz-row .bar{margin:2px 0}
 #szenarioView input.bad{border-color:#ff7043!important;box-shadow:0 0 0 1px #ff7043}
@@ -10,28 +10,27 @@
   font-family:system-ui,-apple-system,sans-serif;will-change:transform}
 #szenarioView .sz-c .h{height:22%;display:flex;align-items:center;justify-content:center;gap:.35em;padding:0 .6em;font-weight:900;
   text-transform:uppercase;letter-spacing:.03em;text-shadow:0 .06em .12em rgba(0,0,0,.4);white-space:nowrap;padding-bottom:.25em;box-sizing:border-box;font-size:calc(5.2em * var(--hf,1))}
-#szenarioView .sz-c .h span{font-size:1.25em}
 #szenarioView .sz-c .h em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
 #szenarioView .sz-c.sc .h{color:#111;text-shadow:none}
 #szenarioView .sz-c .b{position:absolute;left:0;right:0;top:22%;bottom:0;display:flex;flex-direction:column;align-items:center}
 #szenarioView .sz-c img.pk{display:block;width:39em;height:39em;object-fit:contain;margin-top:1.5em;filter:drop-shadow(0 1.5em 1.5em rgba(0,0,0,.6))}
 #szenarioView .sz-c .n{text-align:center;font-weight:900;font-size:7em;line-height:1.1;max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #szenarioView .sz-c .w{text-align:center;font-weight:700;font-size:3.1em;line-height:1.2;color:#d7dae2;padding:.2em 6% 0}
-#szenarioView .sz-c .lt{animation:szFade .4s .25s backwards}
-@keyframes szFade{from{opacity:0;transform:translateY(.4em)}}
-#szenarioView .sz-c .si{font-size:24em;line-height:1;margin:.25em 0 .1em}
-/* Kandidaten auf der Karte */
-#szenarioView .sz-c .cg{display:grid;grid-template-columns:1fr 1fr;gap:1.6em;padding:2.4em 2.6em;width:100%;box-sizing:border-box;align-content:center;flex:1}
-#szenarioView .sz-c .cg.n2{grid-template-columns:1fr 1fr}
-#szenarioView .sz-c .ci{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.08);border-radius:3em;padding:1em .4em;
-  animation:szPop .45s cubic-bezier(.25,1.5,.45,1) backwards;transition:transform .45s cubic-bezier(.5,0,.8,.4),opacity .45s,filter .3s}
-#szenarioView .sz-c .cg.n3 .ci:last-child{grid-column:1/3;justify-self:center;width:50%}
-#szenarioView .sz-c .ci img{width:17em;height:17em;object-fit:contain;filter:drop-shadow(0 .8em .8em rgba(0,0,0,.5))}
-#szenarioView .sz-c .ci i{font-style:normal;font-weight:900;font-size:3.6em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-#szenarioView .sz-c .ci.out{transform:translateY(40em) rotate(16deg) scale(.6);opacity:0;filter:grayscale(1)}
-@keyframes szPop{from{transform:scale(.2);opacity:0}}
+#szenarioView .sz-c .si{font-size:24em;line-height:1;margin:.25em 0 .1em;display:flex}
+/* Symbole */
+#szenarioView .szi{width:1.45em;height:1.45em;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 .05em .08em rgba(0,0,0,.35))}
+#szenarioView .sz-c .h .sze{font-size:1.2em}
+#szenarioView .sz-c .si .szi{width:1em;height:1em;stroke-width:1.7;color:#fdd835;filter:drop-shadow(0 .03em .05em rgba(0,0,0,.6))}
+#szenarioView .sz-icb{width:46px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:22px}
+#szenarioView .sz-icb .szi{width:24px;height:24px;filter:none}
+#szenarioView .sz-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:4px 0 8px;padding:8px;border-radius:10px;background:#15161c;border:1px solid #3a3d48}
+#szenarioView .sz-pick button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;min-height:0}
+#szenarioView .sz-pick button.on{outline:2px solid #fdd835}
+#szenarioView .sz-pick .szi{width:26px;height:26px;filter:none}
+#szenarioView .sz-pick .sze{font-size:22px;line-height:26px}
+#szenarioView .sz-pick i{font-style:normal;font-size:10px;opacity:.8;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* Mitte */
-#szenarioView .sz-fan .sz-c{left:calc(50cqw - 27em);top:var(--cy,28cqh);font-size:calc(var(--u) * var(--k,1));z-index:2}
+#szenarioView .sz-fan .sz-c{left:calc(50cqw - 27em);top:var(--cy,30cqh);font-size:calc(var(--u) * var(--k,1) * .74);z-index:2}
 /* Stapel links unten */
 #szenarioView .sz-stk{position:absolute;left:max(3cqw,calc(50cqw - 47 * var(--u)));top:60cqh;width:24cqw;height:20cqh;transition:opacity .5s}
 #szenarioView .sz-stk.gone{opacity:0}

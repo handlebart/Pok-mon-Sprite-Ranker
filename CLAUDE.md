@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 16.12.2026 · letzte ausgelieferte Version: **580**
+Stand: 16.12.2026 · letzte ausgelieferte Version: **581**
 
 ## 1. Was ist handlebart?
 
@@ -35,7 +35,7 @@ quellen/hbw/zr.*           # Sprite-Zeitreise
 quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
 quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
 quellen/hbw/cs.*           # Custom-Shiny; csdata.js = Sonderformen (Mega, Regional, Gigadynamax, andere) mit deutschen Namen, erzeugt mit hbw/csdata.py
-quellen/hbw/sz.*           # Szenario-Team (Werkstatt, seit v579)
+quellen/hbw/sz.*           # Szenario-Team (Werkstatt, seit v579); szdata.js = eigene Linien-Symbole (SZ_ICONS)
 quellen/hbw/kq.*           # Kategorie-Quiz (Hauptmenü); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
 quellen/hbw/zrcard.py, cscard.py, kqcard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
@@ -96,11 +96,12 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 - **Kategorie-Quiz** (HBW, `kq`, seit v504, seit v515 im Hauptmenü): Nachfolger von „Kannst du dieses Team bauen?“ aus dem Archiv. Siehe Abschnitt 4b.
 
 **In der Werkstatt:**
-- **Szenario-Team** (`sz`, seit v579, seit v580 als Fächer): Short-Format „Welche Pokémon nimmst du mit …?“ (Spin-off der Themen-Teams, Nutzer wählt allein, nur Shorts). Szenario = Titel + Symbol + 2–6 Rollen (Symbol, Name, Pokémon, Beleg, Kandidaten); **keine Bedingung mehr** (v580, Nutzer: „nur Gen 1–3“ raus; altes Feld `sub` wird ignoriert). Vorlagen: Insel, Zombie, Umzug, Banküberfall, Everest, Restaurant; Beispiel Insel vorbelegt.
-  - **Fächer (v580, Idee des Nutzers, v579-Team-Karte verworfen):** Karten drehen um einen Punkt knapp unter dem Bild (50 %/108 %, `arc`). Erst die Szenario-Karte, dann je Rolle eine Karte (Kopf in Rollenfarbe `COL` nach Reihenfolge, Pokémon, Name, Beleg) – kommt von rechts unten in die Mitte (`swingIn`), die vorige schwingt nach links und landet als kleine Karte im Stapel links unten (`toStack`, Zähler „n/6“). Kandidaten: stehen klein (2×2) auf der Rollenkarte, beim Pick fliegen die anderen raus, der Gewählte wächst zum großen Bild (FLIP). Ende: Clip abgedunkelt, Stapel fächert auf (Drehpunkt unten, 10° je Karte) und klappt ins Raster 2×3 (`.sz-grid`, links 4 %, rechts bis 81 % = frei von den YouTube-Knöpfen, 29–68 % Höhe). Stempel „Überlebenschance“ zählt schnell 0 → 99 hoch und wird zu „? %“ (Frage an die Zuschauer); mit eingetragenem Wert zählt er bis dahin und bleibt stehen; abschaltbar (`stamp:false`). Schluss-Text darunter.
-  - Maße über `--u` = min(1cqw, 0,5625cqh), Karte 54em breit; Bewegungen in Ebenen-Pixeln (`lay` über offsetLeft/Top, `pose`), damit sie in der skalierten Großansicht stimmen. Regler „Höhe (Mitte)“ (`cy`, 10–40 cqh, Standard 28) und „Größe“ (`sz`). Daten in `hbw-szenario` (`list`, `cur`, `cy`, `sz`, `snd`), klein. Kurze WebAudio-Töne (`ac()` prüft `__dead`), Zähl-Ticks + „?“-Ton.
+- **Szenario-Team** (`sz`, seit v579, seit v580 als Fächer): Short-Format „Welche Pokémon nimmst du mit …?“ (Spin-off der Themen-Teams, Nutzer wählt allein, nur Shorts). Szenario = Titel + Symbol + 2–6 Rollen (Symbol, Name, genau ein Pokémon, Beleg); **keine Kandidaten mehr** (v581, Nutzer legt je Karte vorher genau ein Pokémon fest; altes Feld `c` wird ignoriert); **keine Bedingung mehr** (v580, Nutzer: „nur Gen 1–3“ raus; altes Feld `sub` wird ignoriert). Vorlagen: Insel, Zombie, Umzug, Banküberfall, Everest, Restaurant; Beispiel Insel vorbelegt.
+  - **Fächer (v580, Idee des Nutzers, v579-Team-Karte verworfen):** Karten drehen um einen Punkt knapp unter dem Bild (50 %/108 %, `arc`). Erst die Szenario-Karte, dann je Rolle eine Karte (Kopf in Rollenfarbe `COL` nach Reihenfolge, Pokémon, Name, Beleg) – kommt von rechts unten in die Mitte (`swingIn`), die vorige schwingt nach links und landet als kleine Karte im Stapel links unten (`toStack`, Zähler „n/6“). Ende: Clip abgedunkelt, Stapel fächert auf (Drehpunkt unten, 10° je Karte) und klappt ins Raster 2×3 (`.sz-grid`, links 4 %, rechts bis 81 % = frei von den YouTube-Knöpfen, 29–68 % Höhe). Stempel „Überlebenschance“ zählt schnell 0 → 99 hoch und wird zu „? %“ (Frage an die Zuschauer); mit eingetragenem Wert zählt er bis dahin und bleibt stehen; abschaltbar (`stamp:false`). Schluss-Text darunter.
+  - Maße über `--u` = min(1cqw, 0,5625cqh), Karte 54em breit; Bewegungen in Ebenen-Pixeln (`lay` über offsetLeft/Top, `pose`), damit sie in der skalierten Großansicht stimmen. Mitte-Karte seit v581 kleiner (Faktor 0,74 → 40 % der Breite; Nutzer: „nicht so groß“). Regler „Höhe (Mitte)“ (`cy`, 10–45 cqh, Standard 30) und „Größe“ (`sz`). Daten in `hbw-szenario` (`list`, `cur`, `cy`, `sz`, `snd`), klein. Kurze WebAudio-Töne (`ac()` prüft `__dead`), Zähl-Ticks + „?“-Ton.
+  - **Eigene Symbole statt Emojis (v581, Wunsch des Nutzers):** `hbw/szdata.js` = `window.SZ_ICONS` (48 selbst gezeichnete Linien-Symbole 24×24, `currentColor`: Rollen wie Feuer, Wasser, Heiler, Hacker … und Szenarien Insel, Totenkopf, Umzugskarton, Geldsack, Berg, Restaurant). Gespeichert als `ic:'i:<schlüssel>'`, sonst Emoji-Text (Knopf „Emoji …“). Auswahl: Symbol-Knopf in der Rollenzeile bzw. beim Szenario → Raster darunter (`pickIcon`). Beim Start werden Emojis der alten Vorlagen umgestellt (`EMO`), eigene Emojis bleiben. Szenario-Karte: Symbol groß in Gelb.
   - **Clip unter den Einblendungen:** Grundgerüst-Option `HBW.create({clipBg:true})` – Video liegt unter `.hbw-layer` (`.bgc`), nie ausgeblendet; „Wechsel“ blendet stattdessen die Ebene ein (`.hbw-hide` bis zum 1. Tipp), 1. Tipp = zugleich 1. Schritt, Wechsel-Auswahl versteckt, „Zurück zur Kamera“ heißt „Alles ausblenden“. Andere Tools unverändert.
-  - Ideen für später: Budget-Regel (Basiswert-Punkte), Szenario-Ereignisse, ✥ Anordnen. Tests: `test/sz1.py [video.webm]` (Schritte, Lage Mitte-Karte/Raster, Stempel „? %“), `test/sz2.py <video.webm>` (Mittippen + Probe mit Clip; Ende dauert ~5 s).
+  - Ideen für später: Budget-Regel (Basiswert-Punkte), Szenario-Ereignisse, ✥ Anordnen. Tests: `test/sz1.py [video.webm]` (Schritte, Lage Mitte-Karte/Raster, Stempel „? %“), `test/sz2.py <video.webm>` (Mittippen + Probe mit Clip, 8 Schritte; Ende dauert ~5 s).
 - Pokémon in Zahlen (`zl`).
 - Größenvergleich (`gv`), mit absurden selbst gewählten Vergleichen wie Glurak gegen Cent-Stücke.
 
@@ -279,7 +280,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Neu mittippen / Zurücksetzen (v543, Nutzer-Meldung „Clip beginnt nicht von vorn“):** Vorher lief der Clip bei „⟲ Zurück auf Anfang“ einfach weiter (nur die Bühne sprang zurück, Probe holte die Schritte sofort nach), und während des Mittippens gab es keinen Ausweg außer alle Tipps zu Ende – die alten Zeiten waren ab dem ersten Tipp weg. Jetzt: „Zurück auf Anfang“ hält einen laufenden Clip an und setzt ihn an den Anfang (`T.clipStop`, auch während eines Schritts bedienbar). Beim Mittippen wird „▶ Probe“ zu **✕ Abbrechen** (alte Zeiten zurück aus `D0`), nach dem letzten Schritt zu **■ Fertig** (speichern ohne Rückkehr zur Kamera). Start spult mit `pause()` + `currentTime=0`; ignoriert iOS das (Clip steht > 0,8 s weiter als die vergangene Zeit), wird in `tick` nochmal zurückgespult. Verlassen des Tools bricht ab statt halbe Zeiten zu speichern. Test: `test/clip2.py <video.webm>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v580)
+## 5. Zuletzt geändert (v497–v581)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -374,6 +375,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v578:** Custom-Shiny: Vorher/Nachher-Wischer zählt in die „Pause nach jedem Schritt“ (Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station – die Pause lief erst nach den 1,53 s Wischer). `T.steps.pause(i)` = max(0, Pause − 1,53 s) für Stationen mit Wischer, `estimate` zählt nur den Überhang (`wpMs`, `pauseSec`); `T.updDur` gleicht bei Zieldauer die Pause in bis zu 4 Runden an (Schätzung hängt jetzt von der Pause ab). Clip-Mittippen unverändert. Test: `test/wp578.py [liquid|cloud] [Pause] [Zieldauer]` (alt 6,0 s → neu 4,6 s bei 1,4 s Pause).
 - **v579:** Neues Werkstatt-Tool **Szenario-Team** (Prototyp, siehe Abschnitt 3): Team-Karte füllt sich Rolle für Rolle, Kandidaten + Beleg, Stempel „Überlebenschance“ am Ende, Kamera-Clip die ganze Zeit darunter (Grundgerüst-Option `clipBg`).
 - **v580:** Szenario-Team als Fächer: Karten schwingen von rechts unten in die Mitte und weiter in den Stapel links, am Ende Auffächern → 2×3-Raster; Bedingung entfernt; Stempel zählt hoch und wird zu „? %“.
+- **v581:** Szenario-Team: keine Kandidaten mehr (ein Pokémon je Karte), mittlere Karte kleiner, eigene Symbole für Rollen und Szenario statt Emojis.
 
 ## 6. Entscheidungen und Gründe
 
