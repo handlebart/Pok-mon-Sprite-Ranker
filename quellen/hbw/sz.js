@@ -88,11 +88,15 @@
   const STR=n=>n<0?-14:-12+((n*7)%26);   // Drehung der kleinen Karten im Stapel
   function miniEl(i){const m=cardEl(i);m.classList.add('mini');const n=stk.children.length;
     m.style.setProperty('--dx',(n*1.3)+'');m.style.setProperty('--dy',(-n*.7)+'');m.style.transform=`rotate(${STR(i<0?-1:n)}deg)`;m.dataset.r=STR(i<0?-1:n);return m;}
-  async function toStack(el){if(!el)return;const i=+el.dataset.i,m=miniEl(i);m.style.opacity=0;stk.appendChild(m);
+  // v583 (Nutzer-Video: Karte „buggt“ beim Landen im Stapel): kleine Karte blendete nach dem Entfernen der großen erst in 0,2 s ein
+  // → kurz halb durchsichtig/doppelt. Jetzt: Bild der kleinen Karte vorher dekodieren, Tausch im selben Bild ohne Überblendung.
+  async function toStack(el){if(!el)return;const i=+el.dataset.i,m=miniEl(i);m.style.visibility='hidden';stk.appendChild(m);
+    const im=m.querySelector('img'),dec=im&&im.decode?im.decode().catch(()=>{}):null;
     const o=lay(el),mo=lay(m),mr=+m.dataset.r;
     const fr=[0,-9,-18,-26].map((a,k)=>({transform:arcT(el,o,a),offset:k*.15}));fr.push({transform:pose(el,o,mo.cx,mo.cy,mo.w,mr),offset:1});
     await el.animate(fr,{duration:820,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'}).finished.catch(()=>{});
-    m.style.opacity='';el.remove();if(i>=0)SND.lock();}
+    if(dec)await Promise.race([dec,HBW.sleep(300)]);
+    m.style.visibility='';el.remove();if(i>=0)SND.lock();}
   async function next(el){const old=CUR;CUR=el;const a=toStack(old);await HBW.sleep(old?140:0);SND.fly();await swingIn(el);await a;}
   function build(){const s=SC();applyLay();fan.innerHTML='';stk.innerHTML='';grid.innerHTML='';CUR=null;
     // v582: alle Klassen zurücksetzen – vorher blieb „gone“ am Stapel nach einem Durchlauf hängen → Stapel unsichtbar

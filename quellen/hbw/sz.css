@@ -37,7 +37,7 @@
 /* Stapel links unten */
 #szenarioView .sz-stk{position:absolute;z-index:2;left:calc(3cqw + var(--lx,0cqw));top:calc(63cqh + var(--ly,0cqh));width:calc(25 * var(--u) * var(--ls,1));height:calc(31 * var(--u) * var(--ls,1));transition:opacity .5s}
 #szenarioView .sz-stk.gone{opacity:0}
-#szenarioView .sz-stk .sz-c{font-size:calc(var(--u) * .4 * var(--ls,1));left:calc(var(--dx,0) * var(--u) * var(--ls,1));top:calc(var(--dy,0) * var(--u) * var(--ls,1) + 1.5 * var(--u));transition:opacity .2s}
+#szenarioView .sz-stk .sz-c{font-size:calc(var(--u) * .4 * var(--ls,1));left:calc(var(--dx,0) * var(--u) * var(--ls,1));top:calc(var(--dy,0) * var(--u) * var(--ls,1) + 1.5 * var(--u))}
 #szenarioView .sz-stk .sz-c .w{display:none}
 /* Ende: Raster (unten verankert) */
 #szenarioView .sz-grid{position:absolute;z-index:4;left:calc(42.5cqw - 38.5 * var(--u) * var(--ls,1) + var(--lx,0cqw));width:calc(77 * var(--u) * var(--ls,1));bottom:calc(19cqh - var(--ly,0cqh));display:grid;
