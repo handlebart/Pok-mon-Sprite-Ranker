@@ -1,12 +1,12 @@
 /* ===================== SZENARIO-TEAM (Werkstatt, seit v579) =====================
    Short-Format „Welche Pokémon nimmst du mit …?“: ein Szenario mit festen Rollen (Feuer, Wasser, …),
-   je Rolle ein Pokémon. Hauptelement ist die Team-Karte (eckig, wie ein Missions-Ausweis) im unteren Drittel;
-   das Pokémon, über das gerade geredet wird, erscheint groß darüber (mit Beleg), Kandidaten fliegen raus,
-   beim nächsten Schritt fliegt es in sein Fach. Ende: Karte in die Mitte, Stempel „Überlebenschance“.
+   je Rolle ein Pokémon. Seit v580 als Fächer: je Rolle eine Karte (Rolle, Pokémon, Beleg), die von rechts unten
+   in die Mitte schwingt; die vorige wandert in den Stapel links unten. Kandidaten stehen klein auf der Karte und
+   fliegen raus. Ende: Stapel fächert auf → 2×3-Raster, Stempel „Überlebenschance“ zählt hoch und wird zu „?“.
    Kamera-Clip liegt die ganze Zeit UNTER den Einblendungen (HBW.create clipBg). */
 (function(){
   const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',autoSec:1.6,clip:true,clipBg:true,
-    desc:'Welche Pokémon nimmst du mit? Szenario mit Rollen, die Team-Karte füllt sich Rolle für Rolle. Nur Shorts.'});
+    desc:'Welche Pokémon nimmst du mit? Je Rolle schwingt eine Karte in die Mitte, am Ende fächert das Team auf. Nur Shorts.'});
   const E=HBW.esc;
   /* ---------- Vorlagen ---------- */
   const TPL={
@@ -17,16 +17,17 @@
     berg:{t:'Mount Everest',ic:'🏔',r:[['🌬','Sauerstoff'],['🎒','Träger'],['❄️','Lawinen'],['🔥','Wärme'],['🪢','Seil'],['🚁','Rettung']]},
     resto:{t:'Eigenes Restaurant',ic:'🍽',r:[['👨‍🍳','Koch'],['🍷','Kellner'],['🧼','Spüler'],['🚪','Türsteher'],['🛵','Lieferant'],['💶','Kasse']]},
   };
-  const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,sub:'',pct:'',end:'Wen hättest du genommen?',roles:v.r.map(([ic,n])=>({ic,n,p:null,c:[],w:''}))};};
+  const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',end:'Wen hättest du genommen?',roles:v.r.map(([ic,n])=>({ic,n,p:null,c:[],w:''}))};};
   // Beispiel, damit man sofort etwas sieht (Belege frei anpassbar)
-  const demo=()=>{const s=fromTpl('insel');s.sub='nur Gen 1–3';s.pct=82;
+  const demo=()=>{const s=fromTpl('insel');
     [[6,[59,38],'Flammenwurf – Feuer in Sekunden'],[9,[],'Hydropumpe aus den Kanonen'],[357,[],'Früchte wachsen an seinem Hals'],
      [68,[],'Vier Arme – Hütte an einem Tag'],[131,[130],'Trägt Menschen übers Meer'],[143,[],'Liegt einfach vor dem Eingang']]
       .forEach(([p,c,w],i)=>Object.assign(s.roles[i],{p,c,w}));return s;};
-  let S=T.load({list:null,cur:0,y:44,sz:100,snd:true});
+  let S=T.load({list:null,cur:0,cy:28,sz:100,snd:true});
+  if(!(S.cy>=10&&S.cy<=40))S.cy=28;
   if(!Array.isArray(S.list)||!S.list.length){S.list=[demo()];S.cur=0;}
   if(S.cur>=S.list.length)S.cur=0;
-  const save=()=>T.saveOwn({list:S.list,cur:S.cur,y:S.y,sz:S.sz,snd:S.snd});
+  const save=()=>T.saveOwn({list:S.list,cur:S.cur,cy:S.cy,sz:S.sz,snd:S.snd});
   const SC=()=>S.list[S.cur];
 
   /* ---------- Ton (kurz, WebAudio; Ton-Wächter: __dead prüfen) ---------- */
@@ -36,104 +37,133 @@
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.25,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
   const SND={pop:()=>tone(520,980,.16,'sine',.28),out:()=>tone(420,140,.22,'triangle',.18),fly:()=>tone(300,900,.28,'triangle',.14),
     lock:()=>{tone(880,880,.08,'square',.08);setTimeout(()=>tone(1320,1320,.12,'square',.07),70);},card:()=>tone(200,520,.35,'triangle',.18),
-    stamp:()=>{tone(110,55,.3,'sawtooth',.3);tone(70,40,.35,'sine',.4);}};
+    stamp:()=>{tone(110,55,.3,'sawtooth',.3);tone(70,40,.35,'sine',.4);},tick:()=>tone(1500,1500,.03,'square',.05),
+    q:()=>{tone(330,660,.18,'triangle',.22);setTimeout(()=>tone(660,440,.3,'triangle',.2),150);}};
 
-  /* ---------- Bühne ---------- */
-  T.layer.innerHTML=`<div class="sz-dim"></div><div class="sz-card hid"><div class="sz-head"><span class="ic"></span><div class="tt"><b></b><i></i></div></div><div class="sz-grid"></div></div>
-    <div class="sz-hov"></div><div class="sz-stamp"><small>Überlebens&shy;chance</small><b></b></div><div class="sz-end"></div>`;
+  /* ---------- Bühne: Fächer ----------
+     Karten drehen um einen Punkt knapp unter dem Bild (P = 50 % / 108 % der Bühne): neue Karte kommt von rechts unten
+     in die Mitte, die vorige schwingt nach links und landet als kleine Karte im Stapel links unten. Ende: Stapel fächert
+     auf und klappt ins Raster (2×3), Stempel „Überlebenschance“ zählt hoch und wird zum Fragezeichen.
+     Bewegungen rechnen in Ebenen-Pixeln (offsetLeft/Top), damit sie auch in der Großansicht (skaliert) stimmen. */
+  const COL=['#f57c00','#1e88e5','#43a047','#8d6e63','#00897b','#607d8b','#8e24aa','#c62828'];
+  T.layer.innerHTML=`<div class="sz-dim"></div><div class="sz-stk"></div><div class="sz-cnt"></div><div class="sz-fan"></div><div class="sz-grid"></div>
+    <div class="sz-stamp"><small>Überlebens&shy;chance</small><b></b></div><div class="sz-end"></div>`;
   const L=s=>T.layer.querySelector(s);
-  const card=L('.sz-card'),grid=L('.sz-grid'),hov=L('.sz-hov'),stamp=L('.sz-stamp'),endT=L('.sz-end'),dim=L('.sz-dim');
+  const fan=L('.sz-fan'),stk=L('.sz-stk'),cnt=L('.sz-cnt'),grid=L('.sz-grid'),stamp=L('.sz-stamp'),endT=L('.sz-end'),dim=L('.sz-dim');
   const art=id=>HBW.art(id);
-  function geo(){T.layer.style.setProperty('--y',S.y+'cqh');T.layer.style.setProperty('--s',S.sz/100);}
-  // Karte aufbauen; filled = alle Pokémon schon drin (Vorschau beim Bearbeiten)
-  function build(filled){const s=SC();geo();
-    card.querySelector('.ic').textContent=s.ic||'';card.querySelector('b').textContent=s.t||'';const sub=card.querySelector('i');sub.textContent=s.sub||'';sub.hidden=!s.sub;
-    const n=s.roles.length;grid.style.setProperty('--cols',n<=3?n:n===4?2:3);
-    grid.innerHTML=s.roles.map((r,i)=>`<div class="sz-cell${filled&&r.p?' full':''}" data-i="${i}"><div class="r"><span>${E(r.ic||'')}</span>${E(r.n||'')}</div>
-      <div class="pk"><em>${E(r.ic||'?')}</em>${r.p?`<img src="${art(r.p)}" alt="">`:''}</div><div class="nm">${filled&&r.p?E(HBW.nameOf(r.p)):''}</div></div>`).join('');
-    hov.innerHTML='';hov.className='sz-hov';stamp.className='sz-stamp';endT.className='sz-end';dim.className='sz-dim';card.classList.remove('fin');card.style.top='';
-    stamp.querySelector('b').textContent=s.pct!==''&&s.pct!=null?s.pct+' %':'';endT.textContent=s.end||'';
-    T.stage.classList.toggle('sz-s',T.fmt==='shorts');}
-  const cell=i=>grid.querySelector(`.sz-cell[data-i="${i}"]`);
+  function geo(){T.layer.style.setProperty('--k',S.sz/100);T.layer.style.setProperty('--cy',S.cy+'cqh');}
+  const col=i=>COL[i%COL.length];
+  const head=(r,i)=>`<div class="h" style="--hf:${Math.min(1,Math.max(.62,9/Math.max(1,[...(r.n||'')].length+1)))}"><span>${E(r.ic||'')}</span><em>${E(r.n||'')}</em></div>`;
+  const pickB=r=>`<div class="b"><img class="pk" src="${art(r.p)}" alt=""><div class="n">${E(HBW.nameOf(r.p))}</div><div class="w">${E(r.w||'')}</div></div>`;
+  function cardEl(i,mode,ids){const s=SC(),d=document.createElement('div');d.className='sz-c';d.dataset.i=i;
+    if(i<0){d.classList.add('sc');d.style.setProperty('--c','#fdd835');
+      d.innerHTML=`<div class="h"><em>Szenario</em></div><div class="b"><div class="si">${E(s.ic||'❓')}</div><div class="n">${E(s.t||'')}</div></div>`;return d;}
+    const r=s.roles[i];d.style.setProperty('--c',col(i));
+    d.innerHTML=head(r,i)+(mode==='cand'?`<div class="b"><div class="cg n${ids.length}">${ids.map(id=>`<div class="ci" data-id="${id}"><img src="${art(id)}" alt=""><i>${E(HBW.nameOf(id))}</i></div>`).join('')}</div></div>`:pickB(r));
+    return d;}
+  // Lage im Ebenen-Raum (ohne Transform)
+  function lay(el){let x=0,y=0,e=el;while(e&&e!==T.layer){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent;}return{x,y,w:el.offsetWidth,h:el.offsetHeight,cx:x+el.offsetWidth/2,cy:y+el.offsetHeight/2};}
+  const LW=()=>T.layer.offsetWidth,LH=()=>T.layer.offsetHeight,U=()=>Math.min(LW()/100,LH()*.005625);
+  const pose=(el,o,cx,cy,w,a)=>`translate(${cx-o.cx}px,${cy-o.cy}px) rotate(${a}deg) scale(${w/o.w})`;
+  // Drehung um Punkt P (Standard: unter der Bühnenmitte)
+  function arc(o,a,P){P=P||{x:LW()/2,y:LH()*1.08};const vx=o.cx-P.x,vy=o.cy-P.y,r=a*Math.PI/180;
+    return{x:P.x+vx*Math.cos(r)-vy*Math.sin(r),y:P.y+vx*Math.sin(r)+vy*Math.cos(r)};}
+  const arcT=(el,o,a)=>{const p=arc(o,a);return pose(el,o,p.x,p.y,o.w,a);};
+  let CUR=null,NSTK=0;   // CUR = Karte in der Mitte
+  function swingIn(el){fan.appendChild(el);const o=lay(el),A=[56,44,32,21,12,5,0];
+    return el.animate(A.map(a=>({transform:arcT(el,o,a)})),{duration:680,easing:'cubic-bezier(.25,.85,.35,1)'}).finished.catch(()=>{});}
+  const STR=n=>n<0?-14:-12+((n*7)%26);   // Drehung der kleinen Karten im Stapel
+  function miniEl(i){const m=cardEl(i,'pick');m.classList.add('mini');const n=stk.children.length;
+    m.style.setProperty('--dx',(n*1.3)+'');m.style.setProperty('--dy',(-n*.7)+'');m.style.transform=`rotate(${STR(i<0?-1:n)}deg)`;return m;}
+  async function toStack(el){if(!el)return;const i=+el.dataset.i,m=miniEl(i);m.style.opacity=0;stk.appendChild(m);
+    const o=lay(el),mo=lay(m),mr=STR(i<0?-1:stk.children.length-1);
+    const fr=[0,-9,-18,-26].map((a,k)=>({transform:arcT(el,o,a),offset:k*.15}));fr.push({transform:pose(el,o,mo.cx,mo.cy,mo.w,mr),offset:1});
+    await el.animate(fr,{duration:820,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'}).finished.catch(()=>{});
+    m.style.opacity='';el.remove();if(i>=0){NSTK++;cnt.textContent=NSTK+'/'+SC().roles.filter(r=>r.p).length;cnt.classList.add('on');SND.lock();}}
+  async function next(el){const old=CUR;CUR=el;const a=toStack(old);await HBW.sleep(old?140:0);SND.fly();await swingIn(el);await a;}
+  function build(){const s=SC();geo();fan.innerHTML='';stk.innerHTML='';grid.innerHTML='';CUR=null;NSTK=0;
+    cnt.className='sz-cnt';cnt.textContent='';stamp.className='sz-stamp';endT.className='sz-end';dim.className='sz-dim';grid.className='sz-grid';
+    endT.textContent=s.end||'';stamp.querySelector('b').textContent='';
+    const n=s.roles.filter(r=>r.p).length;grid.style.setProperty('--cols',n<=3?n:n===4?2:3);T.stage.classList.toggle('sz-s',T.fmt==='shorts');}
+  function gridFill(){const s=SC();grid.innerHTML='';s.roles.forEach((r,i)=>{if(r.p)grid.appendChild(cardEl(i,'pick'));});}
   const idle=()=>!T.busy&&!T.autoOn&&!(T.clipBusy&&T.clipBusy())&&T.stepIdx<0;
-  function preview(){if(!idle())return;build(true);card.classList.remove('hid');}
+  function preview(){if(!idle())return;build();gridFill();grid.classList.add('on');}
+
+  /* ---------- Stempel: zählt schnell hoch, dann „?“ (oder fester Wert) ---------- */
+  async function stampRun(){const s=SC(),b=stamp.querySelector('b'),fix=s.pct!==''&&s.pct!=null,to=fix?+s.pct:99;
+    b.textContent='0 %';stamp.classList.add('on');setTimeout(SND.stamp,120);await HBW.sleep(380);
+    const t0=performance.now(),D=fix?1000:1100;let last=-1;
+    while(true){const p=Math.min(1,(performance.now()-t0)/D),v=Math.round(to*(fix?1-Math.pow(1-p,2.2):p));
+      if(v!==last){b.textContent=v+' %';if(v%3===0)SND.tick();last=v;}if(p>=1)break;await HBW.sleep(30);}
+    if(!fix){await HBW.sleep(120);b.textContent='? %';b.classList.remove('q');void b.offsetWidth;b.classList.add('q');SND.q();await HBW.sleep(450);}}
 
   /* ---------- Ablauf ---------- */
-  let STEPS=[],PEND=null;   // PEND = Rolle, deren Pokémon gerade groß über der Karte steht und noch ins Fach muss
-  function steps(){const s=SC(),st=[{a:'card',l:'Karte: '+(s.t||'Szenario')}];
+  let STEPS=[];
+  function steps(){const s=SC(),st=[{a:'card',l:'Szenario: '+(s.t||'Szenario')}];
     s.roles.forEach((r,i)=>{if(!r.p)return;const cs=(r.c||[]).filter(x=>x&&x!==r.p);
       if(cs.length)st.push({a:'cand',i,l:(r.n||'Rolle')+' · Kandidaten'});st.push({a:'pick',i,l:(r.n||'Rolle')+' · '+HBW.nameOf(r.p)});});
     st.push({a:'end',l:'Ergebnis'});return st;}
-  const wait=ms=>HBW.sleep(ms);
-  function hovImg(id,cls){const d=document.createElement('div');d.className='sz-big '+(cls||'');d.dataset.id=id;
-    d.innerHTML=`<div class="im"><img src="${art(id)}" alt=""></div><div class="nm">${E(HBW.nameOf(id))}</div>`;return d;}
-  function activate(i){grid.querySelectorAll('.sz-cell').forEach(c=>c.classList.toggle('act',+c.dataset.i===i));}
-  // Pokémon über der Karte fliegt in sein Fach
-  async function flyPending(){if(PEND==null)return;const i=PEND;PEND=null;const r=SC().roles[i],c=cell(i),big=hov.querySelector('.sz-big.pick');
-    hov.querySelectorAll('.sz-why').forEach(w=>w.classList.add('go'));
-    if(!c||!big){if(c){c.classList.add('full');c.querySelector('.nm').textContent=HBW.nameOf(r.p);}hov.innerHTML='';return;}
-    const im=c.querySelector('img'),a=big.querySelector('img').getBoundingClientRect();
-    c.classList.add('full');c.querySelector('.nm').textContent=HBW.nameOf(r.p);
-    const b=im.getBoundingClientRect();big.style.visibility='hidden';SND.fly();
-    const k=a.width/Math.max(1,b.width);
-    await im.animate([{transformOrigin:'0 0',transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${k})`},{transformOrigin:'0 0',transform:'none'}],
-      {duration:620,easing:'cubic-bezier(.5,0,.25,1)'}).finished.catch(()=>{});
-    hov.innerHTML='';c.classList.remove('act');c.classList.add('lock');SND.lock();setTimeout(()=>c.classList.remove('lock'),500);}
+  const candIds=(r,i)=>{const ids=[r.p,...r.c.filter(x=>x&&x!==r.p)].slice(0,4);
+    // Reihenfolge fest gemischt (Probe = Aufnahme), damit der Gewählte nicht immer vorne steht
+    return ids.sort((x,y)=>((x*7919+i*31)%97)-((y*7919+i*31)%97));};
   async function run(k){const st=STEPS[k];if(!st)return;const s=SC();
-    if(st.a==='card'){PEND=null;build(false);card.classList.add('hid');void card.offsetWidth;card.classList.remove('hid');SND.card();await wait(700);return;}
-    await flyPending();
-    if(st.a==='cand'){const r=s.roles[st.i];activate(st.i);const ids=[r.p,...r.c.filter(x=>x&&x!==r.p)].slice(0,4);
-      // Reihenfolge mischen, damit der Gewählte nicht immer vorne steht (fest je Rolle, damit Probe = Aufnahme)
-      ids.sort((x,y)=>((x*7919+st.i*31)%97)-((y*7919+st.i*31)%97));
-      hov.className='sz-hov many n'+ids.length;ids.forEach((id,j)=>{const d=hovImg(id,'cand');d.style.animationDelay=(j*120)+'ms';hov.appendChild(d);setTimeout(SND.pop,j*120);});
-      await wait(500+ids.length*120);return;}
-    if(st.a==='pick'){const r=s.roles[st.i];activate(st.i);
-      const old=[...hov.querySelectorAll('.sz-big')];
-      if(old.length){const me=old.find(d=>+d.dataset.id===r.p);old.forEach(d=>{if(d!==me)d.classList.add('out');});SND.out();await wait(520);
-        // Gewählter gleitet in die Mitte und wird groß
-        const a=me?me.querySelector('.im').getBoundingClientRect():null;hov.className='sz-hov';old.forEach(d=>{if(d!==me)d.remove();});
-        if(me){me.classList.remove('cand');me.classList.add('pick');me.style.animation='none';const b=me.querySelector('.im').getBoundingClientRect();
-          await me.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/Math.max(1,b.width)})`,transformOrigin:'0 0'},{transform:'none',transformOrigin:'0 0'}],
-            {duration:480,easing:'cubic-bezier(.3,.9,.3,1)'}).finished.catch(()=>{});}}
-      else{hov.className='sz-hov';hov.appendChild(hovImg(r.p,'pick'));SND.pop();await wait(450);}
-      {const w=document.createElement('div');w.className='sz-why';w.innerHTML=`<span>${E(r.ic||'')} ${E(r.n||'')}</span><b>${E(HBW.nameOf(r.p))}</b>${E(r.w||'')}`;hov.appendChild(w);}
-      PEND=st.i;await wait(350);return;}
-    if(st.a==='end'){activate(-1);dim.classList.add('on');
-      // Karte in die Mitte (etwas über die Mitte, damit Stempel darüber und Schluss-Text darunter Platz haben)
-      const H=T.stage.clientHeight||1,ch=card.offsetHeight/H*100,top=Math.max(14,(100-ch)/2+3);
-      card.style.top=top+'cqh';stamp.style.top='calc('+top+'cqh - 25cqw)';endT.style.top='calc('+(top+ch)+'cqh + 2.5cqw)';card.classList.add('fin');await wait(850);
-      if(stamp.querySelector('b').textContent){stamp.classList.add('on');setTimeout(SND.stamp,180);await wait(650);}
-      if(s.end){endT.classList.add('on');await wait(500);}return;}
+    if(st.a==='card'){build();await next(cardEl(-1));return;}
+    if(st.a==='cand'){const r=s.roles[st.i],ids=candIds(r,st.i),el=cardEl(st.i,'cand',ids);
+      el.querySelectorAll('.ci').forEach((c,j)=>{c.style.animationDelay=(450+j*110)+'ms';setTimeout(SND.pop,450+j*110);});
+      await next(el);await HBW.sleep(ids.length*110);return;}
+    if(st.a==='pick'){const r=s.roles[st.i];
+      if(CUR&&+CUR.dataset.i===st.i&&CUR.querySelector('.cg')){const el=CUR,me=el.querySelector(`.ci[data-id="${r.p}"]`);
+        el.querySelectorAll('.ci').forEach(c=>{if(c!==me)c.classList.add('out');});SND.out();await HBW.sleep(480);
+        const a=me?lay(me.querySelector('img')):null;el.querySelector('.b').outerHTML=pickB(r);
+        const im=el.querySelector('img.pk'),bb=lay(im);
+        if(a){el.querySelectorAll('.n,.w').forEach(x=>x.classList.add('lt'));
+          await im.animate([{transform:`translate(${a.cx-bb.cx}px,${a.cy-bb.cy}px) scale(${a.w/Math.max(1,bb.w)})`},{transform:'none'}],{duration:480,easing:'cubic-bezier(.3,.9,.3,1)'}).finished.catch(()=>{});}
+        SND.pop();await HBW.sleep(250);return;}
+      await next(cardEl(st.i,'pick'));return;}
+    if(st.a==='end'){const old=CUR;CUR=null;dim.classList.add('on');await toStack(old);
+      gridFill();grid.classList.add('on');const cards=[...grid.children],minis=[...stk.children].filter(m=>+m.dataset.i>=0);
+      cnt.classList.remove('on');
+      const g=lay(grid),u=U(),n=cards.length,fw=28*u,fh=fw/.72,Q={x:g.cx,y:LH()*1.0},cy=LH()*.46+fh/2;
+      SND.card();
+      await Promise.all(cards.map((c,j)=>{const o=lay(c),m=minis.find(x=>+x.dataset.i===+c.dataset.i),mo=m?lay(m):o;
+        const a=(j-(n-1)/2)*10,p=arc({cx:Q.x,cy:cy},a,Q),mr=m?(parseFloat((m.style.transform.match(/-?[\d.]+/)||[0])[0])||0):0;
+        return c.animate([{transform:pose(c,o,mo.cx,mo.cy,mo.w,mr),offset:0},{transform:pose(c,o,p.x,p.y,fw,a),offset:.35},{transform:pose(c,o,p.x,p.y,fw,a),offset:.62},{transform:'none',offset:1}],
+          {duration:1900,easing:'ease-in-out'}).finished.catch(()=>{});}).concat([(async()=>{stk.classList.add('gone');})()]));
+      SND.lock();
+      if(s.stamp!==false)await stampRun();
+      if(s.end){endT.classList.add('on');await HBW.sleep(500);}return;}
   }
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;const fly=PEND!=null||s.a!=='card'?650:0;
-      return s.a==='card'?700:s.a==='cand'?650+fly+400:s.a==='pick'?(STEPS[i-1]&&STEPS[i-1].a==='cand'?1350:800)+(STEPS[i-1]&&STEPS[i-1].a==='cand'?0:fly):2000+fly;},
-    reset:async()=>{PEND=null;STEPS=steps();build(false);card.classList.add('hid');
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;
+      if(s.a==='card')return 700;if(s.a==='cand')return 850+4*110;if(s.a==='pick')return STEPS[i-1]&&STEPS[i-1].a==='cand'?1250:850;
+      const sc=SC();return 850+1900+(sc.stamp!==false?(sc.pct!==''&&sc.pct!=null?1400:2050):0)+(sc.end?500:0);},
+    reset:async()=>{STEPS=steps();build();
       const s=SC();s.roles.forEach(r=>[r.p,...(r.c||[])].forEach(id=>{if(id)HBW.loadImg(art(id)).catch(()=>{});}));
       setTimeout(preview,60);},
     run:async i=>run(i)});
 
-  /* ---------- Bedienung ---------- */
+/* ---------- Bedienung ---------- */
   const tplOpts=Object.entries(TPL).map(([k,v])=>`<option value="${k}">${v.ic} ${E(v.t)}</option>`).join('');
   T.group('Szenario',`<div class="bar"><select id="szenario-sel" style="flex:1 1 200px"></select></div>
     <div class="bar"><select id="szenario-tpl"><option value="">＋ Neu aus Vorlage …</option>${tplOpts}<option value="leer">Leer (6 Rollen)</option></select>
       <button id="szenario-dup">⧉ Kopie</button><button id="szenario-del">✕ Löschen</button></div>
     <div class="bar"><label style="flex:0 0 auto">Symbol <input id="szenario-ic" style="width:56px;text-align:center"></label>
       <label style="flex:1 1 180px">Titel <input id="szenario-t" style="width:100%"></label></div>
-    <div class="bar"><label style="flex:1 1 180px">Bedingung <input id="szenario-sub" placeholder="z. B. nur Gen 1 (leer = keine)" style="width:100%"></label></div>
-    <div class="bar"><label>Überlebenschance <input type="number" id="szenario-pct" min="0" max="100" step="1" placeholder="aus" style="width:76px"> %</label>
-      <label style="flex:1 1 180px">Schluss-Text <input id="szenario-end" style="width:100%"></label></div>`);
+    <div class="bar"><label><input type="checkbox" id="szenario-stp"> Stempel „Überlebenschance“</label>
+      <label>Wert <input type="number" id="szenario-pct" min="0" max="100" step="1" placeholder="?" style="width:70px"> %</label></div>
+    <p class="hint">Wert leer: zählt schnell hoch und wird zu „? %“ – Frage an die Zuschauer.</p>
+    <div class="bar"><label style="flex:1 1 180px">Schluss-Text <input id="szenario-end" style="width:100%"></label></div>`);
   T.group('Team',`<div id="szenario-roles"></div><div class="bar"><button id="szenario-add">＋ Rolle</button></div>
     <p class="hint">Je Rolle: Symbol, Name, Pokémon, Beleg (erscheint groß beim Pokémon). Kandidaten (mit Komma) kommen vorher dazu und fliegen raus.</p>`);
-  T.group('Team-Karte',`<div class="bar"><label style="flex:1 1 200px">Karte Höhe <input type="range" id="szenario-y" min="6" max="62" step="1" style="width:100%"></label>
+  T.group('Karten',`<div class="bar"><label style="flex:1 1 200px">Höhe (Mitte) <input type="range" id="szenario-cy" min="10" max="40" step="1" style="width:100%"></label>
       <label style="flex:1 1 200px">Größe <input type="range" id="szenario-sz" min="70" max="115" step="1" style="width:100%"></label></div>
     <div class="bar"><label><input type="checkbox" id="szenario-snd"> Ton</label></div>
-    <p class="hint">Tipp: Shorts-Sicherheitszonen unter „Bühne“ einschalten – die Karte sollte rechts nicht unter die YouTube-Knöpfe ragen.</p>`);
-  T.order(['Ablauf','Szenario','Team','Kamera-Clip','Team-Karte','Bühne'],['Bühne']);
+    <p class="hint">Tipp: Shorts-Sicherheitszonen unter „Bühne“ einschalten – unten nichts in den Titel-Bereich.</p>`);
+  T.order(['Ablauf','Szenario','Team','Kamera-Clip','Karten','Bühne'],['Bühne']);
   const $=T.$;
   const touched=()=>{save();STEPS=steps();T.updFlow();preview();};
-  function selUI(){$('sel').innerHTML=S.list.map((s,i)=>`<option value="${i}">${E((s.ic||'')+' '+(s.t||'Szenario')+(s.sub?' · '+s.sub:''))}</option>`).join('');$('sel').value=S.cur;}
-  function headUI(){const s=SC();$('ic').value=s.ic||'';$('t').value=s.t||'';$('sub').value=s.sub||'';$('pct').value=s.pct===''||s.pct==null?'':s.pct;$('end').value=s.end||'';}
+  function selUI(){$('sel').innerHTML=S.list.map((s,i)=>`<option value="${i}">${E((s.ic||'')+' '+(s.t||'Szenario'))}</option>`).join('');$('sel').value=S.cur;}
+  function headUI(){const s=SC();$('ic').value=s.ic||'';$('t').value=s.t||'';$('pct').value=s.pct===''||s.pct==null?'':s.pct;$('end').value=s.end||'';$('stp').checked=s.stamp!==false;}
   const nm=id=>id?HBW.nameOf(id):'';
   function rolesUI(){const s=SC();
     $('roles').innerHTML=s.roles.map((r,i)=>`<div class="sz-row" data-i="${i}">
@@ -155,14 +185,15 @@
     $('add').disabled=s.roles.length>=6;}
   $('sel').onchange=()=>{S.cur=+$('sel').value;headUI();rolesUI();touched();};
   $('tpl').onchange=()=>{const k=$('tpl').value;$('tpl').value='';if(!k)return;
-    const s=k==='leer'?{t:'Neues Szenario',ic:'❓',sub:'',pct:'',end:'Wen hättest du genommen?',roles:Array.from({length:6},(_,i)=>({ic:'⭐',n:'Rolle '+(i+1),p:null,c:[],w:''}))}:fromTpl(k);
+    const s=k==='leer'?{t:'Neues Szenario',ic:'❓',pct:'',end:'Wen hättest du genommen?',roles:Array.from({length:6},(_,i)=>({ic:'⭐',n:'Rolle '+(i+1),p:null,c:[],w:''}))}:fromTpl(k);
     S.list.push(s);S.cur=S.list.length-1;selUI();headUI();rolesUI();touched();};
   $('dup').onclick=()=>{const c=JSON.parse(JSON.stringify(SC()));c.t=(c.t||'')+' (Kopie)';S.list.splice(S.cur+1,0,c);S.cur++;selUI();headUI();rolesUI();touched();};
   $('del').onclick=()=>{if(!confirm('Szenario „'+(SC().t||'')+'“ löschen?'))return;S.list.splice(S.cur,1);if(!S.list.length)S.list=[fromTpl('insel')];S.cur=Math.max(0,S.cur-1);selUI();headUI();rolesUI();touched();};
-  [['ic','ic'],['t','t'],['sub','sub'],['end','end']].forEach(([id,k])=>$(id).oninput=()=>{SC()[k]=$(id).value;if(id!=='end')selUI();touched();});
+  [['ic','ic'],['t','t'],['end','end']].forEach(([id,k])=>$(id).oninput=()=>{SC()[k]=$(id).value;if(id!=='end')selUI();touched();});
   $('pct').oninput=()=>{const v=$('pct').value;SC().pct=v===''?'':Math.max(0,Math.min(100,Math.round(+v)));touched();};
+  $('stp').onchange=()=>{SC().stamp=$('stp').checked;touched();};
   $('add').onclick=()=>{SC().roles.push({ic:'⭐',n:'Rolle',p:null,c:[],w:''});rolesUI();touched();};
-  [['y','y'],['sz','sz']].forEach(([id,k])=>{$(id).value=S[k];$(id).oninput=()=>{S[k]=+$(id).value;geo();save();};});
+  [['cy','cy'],['sz','sz']].forEach(([id,k])=>{$(id).value=S[k];$(id).oninput=()=>{S[k]=+$(id).value;geo();save();};});
   $('snd').checked=S.snd;$('snd').onchange=()=>{S.snd=$('snd').checked;save();};
   T.onFormat(()=>{if(idle())preview();});
   T.onActive(on=>{if(!on)return;HBW.names().then(()=>{rolesUI();selUI();preview();}).catch(()=>T.status('Deutsche Namen konnten nicht geladen werden.'));

@@ -1,6 +1,6 @@
 # v579: Szenario-Team mit Kamera-Clip: mittippen (Start nach 1 s, dann alle 1,8 s ein Schritt), Probe abspielen,
 # prüfen: Clip die ganze Zeit sichtbar unter den Einblendungen, Einblendungen erst ab dem 1. Tipp, alle Schritte laufen.
-# Aufruf: python3 sz2.py <video.webm>  (≥ 25 s)
+# Aufruf: python3 sz2.py <video.webm>  (≥ 25 s). v580: nach dem letzten Tipp 6 s warten (Ende mit Auffächern + Zählen ~5 s)
 import asyncio,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
@@ -21,7 +21,7 @@ async def main():
         await pg.wait_for_timeout(1000);await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")   # 1. Tipp = Karte
         for i in range(9):
             await pg.wait_for_timeout(1800);await pg.evaluate("()=>document.getElementById('szenario-cTap').click()")
-        await pg.wait_for_timeout(300);print('nach Tippen:',await pg.inner_text('#szenario-cTap'))
+        await pg.wait_for_timeout(6000);print('nach Tippen:',await pg.inner_text('#szenario-cTap'))
         await pg.evaluate("()=>document.getElementById('szenario-cPlay').click()")   # ■ Fertig
         await pg.wait_for_timeout(500)
         print('Zeiten:',await pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-szenario')).clips"))
