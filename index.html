@@ -1791,7 +1791,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 583</div>
+  <div id="verTag">Version 584</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -9875,7 +9875,13 @@ window.SZ_ICONS={
   async function toStack(el){if(!el)return;const i=+el.dataset.i,m=miniEl(i);m.style.visibility='hidden';stk.appendChild(m);
     const im=m.querySelector('img'),dec=im&&im.decode?im.decode().catch(()=>{}):null;
     const o=lay(el),mo=lay(m),mr=+m.dataset.r;
-    const fr=[0,-9,-18,-26].map((a,k)=>({transform:arcT(el,o,a),offset:k*.15}));fr.push({transform:pose(el,o,mo.cx,mo.cy,mo.w,mr),offset:1});
+    // v584 (Nutzer: Karte schwang erst nach links und flog dann woanders hin zum verschobenen Stapel): ein einziger Kreisbogen,
+    // der genau im Stapel endet – Drehpunkt auf der Mittelsenkrechten Karte→Stapel, auf der unteren Seite, Bogen 50°.
+    const ax=o.cx,ay=o.cy,bx=mo.cx,by=mo.cy,dx=bx-ax,dy=by-ay,D=Math.hypot(dx,dy)||1,TH=50*Math.PI/180;
+    let nx=-dy/D,ny=dx/D;if(ny<0||(Math.abs(ny)<1e-3&&nx>0)){nx=-nx;ny=-ny;}
+    const h=D/2/Math.tan(TH/2),P={x:(ax+bx)/2+nx*h,y:(ay+by)/2+ny*h};
+    const th=Math.atan2((ax-P.x)*(by-P.y)-(ay-P.y)*(bx-P.x),(ax-P.x)*(bx-P.x)+(ay-P.y)*(by-P.y))*180/Math.PI,sc=mo.w/o.w,fr=[];
+    for(let k=0;k<=8;k++){const t=k/8,a=th*t,p=arc(o,a,P);fr.push({transform:pose(el,o,p.x,p.y,o.w*(1+(sc-1)*t),a+(mr-th)*t)});}
     await el.animate(fr,{duration:820,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'}).finished.catch(()=>{});
     if(dec)await Promise.race([dec,HBW.sleep(300)]);
     m.style.visibility='';el.remove();if(i>=0)SND.lock();}
