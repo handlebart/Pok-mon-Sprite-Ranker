@@ -313,18 +313,19 @@
         if(k===N+1)return BG?'👆 Alles ausblenden (oder ■ Fertig)':'👆 Zurück zur Kamera (oder ■ Fertig)';return'■ Fertig';}
       function list(){
         const L=$c('List');if(!D){L.innerHTML='';return;}const N=n();
-        const row=(lab,k,v,rm)=>`<div class="hbw-crow"><span>${lab}</span><b class="hbw-clock">${fmt(v)}</b>${v==null?'':[-.5,-.1,.1,.5].map(d=>`<button data-k="${k}" data-d="${d}">${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')}</button>`).join('')}${rm&&v!=null?`<button data-k="${k}" data-rm="1">✕</button>`:''}</div>`;
+        const row=(lab,k,v,rm)=>`<div class="hbw-crow"><span>${lab}</span><b class="hbw-clock">${fmt(v)}</b>${v==null?'':[-.5,-.1,.1,.5].map(d=>`<button data-k="${k}" data-d="${d}">${d>0?'+':'−'}${String(Math.abs(d)).replace('.',',')}</button>`).join('')}${rm&&v!=null?`<button data-k="${k}" data-rm="1">✕</button>`:''}${v==null&&typeof k==='number'&&vid.duration?`<button data-k="${k}" data-end="1">⤓ Clipende</button>`:''}</div>`;
         let h=BG?'':row('Wechsel zur Bühne','sw',D.sw);
         for(let i=0;i<N;i++){if(BG&&i===0){h+=row('1. '+HBW.esc(T.steps.label(0)||''),'sw',D.sw);continue;}h+=row((i+1)+'. '+HBW.esc(T.steps.label(i)||''),i,D.ts[i]);
           const est=T.steps.estimate?T.steps.estimate(i)/1000:0,nx=i+1<N?D.ts[i+1]:null;
           if(est&&D.ts[i]!=null&&nx!=null&&nx-D.ts[i]<est-.05)h+=`<p class="hint" style="color:#ffd08a;margin:0 0 4px">⚠ Schritt ${i+1} dauert ca. ${HBW.num(est)} s – Schritt ${i+2} startet deshalb später als getippt.</p>`;}
         h+=row(BG?'Alles ausblenden':'Zurück zur Kamera','out',D.out,true);
         const miss=[...Array(N).keys()].filter(i=>D.ts[i]==null).length;
-        if(miss&&D.sw!=null)h+=`<p class="hint" style="color:#ffd08a">${miss} Schritt(e) noch ohne Zeit – die laufen dann nicht. Einfach neu mittippen.</p>`;
+        if(miss&&D.sw!=null)h+=`<p class="hint" style="color:#ffd08a">${miss} Schritt(e) noch ohne Zeit – die laufen dann nicht. Neu mittippen oder „⤓ Clipende“.</p>`;
         L.innerHTML=h;
         L.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,d=+b.dataset.d;
           const get=()=>k==='sw'?D.sw:k==='out'?D.out:D.ts[+k],set=v=>{v=Math.max(0,Math.round(v*10)/10);if(k==='sw'){D.sw=v;if(BG)D.ts[0]=v;}else if(k==='out')D.out=v;else D.ts[+k]=v;};
           set(get()+d);store();list();});
+        L.querySelectorAll('button[data-end]').forEach(b=>b.onclick=()=>{D.ts[+b.dataset.k]=+vid.duration.toFixed(2);store();list();});   // v589: Schritt genau aufs Clipende (z. B. Überblick)
         L.querySelectorAll('button[data-rm]').forEach(b=>b.onclick=()=>{D.out=null;store();list();});
       }
       function start(mode){
@@ -354,14 +355,21 @@
           let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if((BG||(D.fx==='mon'&&T.clipMonOK))&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
         if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();
         const s=fmt(t)+' / '+fmt(vid.duration||0);if($c('Time').textContent!==s)$c('Time').textContent=s;
-        if(vid.ended){const was=P.mode;P=null;if(!T.big){vid.hidden=true;camFree();}if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
+        if(vid.ended){
+          // v589: Clip zu Ende, aber noch Schritte übrig (Nutzer: Überblick nach dem Clip). Beim Mittippen bekommt der nächste Schritt das Clipende;
+          // Schritte mit Zeit ab dem Clipende laufen noch – der Takt wartet, bis sie durch sind, statt beim letzten Bild abzubrechen.
+          if(P.mode==='tap'&&!P.endFix){P.endFix=1;if(P.k>=1&&P.k<=N&&D.ts[P.k-1]==null){D.ts[P.k-1]=+(vid.duration||t).toFixed(2);P.due=P.k;P.k++;}}
+          if(P.mode!=='tap'&&D){let i=0;while(i<N&&D.ts[i]!=null)i++;P.due=Math.max(P.due,i);}
+          if(!P.endAt)P.endAt=performance.now();
+          if(performance.now()-P.endAt<60000&&(!P.ready||T.busy||T.stepIdx+1<Math.min(P.due,N))){requestAnimationFrame(tick);return;}
+          const was=P.mode;P=null;if(!T.big){vid.hidden=true;camFree();}if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
         requestAnimationFrame(tick);
       }
       $c('Load').onclick=()=>$c('File').click();
       $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true);
         if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);name=f.name;
         D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:'cut',sw:null,out:null,ts:[]};D.ts=D.ts||[];
-        vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{try{vid.currentTime=0.05;}catch(_){}info();};
+        vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{try{vid.currentTime=0.05;}catch(_){}info();list();};
         T.status(C[name]?'Clip geladen – gespeicherte Zeiten übernommen.':'Clip geladen. Jetzt „Zeiten mittippen“.');info();list();};
       $c('Del').onclick=()=>{stop(true);vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
         $c('Info').textContent='Clip entfernt.';camFree();info();list();};
