@@ -303,6 +303,7 @@
         vid.classList.toggle('off',!on);}
       T.clipMon=()=>!!(P&&D&&D.fx==='mon'&&T.clipMonOK&&monAt&&!vid.classList.contains('off'));
       T.clipHide=()=>{vid.classList.add('off');};
+      T.clipSw=()=>(D&&D.sw)||(D0&&D0.sw)||null;   // v599: Zeit des Wechsels (beim Mittippen die alte), für Einblendungen vor dem Wechsel
       T.clipMonSel=()=>!!(vid.src&&D&&D.fx==='mon'&&T.clipMonOK);   // für die Dauer-Schätzung der Tools
       function info(){
         const has=!!vid.src;$c('Box').hidden=!has;$c('Del').hidden=!has;

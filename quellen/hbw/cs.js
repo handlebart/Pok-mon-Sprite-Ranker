@@ -1805,7 +1805,7 @@ T0=n.role==='custom'?TT(v,src):null;
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
       try{await preload();STEPS=steps();swUI();thumbs();T.status(`${nm(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);if(J.warn&&J.warn.length)$('status').textContent+=' · ⚠ Noch ohne eigene Farben: '+J.warn.join(', ');}catch(e){T.status('Bild konnte nicht geladen werden.');}
-      await preview();},
+      await preview();try{bdWarm();}catch(e){}},
     run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
   // Reihenfolge nach dem Arbeitsablauf (v540): erst Pokémon + Karten, dann Short-Einstellungen, zuletzt Aufnahme. Ton + Bühne anfangs eingeklappt.
 
@@ -1892,14 +1892,14 @@ T0=n.role==='custom'?TT(v,src):null;
   {const info=$('cInfo');if(info){const bar=document.createElement('div');bar.className='bar';bar.id='shiny-bdBar';
     bar.innerHTML=`<label title="Solange du im Bild bist: Titel oben + kleiner Kreis Original → Shiny → Custom"><input type="checkbox" id="shiny-bd"> 🏷 Format-Abzeichen</label><span class="seg" id="shiny-bdM"><button data-x="sil">Silhouette ?</button><button data-x="col">Custom-Farbe</button></span>`;
     info.after(bar);}}
-  const BD={el:document.createElement('div'),im:null,key:'',on:false,t0:0,raf:0,busy:false};
+  const BD={el:document.createElement('div'),im:null,key:'',on:false,raf:0,busy:false};
   BD.el.className='cs-badge';BD.el.innerHTML=`<div class="cs-title hbw-t"><span class="n"></span><span class="s"></span></div>
     <div class="cs-bdr"><div class="cs-bdc"><canvas width="300" height="300"></canvas></div><div class="cs-bdx"><div class="cs-bdl hbw-t"></div><div class="cs-bdd"><i></i><i></i><i></i></div></div></div>`;
   T.stage.appendChild(BD.el);
   const bdCv=BD.el.querySelector('canvas'),bdX=bdCv.getContext('2d'),bdC=BD.el.querySelector('.cs-bdc'),bdL=BD.el.querySelector('.cs-bdl'),bdD=[...BD.el.querySelectorAll('.cs-bdd i')];
   function bdUI(){const c=$('bd');if(!c)return;c.checked=!!S.bd;$('bdM').hidden=!S.bd;$('bdM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(S.bdM||'sil')));}
   if($('bd')){$('bd').onchange=()=>{if($('bd').checked)S.bd=1;else delete S.bd;save();bdUI();bdCheck();};
-    $('bdM').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='sil')delete S.bdM;else S.bdM=b.dataset.x;save();bdUI();BD.key='';BD.on=false;bdCheck();};bdUI();}
+    $('bdM').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='sil')delete S.bdM;else S.bdM=b.dataset.x;save();bdUI();BD.on=false;bdCheck();};bdUI();}
   // Bilder: Artwork des Shorts (HOME) – Original, Shiny, Custom (Variante der ersten Custom-Artwork-Station, sonst die gerade gewählte)
   async function bdPrep(){if(!P)return;const id=HM(),st=stlGet().map(norm).find(t=>t.f===id&&t.r==='custom'&&t.s==='art');
     let M=P;if(id!==P.id){M=QT.get(id);if(!M){M=await buildP(id);QT.set(id,M);}}
@@ -1907,26 +1907,36 @@ T0=n.role==='custom'?TT(v,src):null;
     const [o,s,c]=await Promise.all([thImg(t,'orig',undefined,M,300),thImg(t,'shiny',undefined,M,300),thImg(t,'custom',v,M,300)]);
     let cu=c;if(sil){cu=document.createElement('canvas');cu.width=cu.height=300;const x=cu.getContext('2d');x.drawImage(c,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#5b3a92';x.fillRect(0,0,300,300);}
     BD.im={o,s,c:cu,sil};}
-  const BDP=[['ORIGINAL','#b9c0cc','o'],['SHINY','#fdd835','s'],['CUSTOM','#c9a2ff','c']],BDH=1500,BDW=450;   // je Bild 1,5 s stehen, 0,45 s Wischen
-  function bdDraw(now){const per=BDH+BDW,k=Math.floor((now-BD.t0)/per)%3,p=((now-BD.t0)%per)-BDH,e=Math.max(0,Math.min(1,p/BDW)),
-      ease=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2,n=(k+1)%3,cur=e>=.5?n:k,im=BD.im;
+  // v599: läuft einmal Original → Shiny → Custom und ist zum Wechsel fertig (Uhr = Clip-Zeit). Wechselzeit aus den getippten Zeiten
+  // (beim Mittippen die alte); ohne Zeit 5,4 s. Custom steht ein Drittel der Zeit, bis zum Wechsel.
+  const BDP=[['ORIGINAL','#b9c0cc','o'],['SHINY','#fdd835','s'],['CUSTOM','#c9a2ff','c']];
+  function bdPhase(t){const sw=(T.clipSw&&T.clipSw())||5.4,w=Math.min(0.45,sw*0.1),h=Math.max(0.1,(sw-2*w)/3);
+    if(t<h)return[0,0];if(t<h+w)return[0,(t-h)/w];if(t<2*h+w)return[1,0];if(t<2*h+2*w)return[1,(t-2*h-w)/w];return[2,0];}
+  function bdDraw(now){const v=bdVid(),[k,e]=bdPhase(v?v.currentTime:0),
+      ease=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2,n=Math.min(2,k+1),cur=e>=.5?n:k,im=BD.im;
     bdX.clearRect(0,0,300,300);
     if(im){bdX.drawImage(im[BDP[k][2]],0,0);if(e>0){const x=ease*300;bdX.save();bdX.beginPath();bdX.rect(0,0,x,300);bdX.clip();bdX.clearRect(0,0,x,300);bdX.drawImage(im[BDP[n][2]],0,0);bdX.restore();
-        if(e<1){bdX.fillStyle='rgba(255,255,255,.9)';bdX.shadowColor='#fff';bdX.shadowBlur=14;bdX.fillRect(x-3,0,6,300);bdX.shadowBlur=0;}}
-      const q=im.sil&&(cur===2);if(q){const a=k===2?1:e>.5?Math.min(1,(e-.5)*4):0,b=k===2&&e>0?Math.max(0,1-e*2):1,al=Math.min(a,b);   // Fragezeichen über der Silhouette
+        bdX.fillStyle='rgba(255,255,255,.9)';bdX.shadowColor='#fff';bdX.shadowBlur=14;bdX.fillRect(x-3,0,6,300);bdX.shadowBlur=0;}
+      if(im.sil&&cur===2){const al=k===2?1:Math.min(1,(e-.5)*4);   // Fragezeichen über der Silhouette
         if(al>0){const z=1+0.06*Math.sin(now/180);bdX.save();bdX.globalAlpha=al;bdX.translate(150,160);bdX.scale(z,z);bdX.font="150px 'Lilita One', system-ui";bdX.textAlign='center';bdX.textBaseline='middle';bdX.lineJoin='round';bdX.lineWidth=16;bdX.strokeStyle='#111';bdX.strokeText('?',0,0);bdX.fillStyle='#e6d2ff';bdX.fillText('?',0,0);bdX.restore();}}}
-    if(bdL.textContent!==BDP[cur][0]+(cur===2&&im&&im.sil?' ?':'')){bdL.textContent=BDP[cur][0]+(cur===2&&im&&im.sil?' ?':'');bdL.style.color=BDP[cur][1];bdC.style.borderColor=BDP[cur][1];bdD.forEach((d,i)=>d.classList.toggle('on',i<=cur));}}
+    const lt=BDP[cur][0]+(cur===2&&im&&im.sil?' ?':'');
+    if(bdL.textContent!==lt){bdL.textContent=lt;bdL.style.color=BDP[cur][1];bdC.style.borderColor=BDP[cur][1];bdD.forEach((d,i)=>d.classList.toggle('on',i<=cur));}}
   function bdLoop(now){if(!BD.on){BD.raf=0;return;}bdDraw(now);BD.raf=requestAnimationFrame(bdLoop);}
   // sichtbar, solange das Kamerabild des Clips zu sehen ist (Video da, nicht ausgeblendet)
   const bdVid=()=>T.stage.querySelector('video.hbw-clip');
+  // Bilder werden vorbereitet, sobald der Schalter an ist (nicht erst beim Start – sonst ruckelt die erste Sekunde), und nur neu,
+  // wenn sich Pokémon, Art, Variante oder deren Farben geändert haben (bdKey).
+  function bdKey(){const id=HM(),M=id===P.id?P:QT.get(id),st=stlGet().map(norm).find(t=>t.f===id&&t.r==='custom'&&t.s==='art');
+    const v=M?M.vars[Math.min(st&&st.v!=null?st.v:M.cur,M.vars.length-1)]:null;
+    return [id,S.bdM||'sil',v?JSON.stringify([v.t,v.ts&&v.ts.art]):'x',M?M.F.length:0].join('|');}
+  function bdWarm(){if(!S.bd||!P||BD.busy)return;let k;try{k=bdKey();}catch(e){return;}if(k===BD.key&&BD.im)return;
+    BD.busy=true;bdPrep().then(()=>{BD.key=k;}).catch(e=>console.error(e)).finally(()=>{BD.busy=false;});}
   function bdCheck(){const v=bdVid(),vis=!!(S.bd&&P&&v&&!v.hidden&&!v.classList.contains('off'));
     BD.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';BD.el.classList.toggle('on',vis);
     if(vis&&!BD.on){BD.on=true;const ttl2=BD.el.querySelector('.cs-title');ttl2.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl2.querySelector('.s').textContent='Custom-Shiny';
-      const key=[HM(),S.bdM||'sil',stlGet().length].join('|');
-      if(key!==BD.key||!BD.im){BD.key=key;BD.im=null;if(!BD.busy){BD.busy=true;bdPrep().catch(e=>console.error(e)).finally(()=>{BD.busy=false;});}}
-      BD.t0=performance.now();if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);}
-    else if(!vis)BD.on=false;}
-  {const v=bdVid();if(v)new MutationObserver(()=>{BD.key='';bdCheck();}).observe(v,{attributes:true,attributeFilter:['class','hidden','src']});}
+      bdWarm();bdDraw(performance.now());if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);}
+    else if(!vis){BD.on=false;bdWarm();}}
+  {const v=bdVid();if(v)new MutationObserver(()=>bdCheck()).observe(v,{attributes:true,attributeFilter:['class','hidden','src']});}
   $('thGo').onclick=()=>{if(T.busy)return;thMake();};
   $('thSh').onclick=async()=>{if(!TH_FILE)return;try{if(navigator.canShare&&navigator.canShare({files:[TH_FILE]})){await navigator.share({files:[TH_FILE]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=TH_URL;a.download=TH_FILE.name;document.body.appendChild(a);a.click();a.remove();};

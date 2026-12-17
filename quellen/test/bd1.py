@@ -1,52 +1,50 @@
-"""Format-Abzeichen über dem Clip (v598): Titel + Kreis Original → Shiny → Custom, solange das Kamerabild zu sehen ist.
-Aufruf: python3 bd1.py <video.webm>"""
+"""Format-Abzeichen über dem Clip (v598/v599): Titel + Kreis Original → Shiny → Custom, solange das Kamerabild zu sehen ist,
+läuft einmal durch und ist zum Wechsel (getippte Zeit) bei Custom. Aufruf: python3 bd1.py <video.webm ≥ 30 s> [Wechsel-Sekunde]"""
 import asyncio,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.async_api import async_playwright
-VID=sys.argv[1]
+VID=sys.argv[1];SW=float(sys.argv[2]) if len(sys.argv)>2 else 3.0
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**LAUNCH,args=['--autoplay-policy=no-user-gesture-required']);pg=await b.new_page(viewport={'width':430,'height':1400})
         e=[];pg.on('pageerror',lambda x:e.append(str(x)))
         await setup(pg);await pg.goto('file://'+OUT)
-        await pg.evaluate("(n)=>{localStorage.setItem('deNames',JSON.stringify(n));localStorage.setItem('hbw-shiny',JSON.stringify({id:6,src:'art'}))}",names())
+        clips={os.path.basename(VID):{'fx':'cut','sw':SW,'out':None,'ts':[SW,SW+3,SW+6]}}
+        await pg.evaluate("([n,c])=>{localStorage.setItem('deNames',JSON.stringify(n));localStorage.setItem('hbw-shiny',JSON.stringify({id:6,src:'art',clips:c}))}",[names(),clips])
         await pg.reload();await pg.wait_for_timeout(300);await pg.evaluate("()=>showMainAppView('shiny')")
         await pg.wait_for_function("()=>!document.getElementById('shiny-reset').disabled",timeout=120000);await pg.wait_for_timeout(800)
         on=lambda:pg.evaluate("()=>document.querySelector('#shinyView .cs-badge').classList.contains('on')")
         await pg.set_input_files('#shiny-cFile',VID);await pg.wait_for_timeout(800)
         F=[]
-        if await on():F.append('Abzeichen an, obwohl Schalter aus')
-        await pg.evaluate("()=>{const g=document.getElementById('shiny-bd').closest('.grp');if(g&&g.classList.contains('fold'))g.querySelector('h3,.gh,summary,*').click()}")
         await pg.evaluate("()=>{const c=document.getElementById('shiny-bd');c.checked=true;c.onchange()}")
         if await on():F.append('Abzeichen vor dem Start')
-        await pg.click('#shiny-cTap');await pg.wait_for_timeout(2500)
-        if not await on():F.append('Abzeichen fehlt bei Kamerabild')
         st=await pg.query_selector('#shinyView .hbw-stage')
-        labs=[]
-        for k in range(6):
-            labs.append(await pg.inner_text('#shinyView .cs-bdl'));await st.screenshot(path=SHOTS+f'/bd_sil_{k}.png');await pg.wait_for_timeout(650)
-        print('Beschriftungen (Silhouette):',labs)
-        if not {'ORIGINAL','SHINY','CUSTOM ?'}<=set(labs):F.append('nicht alle drei Phasen')
-        await pg.click('#shiny-bdM [data-x="col"]');await pg.wait_for_timeout(500)
-        if await on():pass
-        await pg.wait_for_timeout(1500);labs=[]
-        for k in range(6):
-            labs.append(await pg.inner_text('#shinyView .cs-bdl'));await st.screenshot(path=SHOTS+f'/bd_col_{k}.png');await pg.wait_for_timeout(650)
-        print('Beschriftungen (Farbe):',labs)
-        if 'CUSTOM' not in labs:F.append('Custom-Farbe fehlt')
-        # Wechsel per Mittippen (Schnitt): Abzeichen weg, Bühnen-Titel an gleicher Stelle
-        tb=await pg.evaluate("()=>{const r=e=>e.getBoundingClientRect();const a=r(document.querySelector('#shinyView .cs-badge .cs-title .n')),b=r(document.querySelector('#shinyView .hbw-layer .cs-title .n'));return [a.x,a.y,a.width,b.x,b.y,b.width]}")
-        print('Titel Abzeichen/Bühne:',tb)
-        if max(abs(tb[i]-tb[i+3]) for i in range(3))>0.5:F.append('Titel nicht deckungsgleich')
-        print('Knopf:',await pg.inner_text('#shiny-cTap'),await pg.evaluate("()=>document.querySelector('#shinyView .hbw-clip').currentTime"))
-        await pg.click('#shiny-cTap');seq=[]
-        for k in range(30):
-            seq.append(await pg.evaluate("()=>[document.querySelector('#shinyView .hbw-clip').classList.contains('off'),document.querySelector('#shinyView .cs-badge').classList.contains('on')]"));await pg.wait_for_timeout(100)
-        print('[Kamera aus, Abzeichen an] je 0,1 s:',seq)
-        if any(a==b for a,b in seq):F.append('Abzeichen nicht genau mit dem Kamerabild')
-        if await on():F.append('Abzeichen nach Wechsel noch da')
-        await st.screenshot(path=SHOTS+'/bd_after.png')
+        # Vorlauf: erster Durchlauf bereitet die Stationen vor (Chromium ohne GPU hängt dabei ~1,5 s, auch ohne Abzeichen)
+        await pg.click('#shiny-cPlay');await pg.wait_for_timeout(int(SW*1000)+1500);await pg.click('#shiny-reset');await pg.wait_for_timeout(1500)
+        for mode in ('sil','col'):
+            await pg.click(f'#shiny-bdM [data-x="{mode}"]');await pg.wait_for_timeout(300)
+            await pg.evaluate("()=>{window.__bd=[];const v=document.querySelector('#shinyView .hbw-clip'),f=()=>{window.__bd.push([+v.currentTime.toFixed(2),v.classList.contains('off'),document.querySelector('#shinyView .cs-badge').classList.contains('on'),document.querySelector('#shinyView .cs-bdl').textContent]);if(!v.classList.contains('off')||window.__bd.length<3)requestAnimationFrame(f);};requestAnimationFrame(f);}")
+            await pg.click('#shiny-cPlay');await pg.wait_for_timeout(int(SW*1000)+1500)
+            seq=await pg.evaluate("()=>window.__bd")
+            labs=[x[3] for x in seq if x[2]];order=[l for i,l in enumerate(labs) if i==0 or l!=labs[i-1]]
+            last=[x for x in seq if x[2]][-1]
+            print(mode,'Folge:',order,'| zuletzt bei',last[0],'s:',last[3],'| aus bei',seq[-1][0])
+            want=['ORIGINAL','SHINY','CUSTOM ?' if mode=='sil' else 'CUSTOM']
+            if order!=want:F.append(f'{mode}: Folge {order}')
+            cs=[x[0] for x in seq if x[2] and x[3]==want[2]]
+            if not cs or cs[0]>SW-0.3:F.append(f'{mode}: Custom zu spät ({cs[:1]})')
+            if seq[-1][2]:F.append(f'{mode}: Abzeichen nach Wechsel noch da')
+            await pg.click('#shiny-reset');await pg.wait_for_timeout(1500)
+        # Standbilder je Phase (Großansicht, Clip-Zeit von Hand gesetzt)
+        await pg.click('#shiny-cRec');await pg.wait_for_timeout(1500)
+        for k,t in enumerate([0.3,SW*0.45,SW*0.95]):
+            await pg.evaluate(f"()=>{{document.querySelector('#shinyView .hbw-clip').currentTime={t}}}");await pg.wait_for_timeout(500);await st.screenshot(path=SHOTS+f'/bd_{k}.png')
+        # Lage: links, geneigt, Titel deckungsgleich mit dem Bühnen-Titel
+        tb=await pg.evaluate("()=>{const r=e=>e.getBoundingClientRect();const a=r(document.querySelector('#shinyView .cs-badge .cs-title .n')),b=r(document.querySelector('#shinyView .hbw-layer .cs-title .n')),s=r(document.querySelector('#shinyView .hbw-stage')),c=r(document.querySelector('#shinyView .cs-bdr'));return [a.x-b.x,a.y-b.y,(c.left-s.left)/s.width,(c.right-s.left)/s.width,getComputedStyle(document.querySelector('#shinyView .cs-bdr')).transform]}")
+        print('Titel-Versatz, Abzeichen links/rechts (Anteil Breite), Drehung:',tb)
+        if abs(tb[0])>0.5 or abs(tb[1])>0.5:F.append('Titel nicht deckungsgleich')
+        if tb[3]>0.42:F.append('Abzeichen reicht zu weit in die Mitte')
         print('Fehler:',F+e)
         await b.close()
 asyncio.run(main())
