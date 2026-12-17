@@ -33,11 +33,11 @@ async def main():
             if await pg.evaluate("()=>document.getElementById('shiny-next').disabled"):break
             await pg.evaluate("()=>document.getElementById('shiny-next').click()");t0=await pg.evaluate("()=>performance.now()")
             if i==0:
-                for ms in (500,1150,1500,1900,2400):
+                for ms in (750,1000,1150,1400,1800,2600):
                     now=await pg.evaluate("()=>performance.now()");w=t0+ms-now
                     if w>0:await pg.wait_for_timeout(w)
                     await st.screenshot(path=os.path.join(SHOTS,f'os_{SRC}_{ms}.png'))
-                    print(ms,'Name:',await pg.evaluate("()=>document.querySelector('#shinyView .cs-lab').textContent"))
+                    print(ms,'Name:',await pg.evaluate("()=>document.querySelector('#shinyView .cs-lab').textContent"),'Kante:',await pg.evaluate("()=>window.__os&&window.__os()"))
             for t in range(300):
                 await pg.wait_for_timeout(100)
                 if not await pg.evaluate("()=>document.getElementById('shiny-next').disabled"):break

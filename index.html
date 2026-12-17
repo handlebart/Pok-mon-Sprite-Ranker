@@ -1835,7 +1835,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 591</div>
+  <div id="verTag">Version 592</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -5309,7 +5309,7 @@ window.regionOpen=function(){
         if(!vid.src)return;if(T.autoOn)T.autoStop=true;stop(true);
         if(mode==='tap'){D0=JSON.parse(JSON.stringify(D));D={fx:D.fx||'cut',sw:null,out:null,ts:[]};list();}
         vid.hidden=false;monAt=0;setCam(true);vid.classList.remove('fade');vid.classList.remove('off');
-        vid.pause();try{vid.currentTime=0;}catch(e){}
+        vid.pause();rewind();
         const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>T.status('Der Clip ließ sich nicht abspielen.'));
         P={mode,ready:false,k:0,due:0,t0:performance.now()};const me=P;
         T.reset2().then(()=>{if(P===me)P.ready=true;});
@@ -5346,11 +5346,14 @@ window.regionOpen=function(){
       $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true);
         if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);name=f.name;
         D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:'cut',sw:null,out:null,ts:[]};D.ts=D.ts||[];
-        vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{try{vid.currentTime=0.05;}catch(_){}info();list();};
+        vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{if(!P)try{vid.currentTime=0.05;}catch(_){}info();list();};
         T.status(C[name]?'Clip geladen – gespeicherte Zeiten übernommen.':'Clip geladen. Jetzt „Zeiten mittippen“.');info();list();};
       $c('Del').onclick=()=>{stop(true);vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
         $c('Info').textContent='Clip entfernt.';camFree();info();list();};
       $c('Tap').onclick=()=>{if(P&&P.mode==='tap')tap();else start('tap');};
+      // v592 (Nutzer: nach Abbrechen lief der Clip beim erneuten Mittippen dort weiter, auch nach dem Ende kein Neustart – nur Entfernen + neu Laden half):
+      // iOS ignoriert currentTime manchmal. Steht der Clip nicht am Anfang oder ist zu Ende, wird die Quelle neu geladen – das setzt sicher auf 0.
+      function rewind(){if(vid.ended||!(vid.currentTime<=0.1)){const s=vid.src;vid.removeAttribute('src');vid.load();vid.src=s;vid.load();}try{vid.currentTime=0;}catch(e){}}
       function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);try{vid.currentTime=0.05;}catch(e){}setCam(true);if(!T.big)camFree();list();info();}
       T.clipStop=()=>{if(!P)return false;const tap=P.mode==='tap';cancel();T.status(tap?'Mittippen abgebrochen – die alten Zeiten bleiben.':'Clip gestoppt.');return true;};
       $c('Play').onclick=()=>{if(P&&P.mode==='tap'&&P.k>n())stop();else if(P)T.clipStop();else start('play');};   // alle Schritte getippt: speichern statt abbrechen
@@ -9031,7 +9034,7 @@ T0=n.role==='custom'?TT(v,src):null;
       liq=st==='liq',A=liq?S0*0.035:0,wv=y=>lx+A*Math.sin((y-sy)/(S0*0.16)+tm*5)+A*0.45*Math.sin((y-sy)/(S0*0.07)-tm*7);
     wx.save();wx.beginPath();if(liq){wx.moveTo(L,Tp);for(let y=Tp;y<=Tp+S0;y+=Math.max(2,S0/60))wx.lineTo(wv(y),y);wx.lineTo(L,Tp+S0);wx.closePath();}else wx.rect(L,Tp,lx-L,S0);
     wx.clip();wx.globalAlpha=n.vis;wx.drawImage(n.ws.c,L,Tp,S0,S0);wx.restore();   // links der Kante: Original
-    const h=Math.sqrt(Math.max(0,r*r-(lx-sx)*(lx-sx)));if(h<2)return;const al=Math.min(1,n.wp*8)*n.vis;
+    const h=Math.sqrt(Math.max(0,r*r-(lx-sx)*(lx-sx)));if(h<2)return;const al=Math.min(1,n.wp*8)*n.vis*(n.wa??1);
     wx.save();wx.globalAlpha=al;wx.lineCap='round';
     if(st==='line'){wx.shadowColor='rgba(0,0,0,.55)';wx.shadowBlur=10*z;
       wx.strokeStyle='#fff';wx.lineWidth=Math.max(2,6*z);wx.beginPath();wx.moveTo(lx,sy-h);wx.lineTo(lx,sy+h);wx.stroke();
@@ -9067,17 +9070,18 @@ T0=n.role==='custom'?TT(v,src):null;
      dann wischt die Kante von rechts nach links das Shiny herein (hält kurz in der Mitte), Name, Ring und Farbkreise wechseln zum Shiny.
      Danach zeigt die Station das Shiny (Übergang zur nächsten startet vom Shiny), im Überblick halb Original / halb Shiny. */
   function osReset(n){if(!n.os)return;if(n.osl)slots.delete(n.osl);n.ws=null;n.wp=0;n.col='#ffffff';if(n.name0)n.name=n.name0;if(n.pal0){n.pal=null;n.pal0=null;}}
-  async function fxOS(n){if(!n.osl){const c=document.createElement('canvas');c.width=c.height=NS;n.osl=slot(c);n.osl.circ=true;}const sl=n.osl;
-    show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.ws=sl;n.wp=1;n.s.r=n.os;n.s.dirty=true;   // Original liegt darüber, darunter schon das Shiny (gleicher Takt)
+  async function fxOS(n){await HBW.sleep(300);if(!n.osl){const c=document.createElement('canvas');c.width=c.height=NS;n.osl=slot(c);n.osl.circ=true;}const sl=n.osl;
+    show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.wa=0;n.ws=sl;n.wp=1.08;n.s.r=n.os;n.s.dirty=true;   // Original liegt darüber, darunter schon das Shiny (gleicher Takt)
     let mix=null;if(S.pal&&n.pal&&n.pal.length){try{const k=n.role;n.role='shiny';const p2=palSurf(n);n.role=k;
         if(p2&&p2.length===n.pal.length){const rg=c=>(String(c).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);n.pal0=n.pal;
           const A=n.pal.map(o=>rg(o.col)),B=p2.map(o=>rg(o.col));n.pal=n.pal.map(o=>Object.assign({},o));
           mix=k2=>n.pal.forEach((o,i)=>{o.col='rgb('+A[i].map((x,j)=>Math.round(x+(B[i][j]-x)*k2)).join(',')+')';});}}catch(e){}}
-    const set=w=>{n.wp=w;if(mix)mix(1-w);};
+    const set=w=>{n.wp=w;if(mix)mix(Math.max(0,Math.min(1,1-w)));};
     n.name0=n.name0||n.name;
-    try{await HBW.sleep(300);await tween(650,k=>set(1-0.5*ease(k)));n.col='#fdd835';snd('shiny');sparkle(22);setLab('Shiny <span class="st">✦</span>','s');
+    // v592: Kante startet außerhalb des Kreises (1,08) und blendet ein – vorher hing sie beim Landen schon sichtbar rechts im Kreis
+    try{await tween(720,k=>{n.wa=Math.min(1,k*4);set(1.08-0.58*ease(k));});n.wa=1;n.col='#fdd835';snd('shiny');sparkle(22);setLab('Shiny <span class="st">✦</span>','s');
       await HBW.sleep(320);await tween(560,k=>set(0.5*(1-ease(k))));}
-    finally{set(0);n.ws=null;slots.delete(sl);n.col='#fdd835';n.name=n.name0+' · Shiny';}}
+    finally{set(0);n.wa=null;n.ws=null;slots.delete(sl);n.col='#fdd835';n.name=n.name0+' · Shiny';}}
   async function fxLand(n){if(n.os&&n.cls==='o')return fxOS(n);if(n.cls!=='c')return;if(n.ro)await fxWipe(n);fxHolo(n);}
   function jClear(){if(WSL)slots.delete(WSL);J.nodes.forEach(n=>{if(n.osl)slots.delete(n.osl);});J.pk=null;J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
   // Preset einer anderen Form lesen, ohne das bearbeitete Pokémon zu wechseln (für Form-Stationen)
@@ -9122,7 +9126,7 @@ T0=n.role==='custom'?TT(v,src):null;
     if(s.a==='jfin'){await jFinale(false);J.nodes.filter(n=>n.cls==='c').forEach((n,i)=>fxHolo(n,i*140));return;}
   }
   // Vorher/Nachher-Wischer (1,53 s) zählt in die „Pause nach jedem Schritt“ (v578, Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station)
-  const wpMs=k=>{const n=J.nodes[k];return !n?0:n.os?1830:n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
+  const wpMs=k=>{const n=J.nodes[k];return !n?0:n.os?1900:n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
     estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
     pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit

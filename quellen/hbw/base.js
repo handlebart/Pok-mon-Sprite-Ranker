@@ -338,7 +338,7 @@
         if(!vid.src)return;if(T.autoOn)T.autoStop=true;stop(true);
         if(mode==='tap'){D0=JSON.parse(JSON.stringify(D));D={fx:D.fx||'cut',sw:null,out:null,ts:[]};list();}
         vid.hidden=false;monAt=0;setCam(true);vid.classList.remove('fade');vid.classList.remove('off');
-        vid.pause();try{vid.currentTime=0;}catch(e){}
+        vid.pause();rewind();
         const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>T.status('Der Clip ließ sich nicht abspielen.'));
         P={mode,ready:false,k:0,due:0,t0:performance.now()};const me=P;
         T.reset2().then(()=>{if(P===me)P.ready=true;});
@@ -375,11 +375,14 @@
       $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true);
         if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);name=f.name;
         D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:'cut',sw:null,out:null,ts:[]};D.ts=D.ts||[];
-        vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{try{vid.currentTime=0.05;}catch(_){}info();list();};
+        vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{if(!P)try{vid.currentTime=0.05;}catch(_){}info();list();};
         T.status(C[name]?'Clip geladen – gespeicherte Zeiten übernommen.':'Clip geladen. Jetzt „Zeiten mittippen“.');info();list();};
       $c('Del').onclick=()=>{stop(true);vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
         $c('Info').textContent='Clip entfernt.';camFree();info();list();};
       $c('Tap').onclick=()=>{if(P&&P.mode==='tap')tap();else start('tap');};
+      // v592 (Nutzer: nach Abbrechen lief der Clip beim erneuten Mittippen dort weiter, auch nach dem Ende kein Neustart – nur Entfernen + neu Laden half):
+      // iOS ignoriert currentTime manchmal. Steht der Clip nicht am Anfang oder ist zu Ende, wird die Quelle neu geladen – das setzt sicher auf 0.
+      function rewind(){if(vid.ended||!(vid.currentTime<=0.1)){const s=vid.src;vid.removeAttribute('src');vid.load();vid.src=s;vid.load();}try{vid.currentTime=0;}catch(e){}}
       function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);try{vid.currentTime=0.05;}catch(e){}setCam(true);if(!T.big)camFree();list();info();}
       T.clipStop=()=>{if(!P)return false;const tap=P.mode==='tap';cancel();T.status(tap?'Mittippen abgebrochen – die alten Zeiten bleiben.':'Clip gestoppt.');return true;};
       $c('Play').onclick=()=>{if(P&&P.mode==='tap'&&P.k>n())stop();else if(P)T.clipStop();else start('play');};   // alle Schritte getippt: speichern statt abbrechen
