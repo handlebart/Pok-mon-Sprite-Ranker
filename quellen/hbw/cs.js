@@ -1890,15 +1890,17 @@ T0=n.role==='custom'?TT(v,src):null;
      (Name + „Custom-Shiny“, gleiche Lage → beim Wechsel bleibt er nahtlos stehen) und darunter ein kleiner Kreis, der im Kreis
      Original → Shiny → Custom zeigt (Custom als Silhouette mit „?“ oder schon in der Custom-Farbe). Standard aus (S.bd), S.bdM = 'sil'|'col'. ---------- */
   {const info=$('cInfo');if(info){const bar=document.createElement('div');bar.className='bar';bar.id='shiny-bdBar';
-    bar.innerHTML=`<label title="Solange du im Bild bist: Titel oben + kleiner Kreis Original → Shiny → Custom"><input type="checkbox" id="shiny-bd"> 🏷 Format-Abzeichen</label><span class="seg" id="shiny-bdM"><button data-x="sil">Silhouette ?</button><button data-x="col">Custom-Farbe</button></span>`;
-    info.after(bar);}}
-  const BD={el:document.createElement('div'),im:null,key:'',on:false,raf:0,busy:false};
+    bar.innerHTML=`<label title="Solange du im Bild bist: Titel oben + kleiner Kreis Original → Shiny → Custom"><input type="checkbox" id="shiny-bd"> 🏷 Format-Abzeichen</label><span class="seg" id="shiny-bdM"><button data-x="sil">Silhouette ?</button><button data-x="col">Custom-Farbe</button></span><button id="shiny-bdArr">✥ Anordnen</button>`;
+    info.after(bar);const ab=document.createElement('div');ab.className='bar';ab.id='shiny-bdArrBar';ab.hidden=true;
+    ab.innerHTML=`<label style="flex:1">Größe <input type="range" id="shiny-bdSz" min="50" max="200" step="1" value="100" style="width:100%"></label><b id="shiny-bdSzV">100 %</b><button id="shiny-bdRst">↺</button><button class="pri" id="shiny-bdOk">✓ Fertig</button>`;
+    bar.after(ab);const h=document.createElement('p');h.className='hint';h.id='shiny-bdArrH';h.hidden=true;h.textContent='Abzeichen auf dem Standbild mit dem Finger verschieben, zwei Finger = Größe. Je Format gemerkt.';ab.after(h);}}
+  const BD={el:document.createElement('div'),im:null,key:'',on:false,raf:0,busy:false,arr:false};
   BD.el.className='cs-badge';BD.el.innerHTML=`<div class="cs-title hbw-t"><span class="n"></span><span class="s"></span></div>
     <div class="cs-bdr"><div class="cs-bdc"><canvas width="300" height="300"></canvas></div><div class="cs-bdx"><div class="cs-bdl hbw-t"></div><div class="cs-bdd"><i></i><i></i><i></i></div></div></div>`;
   T.stage.appendChild(BD.el);
   const bdCv=BD.el.querySelector('canvas'),bdX=bdCv.getContext('2d'),bdC=BD.el.querySelector('.cs-bdc'),bdL=BD.el.querySelector('.cs-bdl'),bdD=[...BD.el.querySelectorAll('.cs-bdd i')];
-  function bdUI(){const c=$('bd');if(!c)return;c.checked=!!S.bd;$('bdM').hidden=!S.bd;$('bdM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(S.bdM||'sil')));}
-  if($('bd')){$('bd').onchange=()=>{if($('bd').checked)S.bd=1;else delete S.bd;save();bdUI();bdCheck();};
+  function bdUI(){const c=$('bd');if(!c)return;c.checked=!!S.bd;$('bdM').hidden=!S.bd;$('bdArr').hidden=!S.bd||BD.arr;$('bdArrBar').hidden=$('bdArrH').hidden=!BD.arr;$('bdM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(S.bdM||'sil')));}
+  if($('bd')){$('bd').onchange=()=>{if($('bd').checked)S.bd=1;else{delete S.bd;bdArrEnd();}save();bdUI();bdCheck();};
     $('bdM').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='sil')delete S.bdM;else S.bdM=b.dataset.x;save();bdUI();BD.on=false;bdCheck();};bdUI();}
   // Bilder: Artwork des Shorts (HOME) – Original, Shiny, Custom (Variante der ersten Custom-Artwork-Station, sonst die gerade gewählte)
   async function bdPrep(){if(!P)return;const id=HM(),st=stlGet().map(norm).find(t=>t.f===id&&t.r==='custom'&&t.s==='art');
@@ -1931,12 +1933,38 @@ T0=n.role==='custom'?TT(v,src):null;
     return [id,S.bdM||'sil',v?JSON.stringify([v.t,v.ts&&v.ts.art]):'x',M?M.F.length:0].join('|');}
   function bdWarm(){if(!S.bd||!P||BD.busy)return;let k;try{k=bdKey();}catch(e){return;}if(k===BD.key&&BD.im)return;
     BD.busy=true;bdPrep().then(()=>{BD.key=k;}).catch(e=>console.error(e)).finally(()=>{BD.busy=false;});}
-  function bdCheck(){const v=bdVid(),vis=!!(S.bd&&P&&v&&!v.hidden&&!v.classList.contains('off'));
+  function bdCheck(){const v=bdVid(),vis=!!(S.bd&&P&&(BD.arr||v&&!v.hidden&&!v.classList.contains('off')));bdLayApply();
     BD.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';BD.el.classList.toggle('on',vis);
     if(vis&&!BD.on){BD.on=true;const ttl2=BD.el.querySelector('.cs-title');ttl2.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl2.querySelector('.s').textContent='Custom-Shiny';
       bdWarm();bdDraw(performance.now());if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);}
     else if(!vis){BD.on=false;bdWarm();}}
   {const v=bdVid();if(v)new MutationObserver(()=>bdCheck()).observe(v,{attributes:true,attributeFilter:['class','hidden','src']});}
+  /* v603 ✥ Anordnen (Wunsch des Nutzers): Abzeichen auf dem ersten Bild des Clips verschieben (Finger) und skalieren (zwei Finger / Regler).
+     S.bdLay[fmt] = {x,y (cqw/cqh Versatz), s (Größe)}, fmt 's' Shorts / 'v' Video; nur abweichende Werte. */
+  function bdFmt(){return T.stage.classList.contains('v')?'v':'s';}
+  function bdLay(){return((S.bdLay||{})[bdFmt()])||{x:0,y:0,s:1};}
+  function bdLayApply(){const L=bdLay(),r=BD.el.querySelector('.cs-bdr');r.style.setProperty('--bx',L.x||0);r.style.setProperty('--by',L.y||0);r.style.setProperty('--bs',L.s||1);
+    if($('bdSz')){$('bdSz').value=Math.round((L.s||1)*100);$('bdSzV').textContent=Math.round((L.s||1)*100)+' %';}}
+  function bdLaySet(L){L={x:+(L.x||0).toFixed(2),y:+(L.y||0).toFixed(2),s:Math.max(0.5,Math.min(2,+(L.s||1).toFixed(3)))};S.bdLay=S.bdLay||{};
+    if(!L.x&&!L.y&&L.s===1)delete S.bdLay[bdFmt()];else S.bdLay[bdFmt()]=L;if(!Object.keys(S.bdLay).length)delete S.bdLay;save();bdLayApply();}
+  function bdArrStart(){if(!S.bd||!P)return;if(T.clipBusy&&T.clipBusy())return T.status('Erst den laufenden Clip stoppen.');
+    BD.arr=true;BD.el.classList.add('arr');const v=bdVid();if(v&&v.getAttribute('src')){v.classList.remove('off');v.hidden=false;try{v.pause();v.currentTime=0.05;}catch(e){}}
+    bdUI();BD.on=false;bdCheck();T.stage.scrollIntoView({block:'nearest',behavior:'smooth'});}
+  function bdArrEnd(){if(!BD.arr)return;BD.arr=false;BD.el.classList.remove('arr');const v=bdVid();if(v&&!(T.clipBusy&&T.clipBusy())&&!T.big)v.hidden=true;bdUI();bdCheck();}
+  if($('bdArr')){$('bdArr').onclick=bdArrStart;$('bdOk').onclick=bdArrEnd;$('bdRst').onclick=()=>bdLaySet({});
+    $('bdSz').oninput=()=>{const L=bdLay();bdLaySet({...L,s:+$('bdSz').value/100});};
+    ['cPlay','cTap','cRec','cDel'].forEach(k=>{const b=$(k);if(b)b.addEventListener('click',bdArrEnd);});
+    const ptr=new Map();let g0=null;const rr=BD.el.querySelector('.cs-bdr');
+    const st0=()=>{const a=[...ptr.values()],L=bdLay(),R=T.stage.getBoundingClientRect();g0={L:{...L},R,c:a.map(p=>({...p})),d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0};};
+    rr.addEventListener('pointerdown',e=>{if(!BD.arr)return;e.preventDefault();ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});st0();});
+    document.addEventListener('pointermove',e=>{if(!BD.arr||!ptr.has(e.pointerId)||!g0)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...ptr.values()];
+      if(a.length!==g0.c.length)return st0();
+      const mx=a.reduce((s,p)=>s+p.x,0)/a.length-g0.c.reduce((s,p)=>s+p.x,0)/a.length,my=a.reduce((s,p)=>s+p.y,0)/a.length-g0.c.reduce((s,p)=>s+p.y,0)/a.length;
+      let sc=g0.L.s||1;if(a.length>1&&g0.d>10)sc*=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/g0.d;
+      bdLaySet({x:(g0.L.x||0)+mx/g0.R.width*100,y:(g0.L.y||0)+my/g0.R.height*100,s:sc});});
+    const up=e=>{if(ptr.delete(e.pointerId)){if(ptr.size)st0();else g0=null;}};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+    rr.addEventListener('touchmove',e=>{if(BD.arr)e.preventDefault();},{passive:false});
+    bdUI();}
   $('thGo').onclick=()=>{if(T.busy)return;thMake();};
   $('thSh').onclick=async()=>{if(!TH_FILE)return;try{if(navigator.canShare&&navigator.canShare({files:[TH_FILE]})){await navigator.share({files:[TH_FILE]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=TH_URL;a.download=TH_FILE.name;document.body.appendChild(a);a.click();a.remove();};

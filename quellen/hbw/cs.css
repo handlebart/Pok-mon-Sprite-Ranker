@@ -170,7 +170,7 @@
 /* v598 🏷 Format-Abzeichen über dem Kamera-Clip (Video z-index 30, „🔥 Pokémon“-Flug 35) */
 #shinyView .cs-badge{position:absolute;inset:0;z-index:31;pointer-events:none;opacity:0}
 #shinyView .cs-badge.on{opacity:1}
-#shinyView .cs-bdr{position:absolute;display:flex;flex-direction:column;align-items:center;transform:rotate(-8deg);transform-origin:50% 50%}   /* v599: links neben dem Kopf, leicht geneigt */
+#shinyView .cs-bdr{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(calc(var(--bx,0)*1cqw),calc(var(--by,0)*1cqh)) rotate(-8deg) scale(var(--bs,1));transform-origin:50% 50%}   /* v599: links neben dem Kopf, leicht geneigt */
 #shinyView .cs-bdc{position:relative;border-radius:50%;background:radial-gradient(circle,rgba(46,48,58,.92),rgba(18,19,24,.92));border:solid #b9c0cc;box-shadow:0 0 0 .25em rgba(0,0,0,.35),0 .3em 1em rgba(0,0,0,.55);overflow:hidden;transition:border-color .25s}
 #shinyView .cs-bdc canvas{position:absolute;inset:0;width:100%;height:100%}
 #shinyView .cs-bdx{display:flex;flex-direction:column;align-items:center}
@@ -193,3 +193,4 @@
 #shinyView .hbw-stage.v .cs-bdl{font-size:2.7cqw}
 #shinyView .hbw-stage.v .cs-bdd{gap:.8cqw}
 #shinyView .hbw-stage.v .cs-bdd i{width:1.4cqw;height:1.4cqw}
+#shinyView .cs-badge.arr .cs-bdr{pointer-events:auto;touch-action:none;cursor:grab;outline:2px dashed rgba(255,255,255,.75);outline-offset:1.2cqw;border-radius:3cqw}
