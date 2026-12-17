@@ -1,4 +1,4 @@
-"""v592: Mittippen abbrechen → erneut mittippen startet den Clip von vorn, auch nach dem Clipende – auch wenn (wie manchmal am iPhone)
+"""v592/v593: Mittippen abbrechen → erneut mittippen startet den Clip von vorn, auch nach dem Clipende – auch wenn (wie manchmal am iPhone)
 das Zurückspulen per currentTime ignoriert wird (hier nachgestellt). Aufruf: python3 clip3.py <video.webm ~6 s>"""
 import asyncio,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -21,12 +21,15 @@ async def main():
         await pg.set_input_files('#shiny-cFile',VID);await pg.wait_for_timeout(800)
         for r in range(3):   # mittippen, nach 2,5 s abbrechen, erneut
             await pg.click('#shiny-cTap');await pg.wait_for_timeout(400);t=await pg.evaluate(ct);print(r,'Start bei',round(t,2));assert t<1
-            await pg.wait_for_timeout(2500);await pg.click('#shiny-cTap');await pg.click('#shiny-cPlay');await pg.wait_for_timeout(300)
+            await pg.wait_for_timeout(1000);t2=await pg.evaluate(ct);print('  läuft:',round(t2,2));assert t2>t+0.5   # v593: Clip läuft wirklich (v592 am iPhone: Uhr stand)
+            await pg.wait_for_timeout(1500);await pg.click('#shiny-cTap');await pg.click('#shiny-cPlay');await pg.wait_for_timeout(300)
             print('  abgebrochen bei',round(await pg.evaluate(ct),2),'|',await pg.inner_text('#shiny-status'))
         # bis zum Ende laufen lassen, dann erneut
         await pg.click('#shiny-cTap');await pg.wait_for_timeout(300);await pg.click('#shiny-cTap');await pg.wait_for_timeout(7000)
         print('Ende:',await pg.evaluate("()=>document.querySelector('#shinyView .hbw-clip').ended"))
         await pg.click('#shiny-cTap');await pg.wait_for_timeout(500);t=await pg.evaluate(ct);pl=await pg.evaluate("()=>!document.querySelector('#shinyView .hbw-clip').paused")
         print('nach Ende neu: bei',round(t,2),'läuft',pl);assert t<1.2 and pl
+        for k in range(9):await pg.wait_for_timeout(500);await pg.click('#shiny-cTap')
+        D=await pg.evaluate("()=>Object.values(JSON.parse(localStorage.getItem('hbw-shiny')).clips||{})[0]");print('Zeiten:',D['sw'],D['ts']);assert D['sw']>0.2 and all(x and x>0.2 for x in D['ts'][:3])
         print('Fehler:',e);assert not e;await b.close()
 asyncio.run(main())

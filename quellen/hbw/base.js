@@ -285,7 +285,7 @@
         </div>`);
       after.after(g);
       const $c=id=>T.$('c'+id);
-      const st=T.load({});const C=st.clips||{};let name='',D=null,P=null,D0=null;
+      const st=T.load({});const C=st.clips||{};let name='',D=null,P=null,D0=null,FILE=null;
       const n=()=>T.steps?T.steps.count():0;
       const fmt=s=>{if(s==null)return'–';const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0').replace('.',',');};
       const store=()=>{if(!name||!D)return;delete C[name];C[name]=D;const k=Object.keys(C);while(k.length>15)delete C[k.shift()];const c=T.load({});c.clips=C;T.save(c);};
@@ -335,10 +335,10 @@
         L.querySelectorAll('button[data-rm]').forEach(b=>b.onclick=()=>{D.out=null;store();list();});
       }
       function start(mode){
-        if(!vid.src)return;if(T.autoOn)T.autoStop=true;stop(true);
+        if(!vid.src)return;if(T.autoOn)T.autoStop=true;stop(true,1);
         if(mode==='tap'){D0=JSON.parse(JSON.stringify(D));D={fx:D.fx||'cut',sw:null,out:null,ts:[]};list();}
         vid.hidden=false;monAt=0;setCam(true);vid.classList.remove('fade');vid.classList.remove('off');
-        vid.pause();rewind();
+        vid.pause();if(vid.ended||!(vid.currentTime<=0.1))try{vid.currentTime=0;}catch(e){}   // Rückfall – normal steht der Clip schon am Anfang (fresh)
         const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>T.status('Der Clip ließ sich nicht abspielen.'));
         P={mode,ready:false,k:0,due:0,t0:performance.now()};const me=P;
         T.reset2().then(()=>{if(P===me)P.ready=true;});
@@ -346,7 +346,7 @@
         if(mode==='tap')requestAnimationFrame(()=>$c('Tap').scrollIntoView({behavior:'smooth',block:'center'}));
         info();requestAnimationFrame(tick);
       }
-      function stop(silent){if(!P)return;const was=P.mode;P=null;vid.pause();$c('TapHint').hidden=true;if(!T.big){vid.hidden=true;camFree();}
+      function stop(silent,keep){if(!P)return;const was=P.mode;P=null;vid.pause();if(!keep)fresh();$c('TapHint').hidden=true;if(!T.big){vid.hidden=true;camFree();}
         if(was==='tap'){D0=null;store();list();if(!silent)T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}info();}
       function tap(){if(!P||P.mode!=='tap')return;const t=+vid.currentTime.toFixed(2),N=n();
         if(P.k===0){D.sw=t;if(BG||(D.fx==='mon'&&T.clipMonOK)){D.ts[0]=t;P.due=1;P.k++;}setCam(false);}   // Pokémon-Wechsel bzw. Clip unter den Einblendungen: 1. Tipp = zugleich 1. Schritt   // Pokémon-Wechsel = zugleich 1. Schritt (es landet in der ersten Station)
@@ -368,21 +368,22 @@
           if(P.mode!=='tap'&&D){let i=0;while(i<N&&D.ts[i]!=null)i++;P.due=Math.max(P.due,i);}
           if(!P.endAt)P.endAt=performance.now();
           if(performance.now()-P.endAt<60000&&(!P.ready||T.busy||T.stepIdx+1<Math.min(P.due,N))){requestAnimationFrame(tick);return;}
-          const was=P.mode;P=null;if(!T.big){vid.hidden=true;camFree();}if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
+          const was=P.mode;P=null;fresh();if(!T.big){vid.hidden=true;camFree();}if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
         requestAnimationFrame(tick);
       }
       $c('Load').onclick=()=>$c('File').click();
-      $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true);
+      $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true,1);FILE=f;
         if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);name=f.name;
         D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:'cut',sw:null,out:null,ts:[]};D.ts=D.ts||[];
         vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{if(!P)try{vid.currentTime=0.05;}catch(_){}info();list();};
         T.status(C[name]?'Clip geladen – gespeicherte Zeiten übernommen.':'Clip geladen. Jetzt „Zeiten mittippen“.');info();list();};
-      $c('Del').onclick=()=>{stop(true);vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
+      $c('Del').onclick=()=>{stop(true,1);FILE=null;vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
         $c('Info').textContent='Clip entfernt.';camFree();info();list();};
       $c('Tap').onclick=()=>{if(P&&P.mode==='tap')tap();else start('tap');};
-      // v592 (Nutzer: nach Abbrechen lief der Clip beim erneuten Mittippen dort weiter, auch nach dem Ende kein Neustart – nur Entfernen + neu Laden half):
-      // iOS ignoriert currentTime manchmal. Steht der Clip nicht am Anfang oder ist zu Ende, wird die Quelle neu geladen – das setzt sicher auf 0.
-      function rewind(){if(vid.ended||!(vid.currentTime<=0.1)){const s=vid.src;vid.removeAttribute('src');vid.load();vid.src=s;vid.load();}try{vid.currentTime=0;}catch(e){}}
+      // v593 (Nutzer: nach Abbrechen lief der Clip beim erneuten Mittippen dort weiter, nach dem Ende startete er nicht – nur Entfernen + neu Laden half):
+      // iOS ignoriert currentTime manchmal. Deshalb nach jedem Stopp/Abbruch/Ende den Clip neu laden wie beim Laden der Datei (frische Blob-Adresse) – dann steht er
+      // beim nächsten Tipp sicher am Anfang. NICHT erst beim Start im Tipp: das ließ den Clip am iPhone gar nicht laufen (v592, Uhr blieb auf 0, fremdes Standbild).
+      function fresh(){if(!FILE||!vid.src)return;if(!vid.ended&&vid.currentTime<=0.1)return;const old=vid.src;vid.src=URL.createObjectURL(FILE);URL.revokeObjectURL(old);vid.load();}
       function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);try{vid.currentTime=0.05;}catch(e){}setCam(true);if(!T.big)camFree();list();info();}
       T.clipStop=()=>{if(!P)return false;const tap=P.mode==='tap';cancel();T.status(tap?'Mittippen abgebrochen – die alten Zeiten bleiben.':'Clip gestoppt.');return true;};
       $c('Play').onclick=()=>{if(P&&P.mode==='tap'&&P.k>n())stop();else if(P)T.clipStop();else start('play');};   // alle Schritte getippt: speichern statt abbrechen
