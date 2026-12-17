@@ -1,4 +1,4 @@
-# v594: 🖼 Thumbnail – Station wählen, Kante nach Übergang (Liquid / Pixelwolke), Bild 1080×1920. Aufruf: python3 th1.py
+# v594/v595 (Regler Teilung): 🖼 Thumbnail – Station wählen, Kante nach Übergang (Liquid / Pixelwolke), Bild 1080×1920. Aufruf: python3 th1.py
 import asyncio,sys,os,base64
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
@@ -31,5 +31,20 @@ async def main():
         await make('Custom · Artwork','liquid','th_art_liq.png')
         await make('Custom · 3D','cloud','th_3d_cloud.png')
         await make('Original','liquid','th_orig_liq.png')
+        # v595: Teilung – Regler schieben, Vorschau folgt, Wert je Station gemerkt
+        await make('Custom · Artwork','liquid','th_art_50.png')
+        for v in (30,72):
+            await pg.evaluate("(v)=>{const r=document.getElementById('shiny-thPos');r.value=v;r.oninput();}",v)
+            for t in range(50):
+                await pg.wait_for_timeout(200);i=await pg.inner_text('#shiny-thInfo')
+                if f'Teilung {v} %' in i:break
+            print('Regler',v,'→',i);assert f'Teilung {v} %' in i
+            d=await pg.evaluate("async()=>{const r=await fetch(document.getElementById('shiny-thImg').src);const b=await r.blob();return await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b);});}")
+            open(os.path.join(SHOTS,f'th_art_{v}.png'),'wb').write(base64.b64decode(d.split(',')[1]))
+        print('gespeichert:',await pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-shiny')).thPos"))
+        await pg.evaluate("(l)=>{const s=document.getElementById('shiny-thSt');s.value=[...s.options].find(o=>o.textContent===l).value;s.onchange();}",'Custom · 3D')
+        v3=await pg.evaluate("()=>document.getElementById('shiny-thPos').value");print('3D-Station Regler:',v3);assert v3=='50'
+        await pg.evaluate("(l)=>{const s=document.getElementById('shiny-thSt');s.value=[...s.options].find(o=>o.textContent===l).value;s.onchange();}",'Custom · Artwork')
+        va=await pg.evaluate("()=>document.getElementById('shiny-thPos').value");print('Artwork-Station Regler:',va);assert va=='72'
         print('Fehler:',e);assert not e;await b.close()
 asyncio.run(main())

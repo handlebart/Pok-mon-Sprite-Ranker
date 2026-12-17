@@ -1770,17 +1770,23 @@ T0=n.role==='custom'?TT(v,src):null;
   /* ---------- v594 🖼 Thumbnail (Wunsch des Nutzers): Standbild 1080×1920 – oben Name + „Custom-Shiny“, großer Kreis links Original, rechts die gewählte Station,
      Kante nach dem Übergang (Liquid = flüssige Kante, Pixelwolke = Pixel-Kante), unten frei (Gesicht/Aufrufe). Nichts wird gespeichert außer der Station-Wahl in der Sitzung. ---------- */
   T.group('Thumbnail',`<div class="bar"><label style="flex:1">Station <select id="shiny-thSt" style="width:100%"></select></label></div>
+    <div class="bar"><label style="flex:1" title="Wo die Kante den Kreis teilt – links Original, rechts die Station">Teilung <input type="range" id="shiny-thPos" min="20" max="80" step="1" value="50" style="width:100%"></label><b id="shiny-thPosV">50 %</b></div>
     <div class="bar"><button class="pri" id="shiny-thGo">🖼 Thumbnail erzeugen</button><button id="shiny-thSh" disabled>⇪ Teilen / Sichern</button></div>
     <p class="hint" id="shiny-thInfo">Links Original, rechts die Station · Kante wie der Übergang (Liquid / Pixelwolke) · Bild lange drücken → „Zu Fotos hinzufügen“.</p>
     <img id="shiny-thImg" hidden alt="Thumbnail" style="width:min(100%,320px);display:block;margin:6px auto;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.5)">`);
-  var TH_SEL=null,TH_FILE=null,TH_URL=null;   // var: thUI läuft schon aus cardsUI, bevor dieser Teil erreicht ist
+  var TH_SEL=null,TH_FILE=null,TH_URL=null,TH_IM=null,TH_BUSY=false,TH_NEXT=false;   // var: thUI läuft schon aus cardsUI, bevor dieser Teil erreicht ist
   function thList(){return P?stlGet().map((o,i)=>({o,i})).filter(({o})=>o.on&&!stNA(o)):[];}
   function thKey(o){const t=norm(o);return[t.f,t.r,t.s,o.v??''].join('|');}
   function thUI(){const sel=$('thSt');if(!sel)return;const L=thList();
     if(!L.some(x=>thKey(x.o)===TH_SEL)){const c=L.find(x=>norm(x.o).r==='custom')||L[L.length-1];TH_SEL=c?thKey(c.o):null;}
     sel.innerHTML=L.map(({o})=>`<option value="${HBW.esc(thKey(o))}"${thKey(o)===TH_SEL?' selected':''}>${HBW.esc(stName(o))}</option>`).join('');
-    $('thGo').disabled=!L.length;}
-  $('thSt').onchange=()=>{TH_SEL=$('thSt').value;};
+    $('thGo').disabled=!L.length;thPosUI();}
+  // v595 Teilung je Station (S.thPos[Schlüssel] = 20…80, Standard 50)
+  function thPosUI(){const v=((S.thPos||{})[TH_SEL])??50;$('thPos').value=v;$('thPosV').textContent=v+' %';}
+  $('thSt').onchange=()=>{TH_SEL=$('thSt').value;thPosUI();};
+  $('thPos').oninput=()=>{const v=+$('thPos').value;$('thPosV').textContent=v+' %';S.thPos=S.thPos||{};if(v===50)delete S.thPos[TH_SEL];else S.thPos[TH_SEL]=v;if(!Object.keys(S.thPos).length)delete S.thPos;save();
+    if(TH_IM&&TH_IM.key===TH_SEL)thDraw();};   // Vorschau folgt beim Schieben (Bilder bleiben im Zwischenspeicher)
+  $('thPos').onchange=()=>{if(!TH_IM||TH_IM.key!==TH_SEL)thMake();};
   async function thImg(t,role,v,M,box){const c=document.createElement('canvas');c.width=c.height=box;const sl=slot(c);sl.circ=true;
     const r=M===P?await render(t.f,t.s,role,v):await withP(M,()=>render(t.f,t.s,role,v));if(!r)throw new Error('bild');show(sl,r);
     if(r.live){slots.add(sl);for(let k=0;k<60&&r.live.n.k<0;k++)await HBW.sleep(100);await HBW.sleep(120);slots.delete(sl);}
@@ -1799,9 +1805,17 @@ T0=n.role==='custom'?TT(v,src):null;
     $('thGo').disabled=true;$('thInfo').textContent='Erzeuge Thumbnail …';
     try{let M=P;if(t.f!==P.id){M=QT.get(t.f);if(!M){M=await buildP(t.f);QT.set(t.f,M);}}
       const v=t.r==='custom'?M.vars[Math.min(t.v??M.cur,M.vars.length-1)]:undefined,right=t.r==='orig'?'shiny':t.r;
-      const W=1080,H=1920,Rr=500,box=Math.round(Rr/0.53),C=[W/2,1075],l=!!(T.light&&T.light());
+      const box=Math.round(500/0.53),l=!!(T.light&&T.light());
       const [imR,imL,pat]=await Promise.all([thImg(t,right,v,M,box),thImg(t,'orig',undefined,M,box),thPat(l)]);
       try{await document.fonts.load('100px Bangers');}catch(e){}
+      TH_IM={key:thKey(o),o,t,right,imR,imL,pat,l,box};await thDraw();
+    }catch(e){console.error(e);$('thInfo').textContent='Thumbnail ließ sich nicht erzeugen.';}
+    finally{$('thGo').disabled=false;}}
+  // Zeichnen aus den zwischengespeicherten Bildern; beim Schieben läuft höchstens ein Durchgang, der letzte Wert wird nachgeholt
+  async function thDraw(){if(TH_BUSY){TH_NEXT=true;return;}TH_BUSY=true;
+    try{do{TH_NEXT=false;await thDraw1();}while(TH_NEXT);}catch(e){console.error(e);$('thInfo').textContent='Thumbnail ließ sich nicht erzeugen.';}finally{TH_BUSY=false;}}
+  async function thDraw1(){const{o,t,right,imR,imL,pat,l,box}=TH_IM,pos=(((S.thPos||{})[TH_IM.key])??50)/100;
+    {const W=1080,H=1920,Rr=500,C=[W/2,1075];
       const c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d');
       cx.fillStyle=l?'#f3f4f6':'#26272c';cx.fillRect(0,0,W,H);
       if(pat){const tl=Math.round(W*0.34);for(let y=0;y<H;y+=tl)for(let x=0;x<W;x+=tl)cx.drawImage(pat,x,y,tl,tl);}
@@ -1810,10 +1824,10 @@ T0=n.role==='custom'?TT(v,src):null;
       // Schein + Kreis wie auf der Bühne
       cx.save();cx.shadowColor=right==='custom'?'rgba(190,150,255,.75)':'rgba(253,216,53,.6)';cx.shadowBlur=90;cx.fillStyle=l?'rgba(255,255,255,.6)':'rgba(30,31,36,.9)';cx.beginPath();cx.arc(C[0],C[1],Rr,0,Math.PI*2);cx.fill();cx.restore();
       const gr=cx.createRadialGradient(C[0],C[1],0,C[0],C[1],Rr);gr.addColorStop(0,rc+'40');gr.addColorStop(0.7,rc+'14');gr.addColorStop(1,rc+'00');cx.fillStyle=gr;cx.beginPath();cx.arc(C[0],C[1],Rr,0,Math.PI*2);cx.fill();
-      const S0=box,L0=C[0]-S0/2,T0=C[1]-S0/2,lx=C[0];
+      const S0=box,L0=C[0]-S0/2,T0=C[1]-S0/2,lx=C[0]-Rr+2*Rr*pos;
       cx.drawImage(imR,L0,T0,S0,S0);
       if(S.trans==='cloud')thPixEdge(cx,imR,imL,L0,T0,S0,lx,C[0],C[1],Rr);
-      else fxWipeDraw({wp:0.5,ws:{c:imL},vis:1,wa:1},C[0],C[1],S0/ND,Rr,cx,'liq');
+      else fxWipeDraw({wp:(lx-L0)/S0,ws:{c:imL},vis:1,wa:1},C[0],C[1],S0/ND,Rr,cx,'liq');
       cx.lineWidth=12;cx.strokeStyle=rc;cx.globalAlpha=0.9;cx.beginPath();cx.arc(C[0],C[1],Rr,0,Math.PI*2);cx.stroke();cx.globalAlpha=1;
       // Schrift im Kanal-Stil (Bangers, schwarze Kontur, leicht schräg)
       const word=(s2,y,max,fill,rot,maxW)=>{cx.save();cx.font=`${max}px Bangers, 'Luckiest Guy', system-ui`;let w=cx.measureText(s2).width,fs=max;if(w>maxW){fs=max*maxW/w;cx.font=`${fs}px Bangers, 'Luckiest Guy', system-ui`;}
@@ -1823,13 +1837,13 @@ T0=n.role==='custom'?TT(v,src):null;
       word(nm(t.f).toUpperCase(),215,210,'#ffd628',-3,W*0.9);
       word('CUSTOM-SHINY',410,120,'#ffffff',-3,W*0.8);
       const tag=(s2,x,fill)=>{cx.save();cx.font='74px Bangers, system-ui';cx.textAlign='center';cx.textBaseline='top';cx.lineJoin='round';cx.lineWidth=14;cx.strokeStyle='#000';cx.strokeText(s2,x,C[1]+Rr+18);cx.fillStyle=fill;cx.fillText(s2,x,C[1]+Rr+18);cx.restore();};
-      tag('ORIGINAL',C[0]-260,'#9ccbff');tag(right==='custom'?'CUSTOM':'SHINY',C[0]+260,right==='custom'?'#d9b8ff':'#fdd835');
+      const tx=(a,b)=>Math.max(170,Math.min(W-170,(a+b)/2));   // Beschriftung mittig unter der jeweiligen Hälfte, nicht über den Rand
+      tag('ORIGINAL',Math.min(tx(C[0]-Rr,lx),lx-150),'#9ccbff');tag(right==='custom'?'CUSTOM':'SHINY',Math.max(tx(lx,C[0]+Rr),lx+150),right==='custom'?'#d9b8ff':'#fdd835');
       const blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)throw new Error('png');
       const fn=`thumbnail-${nm(t.f).toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`;TH_FILE=new File([blob],fn,{type:'image/png'});
       if(TH_URL)URL.revokeObjectURL(TH_URL);TH_URL=URL.createObjectURL(blob);const im=$('thImg');im.src=TH_URL;im.hidden=false;$('thSh').disabled=false;
-      $('thInfo').textContent=`Fertig: ${stName(o)} · Kante ${S.trans==='cloud'?'Pixelwolke':'Liquid'} · Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.`;
-    }catch(e){console.error(e);$('thInfo').textContent='Thumbnail ließ sich nicht erzeugen.';}
-    finally{$('thGo').disabled=false;}}
+      $('thInfo').textContent=`Fertig: ${stName(o)} · Kante ${S.trans==='cloud'?'Pixelwolke':'Liquid'} · Teilung ${Math.round(pos*100)} % · Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.`;
+    }}
   $('thGo').onclick=()=>{if(T.busy)return;thMake();};
   $('thSh').onclick=async()=>{if(!TH_FILE)return;try{if(navigator.canShare&&navigator.canShare({files:[TH_FILE]})){await navigator.share({files:[TH_FILE]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=TH_URL;a.download=TH_FILE.name;document.body.appendChild(a);a.click();a.remove();};
