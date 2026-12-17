@@ -180,15 +180,15 @@
 #shinyView .cs-bdd i:nth-child(1).on{background:#b9c0cc}
 #shinyView .cs-bdd i:nth-child(2).on{background:#fdd835}
 #shinyView .cs-bdd i:nth-child(3).on{background:#c9a2ff}
-#shinyView .hbw-stage.s .cs-bdr{left:8cqw;top:19cqh;gap:1.2cqw}
-#shinyView .hbw-stage.s .cs-bdc{width:21cqw;height:21cqw;border-width:.8cqw}
-#shinyView .hbw-stage.s .cs-bdx{width:27cqw;gap:.8cqw}
-#shinyView .hbw-stage.s .cs-bdl{font-size:5cqw}
+#shinyView .hbw-stage.s .cs-bdr{left:3.5cqw;top:19cqh;gap:1.2cqw}
+#shinyView .hbw-stage.s .cs-bdc{width:19cqw;height:19cqw;border-width:.8cqw}
+#shinyView .hbw-stage.s .cs-bdx{width:19cqw;gap:.8cqw}
+#shinyView .hbw-stage.s .cs-bdl{font-size:4.6cqw}
 #shinyView .hbw-stage.s .cs-bdd{gap:1.4cqw}
 #shinyView .hbw-stage.s .cs-bdd i{width:2.6cqw;height:2.6cqw}
-#shinyView .hbw-stage.v .cs-bdr{left:6cqw;top:22cqh;gap:.7cqw}
+#shinyView .hbw-stage.v .cs-bdr{left:3cqw;top:22cqh;gap:.7cqw}
 #shinyView .hbw-stage.v .cs-bdc{width:11cqw;height:11cqw;border-width:.45cqw}
-#shinyView .hbw-stage.v .cs-bdx{width:15cqw;gap:.5cqw}
+#shinyView .hbw-stage.v .cs-bdx{width:11cqw;gap:.5cqw}
 #shinyView .hbw-stage.v .cs-bdl{font-size:2.7cqw}
 #shinyView .hbw-stage.v .cs-bdd{gap:.8cqw}
 #shinyView .hbw-stage.v .cs-bdd i{width:1.4cqw;height:1.4cqw}
