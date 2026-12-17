@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 16.12.2026 · letzte ausgelieferte Version: **590**
+Stand: 17.12.2026 · letzte ausgelieferte Version: **591**
 
 ## 1. Was ist handlebart?
 
@@ -160,6 +160,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - Test-Helfer in `test/common.py`: `CROWS` (Karten als Zeilen), `cmenu(pg,text,'on'|'side'|'del'|'x'|'v:<i>')`, `cdrag(pg,von,nach)`; `stl1/stl2/px3` nutzen sie.
 - **Ladekreis (seit v542):** Karten tragen beim Aufbau die Klasse `ld` (drehender Ring über dem Vorschaubild, `::before`), `cardThumb` nimmt sie im `finally` ab. `thumbs(1)` zeichnet außer den Karten von `P` auch alle, die noch `ld` haben (vorher konnte ein schnelles `thumbs(1)` den vollen Durchlauf abbrechen → leere Karten). Test: `test/ld1.py`.
 - Render-Zwischenspeicher für Custom-Bilder von 6 auf 10 erhöht (mehr Karten). Test: `test/cards1.py`.
+- **◐ Original + Shiny in einer Station (seit v591, Wunsch des Nutzers: wer schneller redet, braucht nicht zwei Stationen):** Menü ⋯ der Original-Karte „◐ Mit Shiny“ → `o.wp=1` an der Original-Station (wie der Wischer bei Custom), blendet die Shiny-Station derselben Quelle aus (aus = wieder ein). `jNodes` rendert dazu `n.os` (Shiny). `fxOS`: Station landet als Original, 0,3 s stehen, Kante wischt von rechts das Shiny herein (hält in der Mitte, dort Name → „Shiny ✦“, Shiny-Ton, Funkeln, Ring gelb), Farbkreise blenden auf die Shiny-Farben über. Danach zeigt die Station das Shiny (`n.s.r=n.os`, nächster Übergang startet vom Shiny); Überblick halb Original/halb Shiny, Name „Original · Shiny“. Eigene Slot-Fläche je Station (`n.osl`), `osReset` bei Schritt 1. Dauer 1,83 s, zählt wie der Wischer in die Pause (`wpMs`). Test: `test/os1.py [liquid|cloud] [art|px|3d]`.
 - **✓ Fertig-Markierung (seit v551, Wunsch des Nutzers – Überblick bei vielen Shorts):** Knopf ○/✓ in jeder Zeile der gespeicherten Shorts; fertige Zeile grün (`.cs-preI.done`), „✓ fertig“ im Untertitel, darunter „x von y fertig“. Gespeichert in `S.done[home]=Zeit` (nicht in `S.per`, das `perTouch` komplett neu schreibt); Löschen entfernt die Markierung; Export trägt `done` mit, Import übernimmt sie für vorhandene Shorts. Test: `test/done1.py`.
 - **🎬 Gedreht / Archiv (seit v564, Wunsch des Nutzers: aufgenommene oder hochgeladene Shorts aus dem Blickfeld, Presets bleiben):** Knopf 🎬 in jeder Zeile der gespeicherten Shorts → `S.shot[home]=Zeit` (wie `S.done` getrennt von `S.per`). Solche Shorts stehen nicht mehr in der Liste, sondern unter „▸ Archiv – gedreht (n)“ (aufklappbar, `ARCH`, nur Sitzung; neueste zuerst, gestrichelt, „🎬 TT.MM.“). Antippen lädt wie gewohnt, ↩ holt zurück, ✕ löscht wie bisher (entfernt auch `shot`). Nur Anzeige – Preset und Stationen unberührt. Export trägt `shot`, Import übernimmt es für vorhandene Shorts. Liste seit v564 mit Spalten ab 180 px (drei Knöpfe ○ 🎬 ✕; am iPhone eine Spalte). Test: `test/stx2.py`.
 - **＋ Anderes Pokémon als Station (seit v564, Nutzer: im Bisasam-Short noch Bisaflor zeigen, bei Solgaleo die Necrozma-Fusion):** In „Neue Station“ unter Pokémon/Form „＋ Anderes Pokémon …“ → Namensfeld (`#shiny-stxQ`, Liste `#shiny-allN` = alle Arten + alle Formen aus `csdata.js`, erst beim Öffnen gefüllt), „Übernehmen“/Enter → `idOfQ` → steht als Auswahl in `stxF` (`STXX`). Technisch wie eine Form-Station (`o.f`): eigenes Preset `S.per[f]`, steht unter dem Short („+ Bisaflor“), wird mit dem Short gelöscht/exportiert (Regeln wie Formen – hat das Pokémon eigene Stationen, bleibt es eigener Short). Pokémon, die schon als Station im Short stecken, stehen danach direkt in der Auswahl (`formCands` ergänzt `S.stl[home]`-`f`). Pixel nur bis #649 wie immer. Test: `test/stx2.py`.
@@ -390,6 +391,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v588:** Szenario-Team: Karten kommen verdeckt und drehen sich per Tipp um; Überlebenschance (Zahl + Leiste) kommt mit der Szenario-Karte und steigt mit jedem Pokémon, am Ende 100 % → „? %“; Stimmung je Szenario als Option (Insel, Zombie, Eis, Nacht).
 - **v589:** Clip (alle HBW-Tools): Schritte nach dem Clipende (z. B. Überblick) laufen noch; „⤓ Clipende“ für Schritte ohne Zeit, beim Mittippen automatisch.
 - **v590:** Großansicht: ■/✕ liegen nicht mehr auf der Bühne (iPhone: oben darüber, iPad: rechts daneben).
+- **v591:** Custom-Shiny: Original und Shiny als eine Station (Menü ⋯ der Original-Karte „◐ Mit Shiny“): landet als Original, Wischer zeigt das Shiny.
 
 ## 6. Entscheidungen und Gründe
 

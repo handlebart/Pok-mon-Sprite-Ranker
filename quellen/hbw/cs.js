@@ -1334,7 +1334,7 @@
     if(!o.on)a.push('aus');return a.join(' · ');}
   let ADD=false,CDRAG=false,MENU=-1;
   function cardsUI(){const box=$('cards');if(!box)return;if(!P){box.innerHTML='';return;}const L=stlGet(),ai=activeIdx(L);
-    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}${na?'':' ld'}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}${o.wp&&t.r==='custom'?'<span class="wpm" title="Vorher/Nachher-Wischer">◐</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
+    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}${na?'':' ld'}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}${o.wp&&(t.r==='custom'||t.r==='orig')?'<span class="wpm" title="'+(t.r==='orig'?'Original ◐ Shiny in einer Station':'Vorher/Nachher-Wischer')+'">◐</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
       `<div class="cs-card add${ADD?' on':''}" id="shiny-cAdd"><span class="pl">＋</span><b>Station</b><small>hinzufügen</small></div>`;
     $('cAdd').onclick=()=>{if(T.busy)return;ADD=!ADD;$('stxBar').hidden=!ADD;$('cAdd').classList.toggle('on',ADD);if(ADD){stxOpts();$('stxBar').scrollIntoView({block:'nearest',behavior:'smooth'});}};
     box.querySelectorAll('.cs-card[data-i]').forEach(el=>{const i=+el.dataset.i;
@@ -1358,11 +1358,13 @@
     m.innerHTML=`<b>${HBW.esc(stName(o))}</b><div class="bar"><button data-a="on" class="${o.on&&!na?'on':''}"${na?' disabled':''}>${o.on&&!na?'☑ Im Short':'☐ Ausgeblendet'}</button>`+
       (MENU?`<button data-a="side" class="${o.side?'on':''}" title="Station hängt rechts neben dem Weg: geht von der vorigen Station ab und führt hoch zur nächsten">↱ Abzweig</button>`:'')+
       (cu?`<button data-a="wp" class="${o.wp?'on':''}" title="Nach dem Ankommen: Wischer zeigt links das Original, rechts das Custom">◐ Vorher/Nachher</button>`:'')+
+      (t.r==='orig'&&!na?`<button data-a="wp" class="${o.wp?'on':''}" title="Original und Shiny in einer Station: landet als Original, dann wischt das Shiny herein (Shiny-Station wird dafür ausgeblendet)">◐ Mit Shiny</button>`:'')+
       (o.k?'':'<button data-a="del">✕ Entfernen</button>')+'<button data-a="x">Fertig</button></div>'+
       (cu&&n>1?`<div class="bar"><span>Variante</span>${[...Array(n)].map((_,j)=>`<button data-v="${j}" class="cs-var${j===cv?' on':''}">${LET2[j]}</button>`).join('')}</div>`:'');
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;const L2=stlGet(),q=L2[MENU];if(!q)return;const a=b.dataset.a;
       if(a==='x'){MENU=-1;cardsUI();return;}
-      if(a==='on')q.on=!q.on;else if(a==='side'){if(q.side)delete q.side;else q.side=true;}else if(a==='wp'){if(q.wp)delete q.wp;else q.wp=1;}else if(a==='del'){L2.splice(MENU,1);MENU=-1;}
+      if(a==='on')q.on=!q.on;else if(a==='side'){if(q.side)delete q.side;else q.side=true;}else if(a==='wp'){if(q.wp)delete q.wp;else q.wp=1;
+        const t2=norm(q);if(t2.r==='orig')L2.forEach(x=>{if(x===q||stNA(x))return;const u=norm(x);if(u.r==='shiny'&&u.f===t2.f&&u.s===t2.s)x.on=!q.wp;});}   // v591: Shiny-Station derselben Quelle aus-/wieder einblendenelse if(a==='del'){L2.splice(MENU,1);MENU=-1;}
       else if(b.dataset.v!=null){const j=+b.dataset.v,act=activeIdx(L2)===MENU;q.v=j;if(act&&norm(q).f===P.id){P.cur=j;perTouch();stlSave(L2);uiAll();return;}}
       stlSave(L2);});}
   // beim Ziehen nicht scrollen (iOS: nur ein nicht-passiver Listener kann das Scrollen verhindern)
@@ -1648,7 +1650,8 @@ T0=n.role==='custom'?TT(v,src):null;
     b.fill=null;b.ring=1;J.liq=null;}
   async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
     const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
-    if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});}
+    const half=()=>J.nodes.forEach(n=>{if(!n.os||!n.osl||n.s.r!==n.os)return;const sl=n.osl;show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.ws=sl;n.wp=0;tween(500,k=>{n.wp=0.5*ease(k);});});   // v591: Original ◐ Shiny halb/halb
+    if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();}
   /* ---------- v571 Effekte (Standard aus): ◐ Wischer, 🌈 Holo-Glanz, 💥 Kamera-Ruck ---------- */
   let WSL=null;const HO=document.createElement('canvas'),HOX=HO.getContext('2d');
   function punch(a){if(S.fxP)J.pk={t0:performance.now(),a:a||1};}
@@ -1692,8 +1695,23 @@ T0=n.role==='custom'?TT(v,src):null;
     g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(cl(p-bw-0.001),'rgba(255,255,255,0)');HOC.forEach((c,i)=>g.addColorStop(cl(p-bw+(i+0.5)*2*bw/HOC.length),c));
     g.addColorStop(cl(p+bw+0.001),'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,0)');HOX.fillStyle=g;HOX.fillRect(0,0,w,w);HOX.globalCompositeOperation='source-over';
     wx.save();wx.globalCompositeOperation='screen';wx.globalAlpha=n.vis*0.9;wx.drawImage(HO,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.restore();}
-  async function fxLand(n){if(n.cls!=='c')return;if(n.ro)await fxWipe(n);fxHolo(n);}
-  function jClear(){if(WSL)slots.delete(WSL);J.pk=null;J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
+  /* v591 Original ◐ Shiny in einer Station (Wunsch des Nutzers: wer schneller redet, braucht nicht zwei Stationen): Station landet als Original,
+     dann wischt die Kante von rechts nach links das Shiny herein (hält kurz in der Mitte), Name, Ring und Farbkreise wechseln zum Shiny.
+     Danach zeigt die Station das Shiny (Übergang zur nächsten startet vom Shiny), im Überblick halb Original / halb Shiny. */
+  function osReset(n){if(!n.os)return;if(n.osl)slots.delete(n.osl);n.ws=null;n.wp=0;n.col='#ffffff';if(n.name0)n.name=n.name0;if(n.pal0){n.pal=null;n.pal0=null;}}
+  async function fxOS(n){if(!n.osl){const c=document.createElement('canvas');c.width=c.height=NS;n.osl=slot(c);n.osl.circ=true;}const sl=n.osl;
+    show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.ws=sl;n.wp=1;n.s.r=n.os;n.s.dirty=true;   // Original liegt darüber, darunter schon das Shiny (gleicher Takt)
+    let mix=null;if(S.pal&&n.pal&&n.pal.length){try{const k=n.role;n.role='shiny';const p2=palSurf(n);n.role=k;
+        if(p2&&p2.length===n.pal.length){const rg=c=>(String(c).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);n.pal0=n.pal;
+          const A=n.pal.map(o=>rg(o.col)),B=p2.map(o=>rg(o.col));n.pal=n.pal.map(o=>Object.assign({},o));
+          mix=k2=>n.pal.forEach((o,i)=>{o.col='rgb('+A[i].map((x,j)=>Math.round(x+(B[i][j]-x)*k2)).join(',')+')';});}}catch(e){}}
+    const set=w=>{n.wp=w;if(mix)mix(1-w);};
+    n.name0=n.name0||n.name;
+    try{await HBW.sleep(300);await tween(650,k=>set(1-0.5*ease(k)));n.col='#fdd835';snd('shiny');sparkle(22);setLab('Shiny <span class="st">✦</span>','s');
+      await HBW.sleep(320);await tween(560,k=>set(0.5*(1-ease(k))));}
+    finally{set(0);n.ws=null;slots.delete(sl);n.col='#fdd835';n.name=n.name0+' · Shiny';}}
+  async function fxLand(n){if(n.os&&n.cls==='o')return fxOS(n);if(n.cls!=='c')return;if(n.ro)await fxWipe(n);fxHolo(n);}
+  function jClear(){if(WSL)slots.delete(WSL);J.nodes.forEach(n=>{if(n.osl)slots.delete(n.osl);});J.pk=null;J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
   // Preset einer anderen Form lesen, ohne das bearbeitete Pokémon zu wechseln (für Form-Stationen)
   async function buildP(id){const art=await getPair(id,'art'),old=perGet(id);let g,Fr,FA=null;
     if(old&&old.sv===2&&old.F&&old.g&&old.g.length&&old.g[0].s){g=old.g;Fr=old.F;FA=old.FA||null;}else{const d=detectArt(art,id);g=d.g;Fr=d.F;}
@@ -1709,8 +1727,9 @@ T0=n.role==='custom'?TT(v,src):null;
         const M=Q||P,v=t.r==='custom'?M.vars[Math.min(t.v??M.cur,M.vars.length-1)]:undefined;
         if(!Q&&v&&pxK(t.s)&&!((v.ts||{})[t.s]||[]).some(x=>x)&&!J.warn.includes(stName(o)))J.warn.push(stName(o));   // anderes Sprite noch nicht eingefärbt
         const r=Q?await withP(Q,()=>render(t.f,t.s,t.r,v)):await render(t.f,t.s,t.r,v);if(!r)continue;
-        let ro=null;if(o.wp&&t.r==='custom')try{ro=Q?await withP(Q,()=>render(t.f,t.s,'orig')):await render(t.f,t.s,'orig');}catch(e){}   // Wischer: Original derselben Quelle
-        L.push({name:stStage(o),col:t.r==='orig'?'#ffffff':t.r==='shiny'?'#fdd835':'#d9b8ff',cls:t.r==='orig'?'o':t.r==='shiny'?'s':'c',src:t.s,role:t.r,Q,v,r,side:!!o.side,ro,
+        let ro=null,os=null;if(o.wp&&t.r==='custom')try{ro=Q?await withP(Q,()=>render(t.f,t.s,'orig')):await render(t.f,t.s,'orig');}catch(e){}   // Wischer: Original derselben Quelle
+        if(o.wp&&t.r==='orig')try{os=Q?await withP(Q,()=>render(t.f,t.s,'shiny')):await render(t.f,t.s,'shiny');}catch(e){}   // v591: Original ◐ Shiny in einer Station
+        L.push({name:stStage(o),col:t.r==='orig'?'#ffffff':t.r==='shiny'?'#fdd835':'#d9b8ff',cls:t.r==='orig'?'o':t.r==='shiny'?'s':'c',src:t.s,role:t.r,Q,v,r,side:!!o.side,ro,os,
           snd:t.r==='orig'?null:t.r==='shiny'?'shiny':isPx(t.s)?'pop':'custom'});}catch(e){}}
     return L;}
 
@@ -1725,7 +1744,7 @@ T0=n.role==='custom'?TT(v,src):null;
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0)bgStart();
-    if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.lines=[];
+    if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.lines=[];
       const n0=J.nodes[0];
       if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
         snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);punch(1);palGrow(n0);await fxLand(n0);return;}
@@ -1735,7 +1754,7 @@ T0=n.role==='custom'?TT(v,src):null;
     if(s.a==='jfin'){await jFinale(false);J.nodes.filter(n=>n.cls==='c').forEach((n,i)=>fxHolo(n,i*140));return;}
   }
   // Vorher/Nachher-Wischer (1,53 s) zählt in die „Pause nach jedem Schritt“ (v578, Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station)
-  const wpMs=k=>{const n=J.nodes[k];return n&&n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
+  const wpMs=k=>{const n=J.nodes[k];return !n?0:n.os?1830:n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
     estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
     pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit
