@@ -1835,7 +1835,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 595</div>
+  <div id="verTag">Version 596</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -7525,7 +7525,36 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   // Flächen aus licht-unabhängigen Gruppen: nur wirklich gleich aufgebaute zusammenlegen
   // 3D-Modelle mit eigenen, strengeren Regeln (kx in surfacesK). Nur hier eintragen, wenn das Problem bei genau diesem Pokémon auftrat.
   const STRICT3=new Set([864]);
-  function surfacesF(G,soft,id){const kx=soft===2&&STRICT3.has(+id);const F=surfacesK(G,soft,false,kx);if(soft!==2)return F;
+  // Pokémon-eigene Flächen (v596, Nutzer: Kyurem – Eis und grauer Körper wurden eine Fläche, 3D von Schwarzem/Weißem Kyurem bunt gemischt).
+  // Die allgemeinen Regeln trennen das nicht (Eis bleibt im Shiny hell, der Körper wird dunkel – liegt aber innerhalb der Toleranz).
+  // Statt neuer Regeln für alle: je Nummer und Quelle Körperteile mit Vorbild-Merkmalen (feat-Vektoren der von Hand zugeordneten Gruppen).
+  // Jede Gruppe kommt zum Teil mit dem nächsten Vorbild; passt keins (Abstand > PARTMAX), bleibt sie eine eigene Fläche.
+  // px gilt nur für das Gen-5-Sprite (animiert/still). Wirkt nur bei frischer Erkennung / „Flächen neu erkennen“ (Grundsatz).
+  const PARTMAX=0.35,PARTS={
+    646:{art:{'Körper':[[0.02,-0.36,-0.28,-0.34,0,0.33,0.26],[0.04,-0.04,-0.27,-0.30,0,0.39,0.48],[-0.03,-0.01,-0.06,-0.07,0,0.14,0.21],[-0.02,-0.18,-0.50,-0.47,1.05,0.47,0.54]],
+        'Eis':[[-0.24,-0.04,-0.17,-0.11,0,0.60,0.46],[-0.49,-0.27,-0.25,-0.43,0,0.59,0.35],[-0.31,-0.18,-0.15,-0.27,0,0.60,0.51],[-0.54,-0.28,-0.28,-0.44,0.75,0.59,0.32],[-0.12,0.02,-0.10,-0.02,0,0.55,0.27],
+          [-0.14,-0.36,0.01,-0.46,0,0.59,0.31],[-0.38,-0.16,-0.21,-0.28,0,0.59,0.41],[-0.02,-0.05,-0.01,-0.05,0,0.60,0.79],[0.07,-0.42,-0.09,-0.27,0.01,0.59,0.41]],
+        'Schwanzflosse':[[-0.14,-0.55,0.07,-0.72,1.04,0.58,0.21]],'Krallen':[[0.11,0.09,0.11,0.07,0,0.60,0.54]],'Gelb':[[-0.21,0.95,0.75,-0.22,0.79,0.54,0.01]]},
+      px:{'Eis':[[-0.60,-0.80,0.09,-0.79,0.75,0.58,0],[-0.42,-0.63,0.05,-0.80,1.05,0.56,0.13],[-0.15,-0.79,0.05,-0.80,1.05,0.55,0.14],[-0.50,-0.86,0.03,-0.80,0.84,0.54,0],[-0.44,-0.36,-0.08,-0.22,0,0.61,0.38]],
+        'Körper':[[-0.04,-0.53,-0.45,-0.58,1.05,0.44,0.29],[0.07,-0.24,-0.54,-0.38,1.05,0.42,0.38],[0.14,-0.52,-0.28,-0.33,0,0.42,0.16],[0,0,0,0,0,0.60,0.16]],
+        'Krallen':[[0,0,0,0,0,0.60,0.90],[0,0,0,0,0,0.60,0.77]],'Gelb':[[-0.20,0.98,0.77,-0.21,0.85,0.43,0],[0,1,0.77,-0.23,0.49,0.43,0]]},
+      '3d':{'Körper':[[-0.08,-0.08,-0.24,-0.26,0,0.43,0.53],[-0.07,-0.08,-0.16,-0.20,0,0.45,0.42],[-0.05,-0.06,-0.08,-0.09,0,0.50,0.30]],
+        'Eis':[[-0.29,-0.39,0.11,-0.47,0,0.57,0.32],[-0.39,-0.14,0.01,-0.17,0,0.59,0.51],[-0.51,-0.50,0.04,-0.57,0.70,0.59,0.21],[-0.13,-0.05,0.03,-0.05,0,0.60,0.74],[-0.34,-0.72,0.10,-0.73,0.82,0.58,0.11],
+          [-0.19,-0.67,0.29,-0.72,1.01,0.57,0.18],[-0.36,-0.47,0.29,-0.67,1.02,0.57,0.30],[-0.09,-0.89,0.22,-0.76,0.87,0.58,0.05],[-0.63,-0.27,-0.03,-0.37,0.47,0.59,0.27],[-0.17,-0.63,0.11,-0.59,0.79,0.58,0.17],[-0.30,-0.14,0.31,-0.40,0,0.57,0.57]],
+        'Krallen & Stacheln':[[0.11,-0.25,0.11,-0.18,0,0.56,0.45]],'Gelb':[[-0.27,0.95,0.71,-0.34,0.66,0.49,0.01]]}},
+    10022:{'3d':{'Schwarz':[[-0.01,-0.01,-0.01,0,0,0.56,0.38]],'Grau':[[-0.06,-0.08,-0.18,0.16,0,0.39,0.51],[-0.22,-0.21,-0.35,0.22,0,0.51,0.35]],
+        'Leuchten':[[-0.64,-0.76,-0.67,0.44,0.90,0.58,0],[-0.94,-0.32,-0.75,0.27,0.75,0.58,0],[-0.81,-0.57,-0.71,0.35,0.78,0.58,0],[-0.50,-0.54,-0.65,0.40,0.95,0.57,0.15],[-0.45,-0.30,-0.62,0.38,1.02,0.54,0.33],[-0.66,-0.59,-0.37,-0.16,0.40,0.58,0.06]],
+        'Eis':[[-0.68,-0.45,0.06,-0.58,0.62,0.59,0.15],[-0.54,-0.63,0.16,-0.73,0.82,0.58,0.12],[-0.47,-0.47,0.06,-0.53,0.70,0.59,0.21],[-0.36,-0.33,0.03,-0.36,0,0.58,0.30],[-0.71,-0.28,-0.01,-0.37,0.42,0.59,0.19],[-0.12,-0.04,-0.04,-0.01,0,0.60,0.76]],
+        'Gelb':[[-0.27,0.91,0.69,-0.30,0.54,0.47,0.02]]}},
+    10023:{'3d':{'Weiß':[[0,0,-0.16,-0.02,0,0.58,0.82],[-0.02,-0.01,-0.12,-0.02,0,0.58,0.62]],'Körper':[[-0.06,-0.08,-0.13,0.07,0,0.40,0.39],[-0.07,-0.08,-0.18,0.13,0,0.39,0.60]],
+        'Eis':[[-0.51,-0.47,0.08,-0.59,0.75,0.57,0.21],[-0.58,-0.63,0.13,-0.76,0.84,0.57,0.10],[-0.68,-0.27,0,-0.47,0.57,0.58,0.21],[-0.35,-0.29,0.01,-0.36,0,0.56,0.33]],
+        'Rot':[[0.88,0.45,0.70,0.36,0.62,0.68,0],[0.95,0.29,0.74,0.28,0.69,0.62,0],[0.74,0.17,0.46,0.17,0.56,0.60,0.16],[0.94,0.28,0.72,0.34,0.99,0.51,0.01]],
+        'Turbine':[[0.30,0.04,0.33,0.25,0,0.48,0.52],[0.39,0.05,0.63,0.39,1.05,0.42,0.44],[0.62,0.14,0.70,0.38,1.05,0.44,0.26]],'Gelb':[[-0.27,0.89,0.67,-0.34,0.77,0.51,0.03]]}}};
+  function surfacesP(G,pt){const ks=Object.keys(pt),by=ks.map(()=>[]),own=[];
+    G.forEach((g,i)=>{if(!g.f){own.push([i]);return;}let b=-1,bd=1e9;ks.forEach((k,j)=>pt[k].forEach(v=>{const d=fd(g.f,v);if(d<bd){bd=d;b=j;}}));if(bd>PARTMAX)own.push([i]);else by[b].push(i);});
+    return[...by.filter(x=>x.length),...own];}
+  function surfacesF(G,soft,id,pk){const pt=pk&&PARTS[+id]&&PARTS[+id][pk];if(pt)return surfacesP(G,pt);
+    const kx=soft===2&&STRICT3.has(+id);const F=surfacesK(G,soft,false,kx);if(soft!==2)return F;
     // 3D-Klumpen (v562): nur wenn EINE Fläche ≥ 90 % des Pokémon ist, die Farbton-Regel unten zuschalten – alle anderen bleiben exakt wie bisher
     const tot=G.reduce((a,g)=>a+g.n,0)||1,mx=Math.max(...F.map(f=>f.reduce((a,i)=>a+G[i].n,0)));return mx/tot>=0.9?surfacesK(G,soft,true,kx):F;}
   function surfacesK(G,soft,kl,kx){const par=G.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -7782,7 +7811,9 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   const M3=[['generation-ix','champions','webp','Pokémon Champions'],['generation-ix','legends-za','webp','Legenden: Z-A'],['generation-ix','scarlet-violet','webp','Karmesin & Purpur'],
     ['generation-viii','legends-arceus','webp','Legenden: Arceus'],['generation-viii','brilliant-diamond-shining-pearl','webp','Strahlender Diamant & Leuchtende Perle'],['generation-viii','sword-shield','webp','Schwert & Schild'],
     ['generation-vii','lets-go-pikachu-lets-go-eevee','gif',"Let's Go Pikachu & Evoli"],['generation-vii','ultra-sun-ultra-moon','gif','Ultrasonne & Ultramond']];
-  const m3Url=(m,id,sh)=>HBW.SPR+'versions/'+m[0]+'/'+m[1]+'/'+(sh?'shiny/':'')+id+'.'+m[2];
+  // Im Sprite-Archiv vertauscht (v596, Nutzer: Schwarzes Kyurem 3D zeigte das weiße und umgekehrt): Karmesin & Purpur 10022 = Weißes, 10023 = Schwarzes Kyurem.
+  const M3SWAP={'scarlet-violet':{10022:10023,10023:10022}};
+  const m3Url=(m,id,sh)=>HBW.SPR+'versions/'+m[0]+'/'+m[1]+'/'+(sh?'shiny/':'')+((M3SWAP[m[1]]||{})[id]||id)+'.'+m[2];
   const m3Cache=new Map();
   function newest3d(id){if(!m3Cache.has(id))m3Cache.set(id,(async()=>{
       for(const m of M3){try{const r=await fetch(m3Url(m,id,false),{method:'HEAD'});if(r.ok)return{url:sh=>m3Url(m,id,sh),game:m[3]};}catch(e){}}
@@ -8069,10 +8100,10 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
   const EY=(v,src)=>src==='art'?P.ey:own(v,src)&&P.S&&P.S[src]?P.S[src].ey:null;
   const PS=(v,src)=>({g:GG(v,src),F:FF(v,src),ey:EY(v,src)}),CG=()=>GG(V(),srcOf(P.id));
-  function detectArt(art,id){if(art.miss)throw new Error('shiny');const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g,1)};}
+  function detectArt(art,id){if(art.miss)throw new Error('shiny');const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1);return{g,F:surfacesF(g,1,id,'art')};}
   async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src);if(pr.miss)throw new Error('shiny');const fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
-    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,isPx(src)?0:src==='3d'?2:1,Q.id);
+    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,isPx(src)?0:src==='3d'?2:1,Q.id,isPx(src)?(['a','bw'].includes(pxO(Q.id,src)[0])?'px':null):src==='3d'?'3d':'art');
     const ey=Q.S[src]&&Q.S[src].ey,ek=Q.S[src]&&Q.S[src].ek;Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice()),ey,dn:src==='3d'?1:undefined,ek};return Q.S[src];}   // Augen bleiben beim Neu-Erkennen
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}

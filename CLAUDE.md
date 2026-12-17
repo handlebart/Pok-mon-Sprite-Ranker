@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 17.12.2026 · letzte ausgelieferte Version: **595**
+Stand: 17.12.2026 · letzte ausgelieferte Version: **596**
 
 ## 1. Was ist handlebart?
 
@@ -197,6 +197,9 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 - **Artwork-Merkmale im Preset (v550, Nutzer: Mega-Hundemon sauber eingefärbt, andere Karte bearbeitet, im Ablauf andere Flächen – ohne Zutun):** `process` ordnet Pixel nach Merkmalen zu, wenn die Gruppen `f` haben (`fd`), sonst nach reiner Farbe (`jd`). `perTouch` speicherte `f` für Pixel/3D, **für das Artwork aber nicht**. Frisch erkannt (in der Sitzung) also Merkmale, aus dem Speicher (App-Neustart, Form-Station im Ablauf über `buildP`, Kartenwechsel über `loadMon`) Farbe → 7 % der Pixel von Mega-Hundemon in anderer Fläche. Jetzt wird `f` auch fürs Artwork gespeichert (4 Nachkommastellen); Bild nach Neuladen pixelgleich. **Alte Presets ohne `f` bleiben absichtlich bei der Farb-Zuordnung** (so wurden sie eingefärbt und abgenommen – Grundsatz). Ein Preset, das schon falsch aussieht (Mega-Hundemon), heilt nur über „Flächen neu erkennen“ am Artwork. Vermutlich war das auch der Grund, warum die Mega-Hundemon-Flächen am iPhone (v547) anders aussahen als im Container.
 - **Shiny-Bild fehlt (v550):** Ließ sich das Shiny nicht laden, lief alles still ohne Shiny weiter (Zuordnung ohne Abgleich → Flächen verrutschen), und das für die ganze Sitzung (gemerkt in `media`). Jetzt `tryS`: bis zu 3 Versuche; 404 = gibt es wirklich nicht (kein Fehler); sonst `pr.miss` → Warnung im Status, Paar und Bild werden nicht gemerkt (nächster Aufruf lädt neu), und **ohne Shiny wird nie erkannt** (`detectArt`/`ensureSrc` werfen `shiny`, Meldung über `lerr`) – sonst würde eine schlechte Einteilung gespeichert. Test: `test/reload1.py` (Hooks im Kopf).
+
+- **Pokémon-eigene Flächen (v596, `PARTS` in `cs.js`, Nutzer: Kyurem „ordentliche Flächen, die wirklich die Körperteile einfärben“):** Kyurem: Eis und grauer Körper wurden eine Fläche (Artwork 89 %), 3D von Schwarzem/Weißem Kyurem bunt gemischt – allgemeine Regeln trennen das nicht (Shiny-Helligkeitsverhältnis Körper 0,6–0,8 ↔ Eis 1,0 liegt in der Toleranz). Statt Regeln für alle: je Nummer + Quelle (`art`, `px` = nur Gen-5-Sprite animiert/still, `3d`) Körperteile mit Vorbild-Merkmalen (`feat`-Vektoren der von Hand zugeordneten Gruppen). `surfacesF(G,soft,id,pk)` → `surfacesP`: jede Gruppe zum Teil des nächsten Vorbilds (`fd`), Abstand > `PARTMAX` 0,35 = eigene Fläche. Teile: 646 Artwork Körper/Eis/Schwanzflosse/Krallen/Gelb, Pixel Eis/Körper/Krallen/Gelb, 3D Körper/Eis/Krallen & Stacheln/Gelb; 10022 (Schwarz) 3D Schwarz/Grau/Leuchten/Eis/Gelb; 10023 (Weiß) 3D Weiß/Körper/Eis/Rot/Turbine/Gelb. Mit 4 Start-Werten stabil (Artwork bei einem Start-Wert ohne eigene Krallen-Gruppe → Krallen beim Eis). Nur frische Erkennung / „Flächen neu erkennen“. **Weitere Pokémon genauso:** Gruppen ansehen, von Hand zuordnen, `f` als Vorbilder eintragen. Test: `test/kyu1.py` (Hook im Kopf).
+- **3D Schwarzes/Weißes Kyurem vertauscht (v596):** im Sprite-Archiv ist Karmesin & Purpur 10022 das Weiße, 10023 das Schwarze → `M3SWAP` in `m3Url` tauscht die Nummern nur für diese Quelle.
 
 **Grundsatz für neue Erkennungs-Regeln (Nutzer, 12.12.2026):**
 - **Bestehende Shorts dürfen sich nie ändern.** Das ist durch die Speicherung gesichert: Ein Preset (`S.per[id]`) enthält Gruppen und Flächen jeder Quelle (`g/F`, `S[src].g/F`); `loadMon`/`buildP` übernehmen sie und erkennen nicht neu. Neue Regeln wirken nur bei frischer Erkennung (neues Pokémon, Quelle zum ersten Mal geöffnet) oder „Flächen neu erkennen“. **Keine Migration einbauen, die gespeicherte Flächen neu berechnet** (wie früher `sv!==2` → `recalc`), ohne den Nutzer zu fragen.
@@ -398,6 +401,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v593:** Fix zu v592: Clip lief beim Mittippen am iPhone gar nicht (Standbild, alle Zeiten 0). Neu geladen wird jetzt nach Abbrechen/Clipende statt beim Start.
 - **v594:** Custom-Shiny: 🖼 Thumbnail-Knopf – Station wählen, Bild mit Name + „Custom-Shiny“, Original ◐ Station, Kante nach dem Übergang (Liquid/Pixelwolke).
 - **v595:** Thumbnail: Regler „Teilung“ – Kante zwischen Original und Station frei verschiebbar (20–80 %), je Station gemerkt, Vorschau folgt beim Schieben.
+- **v596:** Custom-Shiny: Kyurem-Flächen je Körperteil (Artwork, Pixel Gen 5, 3D; 3D Schwarzes/Weißes Kyurem). 3D Schwarzes ↔ Weißes Kyurem war vertauscht (liegt so im Sprite-Archiv).
 
 ## 6. Entscheidungen und Gründe
 
