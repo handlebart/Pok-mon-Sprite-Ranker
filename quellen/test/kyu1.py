@@ -4,7 +4,7 @@
 import asyncio
 from common import *
 from playwright.async_api import async_playwright
-EXP={(646,'art'):5,(646,'px'):4,(646,'3d'):4,(10022,'3d'):5,(10023,'3d'):6}
+EXP={(646,'art'):5,(646,'px'):4,(646,'3d'):4,(10022,'3d'):5,(10023,'3d'):6,(10022,'art'):4,(10023,'art'):5}
 async def main():
     bad=[]
     async with async_playwright() as p:
