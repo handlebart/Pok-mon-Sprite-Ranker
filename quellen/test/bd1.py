@@ -41,10 +41,10 @@ async def main():
         for k,t in enumerate([0.3,SW*0.45,SW*0.95]):
             await pg.evaluate(f"()=>{{document.querySelector('#shinyView .hbw-clip').currentTime={t}}}");await pg.wait_for_timeout(500);await st.screenshot(path=SHOTS+f'/bd_{k}.png')
         # Lage: links, geneigt, Titel deckungsgleich mit dem Bühnen-Titel
-        tb=await pg.evaluate("()=>{const r=e=>e.getBoundingClientRect();const a=r(document.querySelector('#shinyView .cs-badge .cs-title .n')),b=r(document.querySelector('#shinyView .hbw-layer .cs-title .n')),s=r(document.querySelector('#shinyView .hbw-stage')),c=r(document.querySelector('#shinyView .cs-bdr'));return [a.x-b.x,a.y-b.y,(c.left-s.left)/s.width,(c.right-s.left)/s.width,getComputedStyle(document.querySelector('#shinyView .cs-bdr')).transform]}")
-        print('Titel-Versatz, Abzeichen links/rechts (Anteil Breite), Drehung:',tb)
+        tb=await pg.evaluate("()=>{const r=e=>e.getBoundingClientRect();const a=r(document.querySelector('#shinyView .cs-badge .cs-title .n')),b=r(document.querySelector('#shinyView .hbw-layer .cs-title .n')),s=r(document.querySelector('#shinyView .hbw-stage')),q=document.querySelector('#shinyView .cs-bdc'),c=r(q),cx=(c.left+c.right)/2,rr=q.offsetWidth/2;return [a.x-b.x,a.y-b.y,(cx-rr-s.left)/s.width,(cx+rr-s.left)/s.width,getComputedStyle(document.querySelector('#shinyView .cs-bdr')).transform]}")
+        print('Titel-Versatz, Kreis links/rechts (Anteil Breite), Drehung:',tb)
         if abs(tb[0])>0.5 or abs(tb[1])>0.5:F.append('Titel nicht deckungsgleich')
-        if tb[3]>0.3:F.append('Abzeichen reicht zu weit in die Mitte')
+        if tb[2]<0.08 or tb[3]>0.3:F.append('Abzeichen reicht zu weit in die Mitte')
         print('Fehler:',F+e)
         await b.close()
 asyncio.run(main())

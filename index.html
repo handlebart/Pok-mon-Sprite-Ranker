@@ -1284,19 +1284,19 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #shinyView .cs-bdc{position:relative;border-radius:50%;background:radial-gradient(circle,rgba(46,48,58,.92),rgba(18,19,24,.92));border:solid #b9c0cc;box-shadow:0 0 0 .25em rgba(0,0,0,.35),0 .3em 1em rgba(0,0,0,.55);overflow:hidden;transition:border-color .25s}
 #shinyView .cs-bdc canvas{position:absolute;inset:0;width:100%;height:100%}
 #shinyView .cs-bdx{display:flex;flex-direction:column;align-items:center}
-#shinyView .cs-bdl{transition:color .25s}
+#shinyView .cs-bdl{display:none}   /* v601: ohne Schriftzug (Nutzer), nur Kreis + Punkte */
 #shinyView .cs-bdd{display:flex}
 #shinyView .cs-bdd i{border-radius:50%;background:rgba(255,255,255,.28);box-shadow:0 0 0 .12em #111}
 #shinyView .cs-bdd i:nth-child(1).on{background:#b9c0cc}
 #shinyView .cs-bdd i:nth-child(2).on{background:#fdd835}
 #shinyView .cs-bdd i:nth-child(3).on{background:#c9a2ff}
-#shinyView .hbw-stage.s .cs-bdr{left:3.5cqw;top:19cqh;gap:1.2cqw}
+#shinyView .hbw-stage.s .cs-bdr{left:8.5cqw;top:15.5cqh;gap:1.2cqw}
 #shinyView .hbw-stage.s .cs-bdc{width:19cqw;height:19cqw;border-width:.8cqw}
 #shinyView .hbw-stage.s .cs-bdx{width:19cqw;gap:.8cqw}
 #shinyView .hbw-stage.s .cs-bdl{font-size:4.6cqw}
 #shinyView .hbw-stage.s .cs-bdd{gap:1.4cqw}
 #shinyView .hbw-stage.s .cs-bdd i{width:2.6cqw;height:2.6cqw}
-#shinyView .hbw-stage.v .cs-bdr{left:3cqw;top:22cqh;gap:.7cqw}
+#shinyView .hbw-stage.v .cs-bdr{left:5cqw;top:19cqh;gap:.7cqw}
 #shinyView .hbw-stage.v .cs-bdc{width:11cqw;height:11cqw;border-width:.45cqw}
 #shinyView .hbw-stage.v .cs-bdx{width:11cqw;gap:.5cqw}
 #shinyView .hbw-stage.v .cs-bdl{font-size:2.7cqw}
@@ -1860,7 +1860,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 600</div>
+  <div id="verTag">Version 601</div>
   <div id="archivLink">Archiv</div>
 </div>
 
