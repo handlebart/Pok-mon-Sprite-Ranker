@@ -1632,7 +1632,7 @@ T0=n.role==='custom'?TT(v,src):null;
   const LQ=document.createElement('canvas'),LQX=LQ.getContext('2d',{willReadFrequently:true}),LC=document.createElement('canvas'),LCX=LC.getContext('2d',{willReadFrequently:true}),LS=document.createElement('canvas'),LSX=LS.getContext('2d');
   const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
     g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.45,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return c;})();
-  function liqDraw(L,X,Y,z,W,H){const q=0.4,w=Math.max(8,Math.round(W*q)),h=Math.max(8,Math.round(H*q));
+  function liqDraw(L,X,Y,z,W,H,out){out=out||wx;const q=0.4,w=Math.max(8,Math.round(W*q)),h=Math.max(8,Math.round(H*q));
     const sw=Math.max(4,Math.round(w/2)),sh=Math.max(4,Math.round(h/2));
     if(LQ.width!==w||LQ.height!==h){LQ.width=LC.width=w;LQ.height=LC.height=h;}if(LS.width!==sw||LS.height!==sh){LS.width=sw;LS.height=sh;}
     LQX.clearRect(0,0,w,h);LSX.clearRect(0,0,sw,sh);const rr=L.rad*z*q;
@@ -1649,7 +1649,7 @@ T0=n.role==='custom'?TT(v,src):null;
       // Glanz: Helligkeitsgefälle des Feldes von oben links → Lichtkante; Rand leicht abgedunkelt
       const up=y>2&&x>2?a[p-(w+1)*12+3]:0,dn=y<h-3&&x<w-3?a[p+(w+1)*12+3]:0,edge=Math.min(1,(v-T)/(255*0.25)),sh=Math.max(0,(dn-up)/255-0.15)*0.5*edge,dk=0.8+0.2*edge;
       a[p]=Math.min(255,lr*dk+255*sh);a[p+1]=Math.min(255,lg*dk+255*sh);a[p+2]=Math.min(255,lb*dk+255*sh);a[p+3]=255*Math.min(1,edge*1.6);}
-    LQX.putImageData(A,0,0);wx.imageSmoothingEnabled=true;wx.drawImage(LQ,0,0,w,h,0,0,W,H);}
+    LQX.putImageData(A,0,0);out.imageSmoothingEnabled=true;out.drawImage(LQ,0,0,w,h,0,0,W,H);}
   async function jLiquid(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
     const S0=jSample(a,38);b.s.dirty=true;draw(b.s);const S1=jSample(b,38);
     // oben im alten Bild fließt zuerst los und landet zuerst unten im neuen → das neue Bild füllt sich von unten
@@ -1890,7 +1890,7 @@ T0=n.role==='custom'?TT(v,src):null;
      (Name + „Custom-Shiny“, gleiche Lage → beim Wechsel bleibt er nahtlos stehen) und darunter ein kleiner Kreis, der im Kreis
      Original → Shiny → Custom zeigt (Custom als Silhouette mit „?“ oder schon in der Custom-Farbe). Standard aus (S.bd), S.bdM = 'sil'|'col'. ---------- */
   {const info=$('cInfo');if(info){const bar=document.createElement('div');bar.className='bar';bar.id='shiny-bdBar';
-    bar.innerHTML=`<label title="Solange du im Bild bist: Titel oben + kleiner Kreis Original → Shiny → Custom"><input type="checkbox" id="shiny-bd"> 🏷 Format-Abzeichen</label><span class="seg" id="shiny-bdM"><button data-x="sil">Silhouette ?</button><button data-x="col">Custom-Farbe</button></span><button id="shiny-bdArr">✥ Anordnen</button>`;
+    bar.innerHTML=`<label title="Solange du im Bild bist: Titel oben + kleiner Kreis Original → Shiny → Custom"><input type="checkbox" id="shiny-bd"> 🏷 Format-Abzeichen</label><span class="seg" id="shiny-bdA"><button data-x="0">◯ Kreis</button><button data-x="1">💧 Liquid-Bogen</button></span><span class="seg" id="shiny-bdM"><button data-x="sil">Silhouette ?</button><button data-x="col">Custom-Farbe</button></span><button id="shiny-bdArr">✥ Anordnen</button>`;
     info.after(bar);const ab=document.createElement('div');ab.className='bar';ab.id='shiny-bdArrBar';ab.hidden=true;
     ab.innerHTML=`<label style="flex:1">Größe <input type="range" id="shiny-bdSz" min="50" max="200" step="1" value="100" style="width:100%"></label><b id="shiny-bdSzV">100 %</b><button id="shiny-bdRst">↺</button><button class="pri" id="shiny-bdOk">✓ Fertig</button>`;
     bar.after(ab);const h=document.createElement('p');h.className='hint';h.id='shiny-bdArrH';h.hidden=true;h.textContent='Abzeichen auf dem Standbild mit dem Finger verschieben, zwei Finger = Größe. Je Format gemerkt.';ab.after(h);}}
@@ -1899,8 +1899,9 @@ T0=n.role==='custom'?TT(v,src):null;
     <div class="cs-bdr"><div class="cs-bdc"><canvas width="300" height="300"></canvas></div><div class="cs-bdx"><div class="cs-bdl hbw-t"></div><div class="cs-bdd"><i></i><i></i><i></i></div></div></div>`;
   T.stage.appendChild(BD.el);
   const bdCv=BD.el.querySelector('canvas'),bdX=bdCv.getContext('2d'),bdC=BD.el.querySelector('.cs-bdc'),bdL=BD.el.querySelector('.cs-bdl'),bdD=[...BD.el.querySelectorAll('.cs-bdd i')];
-  function bdUI(){const c=$('bd');if(!c)return;c.checked=!!S.bd;$('bdM').hidden=!S.bd;$('bdArr').hidden=!S.bd||BD.arr;$('bdArrBar').hidden=$('bdArrH').hidden=!BD.arr;$('bdM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(S.bdM||'sil')));}
+  function bdUI(){const c=$('bd');if(!c)return;c.checked=!!S.bd;$('bdM').hidden=$('bdA').hidden=!S.bd;BD.el.classList.toggle('arc',!!S.bdA);$('bdA').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(S.bdA?'1':'0')));$('bdArr').hidden=!S.bd||BD.arr;$('bdArrBar').hidden=$('bdArrH').hidden=!BD.arr;$('bdM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(S.bdM||'sil')));}
   if($('bd')){$('bd').onchange=()=>{if($('bd').checked)S.bd=1;else{delete S.bd;bdArrEnd();}save();bdUI();bdCheck();};
+    $('bdA').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='1')S.bdA=1;else delete S.bdA;save();bdUI();bdLayApply();BD.on=false;bdCheck();};
     $('bdM').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='sil')delete S.bdM;else S.bdM=b.dataset.x;save();bdUI();BD.on=false;bdCheck();};bdUI();}
   // Bilder: Artwork des Shorts (HOME) – Original, Shiny, Custom (Variante der ersten Custom-Artwork-Station, sonst die gerade gewählte)
   async function bdPrep(){if(!P)return;const id=HM(),st=stlGet().map(norm).find(t=>t.f===id&&t.r==='custom'&&t.s==='art');
@@ -1908,7 +1909,7 @@ T0=n.role==='custom'?TT(v,src):null;
     const v=M.vars[Math.min(st&&st.v!=null?st.v:M.cur,M.vars.length-1)],t={f:id,s:'art'},sil=(S.bdM||'sil')==='sil';
     const [o,s,c]=await Promise.all([thImg(t,'orig',undefined,M,300),thImg(t,'shiny',undefined,M,300),thImg(t,'custom',v,M,300)]);
     let cu=c;if(sil){cu=document.createElement('canvas');cu.width=cu.height=300;const x=cu.getContext('2d');x.drawImage(c,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#5b3a92';x.fillRect(0,0,300,300);}
-    BD.im={o,s,c:cu,sil};}
+    BD.im={o,s,c:cu,sil};baPrep(BD.im);}
   // v599: läuft einmal Original → Shiny → Custom und ist zum Wechsel fertig (Uhr = Clip-Zeit). Wechselzeit aus den getippten Zeiten
   // (beim Mittippen die alte); ohne Zeit 5,4 s. Custom steht ein Drittel der Zeit, bis zum Wechsel.
   const BDP=[['ORIGINAL','#b9c0cc','o'],['SHINY','#fdd835','s'],['CUSTOM','#c9a2ff','c']];
@@ -1923,7 +1924,70 @@ T0=n.role==='custom'?TT(v,src):null;
         if(al>0){const z=1+0.06*Math.sin(now/180);bdX.save();bdX.globalAlpha=al;bdX.translate(150,160);bdX.scale(z,z);bdX.font="150px 'Lilita One', system-ui";bdX.textAlign='center';bdX.textBaseline='middle';bdX.lineJoin='round';bdX.lineWidth=16;bdX.strokeStyle='#111';bdX.strokeText('?',0,0);bdX.fillStyle='#e6d2ff';bdX.fillText('?',0,0);bdX.restore();}}}
     const lt=BDP[cur][0]+(cur===2&&im&&im.sil?' ?':'');
     if(bdL.textContent!==lt){bdL.textContent=lt;bdL.style.color=BDP[cur][1];bdC.style.borderColor=BDP[cur][1];bdD.forEach((d,i)=>d.classList.toggle('on',i<=cur));}}
-  function bdLoop(now){if(!BD.on){BD.raf=0;return;}bdDraw(now);BD.raf=requestAnimationFrame(bdLoop);}
+  function bdLoop(now){if(!BD.on){BD.raf=0;return;}(S.bdA?baDraw:bdDraw)(now);BD.raf=requestAnimationFrame(bdLoop);}
+  /* ---------- v604 💧 Liquid-Bogen (Wunsch des Nutzers, Alternative zum Kreis, S.bdA=1): Liquid fließt von links außerhalb des Bildes herein,
+     wird zum Original (links), fließt im Bogen über dem Kopf zum Shiny (oben Mitte) und weiter zur Custom-Silhouette (rechts).
+     Immer nur eine Station sichtbar. Stil wie der Liquid-Übergang (liqDraw), nur schneller. Uhr = Clip-Zeit, Custom ist zum Wechsel fertig. ---------- */
+  const BA={cv:document.createElement('canvas'),box:document.createElement('div'),legs:null};
+  BA.cv.className='cs-bda-cv';BA.box.className='cs-bda';BD.el.append(BA.cv,BA.box);const BAX=BA.cv.getContext('2d');
+  const BAN=30,BAA=[205,270,335];   // Raster der Farbzellen, Winkel der drei Stationen auf dem Bogen (270° = oben)
+  function baCells(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,st=c.width/BAN,out=[];
+    for(let y=0;y<BAN;y++)for(let x=0;x<BAN;x++){const px=Math.min(c.width-1,Math.round((x+0.5)*st)),py=Math.min(c.height-1,Math.round((y+0.5)*st)),i=(py*c.width+px)*4;
+      if(d[i+3]>128)out.push({u:(x+0.5)/BAN-0.5,v:(y+0.5)/BAN-0.5,c:[d[i],d[i+1],d[i+2]]});}return out;}
+  function baPrep(im){let sd=4711;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;   // fester Zufall → jeder Durchlauf gleich
+    const C=[baCells(im.o),baCells(im.s),baCells(im.c)];
+    BA.legs=[0,1,2].map(k=>{const tgt=C[k].slice().sort((p,q)=>q.v-p.v),src=k?C[k-1].slice().sort((p,q)=>q.u-p.u):null,nt=tgt.length,ns=src?Math.max(1,src.length):1;
+      return tgt.map((t,j)=>{const s=src?src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]:{u:-0.3-rnd()*0.4,v:(rnd()-0.5)*0.35,c:t.c};
+        return{s,t,ph:rnd()*6.28,dl:j/Math.max(1,nt)*0.42+rnd()*0.02,sw:rnd()-0.5};});});}
+  // Lage: drei Stationen auf einem Kreisbogen über dem Kopf; Anordnen verschiebt/skaliert das Ganze (S.bdLay.as/av)
+  function baGeo(){const W=T.stage.offsetWidth||1,H=T.stage.offsetHeight||1,v=T.stage.classList.contains('v'),u=Math.min(W,H*0.5625),L=bdLay(),sc=L.s||1;
+    const R=0.34*u,D=0.27*u,cx=W/2,cy=(v?0.2:0.175)*H+R,P0=BAA.map(a=>[cx+R*Math.cos(a*Math.PI/180),cy+R*Math.sin(a*Math.PI/180)]);
+    const lh=0.075*u,bx0=P0[0][0]-D/2,bx1=P0[2][0]+D/2,by0=P0[1][1]-D/2,by1=P0[0][1]+D/2+lh,mx=(bx0+bx1)/2,my=(by0+by1)/2,ox=(L.x||0)/100*W,oy=(L.y||0)/100*H;
+    const tf=p=>[mx+(p[0]-mx)*sc+ox,my+(p[1]-my)*sc+oy];
+    return{W,H,u:u*sc,D:D*sc,P:P0.map(tf),C:tf([cx,cy]),R:R*sc,box:[mx+(bx0-mx)*sc+ox,my+(by0-my)*sc+oy,(bx1-bx0)*sc,(by1-by0)*sc]};}
+  // Takt aus der Wechselzeit: herein → Original steht → zerfließt → Shiny steht → zerfließt → Custom steht bis zum Wechsel
+  function baTime(){const sw=(T.clipSw&&T.clipSw())||5.4;let F=Math.max(0.35,Math.min(1.1,sw*0.14)),M=F*0.35,E=F*0.2,h=(sw-0.1-3*(F+E)-2*M)/3;
+    if(h<0.25){const f=Math.max(0.3,(sw-0.1-0.75)/(3*1.2+2*0.35));F=f;M=f*0.35;E=f*0.2;h=Math.max(0.1,(sw-0.1-3*(F+E)-2*M)/3);}
+    const L=[];let t=0.1;for(let k=0;k<3;k++){const m=k?M:0;L.push({m0:t,f0:t+m,e0:t+m+F,e1:t+m+F+E});t+=m+F+E+h;}return{F,M,E,L};}
+  const BAL=[['ORIGINAL','#b9c0cc','o'],['SHINY','#fdd835','s'],['CUSTOM','#c9a2ff','c']];
+  function baImg(x,G,k,al,lv){const im=BD.im;if(!im||al<=0)return;const p=G.P[k],D=G.D,c=im[BAL[k][2]];x.save();x.globalAlpha=al;
+    if(lv!=null){x.beginPath();x.rect(p[0]-D,lv,D*2,p[1]+D-lv);x.clip();}
+    x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=0.035*G.u;x.shadowOffsetY=0.01*G.u;x.drawImage(c,p[0]-D/2,p[1]-D/2,D,D);x.restore();}
+  function baLab(x,G,k,al,now){if(al<=0)return;const p=G.P[k],D=G.D,u=G.u,im=BD.im;x.save();x.globalAlpha=al;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+    if(k===2&&im&&im.sil){const z=1+0.06*Math.sin(now/180);x.save();x.translate(p[0],p[1]+D*0.03);x.scale(z,z);x.font=`${D*0.5}px 'Lilita One', system-ui`;x.lineWidth=D*0.05;x.strokeStyle='#111';x.strokeText('?',0,0);x.fillStyle='#e6d2ff';x.fillText('?',0,0);x.restore();}
+    x.font=`${0.062*u}px 'Lilita One', system-ui`;x.lineWidth=0.014*u;x.strokeStyle='#111';x.strokeText(BAL[k][0],p[0],p[1]+D*0.5+0.03*u);x.fillStyle=BAL[k][1];x.fillText(BAL[k][0],p[0],p[1]+D*0.5+0.03*u);x.restore();}
+  const baBz=(a,c,b,e)=>(1-e)*(1-e)*a+2*(1-e)*e*c+e*e*b;
+  function baDraw(now){const G=baGeo(),dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(G.W*dpr),ch=Math.round(G.H*dpr);
+    if(BA.cv.width!==cw||BA.cv.height!==ch){BA.cv.width=cw;BA.cv.height=ch;}
+    const b=BA.box.style,[bl,bt,bw,bh]=G.box;b.left=bl+'px';b.top=bt+'px';b.width=bw+'px';b.height=bh+'px';
+    const x=BAX;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cw,ch);x.setTransform(dpr,0,0,dpr,0,0);if(!BD.im||!BA.legs)return;
+    if(BD.arr){for(let k=0;k<3;k++){baImg(x,G,k,1);baLab(x,G,k,1,now);}return;}   // Anordnen: alle drei auf einmal
+    const vd=bdVid(),t=vd?vd.currentTime:0,TM=baTime(),D=G.D,tt=now/1000;
+    // welcher Abschnitt? k = Bein (0 herein, 1 Original→Shiny, 2 Shiny→Custom)
+    let k=0;for(let i=2;i>=0;i--)if(t>=TM.L[i].m0){k=i;break;}const Lg=TM.L[k];
+    if(t<Lg.m0){return;}   // noch nichts (ganz am Anfang)
+    const legs=BA.legs[k],tg=G.P[k],sp=k?G.P[k-1]:[-0.2*G.W,G.P[0][1]+0.16*G.u];
+    // Kontrollpunkt: Schnittpunkt der Tangenten am Bogen (Strom bleibt außen, nicht über dem Kopf); herein: von links unten
+    let ctl;if(k){const a=(BAA[k-1]+BAA[k])/2*Math.PI/180,hf=(BAA[k]-BAA[k-1])/2*Math.PI/180,r=G.R/Math.cos(hf);ctl=[G.C[0]+r*Math.cos(a),G.C[1]+r*Math.sin(a)];}
+    else ctl=[tg[0]-0.12*G.u,tg[1]+0.14*G.u];
+    const Lq={n:legs.length,rad:D/BAN*0.6,sc:new Float32Array(legs.length).fill(1),x:new Float32Array(legs.length),y:new Float32Array(legs.length),r:new Float32Array(legs.length),g:new Float32Array(legs.length),b:new Float32Array(legs.length),a:new Float32Array(legs.length)};
+    const put=(j,px,py,c,al)=>{Lq.x[j]=px;Lq.y[j]=py;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
+    const top=tg[1]-D*0.5,bot=tg[1]+D*0.5,SP=(q)=>k?[sp[0]+q.s.u*D,sp[1]+q.s.v*D]:[sp[0]+q.s.u*G.u,sp[1]+q.s.v*G.u];
+    if(t<Lg.f0){const m=(t-Lg.m0)/TM.M;   // 1) Zerfließen der alten Station
+      baImg(x,G,k-1,Math.max(0,1-m*2.5));baLab(x,G,k-1,Math.max(0,1-m*3),now);
+      legs.forEach((q,j)=>{const s=SP(q);put(j,s[0]+Math.sin(tt*7+q.ph)*D*0.012*m,s[1]+D*0.03*m*m+Math.cos(tt*6+q.ph)*D*0.01*m,q.s.c,Math.min(1,m*3));});
+      liqDraw(Lq,a=>a,a=>a,1,G.W,G.H,x);return;}
+    if(t<Lg.e0){const kk=(t-Lg.f0)/TM.F,FL=0.5,lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(kk-0.42)/0.55)));   // 2) Fließen + Füllen von unten
+      baImg(x,G,k,1,lv);
+      legs.forEach((q,j)=>{const e0=Math.max(0,Math.min(1,(kk-q.dl)/FL)),e=ease(e0),x1=tg[0]+q.t.u*D,y1=tg[1]+q.t.v*D;
+        if(e0>=1){const al=y1>lv+D*0.02?Math.max(0,1-(y1-lv)/(D*0.1)):1;put(j,x1+Math.sin(tt*6+q.ph)*D*0.006,Math.max(y1,lv),q.t.c,al);return;}
+        const s=SP(q),sx=s[0]+(k?Math.sin(tt*7+q.ph)*D*0.012:0),sy=s[1]+(k?D*0.03:0),wv=Math.sin(tt*2.2+q.ph*0.3)*D*0.08,mx=ctl[0]+q.sw*D*0.25,my=ctl[1]+wv+q.sw*D*0.12;
+        Lq.sc[j]=1+0.9*Math.sin(e*Math.PI);const cc=[0,1,2].map(i=>q.s.c[i]+(q.t.c[i]-q.s.c[i])*e);
+        put(j,baBz(sx,mx,x1,e),baBz(sy,my,Math.max(y1,lv),e),cc,1);});
+      liqDraw(Lq,a=>a,a=>a,1,G.W,G.H,x);return;}
+    if(t<Lg.e1){const m=(t-Lg.e0)/TM.E;baImg(x,G,k,1,top-D*0.1*m);   // 3) Rest zieht ins Bild ein
+      legs.forEach((q,j)=>put(j,tg[0]+q.t.u*D,tg[1]+q.t.v*D,q.t.c,Math.max(0,1-m)*0.6));liqDraw(Lq,a=>a,a=>a,1,G.W,G.H,x);baLab(x,G,k,m,now);return;}
+    baImg(x,G,k,1);baLab(x,G,k,1,now);}   // Station steht
   // sichtbar, solange das Kamerabild des Clips zu sehen ist (Video da, nicht ausgeblendet)
   const bdVid=()=>T.stage.querySelector('video.hbw-clip');
   // Bilder werden vorbereitet, sobald der Schalter an ist (nicht erst beim Start – sonst ruckelt die erste Sekunde), und nur neu,
@@ -1936,12 +2000,12 @@ T0=n.role==='custom'?TT(v,src):null;
   function bdCheck(){const v=bdVid(),vis=!!(S.bd&&P&&(BD.arr||v&&!v.hidden&&!v.classList.contains('off')));bdLayApply();
     BD.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';BD.el.classList.toggle('on',vis);
     if(vis&&!BD.on){BD.on=true;const ttl2=BD.el.querySelector('.cs-title');ttl2.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl2.querySelector('.s').textContent='Custom-Shiny';
-      bdWarm();bdDraw(performance.now());if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);}
+      bdWarm();(S.bdA?baDraw:bdDraw)(performance.now());if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);}
     else if(!vis){BD.on=false;bdWarm();}}
   {const v=bdVid();if(v)new MutationObserver(()=>bdCheck()).observe(v,{attributes:true,attributeFilter:['class','hidden','src']});}
   /* v603 ✥ Anordnen (Wunsch des Nutzers): Abzeichen auf dem ersten Bild des Clips verschieben (Finger) und skalieren (zwei Finger / Regler).
      S.bdLay[fmt] = {x,y (cqw/cqh Versatz), s (Größe)}, fmt 's' Shorts / 'v' Video; nur abweichende Werte. */
-  function bdFmt(){return T.stage.classList.contains('v')?'v':'s';}
+  function bdFmt(){return(S.bdA?'a':'')+(T.stage.classList.contains('v')?'v':'s');}   // v604: Liquid-Bogen mit eigener Lage ('as'/'av')
   function bdLay(){return((S.bdLay||{})[bdFmt()])||{x:0,y:0,s:1};}
   function bdLayApply(){const L=bdLay(),r=BD.el.querySelector('.cs-bdr');r.style.setProperty('--bx',L.x||0);r.style.setProperty('--by',L.y||0);r.style.setProperty('--bs',L.s||1);
     if($('bdSz')){$('bdSz').value=Math.round((L.s||1)*100);$('bdSzV').textContent=Math.round((L.s||1)*100)+' %';}}
@@ -1956,14 +2020,14 @@ T0=n.role==='custom'?TT(v,src):null;
     ['cPlay','cTap','cRec','cDel'].forEach(k=>{const b=$(k);if(b)b.addEventListener('click',bdArrEnd);});
     const ptr=new Map();let g0=null;const rr=BD.el.querySelector('.cs-bdr');
     const st0=()=>{const a=[...ptr.values()],L=bdLay(),R=T.stage.getBoundingClientRect();g0={L:{...L},R,c:a.map(p=>({...p})),d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0};};
-    rr.addEventListener('pointerdown',e=>{if(!BD.arr)return;e.preventDefault();ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});st0();});
+    [rr,BA.box].forEach(el=>el.addEventListener('pointerdown',e=>{if(!BD.arr)return;e.preventDefault();ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});st0();}));
     document.addEventListener('pointermove',e=>{if(!BD.arr||!ptr.has(e.pointerId)||!g0)return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...ptr.values()];
       if(a.length!==g0.c.length)return st0();
       const mx=a.reduce((s,p)=>s+p.x,0)/a.length-g0.c.reduce((s,p)=>s+p.x,0)/a.length,my=a.reduce((s,p)=>s+p.y,0)/a.length-g0.c.reduce((s,p)=>s+p.y,0)/a.length;
       let sc=g0.L.s||1;if(a.length>1&&g0.d>10)sc*=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/g0.d;
       bdLaySet({x:(g0.L.x||0)+mx/g0.R.width*100,y:(g0.L.y||0)+my/g0.R.height*100,s:sc});});
     const up=e=>{if(ptr.delete(e.pointerId)){if(ptr.size)st0();else g0=null;}};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
-    rr.addEventListener('touchmove',e=>{if(BD.arr)e.preventDefault();},{passive:false});
+    [rr,BA.box].forEach(el=>el.addEventListener('touchmove',e=>{if(BD.arr)e.preventDefault();},{passive:false}));
     bdUI();}
   $('thGo').onclick=()=>{if(T.busy)return;thMake();};
   $('thSh').onclick=async()=>{if(!TH_FILE)return;try{if(navigator.canShare&&navigator.canShare({files:[TH_FILE]})){await navigator.share({files:[TH_FILE]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
