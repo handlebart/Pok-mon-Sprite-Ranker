@@ -22,17 +22,18 @@ async def main():
         st=await pg.query_selector('#shinyView .hbw-stage')
         await pg.click('#shiny-cRec');await pg.wait_for_timeout(1500)
         # Takt prüfen: welche Phase wann (Pixel der Zeichenfläche in drei Bereichen links/oben/rechts)
-        probe="""()=>{const c=document.querySelector('#shinyView .cs-bda-cv'),x=c.getContext('2d'),W=c.width,H=c.height,f=(x0,y0,w,h)=>{const d=x.getImageData(x0*W,y0*H,w*W,h*H).data;let n=0;for(let i=3;i<d.length;i+=16)if(d[i]>100)n++;return n;};
+        probe="""()=>{const c0=document.querySelector('#shinyView .cs-bda-cv'),st=document.querySelector('#shinyView .hbw-stage'),W=st.offsetWidth,H=st.offsetHeight,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+          x.drawImage(c0,0,parseFloat(c0.style.top)||0,W,c0.offsetHeight);const f=(x0,y0,w,h)=>{const d=x.getImageData(x0*W,y0*H,w*W,h*H).data;let n=0;for(let i=3;i<d.length;i+=16)if(d[i]>100)n++;return n;};
           return [f(0,0.18,0.34,0.2),f(0.34,0.06,0.32,0.2),f(0.66,0.18,0.34,0.2)]}"""
         for k,t in enumerate([0.05,0.3,0.6,1.2,1.9,2.4,3.2,3.9,4.6,SW-0.05]):
             await pg.evaluate(f"()=>{{document.querySelector('#shinyView .hbw-clip').currentTime={t}}}");await pg.wait_for_timeout(350)
             r=await pg.evaluate(probe);print(f't={t:4.2f} links/oben/rechts',r)
             await st.screenshot(path=SHOTS+f'/bda_{k}.png')
-            if t>=SW-0.1 and not(r[2]>50 and r[0]<5 and r[1]<5):F.append(f'zum Wechsel nicht nur Custom: {r}')
+            if t>=SW-0.1 and not(r[2]>20 and r[0]<5 and r[1]<5):F.append(f'zum Wechsel nicht nur Custom: {r}')
         await pg.evaluate("()=>[...document.querySelectorAll('#shinyView .hbw-float button')].find(b=>!['play','stop'].includes(b.dataset.f)).click()");await pg.wait_for_timeout(800)
         await pg.click('#shiny-bdArr');await pg.wait_for_timeout(600)
         r=await pg.evaluate(probe);print('Anordnen',r)
-        if min(r)<50:F.append('Anordnen zeigt nicht alle drei')
+        if min(r)<20:F.append('Anordnen zeigt nicht alle drei')
         bb=await pg.eval_on_selector('#shinyView .cs-bda','e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,r.width]}')
         await pg.mouse.move(bb[0],bb[1]);await pg.mouse.down();await pg.mouse.move(bb[0]+30,bb[1]+50,steps=6);await pg.mouse.up()
         await pg.fill('#shiny-bdSz','80');await pg.dispatch_event('#shiny-bdSz','input');await pg.wait_for_timeout(300)

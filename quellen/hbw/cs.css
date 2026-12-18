@@ -195,7 +195,7 @@
 #shinyView .hbw-stage.v .cs-bdd i{width:1.4cqw;height:1.4cqw}
 #shinyView .cs-badge.arr .cs-bdr{pointer-events:auto;touch-action:none;cursor:grab;outline:2px dashed rgba(255,255,255,.75);outline-offset:1.2cqw;border-radius:3cqw}
 /* v604 💧 Liquid-Bogen: Zeichenfläche über die ganze Bühne, Kreis-Abzeichen dann aus; Rahmen nur zum Anordnen */
-#shinyView .cs-bda-cv{position:absolute;inset:0;width:100%;height:100%;display:none}
+#shinyView .cs-bda-cv{position:absolute;left:0;top:0;width:100%;height:100%;display:none}
 #shinyView .cs-badge.arc .cs-bda-cv{display:block}
 #shinyView .cs-badge.arc .cs-bdr{display:none}
 #shinyView .cs-bda{position:absolute;display:none}
