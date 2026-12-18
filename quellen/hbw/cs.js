@@ -1964,7 +1964,7 @@ T0=n.role==='custom'?TT(v,src):null;
   function baDraw(now){const G=baGeo(),dpr=Math.min(1.5,window.devicePixelRatio||1),[bl,bt,bw,bh]=G.box,y0=Math.max(0,Math.floor(bt-0.3*G.u)),y1=Math.min(G.H,Math.ceil(bt+bh+0.2*G.u)),
       cw=Math.round(G.W*dpr),ch=Math.max(1,Math.round((y1-y0)*dpr));
     if(BA.cv.width!==cw||BA.cv.height!==ch){BA.cv.width=cw;BA.cv.height=ch;BA.ok=0;}
-    const cs=BA.cv.style;if(cs.top!==y0+'px'){cs.top=y0+'px';cs.height=(y1-y0)+'px';}
+    const cs=BA.cv.style;if(cs.top!==y0+'px')cs.top=y0+'px';if(cs.height!==(y1-y0)+'px')cs.height=(y1-y0)+'px';   // v606: Höhe eigenständig – oben am Rand blieb top 0 und die alte Höhe stehen → Bild in die Länge gezogen
     const b=BA.box.style;b.left=bl+'px';b.top=bt+'px';b.width=bw+'px';b.height=bh+'px';
     const x=BAX;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cw,ch);x.setTransform(dpr,0,0,dpr,0,-y0*dpr);if(!BD.im||!BA.legs)return;BA.y0=y0;BA.dpr=dpr;
     if(BD.arr){for(let k=0;k<3;k++){baImg(x,G,k,1);baLab(x,G,k,1,now);}return;}   // Anordnen: alle drei auf einmal
