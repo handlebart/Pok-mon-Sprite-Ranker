@@ -2010,10 +2010,11 @@ T0=n.role==='custom'?TT(v,src):null;
   // Nur bei laufendem Clip, Lautstärke = „Übergang Liquid“, folgt dem Ton-Schalter des Tools.
   function baSnd(i,L,TM,t){if(!S.sOn)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{}).liquid??100)/100;g.connect(MG);BUS=g;
     try{const b=c.currentTime+0.02,f0=b+Math.max(0,L.f0-t),F=TM.F;
-      if(i&&t<L.f0){const m0=b+Math.max(0,L.m0-t);plop(m0,190,.09);bub(m0+TM.M*0.5,260,.06);}
-      nz(f0,F+0.12,{vol:.15,f0:240,f1:i===1?2600:1700,q:1.4,at:F*0.45,hold:.5});
-      for(let k=0;k<3;k++)bub(f0+F*(0.25+k*0.2),300+k*90+Math.random()*60,.05);
-      plop(f0+F,150,.13);nz(f0+F,0.2,{vol:.05,f0:2600,f1:900,q:.8,at:.01,hold:.1});}catch(e){}
+      // v609 (Nutzer: „etwas leise“): alles etwa doppelt so laut, Wusch zusätzlich mit tiefem Anteil (trägt auf dem Handy-Lautsprecher)
+      if(i&&t<L.f0){const m0=b+Math.max(0,L.m0-t);plop(m0,190,.2);bub(m0+TM.M*0.5,260,.13);}
+      nz(f0,F+0.12,{vol:.34,f0:240,f1:i===1?2600:1700,q:1.4,at:F*0.45,hold:.5});nz(f0,F+0.1,{vol:.18,f0:160,f1:700,q:.9,at:F*0.4,hold:.5,type:'lowpass'});
+      for(let k=0;k<3;k++)bub(f0+F*(0.25+k*0.2),300+k*90+Math.random()*60,.11);
+      plop(f0+F,150,.28);nz(f0+F,0.2,{vol:.12,f0:2600,f1:900,q:.8,at:.01,hold:.1});}catch(e){}
     BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},(Math.max(0,L.e0-t)+1.5)*1000);}
   function baChk(G,k){if(BA.ok)return;BA.ok=1;const p=G.P[k],r=G.D*0.35,d=BA.dpr,X=Math.max(0,Math.round((p[0]-r)*d)),Y=Math.max(0,Math.round((p[1]-r-BA.y0)*d)),w=Math.max(1,Math.round(2*r*d)),h=w;
     let n=0;try{const a=BAX.getImageData(X,Y,w,h).data;for(let i=3;i<a.length;i+=16)if(a[i]>0){n=1;break;}}catch(e){n=0;}
