@@ -1977,6 +1977,7 @@ T0=n.role==='custom'?TT(v,src):null;
     const vd=bdVid(),t=vd?vd.currentTime:0,TM=baTime(),D=G.D,tt=now/1000;
     // welcher Abschnitt? k = Bein (0 herein, 1 Original→Shiny, 2 Shiny→Custom)
     let k=0;for(let i=2;i>=0;i--)if(t>=TM.L[i].m0){k=i;break;}const Lg=TM.L[k];
+    if(vd&&!vd.paused&&!BD.arr){if(BA.lt==null||t<BA.lt-0.2)BA.sk=-1;BA.lt=t;for(let i=BA.sk+1;i<=k&&t>=TM.L[i].m0;i++){if(t<TM.L[i].e0-0.05)baSnd(i,TM.L[i],TM,t);BA.sk=i;}}
     if(t<Lg.m0){return;}   // noch nichts (ganz am Anfang)
     const legs=BA.legs[k],tg=G.P[k],sp=k?G.P[k-1]:[-0.2*G.W,G.P[0][1]+0.16*G.u];
     // Kontrollpunkt: Schnittpunkt der Tangenten am Bogen (Strom bleibt außen, nicht über dem Kopf); herein: von links unten
@@ -1992,7 +1993,7 @@ T0=n.role==='custom'?TT(v,src):null;
     if(t<Lg.e0){const kk=(t-Lg.f0)/TM.F,FL=0.5,lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(kk-0.42)/0.55)));   // 2) Fließen + Füllen von unten
       baImg(x,G,k,1,lv);
       legs.forEach((q,j)=>{const e0=Math.max(0,Math.min(1,(kk-q.dl)/FL)),e=ease(e0),x1=tg[0]+q.t.u*D,y1=tg[1]+q.t.v*D;
-        if(e0>=1){const al=y1>lv+D*0.02?Math.max(0,1-(y1-lv)/(D*0.1)):1;put(j,x1+Math.sin(tt*6+q.ph)*D*0.006,Math.max(y1,lv),q.t.c,al);return;}
+        if(e0>=1){const al=(y1>lv+D*0.02?Math.max(0,1-(y1-lv)/(D*0.1)):1)*Math.max(0,Math.min(1,(1-kk)/0.12));put(j,x1+Math.sin(tt*6+q.ph)*D*0.006,Math.max(y1,lv),q.t.c,al);return;}
         const s=SP(q),sx=s[0]+(k?Math.sin(tt*7+q.ph)*D*0.012:0),sy=s[1]+(k?D*0.03:0),wv=Math.sin(tt*2.2+q.ph*0.3)*D*0.04,mx=ctl[0]+q.sw*D*0.12,my=ctl[1]+wv+q.sw*D*0.06;
         // v607 (Nutzer-Video: beim schnellen Fließen eine lange, fleckige Wurst): Tropfen ziehen sich im Flug zu einem runden Strom um die Mittellinie
         // zusammen (Abstand bis −70 %, dafür dicker) und nehmen die Mittelfarbe an; am Ziel wieder eigene Lage und Farbe.
@@ -2001,9 +2002,19 @@ T0=n.role==='custom'?TT(v,src):null;
         put(j,cx+(ox-cx)*sq,cy+(oy-cy)*sq,cc,1);});
       Lq.c0=[0,1,2].map(i=>legs.ms[i]+(legs.mt[i]-legs.ms[i])*Math.max(0,Math.min(1,kk)));
       baLiq(x,Lq,G);return;}
-    if(t<Lg.e1){const m=(t-Lg.e0)/TM.E;baImg(x,G,k,1,top-D*0.1*m);   // 3) Rest zieht ins Bild ein
-      legs.forEach((q,j)=>put(j,tg[0]+q.t.u*D,tg[1]+q.t.v*D,q.t.c,Math.max(0,1-m)*0.6));baLiq(x,Lq,G);baLab(x,G,k,m,now);return;}
+    // 3) Ankommen: v607 legte hier noch die Tropfen (Zellenfarben) über das fertige Bild → sah am iPhone kurz zerpixelt aus (Nutzer-Video).
+    //    v608: nur noch das Bild, das weich nachwippt (gedämpfte Stauchung von unten), Name blendet ein.
+    if(t<Lg.e1){const m=(t-Lg.e0)/TM.E,w=Math.sin(m*Math.PI*1.5)*(1-m)*0.07;x.save();x.translate(tg[0],tg[1]+D/2);x.scale(1+w,1-w);x.translate(-tg[0],-tg[1]-D/2);baImg(x,G,k,1);x.restore();baLab(x,G,k,m,now);return;}
     baImg(x,G,k,1);baLab(x,G,k,1,now);baChk(G,k);}   // Station steht
+  // v608 Ton (Wunsch des Nutzers): je Bein Wusch mit Filterfahrt über die Fließzeit, Blubbern beim Zerfließen, Plopp + Spritzer beim Ankommen.
+  // Nur bei laufendem Clip, Lautstärke = „Übergang Liquid“, folgt dem Ton-Schalter des Tools.
+  function baSnd(i,L,TM,t){if(!S.sOn)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{}).liquid??100)/100;g.connect(MG);BUS=g;
+    try{const b=c.currentTime+0.02,f0=b+Math.max(0,L.f0-t),F=TM.F;
+      if(i&&t<L.f0){const m0=b+Math.max(0,L.m0-t);plop(m0,190,.09);bub(m0+TM.M*0.5,260,.06);}
+      nz(f0,F+0.12,{vol:.15,f0:240,f1:i===1?2600:1700,q:1.4,at:F*0.45,hold:.5});
+      for(let k=0;k<3;k++)bub(f0+F*(0.25+k*0.2),300+k*90+Math.random()*60,.05);
+      plop(f0+F,150,.13);nz(f0+F,0.2,{vol:.05,f0:2600,f1:900,q:.8,at:.01,hold:.1});}catch(e){}
+    BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},(Math.max(0,L.e0-t)+1.5)*1000);}
   function baChk(G,k){if(BA.ok)return;BA.ok=1;const p=G.P[k],r=G.D*0.35,d=BA.dpr,X=Math.max(0,Math.round((p[0]-r)*d)),Y=Math.max(0,Math.round((p[1]-r-BA.y0)*d)),w=Math.max(1,Math.round(2*r*d)),h=w;
     let n=0;try{const a=BAX.getImageData(X,Y,w,h).data;for(let i=3;i<a.length;i+=16)if(a[i]>0){n=1;break;}}catch(e){n=0;}
     if(!n)throw new Error('Zeichenfläche bleibt leer (Canvas-Speicher voll?)');}
@@ -2020,7 +2031,7 @@ T0=n.role==='custom'?TT(v,src):null;
     BD.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';BD.el.classList.toggle('on',vis);
     if(vis&&!BD.on){BD.on=true;const ttl2=BD.el.querySelector('.cs-title');ttl2.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl2.querySelector('.s').textContent='Custom-Shiny';
       bdWarm();bdPaint(performance.now());if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);}
-    else if(!vis){BD.on=false;bdWarm();}}
+    else if(!vis){BD.on=false;BA.sk=-1;BA.lt=null;bdWarm();}}
   {const v=bdVid();if(v)new MutationObserver(()=>bdCheck()).observe(v,{attributes:true,attributeFilter:['class','hidden','src']});}
   /* v603 ✥ Anordnen (Wunsch des Nutzers): Abzeichen auf dem ersten Bild des Clips verschieben (Finger) und skalieren (zwei Finger / Regler).
      S.bdLay[fmt] = {x,y (cqw/cqh Versatz), s (Größe)}, fmt 's' Shorts / 'v' Video; nur abweichende Werte. */
