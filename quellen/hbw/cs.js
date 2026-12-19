@@ -975,7 +975,7 @@
   T.group('Short',`<div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
-    <div class="bar" id="shiny-fxBar"><span>Effekte</span><label title="Aussehen des Vorher/Nachher-Wischers – einschalten je Station im Karten-Menü ⋯">◐ Wischer <select id="shiny-fxWs"><option value="rb">🌈 Regenbogen-Kante</option><option value="liq">💧 Flüssig</option><option value="line">│ Linie mit Griff</option></select></label><label title="Regenbogen-Schimmer läuft über jede Custom-Station und im Überblick"><input type="checkbox" id="shiny-fxH"> 🌈 Holo-Glanz</label><label title="Kurzer Zoom-Stoß mit leichtem Wackeln, wenn eine Station landet"><input type="checkbox" id="shiny-fxP"> 💥 Kamera-Ruck</label></div>
+    <div class="bar" id="shiny-fxBar"><span>Effekte</span><label title="Aussehen des Vorher/Nachher-Wischers – einschalten je Station im Karten-Menü ⋯">◐ Wischer <select id="shiny-fxWs"><option value="rb">🌈 Regenbogen-Kante</option><option value="liq">💧 Flüssig</option><option value="line">│ Linie mit Griff</option></select></label><label title="Regenbogen-Schimmer läuft über jede Custom-Station und im Überblick"><input type="checkbox" id="shiny-fxH"> 🌈 Holo-Glanz</label><label title="Kurzer Zoom-Stoß mit leichtem Wackeln, wenn eine Station landet"><input type="checkbox" id="shiny-fxP"> 💥 Kamera-Ruck</label><label title="Im Überblick am Ende bekommt jede Station eine Nummer, von unten nach oben (für „Welche ist eure Nummer 1?“)"><input type="checkbox" id="shiny-fxN"> 🔢 Nummern im Überblick</label></div>
 `);
   T.group('Ton',`<div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton an</label><label style="flex:1">Gesamt <input type="range" id="shiny-vol" min="0" max="100" style="width:100%"></label></div>
     <div class="bar"><span>Klangstil</span><span class="seg" id="shiny-spre">${Object.entries(SPRE).map(([k,[n]])=>`<button data-p="${k}">${n}</button>`).join('')}</span></div>
@@ -1223,7 +1223,7 @@
     if(src==='px')o.pv=$('stxP').value;const L=stlGet();L.push(o);ADD=false;STXX=0;$('stxQW').hidden=true;$('stxBar').hidden=true;
     if(r==='custom'){S.stl=S.stl||{};S.stl[HM()]=L;save();editCard(L.length-1);}else stlSave(L);};   // neue Custom-Karte gleich zum Bearbeiten öffnen
   $('palL').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.palL=b.dataset.l;save();uiAll();J.nodes.forEach(n=>{n.pl=null;});});
-  ['fxH','fxP'].forEach(k=>$(k).onchange=()=>{if(T.busy){$(k).checked=!!S[k];return;}S[k]=$(k).checked;save();});   // v571: Effekte, Standard aus
+  ['fxH','fxP','fxN'].forEach(k=>$(k).onchange=()=>{if(T.busy){$(k).checked=!!S[k];return;}S[k]=$(k).checked;save();});   // v571: Effekte, Standard aus
   $('fxWs').onchange=()=>{S.fxWs=$('fxWs').value;save();};delete S.fxW;   // v572: Wischer je Station (Menü ⋯), hier nur das Aussehen
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();sndUI();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
@@ -1248,7 +1248,7 @@
     {const a=$('alt');if(a)a.hidden=!P||P.id>649||srcOf(P.id)!=='px';if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel nur bis Gen 5 – hier 3D.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D: '+i.game;});
-    $('pal').checked=!!S.pal;['fxH','fxP'].forEach(k=>$(k).checked=!!S[k]);$('fxWs').value=S.fxWs||'rb';$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('title').value=S.title||'';
+    $('pal').checked=!!S.pal;['fxH','fxP','fxN'].forEach(k=>$(k).checked=!!S[k]);$('fxWs').value=S.fxWs||'rb';$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
@@ -1458,7 +1458,7 @@
   function jLine(ai,bi){const line={a:ai,b:bi,p:0};J.lines.push(line);const b=J.nodes[bi];if(b.tr!=null)J.lines.push({a:b.tr,b:bi,ref:line,tr:1});return line;}
   const NPOOL=[];function nodeCanvas(i){if(!NPOOL[i]){NPOOL[i]=document.createElement('canvas');NPOOL[i].width=NPOOL[i].height=NS;}const c=NPOOL[i];c.getContext('2d').clearRect(0,0,NS,NS);return c;}
   function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=nodeCanvas(i);const s=slot(c);s.circ=true;slots.add(s);
-      return Object.assign({i,s,x:0,y:-i*SP,vis:0,ring:0},o);});jPlace(J.nodes);J.lines=[];J.parts=null;J.labs=0;J.camY=0;J.camX=0;J.fit=0;}
+      return Object.assign({i,s,x:0,y:-i*SP,vis:0,ring:0},o);});jPlace(J.nodes);J.lines=[];J.parts=null;J.labs=0;J.num=0;J.camY=0;J.camX=0;J.fit=0;}
   function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY,camX,sh}=jView(),d=Math.min(devicePixelRatio||1,2);
     if(wcv.width!==Math.round(W*d)||wcv.height!==Math.round(H*d)){wcv.width=Math.round(W*d);wcv.height=Math.round(H*d);}
     const X=x=>cx+(x-camX)*z,Y=y=>cy+(y-camY)*z;wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,W,H);
@@ -1482,6 +1482,7 @@
         if(tw>av){fs*=av/tw;tw=av;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;}const tx=Math.min(Math.max(sx,L0+tw/2),R0-tw/2);
         wx.textAlign='center';wx.textBaseline='top';wx.globalAlpha=J.labs;
         wx.lineJoin='round';wx.lineWidth=fs*0.16;wx.strokeStyle='#111';wx.strokeText(n.name,tx,ty);wx.fillStyle=n.col;wx.fillText(n.name,tx,ty);wx.globalAlpha=1;}});
+    if(J.num)numDraw(X,Y,z,W);
     if(S.pal){J.nodes.forEach(n=>palDraw(n,X,Y,z));if(J.fit<1){const fn=J.nodes.reduce((a,n)=>Math.hypot(n.y-J.camY,n.x-J.camX)<Math.hypot(a.y-J.camY,a.x-J.camX)?n:a,J.nodes[0]);
         if(fn)labPos(X(fn.x),Y(fn.y)+ND*0.53*z+H*0.01);}}
     if(J.liq)liqDraw(J.liq,X,Y,z,W,H);
@@ -1690,10 +1691,18 @@ T0=n.role==='custom'?TT(v,src):null;
     // 3) Rest der Farbe zieht ins Bild ein
     await tween(260,k=>{for(let j=0;j<Lq.n;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});if(PB)b.pk=1;
     b.fill=null;b.ring=1;J.liq=null;}
+  /* 🔢 Nummern im Überblick (S.fxN, Standard aus): Abzeichen oben links an jeder Station, von unten (1) nach oben, ploppen nacheinander auf */
+  function numDraw(X,Y,z,W){const t=performance.now()-J.num,bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
+    J.nodes.forEach((n,i)=>{const k=Math.max(0,Math.min(1,(t-i*220)/360));if(k<=0||n.vis<=0)return;const r=ND*0.53*z,br=Math.max(11,r*0.3)*bk(k);
+      let bx=X(n.x)-r*0.74,by=Y(n.y)-r*0.74;bx=Math.max(bx,W*SAFE.side+br);
+      wx.save();wx.globalAlpha=Math.min(1,k*3)*n.vis;wx.shadowColor='rgba(0,0,0,.45)';wx.shadowBlur=br*0.4;
+      wx.fillStyle='#ffd23f';wx.beginPath();wx.arc(bx,by,br,0,Math.PI*2);wx.fill();wx.shadowBlur=0;
+      wx.lineWidth=Math.max(2,br*0.14);wx.strokeStyle='#111';wx.stroke();
+      const fs=br*1.25;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;wx.textAlign='center';wx.textBaseline='middle';wx.fillStyle='#111';wx.fillText(String(i+1),bx,by+fs*0.06);wx.restore();});}
   async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
     const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
     const half=()=>J.nodes.forEach(n=>{if(!n.os||!n.osl||n.s.r!==n.os)return;const sl=n.osl;show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.ws=sl;n.wp=0;tween(500,k=>{n.wp=0.5*ease(k);});});   // v591: Original ◐ Shiny halb/halb
-    if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();}
+    if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=-1e6;return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=performance.now()+250;}
   /* ---------- v571 Effekte (Standard aus): ◐ Wischer, 🌈 Holo-Glanz, 💥 Kamera-Ruck ---------- */
   let WSL=null;const HO=document.createElement('canvas'),HOX=HO.getContext('2d');
   function punch(a){if(S.fxP)J.pk={t0:performance.now(),a:a||1};}
@@ -1787,7 +1796,7 @@ T0=n.role==='custom'?TT(v,src):null;
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0)bgStart();
-    if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.lines=[];
+    if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.num=0;J.lines=[];
       const n0=J.nodes[0];
       if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
         snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);punch(1);palGrow(n0);await fxLand(n0);return;}

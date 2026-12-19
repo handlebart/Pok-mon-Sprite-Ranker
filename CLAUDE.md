@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 18.12.2026 · letzte ausgelieferte Version: **609**
+Stand: 19.12.2026 · letzte ausgelieferte Version: **610**
 
 ## 1. Was ist handlebart?
 
@@ -416,6 +416,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v607:** Liquid-Bogen: schnelles Fließen als glatter, einfarbiger Strom statt fleckiger, langgezogener Masse; feiner gerechnet.
 - **v608:** Liquid-Bogen: kein Zerpixeln mehr beim Ankommen (Bild wippt weich nach); Ton: Wusch, Blubbern und Plopp je Station.
 - **v609:** Liquid-Bogen: Ton etwa doppelt so laut, Wusch voller.
+- **v610:** Custom-Shiny: 🔢 Nummern im Überblick (Short → Effekte, `S.fxN`, Standard aus; Wunsch des Nutzers, soll Kommentare „welche ist die beste?“ fördern): nach dem Überblick ploppen gelbe Abzeichen 1…n oben links an den Stationen auf, von unten nach oben (Reihenfolge `J.nodes`, Abzweige mitgezählt), je 220 ms versetzt (`numDraw`, `J.num` = Startzeit). Läuft nach dem Schritt weiter, Dauer/Takt unverändert. Kein Ton. Test: `test/num1.py [0|1] [pal 0|1]`.
 
 ## 6. Entscheidungen und Gründe
 
