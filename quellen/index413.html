@@ -117,6 +117,11 @@ body.revealing #verTag,body.revealing #archivLink,body.revealing #backupLink,bod
 #pringRoot #pringTeamer{opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s}
 #pringRoot #pringTeamer.on{opacity:1;visibility:visible;transition:opacity .9s ease,visibility 0s}
 #pringRoot .slice{fill:rgba(90,95,110,.10);stroke:#4b4f5b;stroke-width:6;stroke-linejoin:round;transition:fill .4s}
+#pringRoot .thchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#pringRoot .thchips button{position:relative;width:62px;height:62px;padding:2px;border-radius:12px;opacity:.45;background:rgba(255,255,255,.08)}
+#pringRoot .thchips button img{width:100%;height:100%;object-fit:contain}
+#pringRoot .thchips button.on{opacity:1;outline:3px solid #fdd835}
+#pringRoot .thchips button b{position:absolute;top:-6px;right:-6px;background:#fdd835;color:#000;border-radius:50%;width:20px;height:20px;font-size:13px;line-height:20px;text-align:center}
 #pringRoot .qmark{font:700 60px system-ui,sans-serif;fill:#6b6f7a;text-anchor:middle;dominant-baseline:middle;animation:pringPulse 2.2s ease-in-out infinite}
 @keyframes pringPulse{0%,100%{opacity:.4}50%{opacity:.85}}
 #pringRoot .mon{position:absolute;left:0;top:0;pointer-events:none;filter:brightness(0);transition:filter .7s,opacity .5s;will-change:transform}
@@ -853,6 +858,13 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <button id="pringPExp">Exportieren</button><button id="pringPImp">Importieren</button>
 <input type="file" id="pringPFile" accept=".json,application/json" hidden>
 </div>
+</section>
+<section class="grp" id="pringThG"><h3>🖼 Thumbnail</h3>
+<div class="bar"><input type="text" id="pringThT" placeholder="Thema (groß, gelb) – z. B. Schwertkämpfer" size="22"><input type="text" id="pringThS" placeholder="Zeile darunter (weiß)" size="16"><label>Hintergrund <select id="pringThBg"><option value="d">Dunkel</option><option value="l">Hell</option></select></label></div>
+<div class="hint">Pokémon antippen = sichtbar im Teamer (Reihenfolge = Antippen), die übrigen Felder bleiben „?“. Wird je Kader gemerkt.</div>
+<div id="pringThChips" class="thchips"></div>
+<div class="bar"><button class="pri" id="pringThGo">🖼 Thumbnail erzeugen</button><button id="pringThSh" disabled>⇪ Teilen / Sichern</button><span class="hint" id="pringThInfo"></span></div>
+<img id="pringThImg" alt="Thumbnail" hidden style="max-width:min(100%,360px);border-radius:10px;display:block;margin-top:6px">
 </section>
 <div id="pringList"></div>
 </div>
@@ -2083,6 +2095,110 @@ document.querySelectorAll('#pringFmt button').forEach(b=>b.onclick=()=>setFormat
   const u=()=>{wrap.classList.toggle('tglow',c.checked);try{localStorage.setItem('pring-tglow',c.checked?'1':'0');}catch(e){}};c.onchange=u;u();}
 $('safeChk').onchange=()=>{safeEl.hidden=FMT!=='shorts'||!$('safeChk').checked;};
 {let f='video';try{f=localStorage.getItem('pring-format')||'video';}catch(e){}setFormat(f);}
+
+/* ---------- v615 🖼 Thumbnail (Wunsch des Nutzers, neuer Kanal-Stil wie Custom-Shiny): Muster-Hintergrund, Thema groß gelb + Zeile weiß
+   (Bangers, schwarze Kontur, leicht schräg), darunter der Teamer als großer Kreis mit Schein: gewählte Pokémon in ihren Feldern (Typfarben),
+   übrige Felder „?“. Unten frei für Gesicht. Shorts 1080×1920, Video 1920×1080. Je Kader gemerkt in localStorage 'pring-thumb' (klein). ---------- */
+(()=>{
+const TK='pring-thumb';
+const thAll=()=>{try{return JSON.parse(localStorage.getItem(TK)||'{}')||{};}catch(e){return {};}};
+const thKey=()=>$('pName').value.trim()||'–';
+const thGet=()=>thAll()[thKey()]||null;
+function thPut(o){const a=thAll();a[thKey()]=o;try{localStorage.setItem(TK,JSON.stringify(a));}catch(e){}}
+function thSel(){const o=thGet();if(o&&o.sel)return o.sel.filter(id=>mons.some(m=>m.id===id)).slice(0,6);
+  const t=teamSlots.filter(Boolean).map(m=>m.id);return t.length?t:mons.slice(0,2).map(m=>m.id);}
+function thState(){const o=thGet()||{};return{sel:thSel(),t:o.t||'',s:o.s??'',bg:o.bg||(/^loopL/.test($('bg').value)?'l':'d')};}
+function thSave(){const st=thState();thPut({sel:st.sel,t:$('thT').value,s:$('thS').value,bg:$('thBg').value});}
+function thUI(){const st=thState();
+  if(document.activeElement!==$('thT'))$('thT').value=st.t;if(document.activeElement!==$('thS'))$('thS').value=st.s;$('thBg').value=st.bg;
+  $('thT').placeholder='Thema (groß, gelb) – '+(($('pName').value.trim())||'z. B. Schwertkämpfer');$('thS').placeholder='Zeile darunter – Themen-Team';
+  const box=$('thChips');box.innerHTML='';
+  mons.forEach(m=>{const b=document.createElement('button');const k=st.sel.indexOf(m.id);b.className=k>=0?'on':'';b.title=m.name;
+    b.innerHTML=`<img src="${m.src}" alt="">`+(k>=0?`<b>${k+1}</b>`:'');
+    b.onclick=()=>{let sel=thSel();const i=sel.indexOf(m.id);if(i>=0)sel.splice(i,1);else{if(sel.length>=6){$('thInfo').textContent='Höchstens 6 im Teamer.';return;}sel.push(m.id);}
+      const o=thGet()||{};thPut({...o,sel});thUI();thRedraw();};
+    box.appendChild(b);});
+  if(!mons.length)box.innerHTML='<span class="hint">Erst einen Kader laden.</span>';}
+['thT','thS'].forEach(k=>$(k).oninput=()=>{thSave();thRedraw();});$('thBg').onchange=()=>{thSave();TH.pat=null;thRedraw(true);};
+// beim Laden/Speichern/Neuer Kader die Auswahl neu zeigen
+['pLoad','pSave','pNew','add'].forEach(k=>{const b=$(k);if(b)b.addEventListener('click',()=>setTimeout(thUI,50));});
+$('pSel').addEventListener('change',()=>setTimeout(thUI,50));$('pName').addEventListener('input',()=>thUI());
+new MutationObserver(()=>thUI()).observe($('list'),{childList:true});
+const TH={im:new Map(),pat:null,patL:null,url:null,file:null,busy:false,next:false,made:false};
+const loadImg=src=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});
+async function thTypes(m){if(m.types)return m.types;try{const j=await(await fetch(`https://pokeapi.co/api/v2/pokemon/${m.id}`)).json();m.types=j.types.sort((a,b)=>a.slot-b.slot).map(t=>t.type.name);}catch(e){}return m.types||[];}
+function thRedraw(force){if(!TH.made)return;if(TH.busy){TH.next=true;return;}thDraw();}
+async function thDraw(){TH.busy=true;
+  try{do{TH.next=false;await thDraw1();}while(TH.next);}catch(e){console.error(e);$('thInfo').textContent='Thumbnail ließ sich nicht erzeugen.';}finally{TH.busy=false;}}
+async function thDraw1(){
+  const st=thState(),L=st.bg==='l',vid=FMT==='video';
+  const W=vid?1920:1080,H=vid?1080:1920;
+  const sel=st.sel.map(id=>mons.find(m=>m.id===id)).filter(Boolean);
+  for(const m of sel){if(!TH.im.has(m.id))TH.im.set(m.id,await loadImg(ART(m.id)));await thTypes(m);}
+  const pk=L?'patL':'pat';if(!TH[pk])TH[pk]=await loadImg(L?window.MU_PAT_SRC_L:window.MU_PAT_SRC);
+  try{await document.fonts.load('100px Bangers');}catch(e){}
+  if(!TH.fontOk){TH.fontOk=true;setTimeout(()=>thRedraw(),600);}   // erstes Mal: Schrift ist evtl. noch nicht im Canvas angekommen → kurz danach nochmal zeichnen
+  const c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d');
+  cx.fillStyle=L?'#f3f4f6':'#26272c';cx.fillRect(0,0,W,H);
+  const pat=TH[pk];if(pat){const tl=Math.round(Math.min(W,H)*0.34);for(let y=0;y<H;y+=tl)for(let x=0;x<W;x+=tl)cx.drawImage(pat,x,y,tl,tl);}
+  const vg=cx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.35,W/2,H*0.5,Math.max(W,H)*0.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,L?'rgba(60,64,80,.18)':'rgba(0,0,0,.55)');cx.fillStyle=vg;cx.fillRect(0,0,W,H);
+  // Teamer: Lage und Größe
+  const Ro=vid?360:400,C=vid?[W-520,H/2]:[W/2,1090],k=Ro/TEAM_R_OUT,Ri=TEAM_R_IN*k,Rm=(Ro+Ri)/2;
+  const P=(r,d)=>{const a=(d-90)*Math.PI/180;return[C[0]+Math.cos(a)*r,C[1]+Math.sin(a)*r];};
+  const sect=(d0,d1)=>{cx.beginPath();cx.arc(C[0],C[1],Ro,(d0-90)*Math.PI/180,(d1-90)*Math.PI/180);cx.arc(C[0],C[1],Ri,(d1-90)*Math.PI/180,(d0-90)*Math.PI/180,true);cx.closePath();};
+  const line=L?'#4a4e5c':'#ffffff';
+  // Schein + dunkle Scheibe
+  cx.save();cx.shadowColor=L?'rgba(90,95,120,.35)':'rgba(255,255,255,.45)';cx.shadowBlur=90;cx.fillStyle=L?'rgba(255,255,255,.75)':'rgba(30,31,36,.92)';cx.beginPath();cx.arc(C[0],C[1],Ro,0,Math.PI*2);cx.fill();cx.restore();
+  // vier Ringe (Rot außen → Grün innen) als Rahmen – das Ringe-Zeichen
+  RINGS.forEach((g,i)=>{cx.lineWidth=10*k*1.4;cx.strokeStyle=g.c;cx.globalAlpha=0.95;cx.beginPath();cx.arc(C[0],C[1],Ro+(4-i)*16*k*1.4,0,Math.PI*2);cx.stroke();});cx.globalAlpha=1;
+  for(let i=0;i<6;i++){const m=sel[i],d0=i*60,d1=d0+60;
+    if(m){const ty=m.types||[];const f0=TYPE_COLORS[ty[0]]||'#cccccc',f1=TYPE_COLORS[ty[1]]||f0;
+      sect(d0,d1);
+      if(ty.length>1){const pts=[P(Ro,d0),P(Ro,d1),P(Ri,d0),P(Ri,d1)];const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+        const g=cx.createLinearGradient(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys));g.addColorStop(0,f0);g.addColorStop(0.5,f0);g.addColorStop(0.5,f1);g.addColorStop(1,f1);cx.fillStyle=g;}
+      else cx.fillStyle=f0;
+      cx.fill();
+      // Typ-Kontur innen am Feldrand
+      cx.save();sect(d0,d1);cx.clip();cx.lineWidth=23*k*2;cx.strokeStyle=deep(f0);if(ty.length>1){const pts=[P(Ro,d0),P(Ro,d1),P(Ri,d0),P(Ri,d1)];const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+        const g=cx.createLinearGradient(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys));g.addColorStop(0,deep(f0));g.addColorStop(0.5,deep(f0));g.addColorStop(0.5,deep(f1));g.addColorStop(1,deep(f1));cx.strokeStyle=g;}
+      sect(d0,d1);cx.stroke();cx.restore();
+      const im=TH.im.get(m.id);if(im){const sz=TEAM_SIZE*k*1.12,[x,y]=P(Rm,d0+30);cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=18*k;cx.shadowOffsetY=6*k;cx.drawImage(im,x-sz/2,y-sz/2,sz,sz);cx.restore();}}
+    else{sect(d0,d1);cx.fillStyle=L?'rgba(90,95,110,.12)':'rgba(255,255,255,.14)';cx.fill();
+      const [x,y]=P(Rm,d0+30),fs=110*k;cx.save();cx.font=`${fs}px Bangers, system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+      cx.lineWidth=fs*0.16;cx.strokeStyle=L?'#ffffff':'#000';cx.strokeText('?',x,y+fs*0.04);cx.fillStyle=L?'#4a4e5c':'#ffffff';cx.fillText('?',x,y+fs*0.04);cx.restore();}}
+  // Trennlinien + Rand
+  cx.lineJoin='round';cx.lineWidth=8*k*1.3;cx.strokeStyle=line;for(let i=0;i<6;i++){sect(i*60,i*60+60);cx.stroke();}
+  // Mittelkreis
+  cx.save();cx.fillStyle=L?'rgba(255,255,255,.9)':'rgba(20,21,26,.9)';cx.beginPath();cx.arc(C[0],C[1],Ri-6*k,0,Math.PI*2);cx.fill();
+  cx.setLineDash([14*k*1.3,11*k*1.3]);cx.lineWidth=4*k*1.3;cx.strokeStyle=line;cx.globalAlpha=0.7;cx.beginPath();cx.arc(C[0],C[1],Ri-22*k,0,Math.PI*2);cx.stroke();cx.restore();
+  {const n=sel.length,fs=118*k;cx.save();cx.font=`${fs}px Bangers, system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=fs*0.16;cx.strokeStyle='#000';
+    cx.strokeText(n+'/6',C[0],C[1]+fs*0.05);cx.fillStyle='#fdd835';cx.fillText(n+'/6',C[0],C[1]+fs*0.05);cx.restore();}
+  // Schrift im Kanal-Stil (wie Custom-Shiny)
+  const T1=(st.t||$('pName').value||'Themen-Team').toUpperCase(),T2=(st.s||'Themen-Team').toUpperCase();
+  const word=(s2,x,y,max,fill,rot,maxW)=>{cx.save();cx.font=`${max}px Bangers, 'Luckiest Guy', system-ui`;let w=cx.measureText(s2).width,fs=max;if(w>maxW){fs=max*maxW/w;cx.font=`${fs}px Bangers, 'Luckiest Guy', system-ui`;}
+    cx.translate(x,y);cx.rotate(rot*Math.PI/180);cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+    cx.fillStyle='rgba(0,0,0,.75)';cx.strokeStyle='rgba(0,0,0,.75)';cx.lineWidth=fs*0.17;cx.strokeText(s2,fs*0.05,fs*0.06);cx.fillText(s2,fs*0.05,fs*0.06);
+    cx.strokeStyle='#000';cx.lineWidth=fs*0.16;cx.strokeText(s2,0,0);cx.fillStyle=fill;cx.fillText(s2,0,0);cx.restore();};
+  // langes Thema: auf zwei Zeilen umbrechen statt winzig zu werden
+  const fit=(s2,max,maxW)=>{cx.font=`${max}px Bangers, 'Luckiest Guy', system-ui`;const w=cx.measureText(s2).width;return w>maxW?max*maxW/w:max;};
+  const lines=(s2,max,maxW)=>{if(fit(s2,max,maxW)>=max*0.72||!s2.includes(' '))return[s2];const ws=s2.split(' ');let best=null;
+    for(let i=1;i<ws.length;i++){const a=ws.slice(0,i).join(' '),b=ws.slice(i).join(' '),f=Math.min(fit(a,max,maxW),fit(b,max,maxW));if(!best||f>best.f)best={f,l:[a,b]};}
+    return best.f>fit(s2,max,maxW)?best.l:[s2];};
+  {const X=vid?470:W/2,mW=vid?800:W*0.88,m1=vid?170:200,L1=lines(T1,m1,mW),f1=Math.min(...L1.map(l=>fit(l,m1,mW))),f2=vid?100:118;
+    const hT=L1.length*f1*0.92+f2*1.05,y0=vid?H/2-hT/2+f1*0.46:(L1.length>1?165:215);
+    L1.forEach((l,i)=>word(l,X,y0+i*f1*0.92,f1,'#ffd628',-3,mW));
+    word(T2,X,y0+(L1.length-1)*f1*0.92+f1*0.5+f2*0.75,f2,'#ffffff',-3,mW*0.9);}
+  const blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)throw new Error('png');
+  const fn=`thumbnail-${(st.t||$('pName').value||'team').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`;TH.file=new File([blob],fn,{type:'image/png'});
+  if(TH.url)URL.revokeObjectURL(TH.url);TH.url=URL.createObjectURL(blob);const img=$('thImg');img.src=TH.url;img.hidden=false;$('thSh').disabled=false;
+  $('thInfo').textContent=`Fertig (${vid?'Video 16:9':'Shorts 9:16'}, ${sel.length}/6 im Teamer) – Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.`;}
+$('thGo').onclick=async()=>{if(!mons.length){$('thInfo').textContent='Erst einen Kader laden.';return;}$('thGo').disabled=true;$('thInfo').textContent='Erzeuge Thumbnail …';
+  try{TH.made=true;if(TH.busy)TH.next=true;else await thDraw();}finally{$('thGo').disabled=false;}};
+$('thSh').onclick=async()=>{if(!TH.file)return;try{if(navigator.canShare&&navigator.canShare({files:[TH.file]})){await navigator.share({files:[TH.file]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=TH.url;a.download=TH.file.name;document.body.appendChild(a);a.click();a.remove();};
+$('fmt').addEventListener('click',()=>setTimeout(()=>thRedraw(),60));
+thUI();
+})();
 
 $('zoomEnd').onclick=()=>{if(Z.on&&!Z.busy)zoomOut();};
 $('zoomSwap').onclick=zoomSwap;
