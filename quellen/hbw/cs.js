@@ -1440,9 +1440,11 @@
     const N=J.nodes,ys=N.map(n=>n.y),xs=N.map(n=>n.x||0),y0=ys.length?Math.max(...ys):0,y1=ys.length?Math.min(...ys):0,xr=xs.length?Math.max(...xs):0;
     const pw=S.pal?PAL.xm[palL()]*ND:0.12*ND,xmin=S.pal?-0.53*ND:-0.65*ND,xmax=xr+0.53*ND+pw,totalH=(y0-y1)+ND+170;
     const zF=sz*0.86/ND,zA=Math.min(H*(sh?0.76:0.8)/totalH,W*(S.pal?0.9:(sh?0.8:0.9))/(xmax-xmin));
-    const cxs=S.pal?W/2:(sh?W*0.46:W/2),cyF=sh?H*0.47:H*0.48,cyA=sh?H*0.56:H*0.56,midY=(y0+y1)/2+50,midX=(xmin+xmax)/2;
+    const cxs=S.pal?(sh?W*0.51:W/2):(sh?W*0.46:W/2),cyF=sh?H*0.47:H*0.48,cyA=sh?H*0.56:H*0.56,midY=(y0+y1)/2+50,midX=(xmin+xmax)/2;
     let zf=zF;if(S.pal){const sp=0.53+PAL.xm[palL()];zf=Math.min(zF,W*0.92/(sp*ND));}   // Farbanteile: Platz rechts schaffen
-    const off=S.pal?(PAL.xm[palL()]-0.53)/2*ND:0,f=J.fit,z=zf+(zA-zf)*f;
+    const off=S.pal?(PAL.xm[palL()]-0.53)/2*ND:0,f=J.fit;
+    if(sh)zf=Math.min(zf,(cxs-W*SAFE.side)/(off+0.53*ND));   // v616: Shorts – Stationsring links nicht in den 8-%-Rand (YouTube schneidet am iPhone seitlich ~4 % ab)
+    const z=zf+(zA-zf)*f;
     const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f,camX=(J.camX+off)+(midX-J.camX-off)*f;
     const sz2=sh?{x:(W*(1-SAFE.br)-cxs)/zf+off,y:(H*SAFE.bt-cyF)/zf}:null;return{W,H,z,cx:cxs,cy,camY,camX,sh,sz:sz2};}
   const SAFE={br:0.17,bt:0.42,bb:0.82,side:0.08};   // Shorts-Sicherheitszonen wie in base.js (.hbw-safe): Buttons rechts 17 % ab 42 % Höhe bis 82 %; seitlich 8 % Rand (iPhone ist schmaler als 9:16 – füllt YouTube die Höhe, fallen je Seite ~5–9 % weg)
