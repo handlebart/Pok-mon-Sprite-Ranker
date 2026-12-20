@@ -376,7 +376,7 @@
       $c('Load').onclick=()=>$c('File').click();
       $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true,1);FILE=f;
         if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);name=f.name;
-        D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:'cut',sw:null,out:null,ts:[]};D.ts=D.ts||[];
+        D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:T.clipMonOK?'mon':'cut',sw:null,out:null,ts:[]};   // v613: neuer Clip in Custom-Shiny startet mit „🔥 Pokémon“D.ts=D.ts||[];
         vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{if(!P)try{vid.currentTime=0.05;}catch(_){}info();list();};
         T.status(C[name]?'Clip geladen – gespeicherte Zeiten übernommen.':'Clip geladen. Jetzt „Zeiten mittippen“.');info();list();};
       $c('Del').onclick=()=>{stop(true,1);FILE=null;vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;

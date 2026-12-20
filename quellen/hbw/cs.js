@@ -1954,7 +1954,15 @@ T0=n.role==='custom'?TT(v,src):null;
   const BQX=BQ.cv.getContext('2d'),BQS=BQ.sm.getContext('2d');
   function bqCells(t){const sw=(T.clipSw&&T.clipSw())||5.4,p=Math.max(0,Math.min(1,t/Math.max(0.5,sw*0.92)));   // 0 → grob, kurz vor dem Wechsel scharf
     return p>=1?0:Math.round(10*Math.pow(16,p*p));}   // 10 … 160 Zellen über die Breite, quadratisch langsam am Anfang
-  function bqDraw(now){const v=bdVid(),t=v?v.currentTime:0,im=BD.im,X=BQX;X.clearRect(0,0,300,300);if(BQ.fly)return;
+  // v613 (Nutzer): Kreis ploppt zusammen mit der Frage + Wusch auf (Clip-Zeit 0,05–0,5 s, gleiche Kurve wie die Frage), danach ein Puls-Ring vom Rand nach außen
+  function bqPop(t){const k=BD.arr?1:Math.max(0,Math.min(1,(t-0.05)/0.45)),q=BD.arr?1:Math.max(0,Math.min(1,(t-0.5)/0.7)),key=k+'|'+q;if(BQ.pk===key)return;BQ.pk=key;
+    let b=k<=0?0:k<.6?.25+.85*(k/.6):k<.8?1.1-.14*((k-.6)/.2):.96+.04*((k-.8)/.2);
+    if(q>0&&q<1)b*=1+0.05*Math.sin(Math.PI*Math.min(1,q/0.35));   // kleiner Schlag beim Puls
+    const e=BQ.el.style;e.opacity=Math.min(1,k*3);e.setProperty('--bp',b);
+    const sh='0 0 0 .5cqw rgba(0,0,0,.35),0 1cqw 3cqw rgba(0,0,0,.55)';
+    if(q>0&&q<1){const r=(1-Math.pow(1-q,2.2)),a=(1-q)*0.85;e.boxShadow=`0 0 0 ${(0.5+r*7).toFixed(2)}cqw rgba(255,224,90,${(a*0.55).toFixed(3)}),0 0 0 ${(0.5+r*3.5).toFixed(2)}cqw rgba(255,255,255,${a.toFixed(3)}),${sh}`;}
+    else e.boxShadow='';}
+  function bqDraw(now){const v=bdVid(),t=v?v.currentTime:0,im=BD.im,X=BQX;X.clearRect(0,0,300,300);if(BQ.fly)return;bqPop(t);
     if(im&&im.o){if(BQ.imK!==im){BQ.imK=im;BQ.g=0;}const g=BD.arr?14:bqCells(t),sz=232,o=(300-sz)/2;
       X.save();X.beginPath();X.arc(150,150,150,0,Math.PI*2);X.clip();
       if(g){if(BQ.g!==g){BQ.g=g;BQ.sm.width=BQ.sm.height=g;BQS.clearRect(0,0,g,g);BQS.imageSmoothingEnabled=true;BQS.drawImage(im.o,0,0,g,g);
@@ -2107,6 +2115,7 @@ T0=n.role==='custom'?TT(v,src):null;
   function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!v.hidden&&!v.classList.contains('off')));
     HQ.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';HQ.el.classList.toggle('on',vis);
     if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=requestAnimationFrame(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;HQ.el.firstChild.style.opacity=0;}}
+  if(!S.dv613){S.dv613=1;S.hq=1;S.bd=1;S.bdA=2;save();try{bdUI();hqUI();BD.on=false;bdCheck();hqCheck();}catch(e){}}   // v613: Standard = Frage an + ❓ Silhouette (Wunsch des Nutzers)
   if($('hq')){$('hq').onchange=()=>{if($('hq').checked)S.hq=1;else delete S.hq;save();hqUI();hqPrev();};
     $('hqT').oninput=()=>{if(!P)return;const t=$('hqT').value;S.hqT=S.hqT||{};if(t.trim())S.hqT[HM()]=t;else delete S.hqT[HM()];if(!Object.keys(S.hqT).length)delete S.hqT;save();hqUI();hqPrev();};
     $('hqY').oninput=()=>{const y=+$('hqY').value;if(y===15)delete S.hqY;else S.hqY=y;save();hqUI();hqPrev();};hqUI();}

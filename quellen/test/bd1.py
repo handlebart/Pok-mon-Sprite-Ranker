@@ -11,7 +11,7 @@ async def main():
         e=[];pg.on('pageerror',lambda x:e.append(str(x)))
         await setup(pg);await pg.goto('file://'+OUT)
         clips={os.path.basename(VID):{'fx':'cut','sw':SW,'out':None,'ts':[SW,SW+3,SW+6]}}
-        await pg.evaluate("([n,c])=>{localStorage.setItem('deNames',JSON.stringify(n));localStorage.setItem('hbw-shiny',JSON.stringify({id:6,src:'art',clips:c}))}",[names(),clips])
+        await pg.evaluate("([n,c])=>{localStorage.setItem('deNames',JSON.stringify(n));localStorage.setItem('hbw-shiny',JSON.stringify({id:6,src:'art',clips:c,dv613:1}))}",[names(),clips])
         await pg.reload();await pg.wait_for_timeout(300);await pg.evaluate("()=>showMainAppView('shiny')")
         await pg.wait_for_function("()=>!document.getElementById('shiny-reset').disabled",timeout=120000);await pg.wait_for_timeout(800)
         on=lambda:pg.evaluate("()=>document.querySelector('#shinyView .cs-badge').classList.contains('on')")

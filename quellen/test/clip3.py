@@ -18,7 +18,7 @@ async def main():
         for t in range(300):
             if 'Variante' in await pg.inner_text('#shiny-status'):break
             await pg.wait_for_timeout(250)
-        await pg.set_input_files('#shiny-cFile',VID);await pg.wait_for_timeout(800)
+        await pg.set_input_files('#shiny-cFile',VID);await pg.wait_for_timeout(800);await pg.click('#shiny-cFx [data-x="cut"]')   # v613: neuer Clip startet sonst mit „Pokémon“
         for r in range(3):   # mittippen, nach 2,5 s abbrechen, erneut
             await pg.click('#shiny-cTap');await pg.wait_for_timeout(400);t=await pg.evaluate(ct);print(r,'Start bei',round(t,2));assert t<1
             await pg.wait_for_timeout(1000);t2=await pg.evaluate(ct);print('  läuft:',round(t2,2));assert t2>t+0.5   # v593: Clip läuft wirklich (v592 am iPhone: Uhr stand)
