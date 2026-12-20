@@ -1885,7 +1885,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 612</div>
+  <div id="verTag">Version 613</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -5333,7 +5333,7 @@ window.regionOpen=function(){
         $c('Tap').textContent=P&&P.mode==='tap'?tapLabel():'👆 Zeiten mittippen';
         $c('Play').textContent=P?(P.mode==='tap'?(P.k>n()?'■ Fertig':'✕ Abbrechen'):'■ Stopp'):'▶ Probe';
         fl.innerHTML=P?'<button data-f="stop">■</button><button data-f="x">✕</button>':'<button data-f="play">▶</button><button data-f="x">✕</button>';
-        fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')stop();else{stop();T.setBig(false);vid.hidden=true;camFree();}});
+        fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')$c('Play').onclick();else{if(P)T.clipStop();T.setBig(false);vid.hidden=true;camFree();}});
       }
       function tapLabel(){const k=P.k,N=n();
         if(k===0&&BG)return'👆 JETZT: '+(T.steps.label(0)||'Start');
@@ -5378,7 +5378,8 @@ window.regionOpen=function(){
         P.k++;info();}
       function tick(){
         if(!P)return;const t=vid.currentTime,N=n();
-        {const el=(performance.now()-P.t0)/1000;if(el<1.5&&P.k===0&&t>el+0.8){try{vid.currentTime=0;}catch(e){}}}   // iOS ignoriert das Zurückspulen manchmal
+        {const el=(performance.now()-P.t0)/1000;if(el<1.5&&P.k===0&&t>el+0.8){try{vid.currentTime=0;}catch(e){}if(el>0.6&&vid.currentTime>el+0.8){   // iOS ignoriert das Zurückspulen manchmal
+          const tap=P.mode==='tap';cancel();T.status('⚠ Der Clip stand nicht am Anfang – ist jetzt neu geladen. Bitte nochmal '+(tap?'„Zeiten mittippen“':'„▶ Probe“')+' tippen.');return;}}}
         if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==camIs())setCam(cam);
           let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if((BG||(D.fx==='mon'&&T.clipMonOK))&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
         if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();
@@ -5405,8 +5406,11 @@ window.regionOpen=function(){
       // v593 (Nutzer: nach Abbrechen lief der Clip beim erneuten Mittippen dort weiter, nach dem Ende startete er nicht – nur Entfernen + neu Laden half):
       // iOS ignoriert currentTime manchmal. Deshalb nach jedem Stopp/Abbruch/Ende den Clip neu laden wie beim Laden der Datei (frische Blob-Adresse) – dann steht er
       // beim nächsten Tipp sicher am Anfang. NICHT erst beim Start im Tipp: das ließ den Clip am iPhone gar nicht laufen (v592, Uhr blieb auf 0, fremdes Standbild).
-      function fresh(){if(!FILE||!vid.src)return;if(!vid.ended&&vid.currentTime<=0.1)return;const old=vid.src;vid.src=URL.createObjectURL(FILE);URL.revokeObjectURL(old);vid.load();}
-      function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);try{vid.currentTime=0.05;}catch(e){}setCam(true);if(!T.big)camFree();list();info();}
+      // v613 (Nutzer: nach Abbrechen lief der Clip am iPhone wieder nicht von vorn; nur „Entfernen + neu Laden“ half): genau das jetzt nachmachen –
+      // Quelle ganz entfernen (removeAttribute + load), dann frische Blob-Adresse. Immer nach einem Lauf, ohne Prüfung der Uhr (die kann am iPhone lügen).
+      function fresh(){if(!FILE||!vid.getAttribute('src'))return false;const old=vid.src;vid.pause();vid.removeAttribute('src');try{vid.load();}catch(e){}
+        vid.src=URL.createObjectURL(FILE);URL.revokeObjectURL(old);return true;}
+      function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);setCam(true);if(!T.big)camFree();list();info();}
       T.clipStop=()=>{if(!P)return false;const tap=P.mode==='tap';cancel();T.status(tap?'Mittippen abgebrochen – die alten Zeiten bleiben.':'Clip gestoppt.');return true;};
       $c('Play').onclick=()=>{if(P&&P.mode==='tap'&&P.k>n())stop();else if(P)T.clipStop();else start('play');};   // alle Schritte getippt: speichern statt abbrechen
       $c('Rec').onclick=()=>{T.setBig(true);vid.hidden=false;setCam(true);try{vid.currentTime=0.05;}catch(e){}stop(true);info();
