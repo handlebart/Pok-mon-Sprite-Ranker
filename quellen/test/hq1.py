@@ -23,7 +23,7 @@ async def main():
         if await on():F.append('Frage ohne Schalter sichtbar')
         await pg.evaluate("()=>{const c=document.getElementById('shiny-hq');c.checked=true;c.onchange()}");await pg.wait_for_timeout(300)
         txt=await pg.inner_text('#shinyView .cs-hqi span');print('Standardtext:',txt)
-        if 'GLURAK' not in txt.upper():F.append('Standardtext ohne Namen')
+        if txt.upper()!='BRAUCHT DIESES POKÉMON EIN NEUES SHINY?':F.append('Standardtext')
         if not await on():F.append('keine Vorschau beim Einschalten')
         await pg.wait_for_timeout(2300)
         if await on():F.append('Vorschau bleibt stehen')

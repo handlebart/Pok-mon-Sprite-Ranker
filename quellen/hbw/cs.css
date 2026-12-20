@@ -208,3 +208,12 @@
   -webkit-text-stroke:.12em #000;paint-order:stroke fill;text-shadow:0 .08em 0 #000,0 .2em .45em rgba(0,0,0,.55)}
 #shinyView .hbw-stage.s .cs-hqi{font-size:10.5cqw}
 #shinyView .hbw-stage.v .cs-hqi{font-size:5.6cqw;width:70cqw}
+/* v612 ❓ Silhouetten-Kreis (S.bdA=2): Standard mittig auf dem Pulli unter dem Gesicht, Lage per Anordnen (--bx/--by/--bs) */
+#shinyView .cs-bdq{position:absolute;display:none;left:50%;top:63%;width:40cqw;aspect-ratio:1;border-radius:50%;overflow:hidden;
+  transform:translate(-50%,-50%) translate(calc(var(--bx,0)*1cqw),calc(var(--by,0)*1cqh)) scale(var(--bs,1));
+  background:radial-gradient(circle at 50% 45%,#fff8d2 0%,#ffd84a 55%,#f0a020 100%);border:1.1cqw solid #fff;box-shadow:0 0 0 .5cqw rgba(0,0,0,.35),0 1cqw 3cqw rgba(0,0,0,.55)}
+#shinyView .cs-bdq canvas{position:absolute;inset:0;width:100%;height:100%}
+#shinyView .hbw-stage.v .cs-bdq{width:22cqw;top:60%}
+#shinyView .cs-badge.sq .cs-bdq{display:block}
+#shinyView .cs-badge.sq .cs-bdr,#shinyView .cs-badge.sq .cs-bda-cv{display:none}
+#shinyView .cs-badge.sq.arr .cs-bdq{pointer-events:auto;touch-action:none;cursor:grab;outline:2px dashed rgba(255,255,255,.85);outline-offset:1.2cqw}
