@@ -1427,7 +1427,7 @@
       for(const el of $('cards').querySelectorAll('.cs-card[data-i]')){if(run!==thRun)return;const o=L[+el.dataset.i];if(!o)continue;if(only&&norm(o).f!==P.id&&!el.classList.contains('ld'))continue;await cardThumb(el,o,run);}},only?350:80);}
   /* ---------- Titel / Vorschau ---------- */
   function setTitle(){if(!P){ttl.style.visibility='hidden';return;}ttl.style.visibility='visible';
-    ttl.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl.querySelector('.s').textContent='Custom-Shiny';}
+    ttl.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl.querySelector('.s').textContent='Custom-Shiny';try{hqUI();}catch(e){}}
   async function preview(){if(!P)return;const r=await render(P.id,srcOf(P.id),'custom',V());show(MAIN,r);MAIN.block=1;MAIN.black=false;MAIN.alpha=1;
     const L=stlGet(),ai=activeIdx(L);setLab(ai>=0?HBW.esc(stStage(L[ai])):'Variante '+V().n,'c');}
 
@@ -2042,7 +2042,41 @@ T0=n.role==='custom'?TT(v,src):null;
     if(vis&&!BD.on){BD.on=true;const ttl2=BD.el.querySelector('.cs-title');ttl2.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl2.querySelector('.s').textContent='Custom-Shiny';
       bdWarm();bdPaint(performance.now());if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);}
     else if(!vis){BD.on=false;BA.sk=-1;BA.lt=null;bdWarm();}}
-  {const v=bdVid();if(v)new MutationObserver(()=>bdCheck()).observe(v,{attributes:true,attributeFilter:['class','hidden','src']});}
+  {const v=bdVid();if(v)new MutationObserver(()=>{bdCheck();hqCheck();}).observe(v,{attributes:true,attributeFilter:['class','hidden','src']});}
+  /* ---------- v611 ❓ Frage ab Sekunde 0 (Wunsch des Nutzers, Vergleich mit dem Digda-Short: Frage muss ab dem ersten Bild stehen).
+     Große Frage in Bangers über dem Kamera-Clip, ploppt bei Clip-Zeit 0 mit lautem Wusch auf, verschwindet mit dem Kamerabild (Wechsel).
+     Standard aus (S.hq). Text je Short in S.hqT[home] (nur wenn geändert), sonst „Braucht <Name> ein neues Shiny?“. Höhe S.hqY (cqh, Standard 15). ---------- */
+  var HQ={el:document.createElement('div'),on:false,raf:0,snd:false,lt:-1};
+  HQ.el.className='cs-hq';HQ.el.innerHTML='<div class="cs-hqi"><span></span></div>';T.stage.appendChild(HQ.el);
+  {const info=$('bdArrH')||$('cInfo');if(info){const bar=document.createElement('div');bar.className='bar';bar.id='shiny-hqBar';
+    bar.innerHTML=`<label title="Große Frage über deinem Kamerabild, ploppt bei Sekunde 0 mit Wusch auf"><input type="checkbox" id="shiny-hq"> ❓ Frage ab Sekunde 0</label><input id="shiny-hqT" style="flex:1;min-width:12em" placeholder="Frage"><label>Höhe <input type="range" id="shiny-hqY" min="4" max="80" step="1" value="15"></label>`;
+    info.after(bar);}}
+  function hqDef(){return P?`Braucht ${nm(HM())} ein neues Shiny?`:'';}
+  function hqText(){const t=P&&S.hqT&&S.hqT[HM()];return (t&&t.trim())||hqDef();}
+  function hqUI(){const c=$('hq');if(!c)return;c.checked=!!S.hq;$('hqT').hidden=$('hqY').parentNode.hidden=!S.hq;
+    if(document.activeElement!==$('hqT'))$('hqT').value=(P&&S.hqT&&S.hqT[HM()])||'';$('hqT').placeholder=hqDef()||'Frage';$('hqY').value=S.hqY??15;
+    HQ.el.querySelector('span').textContent=hqText();HQ.el.style.setProperty('--hy',S.hqY??15);}
+  // Wusch: Rauschen mit steigendem Filter + tiefer Schub, deutlich lauter als die Übergänge (folgt Ton an/aus und Gesamtlautstärke)
+  function hqSnd(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.01;
+    try{nz(t,.55,{vol:.5,f0:300,f1:5200,q:.9,hold:.3,at:.12});nz(t,.5,{vol:.38,f0:900,f1:140,type:'lowpass',q:.7,hold:.25,at:.1});nz(t+.12,.35,{vol:.18,f0:6000,f1:2500,q:1.4,hold:.2,at:.04});}catch(e){}}
+  // Aufploppen aus der Clip-Zeit (spulbar): 0,05–0,5 s
+  function hqPaint(){const v=bdVid(),t=v?v.currentTime:0,run=v&&!v.paused&&!v.ended;
+    if(run&&t<0.35&&!HQ.snd){HQ.snd=true;hqSnd();}
+    if(!run&&t<0.05)HQ.snd=false;   // gestoppt / zurück am Anfang → nächster Start wuscht wieder
+    let k=HQ.prev?1:Math.max(0,Math.min(1,(t-0.05)/0.45));if(k===HQ.lt)return;HQ.lt=k;
+    const b=k<=0?0:k<.6?.25+.85*(k/.6):k<.8?1.1-.14*((k-.6)/.2):.96+.04*((k-.8)/.2);
+    const i=HQ.el.firstChild;i.style.opacity=Math.min(1,k*3);i.style.transform=`translateX(-50%) rotate(${-4+3*(1-Math.min(1,k*1.4))}deg) scale(${b})`;}
+  function hqLoop(){if(!HQ.on){HQ.raf=0;return;}hqPaint();HQ.raf=requestAnimationFrame(hqLoop);}
+  function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!v.hidden&&!v.classList.contains('off')));
+    HQ.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';HQ.el.classList.toggle('on',vis);
+    if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=requestAnimationFrame(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;HQ.el.firstChild.style.opacity=0;}}
+  if($('hq')){$('hq').onchange=()=>{if($('hq').checked)S.hq=1;else delete S.hq;save();hqUI();hqPrev();};
+    $('hqT').oninput=()=>{if(!P)return;const t=$('hqT').value;S.hqT=S.hqT||{};if(t.trim())S.hqT[HM()]=t;else delete S.hqT[HM()];if(!Object.keys(S.hqT).length)delete S.hqT;save();hqUI();hqPrev();};
+    $('hqY').oninput=()=>{const y=+$('hqY').value;if(y===15)delete S.hqY;else S.hqY=y;save();hqUI();hqPrev();};hqUI();}
+  // Vorschau beim Einstellen: 2 s über der Bühne stehen lassen (ohne Ton), damit Text und Höhe sichtbar sind
+  let hqPT=0;function hqPrev(){clearTimeout(hqPT);if(!S.hq||T.clipBusy&&T.clipBusy()){HQ.prev=false;hqCheck();return;}HQ.prev=true;HQ.lt=-1;hqCheck();hqPT=setTimeout(()=>{HQ.prev=false;HQ.lt=-1;hqCheck();},2000);}
+  ['cPlay','cTap','cRec'].forEach(k=>{const b=$(k);if(b)b.addEventListener('click',()=>{if(HQ.prev){clearTimeout(hqPT);HQ.prev=false;HQ.lt=-1;hqCheck();}});});
+  hqCheck();
   /* v603 ✥ Anordnen (Wunsch des Nutzers): Abzeichen auf dem ersten Bild des Clips verschieben (Finger) und skalieren (zwei Finger / Regler).
      S.bdLay[fmt] = {x,y (cqw/cqh Versatz), s (Größe)}, fmt 's' Shorts / 'v' Video; nur abweichende Werte. */
   function bdFmt(){return(S.bdA?'a':'')+(T.stage.classList.contains('v')?'v':'s');}   // v604: Liquid-Bogen mit eigener Lage ('as'/'av')

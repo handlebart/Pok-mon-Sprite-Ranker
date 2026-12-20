@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 19.12.2026 · letzte ausgelieferte Version: **610**
+Stand: 19.12.2026 · letzte ausgelieferte Version: **611**
 
 ## 1. Was ist handlebart?
 
@@ -292,7 +292,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v590)
+## 5. Zuletzt geändert (v497–v611)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -417,6 +417,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v608:** Liquid-Bogen: kein Zerpixeln mehr beim Ankommen (Bild wippt weich nach); Ton: Wusch, Blubbern und Plopp je Station.
 - **v609:** Liquid-Bogen: Ton etwa doppelt so laut, Wusch voller.
 - **v610:** Custom-Shiny: 🔢 Nummern im Überblick (Short → Effekte, `S.fxN`, Standard aus; Wunsch des Nutzers, soll Kommentare „welche ist die beste?“ fördern): nach dem Überblick ploppen gelbe Abzeichen 1…n oben links an den Stationen auf, von unten nach oben (Reihenfolge `J.nodes`, Abzweige mitgezählt), je 220 ms versetzt (`numDraw`, `J.num` = Startzeit). Läuft nach dem Schritt weiter, Dauer/Takt unverändert. Kein Ton. Test: `test/num1.py [0|1] [pal 0|1]`.
+- **v611:** Custom-Shiny: **❓ Frage ab Sekunde 0** (Clip-Gruppe, Schalter `S.hq`, Standard aus; Anlass: Vergleich mit dem besten alten Short „Dieses Pokémon braucht ein neues Shiny“ (Digda, 27 k Aufrufe, weggewischt 32,6 %) – dort stand die Frage ab dem ersten Bild, bei den neuen Shorts (41–50 % weggewischt) erst mit dem Wechsel). Große Frage in Bangers (gelb, schwarze Kontur, Großbuchstaben, leicht schräg) über dem Kamerabild (`.cs-hq`, z-index 32, unter dem „🔥 Pokémon“-Flug), ploppt aus der Clip-Zeit 0,05–0,5 s auf (spulbar, `hqPaint`) mit lautem Wusch (`hqSnd`, drei Rausch-Schichten, folgt Ton an/aus + Gesamtlautstärke; einmal je Start, `HQ.snd`), verschwindet mit dem Kamerabild beim Wechsel (gleiche Sichtbarkeit wie das Abzeichen, MutationObserver am Video). Text je Short in `S.hqT[home]` (nur wenn geändert), sonst „Braucht <Name> ein neues Shiny?“; Höhe `S.hqY` (cqh, Standard 15, Regler 4–80). Beim Einstellen 2 s Vorschau ohne Ton. Mit Abzeichen gleichzeitig überlappt es oben links → Höhe oder Abzeichen verschieben. Test: `test/hq1.py <video.webm ≥ 10 s> [Wechsel-Sekunde]` (`HB_BANGERS`).
 
 ## 6. Entscheidungen und Gründe
 
