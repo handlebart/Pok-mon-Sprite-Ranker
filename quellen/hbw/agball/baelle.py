@@ -84,20 +84,14 @@ def frei():
     band('f2b81f');knopf('ffd54a');decal(waage,'b57a00')
     fertig('frei',fluegel,.74)
 
-# ---- Bewährungsball ----
-def offen(D):
-    D.rounded_rectangle((130,225,350,395),26,fill=255)
-    D.arc((195,65,385,265),180,360,fill=255,width=36);D.line((213,165,213,235),fill=255,width=36)
+# ---- Bewährungsball „Gelbe Karte“ (vom Nutzer gewählt) ----
+def ruf(D):
+    D.polygon((205,95,275,95,258,290,222,290),fill=255);D.ellipse((208,320,272,384),fill=255)
 def bewaehrung():
-    start('c3cad3','ffffff');k=lon<34
-    put((lat>0)&k,'f4f1e8');streifen(k|(lat>84));put((lat>8)&(lat<84)&(abs(lon-34)*np.cos(rad(lat))<1.3),INK)
-    band('2f343d')
-    for L in range(-170,190,12):put((abs(lat)<2)&(abs(lon-L)<2.2),'59616d')
-    # Sender der Fußfessel mit Lämpchen
-    q=np.maximum(abs(lon-52)/14,abs(lat)/11.5);put(q<1,INK);put(np.maximum(abs(lon-52)/11.6,abs(lat)/9)<1,'69727f')
-    e=np.hypot((lon-52),lat);put(e<6.6,INK);led=e<5;put(led,'3dff7c');put(np.hypot(lon-50.6,lat-1.5)<1.4,'e6ffee')
-    knopf('2fc466');decal(offen,INK)
-    fertig('bewaehrung',leucht=led)
+    start('aab2bc','ffd02e')
+    put((lat>8)&((lon*.62+lat+400)%34<15)&(lat<72),'2b2d35');put(lat>=72,'2b2d35')
+    band('5b626e','c9d0d8');knopf('ffd02e');decal(ruf,INK)
+    fertig('bewaehrung')
 
 # ---- Hochsicherheitsball ----
 def hochsicherheit():
