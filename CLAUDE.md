@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 19.12.2026 · letzte ausgelieferte Version: **616**
+Stand: 21.12.2026 · letzte ausgelieferte Version: **617**
 
 ## 1. Was ist handlebart?
 
@@ -292,7 +292,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v616)
+## 5. Zuletzt geändert (v497–v617)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -424,6 +424,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v615:** Pokémon-Ringe: **🖼 Thumbnail** (Gruppe unter dem Kader, Wunsch des Nutzers; ausdrücklich im **neuen Kanal-Stil wie das Custom-Shiny-Thumbnail**, nicht im alten Stil mit Gesicht + 2×3-Raster + „POKÉMON THEMEN TEAM“). Muster-Hintergrund (`MU_PAT_SRC`/`_L`, dunkel/hell wählbar), oben Thema groß gelb (Bangers, schwarze Kontur, −3°; lange Themen auf zwei Zeilen) + Zeile weiß (Standard „Themen-Team“), darunter der Teamer als großer Kreis mit Schein und den vier Ringfarben als Rahmen: angetippte Pokémon (Reihenfolge = Antippen, max. 6) in ihren Feldern mit Typfarbe + Typ-Kontur wie im Tool, übrige Felder „?“, Mitte „n/6“. Unten frei fürs Gesicht. Format folgt der Bühne: Shorts 1080×1920, Video 1920×1080 (Text links, Teamer rechts). Standard-Auswahl: Pokémon im Teamer, sonst die ersten zwei. Je Kader (Name der Vorauswahl) gemerkt in `localStorage['pring-thumb']` = `{sel,t,s,bg}`. Teilen/Sichern wie bei Custom-Shiny. Artworks mit `crossOrigin` neu geladen (sonst wäre die Zeichenfläche gesperrt). Test: `test/rth1.py` (`HB_BANGERS`).
 
 - **v616:** Custom-Shiny (Shorts): Stationen etwas kleiner, Ring hält links 8 % Abstand (`jView`: `zf ≤ (cx − 8 %·W)/(off + 0,53·ND)`, mit Farbanteilen Mitte bei 51 % statt 50 %). Nutzer-Screenshots Sen-Long am iPhone: YouTube schneidet 9:16 dort seitlich je ~4 % ab (belegt), der Ring lag mit Farbanteilen bei ~4 % → angeschnitten. Mit Farbanteilen ~6–7 % kleiner, ohne ~2 %; Überblick und Video unverändert.
+
+- **v617:** Fix Custom-Shiny: Menü ⋯ „✕ Entfernen“ tat seit v591 nichts (Nutzer: hinzugefügte Stationen ließen sich nicht entfernen). In `menuUI` stand der Kommentar `// v591: …` in derselben Zeile vor `else if(a==='del')` und verschluckte den Zweig. **Kommentare mit `//` nie vor weiteren Code in dieselbe Zeile setzen.** Test: `test/del1.py` (Station hinzufügen, entfernen, nach Neuladen weg).
 
 ## 6. Entscheidungen und Gründe
 

@@ -1406,7 +1406,8 @@
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;const L2=stlGet(),q=L2[MENU];if(!q)return;const a=b.dataset.a;
       if(a==='x'){MENU=-1;cardsUI();return;}
       if(a==='on')q.on=!q.on;else if(a==='side'){if(q.side)delete q.side;else q.side=true;}else if(a==='wp'){if(q.wp)delete q.wp;else q.wp=1;
-        const t2=norm(q);if(t2.r==='orig')L2.forEach(x=>{if(x===q||stNA(x))return;const u=norm(x);if(u.r==='shiny'&&u.f===t2.f&&u.s===t2.s)x.on=!q.wp;});}   // v591: Shiny-Station derselben Quelle aus-/wieder einblendenelse if(a==='del'){L2.splice(MENU,1);MENU=-1;}
+        const t2=norm(q);if(t2.r==='orig')L2.forEach(x=>{if(x===q||stNA(x))return;const u=norm(x);if(u.r==='shiny'&&u.f===t2.f&&u.s===t2.s)x.on=!q.wp;});}   // v591: Shiny-Station derselben Quelle aus-/wieder einblenden
+      else if(a==='del'){L2.splice(MENU,1);MENU=-1;}
       else if(b.dataset.v!=null){const j=+b.dataset.v,act=activeIdx(L2)===MENU;q.v=j;if(act&&norm(q).f===P.id){P.cur=j;perTouch();stlSave(L2);uiAll();return;}}
       stlSave(L2);});}
   // beim Ziehen nicht scrollen (iOS: nur ein nicht-passiver Listener kann das Scrollen verhindern)
