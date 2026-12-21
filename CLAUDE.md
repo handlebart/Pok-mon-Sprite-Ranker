@@ -108,6 +108,12 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
 - Pokémon in Zahlen (`zl`).
 - Größenvergleich (`gv`), mit absurden selbst gewählten Vergleichen wie Glurak gegen Cent-Stücke.
 
+**Geplant (noch nicht gebaut): „Angeklagt“** (Stand 21.12.2026, in Absprache mit dem Nutzer; **erst bauen, wenn der Nutzer den Start freigibt**)
+- Pokémon stehen wegen ihrer eigenen deutschen Pokédex-Einträge vor Gericht. Vom Nutzer festgelegt: Short 9:16, feste Akte + Stempel (je Tipp ein Schritt), zuerst in die Werkstatt. Vorschlag: Kamera-Clip durchgehend darunter, Mittippen und Anordnen wie Szenario-Team; Ablauf Polizeifoto → Delikt → Beweistext (Schlüsselstelle erst geschwärzt) → Stempel → Ball, am Ende alle nummeriert mit Frage an die Zuschauer.
+- **Bälle = Urteile:** `quellen/hbw/agball/` mit `baelle.py` (zeichnet alle, 1024 px transparent). **`knast.png` ist vom Nutzer abgenommen – nicht verändern** (dazu `knast-pixel.png`, 30×30). Entwürfe, Rückmeldung offen: `frei.png` (Freispruch, breiter wegen der Flügel: Kugel = 76 % des Bildes), `bewaehrung.png`, `hochsicherheit.png`. Noch in keiner `index.html`; beim Einbau verkleinern (ca. 200 KB je Bild).
+- Beweise am 21.12.2026 in der PokéAPI geprüft (alle 12 Angeklagten der Übergabe belegt). Entlastungsbeweise als Idee: Driftlon (Leuchtende Perle: wird von den Kindern durch die Gegend gezogen → Freispruch), Hypno (Ultramond: hilft im Krankenhaus → Bewährung).
+- Offen: Auswahl der Angeklagten, Strafmaße, Rest der Übergabe des Nutzers (brach bei „Endgültige Auswahl der Angekl…“ ab).
+
 **Archiv:** Alte Tools sind über ein kleines „Archiv“ erreichbar. Das Hauptmenü wird per Tipp-Code entsperrt.
 
 ## 4. Custom-Shiny im Detail (zuletzt bearbeitet)
