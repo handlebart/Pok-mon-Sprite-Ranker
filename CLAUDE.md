@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 21.12.2026 · letzte ausgelieferte Version: **618**
+Stand: 21.12.2026 · letzte ausgelieferte Version: **619**
 
 ## 1. Was ist handlebart?
 
@@ -36,6 +36,7 @@ quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
 quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
 quellen/hbw/cs.*           # Custom-Shiny; csdata.js = Sonderformen (Mega, Regional, Gigadynamax, andere) mit deutschen Namen, erzeugt mit hbw/csdata.py
 quellen/hbw/sz.*           # Szenario-Team (Werkstatt, seit v579); szdata.js = eigene Linien-Symbole (SZ_ICONS)
+quellen/hbw/ag.*           # Angeklagt (Werkstatt, seit v619); agdata.js = Urteils-Bälle (Unterteil/Deckel) + Schrift „Special Elite“, erzeugt mit hbw/agdata.py aus hbw/agball/
 quellen/hbw/kq.*           # Kategorie-Quiz (Hauptmenü); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
 quellen/hbw/zrcard.py, cscard.py, kqcard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
@@ -47,7 +48,7 @@ quellen/test/              # Playwright-Tests (Python, Chromium), common.py leit
 
 **Bauen** (im Ordner `quellen/`, N = neue Versionsnummer):
 ```
-python3 build.py index413.html ../index.html zr zl gv cs kq sz
+python3 build.py index413.html ../index.html zr zl gv cs kq sz ag
 sed -i 's#<div id="verTag">Version 414</div>#<div id="verTag">Version N</div>#' ../index.html
 ```
 Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor dem Tool-Skript ein.
@@ -55,7 +56,7 @@ Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor d
 
 **Testen** (im Ordner `quellen/`):
 ```
-python3 build.py index413.html out.html zr zl gv cs kq sz
+python3 build.py index413.html out.html zr zl gv cs kq sz ag
 cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
 ```
 - Die Tests lesen `quellen/out.html` (änderbar über `HB_OUT`) und legen Screenshots in `test/shots/` ab (`HB_SHOTS`).
@@ -105,15 +106,17 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
   - **Eigene Symbole statt Emojis (v581, Wunsch des Nutzers):** `hbw/szdata.js` = `window.SZ_ICONS` (48 selbst gezeichnete Linien-Symbole 24×24, `currentColor`: Rollen wie Feuer, Wasser, Heiler, Hacker … und Szenarien Insel, Totenkopf, Umzugskarton, Geldsack, Berg, Restaurant). Gespeichert als `ic:'i:<schlüssel>'`, sonst Emoji-Text (Knopf „Emoji …“). Auswahl: Symbol-Knopf in der Rollenzeile bzw. beim Szenario → Raster darunter (`pickIcon`). Beim Start werden Emojis der alten Vorlagen umgestellt (`EMO`), eigene Emojis bleiben. Szenario-Karte: Symbol groß in Gelb.
   - **Clip unter den Einblendungen:** Grundgerüst-Option `HBW.create({clipBg:true})` – Video liegt unter `.hbw-layer` (`.bgc`), nie ausgeblendet; „Wechsel“ blendet stattdessen die Ebene ein (`.hbw-hide` bis zum 1. Tipp), 1. Tipp = zugleich 1. Schritt, Wechsel-Auswahl versteckt, „Zurück zur Kamera“ heißt „Alles ausblenden“. Andere Tools unverändert.
   - Ideen für später: Budget-Regel (Basiswert-Punkte), Szenario-Ereignisse, ✥ Anordnen. Tests: `test/sz1.py [video.webm]` (Schritte, Lage Mitte-Karte/Raster, Stempel „? %“), `test/sz2.py <video.webm>` (Mittippen + Probe mit Clip, 8 Schritte; Ende dauert ~5 s).
+- **Angeklagt** (`ag`, Schlüssel/IDs `angeklagt`, seit v619, erste Fassung – Nutzer will danach optimieren): Pokémon stehen wegen ihrer eigenen deutschen Pokédex-Einträge vor Gericht. Nur Shorts, Kamera-Clip die ganze Zeit darunter.
+  - **Ablauf (vom Nutzer abgenommener Entwurf):** Pokémon + Überschrift stehen ab Sekunde 0 da → Gitter kracht runter → je Fall Akte (Polizeifoto mit Messlatte im echten Maßstab, Delikt), Beweis (Schlüsselstelle erst geschwärzt, nach 1,1 s von selbst gelb aufgedeckt; Option „per eigenem Tipp“), optional Entlastung (zweiter Eintrag), Strafe (Stempel), Ball (öffnet sich, saugt ein, fliegt in die Reihe) → alle Bälle hinter Gittern + Frage, letzter Ball wackelt → „Ausbruch!“, danach exakt das erste Bild (Short läuft im Kreis). 15 Schritte bei 3 Fällen, ca. 39 s.
+  - **Prozesse** (`S.list`, Karten wie Szenario-Team) mit 1–3 Fällen `{p,d,b:{t,m},e,s,k,x:{t,m},xe}`: Pokémon (alle, Suche über `KQ_DATA`), Delikt, Beweis (Text, `m` = Nummern der geschwärzten Wörter), Edition, Strafe, Ball, Entlastung. „📖 Pokédex-Einträge ansehen“ lädt alle deutschen Texte (PokéAPI), verdächtige (`CRIME`) zuerst, per Tipp übernehmen. Immer Originaltext.
+  - **Vorgemerkte Fälle** (`LIB`, 12 Stück, Belege in der PokéAPI geprüft): Dedenne, Garados, Gengar, Felilou, Sniebel, Driftlon (Entlastung → Freispruch), Apoquallyp, Frosdedje, Kramshef, Calamanero, Hypno (Entlastung → Bewährung), Bähmon. Beispiel „Knast-Trio 1“: Dedenne, Garados, Gengar. Neue gemeinsam gefundene Fälle dort eintragen.
+  - **Bälle = Urteile:** Bewährungsball („Gelbe Karte“, Pokémon lugt nochmal heraus), Knastball (wackelt 3×), Hochsicherheitsball (Rotlicht, Sirene, schwer), Freispruchball (lässt das Pokémon mit Konfetti wieder frei; hängt am Ende vor dem Gitter). Originale in `quellen/hbw/agball/` (`baelle.py` zeichnet sie). **`knast.png` ist vom Nutzer abgenommen – nicht verändern.** Verkleinert und in Unterteil + Deckel zerlegt mit `python3 hbw/agdata.py <special-elite.woff2>` (Schrift aus npm `@fontsource/special-elite`, Apache 2.0).
+  - **✥ Anordnen** (Überschrift, Gitter + Pokémon, Akte + Ball) in `S.lay` wie beim Szenario-Team. Grundlage auf Brusthöhe (51–82 %), frei von den YouTube-Zonen.
+  - **🖼 Thumbnail** im Kanal-Stil: Muster, „ANGEKLAGT!“ gelb + Zeile weiß, Pokémon in der Zelle, Bälle + Delikte darunter, unten frei fürs Gesicht; alle oder ein einzelnes, dunkel/hell; Texte je Prozess gemerkt (`th`).
+  - Grundgerüst-Option `clipPre:true` (nur mit `clipBg`): Einblendungen sind schon vor dem ersten Tipp sichtbar. Andere Tools unverändert.
+  - Test: `test/ag1.py flow|edit|clip [video.webm ≥ 36 s]` (`HB_BANGERS`, `HB_SPRITES` = Ordner mit Artworks). Offen: Rückmeldung des Nutzers vom iPhone (Tempo, Ton, Lesbarkeit).
 - Pokémon in Zahlen (`zl`).
 - Größenvergleich (`gv`), mit absurden selbst gewählten Vergleichen wie Glurak gegen Cent-Stücke.
-
-**Geplant (noch nicht gebaut): „Angeklagt“** (Stand 21.12.2026, in Absprache mit dem Nutzer; **erst bauen, wenn der Nutzer den Start freigibt**)
-- Pokémon stehen wegen ihrer eigenen deutschen Pokédex-Einträge vor Gericht. Vom Nutzer festgelegt: Short 9:16, feste Akte + Stempel (je Tipp ein Schritt), zuerst in die Werkstatt. Vorschlag: Kamera-Clip durchgehend darunter, Mittippen und Anordnen wie Szenario-Team; Ablauf Polizeifoto → Delikt → Beweistext (Schlüsselstelle erst geschwärzt) → Stempel → Ball, am Ende alle nummeriert mit Frage an die Zuschauer.
-- **Ablauf nach Vorstellung des Nutzers (21.12.2026):** 2–3 Pokémon je Short. 1) Pokémon sind schon eingeblendet, beim Satz „Diese 3 Pokémon gehören ins Gefängnis“ (oder „sind angeklagt“) erscheinen Gitterstäbe o. Ä. 2) Je Pokémon Akte, dann Strafe („2 Jahre im Knastball sollten angemessen sein“): passender Ball kommt herein und öffnet sich, die Strafe schlägt sich ein, das Pokémon wird eingesaugt, nächste Akte. 3) Ende **„Ausbruch“** (vom Nutzer gewählt): alle Bälle hinter Gittern mit ihrer Strafe, Frage „Welches Urteil war falsch?“, ein Ball wackelt, alle springen auf, Pokémon stehen wieder wie im ersten Bild → Short läuft nahtlos im Kreis.
-- **Bälle = Urteile:** `quellen/hbw/agball/` mit `baelle.py` (zeichnet alle, 1024 px transparent). **`knast.png` ist vom Nutzer abgenommen – nicht verändern** (dazu `knast-pixel.png`, 30×30). Entwürfe: `frei.png` (Freispruch, breiter wegen der Flügel: Kugel = 76 % des Bildes), `hochsicherheit.png`. `bewaehrung.png` = „Gelbe Karte“ (Absperrband-Streifen, Ausrufezeichen; vom Nutzer gewählt). Noch in keiner `index.html`; beim Einbau verkleinern (ca. 200 KB je Bild).
-- Beweise am 21.12.2026 in der PokéAPI geprüft (alle 12 Angeklagten der Übergabe belegt). Entlastungsbeweise als Idee: Driftlon (Leuchtende Perle: wird von den Kindern durch die Gegend gezogen → Freispruch), Hypno (Ultramond: hilft im Krankenhaus → Bewährung).
-- Offen: Auswahl der Angeklagten, Strafmaße, Rest der Übergabe des Nutzers (brach bei „Endgültige Auswahl der Angekl…“ ab).
 
 **Archiv:** Alte Tools sind über ein kleines „Archiv“ erreichbar. Das Hauptmenü wird per Tipp-Code entsperrt.
 
@@ -299,7 +302,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v618)
+## 5. Zuletzt geändert (v497–v619)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -435,6 +438,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v617:** Fix Custom-Shiny: Menü ⋯ „✕ Entfernen“ tat seit v591 nichts (Nutzer: hinzugefügte Stationen ließen sich nicht entfernen). In `menuUI` stand der Kommentar `// v591: …` in derselben Zeile vor `else if(a==='del')` und verschluckte den Zweig. **Kommentare mit `//` nie vor weiteren Code in dieselbe Zeile setzen.** Test: `test/del1.py` (Station hinzufügen, entfernen, nach Neuladen weg).
 
 - **v618:** Custom-Shiny: Espinodon #998 (Artwork + 3D) und Mega-Espinodon #10325 (3D) mit Flächen je Körperteil über `PARTS` (Nutzer: nicht sauber aufgeteilt – Körper, Eis und Bauchplatten waren eine Fläche, 87–92 %). Keine neue allgemeine Regel, nur diese Nummern. Artwork: Körper ~54 % / Eis & Bauchplatten ~31 % / Flosse innen ~6 % / Linien ~6 % / Krallen ~2,5 %. 3D: Körper / Eis & Bauchplatten / Flosse innen / Krallen / Auge. Mega 3D zusätzlich lila Kristall-Zacken. Eis und Bauchplatten bleiben eine Fläche (gleiche Farbe, im Shiny unverändert) → bei Bedarf mit „🪄 Stelle abtrennen“ trennen. Stabil bei 4–5 Startwerten (Artwork manchmal +1 Rest 0,3 %). Bestehende Presets: „Flächen neu erkennen“. Test: `test/esp1.py` (Hook im Kopf).
+
+- **v619:** Neues Werkstatt-Tool **Angeklagt** (Abschnitt 3): Pokémon vor Gericht mit Akte, Pokédex-Beweis, Strafe, Ball und Ausbruch; eigene Prozesse mit frei gewählten Pokémon, Pokédex-Suche, Thumbnail. Grundgerüst-Option `clipPre`.
 
 ## 6. Entscheidungen und Gründe
 

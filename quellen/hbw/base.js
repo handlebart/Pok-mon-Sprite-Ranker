@@ -281,7 +281,7 @@
           <p class="hint" id="${key}-cTapHint" hidden></p>
           <div class="bar"${BG?' hidden':''}>Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button><button data-x="mon" hidden>🔥 Pokémon</button></span></div>
           <div id="${key}-cList"></div>
-          <p class="hint">${BG?'Je Tipp ein Schritt (der 1. bringt die Karte), danach optional alles ausblenden.':'1. Tipp = Bühne, dann je Tipp ein Schritt,'} ${BG?'':'danach optional zurück zur Kamera.'} Knopf oder Bühne antippen. Vertippt? ✕ Abbrechen – die alten Zeiten bleiben. Zeiten werden pro Clip gespeichert.</p>
+          <p class="hint">${BG?'Je Tipp ein Schritt ('+(o.clipPre?'die Pokémon stehen schon ab Sekunde 0 da, der 1. Tipp lässt das Gitter fallen':'der 1. bringt die Karte')+'), danach optional alles ausblenden.':'1. Tipp = Bühne, dann je Tipp ein Schritt,'} ${BG?'':'danach optional zurück zur Kamera.'} Knopf oder Bühne antippen. Vertippt? ✕ Abbrechen – die alten Zeiten bleiben. Zeiten werden pro Clip gespeichert.</p>
         </div>`);
       after.after(g);
       const $c=id=>T.$('c'+id);
@@ -295,7 +295,8 @@
       const camIs=()=>BG?T.layer.classList.contains('hbw-hide'):!vid.classList.contains('off');
       const camFree=()=>{if(BG)T.layer.classList.remove('hbw-hide');};   // ohne laufenden Clip: Einblendungen sichtbar (Bearbeiten)
       function setCam(on){
-        if(BG){T.layer.classList.toggle('hbw-hide',!!on);return;}
+        if(BG){if(on&&o.clipPre&&!(D&&D.out!=null&&vid.currentTime>=D.out)&&!(P&&P.mode==='tap'&&P.k>n()))on=false;   // clipPre (Angeklagt): Einblendungen stehen schon ab Sekunde 0 da, nur „Alles ausblenden“ versteckt sie
+          T.layer.classList.toggle('hbw-hide',!!on);return;}
         const fx=(D&&D.fx)||'cut';vid.classList.toggle('fade',fx==='fade');
         if(!on&&fx==='mon'&&T.clipMonOK&&!vid.classList.contains('off')){if(!monAt){monAt=performance.now();const me=monAt;setTimeout(()=>{if(monAt===me)vid.classList.add('off');},4000);}if(performance.now()-monAt<4000)return;}
         if(on)monAt=0;
