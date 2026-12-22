@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 22.12.2026 · letzte ausgelieferte Version: **622**
+Stand: 22.12.2026 · letzte ausgelieferte Version: **623**
 
 ## 1. Was ist handlebart?
 
@@ -37,6 +37,7 @@ quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
 quellen/hbw/cs.*           # Custom-Shiny; csdata.js = Sonderformen (Mega, Regional, Gigadynamax, andere) mit deutschen Namen, erzeugt mit hbw/csdata.py
 quellen/hbw/sz.*           # Szenario-Team (Hauptmenü seit v622); szdata.js = eigene Linien-Symbole (SZ_ICONS)
 quellen/hbw/ag.*           # Angeklagt (seit v619, Hauptmenü seit v622); agdata.js = Urteils-Bälle (Unterteil/Deckel) + Schrift „Special Elite“, erzeugt mit hbw/agdata.py aus hbw/agball/
+quellen/hbw/td.*           # Team-Duell (Werkstatt, seit v623)
 quellen/hbw/kq.*           # Kategorie-Quiz (Hauptmenü); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
 quellen/hbw/zrcard.py, cscard.py, kqcard.py, szcard.py, agcard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
@@ -48,7 +49,7 @@ quellen/test/              # Playwright-Tests (Python, Chromium), common.py leit
 
 **Bauen** (im Ordner `quellen/`, N = neue Versionsnummer):
 ```
-python3 build.py index413.html ../index.html zr zl gv cs kq sz ag
+python3 build.py index413.html ../index.html zr zl gv cs kq sz ag td
 sed -i 's#<div id="verTag">Version 414</div>#<div id="verTag">Version N</div>#' ../index.html
 ```
 Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor dem Tool-Skript ein.
@@ -56,7 +57,7 @@ Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor d
 
 **Testen** (im Ordner `quellen/`):
 ```
-python3 build.py index413.html out.html zr zl gv cs kq sz ag
+python3 build.py index413.html out.html zr zl gv cs kq sz ag td
 cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
 ```
 - Die Tests lesen `quellen/out.html` (änderbar über `HB_OUT`) und legen Screenshots in `test/shots/` ab (`HB_SHOTS`).
@@ -117,6 +118,12 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
   - Test: `test/ag1.py flow|edit|clip [video.webm ≥ 36 s]` (`HB_BANGERS`, `HB_SPRITES` = Ordner mit Artworks). Offen: Rückmeldung des Nutzers vom iPhone (Tempo, Ton, Lesbarkeit).
 
 **In der Werkstatt:**
+- **Team-Duell** (`td`, Schlüssel/IDs `duell`, seit v623): Short zu zweit im Kampfspiel-Look (Nutzer + die Partnerin vom Kategorie-Quiz, erster Dreh geplant 29.12.2026). Ein Szenario, jeder wählt drei Pokémon, am Ende Frage an die Zuschauer. Entwurf vom Nutzer abgenommen, „Zwischenfall“ ausdrücklich gestrichen.
+  - **Gedreht wird ohne Tool** (Vorgabe des Nutzers: niemand gibt das Handy weiter). Danach: Clips laden, Pokémon je Seite, mittippen.
+  - **Zwei Clips** (je Person, Standard) oder **ein gemeinsamer** (`two`). Bei zwei läuft immer nur einer: der Schritt „Wechsel“ hält ihn an, der andere macht dort weiter, wo er stand. Wechsel fügt `steps()` selbst ein, sobald der nächste Schritt der anderen Person gehört (Einstieg `intro`, erste Wahl `first`, Schlussfrage `last`). Jede Zeit in `ts[Schritt-Schlüssel]` gilt im Clip, der gerade läuft. **Eigene Clip-Steuerung** statt `clipSetup` aus `base.js` (kann nur ein Video); Regeln von dort übernommen (nie im Start-Tipp neu laden, nach jedem Lauf frische Blob-Adresse). iOS: der zweite Clip wird im Start-Tipp kurz angestoßen, sonst dürfte er später nicht mit Ton starten. Gleichzeitig gefilmte Clips (zwei Handys, durchlaufend) werden nicht synchronisiert.
+  - Ansicht `view`: schräg geteilt (aktive Seite 62 %, andere abgedunkelt) oder „Wer redet, ganz“. Ausschnitt je Clip (`crop`: ↔ und Zoom).
+  - Ablauf: VS-Bild ab Sekunde 0, reißt nach 0,95 s auf (kein Tipp nötig) → Auftritt je Pokémon (fliegt beim nächsten Schritt in seinen Kreis), Balken ruckt zur Seite, optional Stempel „Geklaut!“ → Finale mit beiden Teams, Balken zittert in der Mitte, Frage + 🔵/🔴. ✥ Anordnen für fünf Elemente (`S.lay`). Dateien nur pro Sitzung (`FILES`, je Duell).
+  - Test: `test/td1.py two|one|full|edit <links.webm> <rechts.webm>` (`HB_BANGERS`, `HB_SPRITES`). Offen: Rückmeldung vom iPhone (Clip-Wechsel mit Ton).
 - Pokémon in Zahlen (`zl`).
 - Größenvergleich (`gv`), mit absurden selbst gewählten Vergleichen wie Glurak gegen Cent-Stücke.
 
@@ -304,7 +311,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v622)
+## 5. Zuletzt geändert (v497–v623)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -449,6 +456,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 - **v622:** Angeklagt: Pixel-Sprite/Artwork wählbar (Bühne und Thumbnail getrennt). Angeklagt + Szenario-Team mit eigenen animierten Icons im Hauptmenü (`agcard.py`, `szcard.py`), Werkstatt nur noch Pokémon in Zahlen + Größenvergleich. Tool-Auswahl mit 8 Karten als Raster: 4 + 4, iPhone hoch 3 + 3 + 2 (Regeln am Ende von `szcard.py`); iPhone quer passt jetzt auch. Test: `test/menu2.py` (6 Bildschirmgrößen, nichts abgeschnitten/überlappt).
 
+- **v623:** Neues Werkstatt-Tool **Team-Duell** (Abschnitt 3): drei gegen drei zu einem Szenario, zwei Clips (je Person) oder ein gemeinsamer, Mittippen nach dem Dreh.
+
 ## 6. Entscheidungen und Gründe
 
 **Erkennung**
@@ -486,7 +495,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - „Flächen neu erkennen“ beim Artwork: Der Nutzer meldete, es passiere nichts. In Tests funktionierte es. Falls es wieder auftaucht, ein deutliches Feedback nach dem Neu-Erkennen einbauen.
 
 **Weitere Tools**
-- Werkstatt-Tools sind noch nicht fertig: Pokémon in Zahlen, Größenvergleich. Größenvergleich mit Waage, auf der ein Pokémon gegen viele leichte Pokémon steht.
+- Werkstatt-Tools sind noch nicht fertig: Team-Duell, Pokémon in Zahlen, Größenvergleich. Größenvergleich mit Waage, auf der ein Pokémon gegen viele leichte Pokémon steht.
 - Die Tool-Idee „Nahrungskette“ ist noch nicht gebaut. Die Stammbaum-Idee ist verworfen, weil sie am Ende doch ein Themen-Team ist.
 - Ringe-Tool:
   - Voiceover-synchroner Ablauf: Zeiten mitklopfen, einzeln verschieben, als Preset abspielen.
