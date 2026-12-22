@@ -1,4 +1,4 @@
-/* ===================== SZENARIO-TEAM (Werkstatt, seit v579) =====================
+/* ===================== SZENARIO-TEAM (seit v579, seit v622 im Hauptmenü) =====================
    Short-Format „Welche Pokémon nimmst du mit …?“: ein Szenario mit festen Rollen (Feuer, Wasser, …),
    je Rolle ein Pokémon. Seit v580 als Fächer: je Rolle eine Karte (Rolle, Pokémon, Beleg), die von rechts unten
    in die Mitte schwingt; die vorige wandert in den Stapel links unten. Seit v581 ohne Kandidaten, eigene Symbole. Ende: Stapel fächert auf → 2×3-Raster, Stempel „Überlebenschance“ zählt hoch und wird zu „?“.
@@ -6,7 +6,7 @@
    v588: Karten kommen verdeckt (Rückseite: Rollen-Symbol + Name) und drehen sich beim nächsten Tipp um; Überlebenschance (Zahl + Leiste)
    kommt mit der Szenario-Karte und steigt mit jedem Pokémon (Rot → Gelb → Grün), am Ende 100 % → „? %“. Stimmung je Szenario als Option. */
 (function(){
-  const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',autoSec:1.6,clip:true,clipBg:true,
+  const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',menu:true,autoSec:1.6,clip:true,clipBg:true,
     desc:'Welche Pokémon nimmst du mit? Je Rolle schwingt eine Karte in die Mitte, am Ende fächert das Team auf. Nur Shorts.'});
   const E=HBW.esc;
   /* ---------- Vorlagen ---------- */

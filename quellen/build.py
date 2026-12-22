@@ -12,7 +12,9 @@ for t in tools: css+=open(H+t+'.css').read()
 sys.path.insert(0,H);import zrcard as ZRC
 import cscard as CSC
 import kqcard as KQC
-css+=ZRC.CSS+CSC.CSS+KQC.CSS
+import szcard as SZC
+import agcard as AGC
+css+=ZRC.CSS+CSC.CSS+KQC.CSS+AGC.CSS+SZC.CSS
 rep('</style>\n</head>', css+'</style>\n</head>')
 # Werkstatt im Tool-Menü
 rep('''  <button id="backupLink">⇅ Sicherung</button>''','''  <button id="backupLink">⇅ Sicherung</button>''')
@@ -23,6 +25,8 @@ rep('''        <h2>Pokémon-Region</h2><p>Long-Format · Spielwelt-Karte mit Rou
 '''+ZRC.card()+'''
 '''+CSC.card()+'''
 '''+KQC.card()+'''
+'''+SZC.card()+'''
+'''+AGC.card()+'''
     </div>
     <div id="werkstatt" hidden><div class="wsPop" hidden><span class="wsLabel">Werkstatt · Tools in Arbeit</span><div class="wsList"></div></div>
       <button id="wsIcon" aria-label="Werkstatt"><span class="wsIn"><svg viewBox="0 0 100 100"><rect width="100" height="100" rx="12" fill="#3b2a17"/>

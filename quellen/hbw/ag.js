@@ -1,11 +1,11 @@
-/* ===================== ANGEKLAGT (Werkstatt, seit v619) =====================
+/* ===================== ANGEKLAGT (seit v619, seit v622 im Hauptmenü) =====================
    Short-Format „Diese 3 Pokémon gehören ins Gefängnis“: Pokémon stehen wegen ihrer eigenen Pokédex-Einträge vor Gericht.
    Ablauf (vom Nutzer): Pokémon stehen ab Sekunde 0 da → Gitter kracht runter → je Fall Akte (Polizeifoto + Delikt), Beweis (Schlüsselstelle
    erst geschwärzt), Strafe (Stempel), Ball (öffnet sich, saugt das Pokémon ein, Urteil = Ball) → alle hinter Gittern + Frage → Ausbruch,
    danach steht alles wieder wie im ersten Bild (Short läuft im Kreis).
    Prozesse (Presets) mit 1–3 frei gewählten Pokémon in hbw-angeklagt. Kamera-Clip liegt die ganze Zeit darunter (clipBg + clipPre). */
 (function(){
-  const T=HBW.create({key:'angeklagt',title:'Angeklagt',icon:'⚖️',autoSec:1.4,clip:true,clipBg:true,clipPre:true,
+  const T=HBW.create({key:'angeklagt',title:'Angeklagt',icon:'⚖️',menu:true,autoSec:1.4,clip:true,clipBg:true,clipPre:true,
     desc:'Pokémon vor Gericht – angeklagt wegen ihrer eigenen Pokédex-Einträge. Nur Shorts.'});
   const E=HBW.esc,$=T.$,W=ms=>HBW.sleep(ms);
   {const st=document.createElement('style');st.textContent=`@font-face{font-family:'AgType';src:url(${window.AG_FONT}) format('woff2');font-display:block}`;document.head.appendChild(st);}
@@ -37,12 +37,12 @@
   const QS='Diese # Pokémon gehören ins Gefängnis',QE='Welches Urteil war falsch?';
   const demo=()=>({t:'Knast-Trio 1',q:QS,f:QE,c:[lib(702),lib(130),lib(94)]});
 
-  let S=T.load({list:null,cur:0,lay:{},snd:true,rv:false,ti:true,th:{}});
+  let S=T.load({list:null,cur:0,lay:{},snd:true,rv:false,ti:true,px:true,th:{}});
   if(!Array.isArray(S.list)||!S.list.length){S.list=[demo()];S.cur=0;}
   S.list.forEach(s=>{if(!Array.isArray(s.c))s.c=[];s.c=s.c.slice(0,3).map(c=>Object.assign(NOCASE(),c));while(s.c.length<3)s.c.push(NOCASE());});
   if(!(S.cur>=0&&S.cur<S.list.length))S.cur=0;
   if(!S.lay||typeof S.lay!=='object')S.lay={};if(!S.th||typeof S.th!=='object')S.th={};
-  const save=()=>T.saveOwn({list:S.list,cur:S.cur,lay:S.lay,snd:S.snd,rv:S.rv,ti:S.ti,th:S.th});
+  const save=()=>T.saveOwn({list:S.list,cur:S.cur,lay:S.lay,snd:S.snd,rv:S.rv,ti:S.ti,px:S.px,th:S.th});
   const PR=()=>S.list[S.cur],CS=()=>PR().c.filter(c=>c.p);
   const title=()=>(PR().q||'').replace('#',CS().length||3);
   const pen=c=>c.s||(c.k==='frei'?'Freispruch':'Schuldig');
@@ -96,10 +96,10 @@
   /* Bilder: sichtbarer Ausschnitt je Artwork, damit Größe und Stand stimmen */
   const TR=new Map();
   const load=id=>TR.has(id)?Promise.resolve():HBW.loadImg(HBW.art(id)).then(im=>{const t=HBW.trim(im);TR.set(id,{im,W:im.naturalWidth,H:im.naturalHeight,bx:t.bx,by:t.by,bw:t.bw,bh:t.bh});}).catch(()=>{});
-  // Gen-5-Pixel-Sprites (v621, Wunsch des Nutzers) für alle Szenen außerhalb der Akte. Ab #650 von Fans gezeichnet, liegen im selben Sprite-Archiv.
+  // Gen-5-Pixel-Sprites (v621) für alle Szenen außerhalb der Akte, seit v622 wählbar: S.px (Bühne), S.th.px (Thumbnail). Ab #650 von Fans gezeichnet, liegen im selben Sprite-Archiv.
   // Animiert; fehlt das GIF (nur Xerneas #716): Standbild, sonst Artwork.
   const PX=new Map(),pxU=id=>[HBW.SPR+'versions/generation-v/black-white/animated/'+id+'.gif',HBW.SPR+'versions/generation-v/black-white/'+id+'.png'];
-  const loadPx=async id=>{if(PX.has(id))return;for(const u of pxU(id))try{const im=await HBW.loadImg(u),t=HBW.trim(im);PX.set(id,{u,W:im.naturalWidth,H:im.naturalHeight,bx:t.bx,by:t.by,bw:t.bw,bh:t.bh});return;}catch(e){}};
+  const loadPx=async id=>{if(PX.has(id))return;for(const u of pxU(id))try{const im=await HBW.loadImg(u),t=HBW.trim(im);PX.set(id,{u,im,W:im.naturalWidth,H:im.naturalHeight,bx:t.bx,by:t.by,bw:t.bw,bh:t.bh});return;}catch(e){}};
   const loadAll=()=>Promise.all(CS().flatMap(c=>[load(c.p),loadPx(c.p)]));
   // Pokémon-Element, eingepasst in w×h (em)
   // px = Pixel-Sprite statt Artwork, kM = größte erlaubte Pixelgröße (em)
@@ -119,8 +119,8 @@
   function buildCage(){const c=CS(),n=c.length,X=CX(n);pks.innerHTML='';bsE.innerHTML='';labs.innerHTML='';
     const mx=n===1?46:n===2?32:26,SZ=c.map((o,i)=>{const h=(BY.get(o.p)||{h:1}).h,f=Math.max(.72,Math.min(1.28,Math.pow(h/1.4,.22)));return[Math.min(mx*1.25,mx*f*(n===3&&i===1?1.12:1)),n===1?46:Math.min(44,30*f)];});
     // Pixelgröße der Sprites angleichen: kein Sprite mit mehr als 1,5-mal so großen Pixeln wie das feinste
-    const ks=c.map((o,i)=>{const t=PX.get(o.p);return t?Math.min(SZ[i][0]/t.bw,SZ[i][1]/t.bh):1e9;}),kM=Math.min(...ks)*1.5;
-    c.forEach((o,i)=>{const p=pk(o.p,SZ[i][0],SZ[i][1],1,kM);
+    const ks=c.map((o,i)=>{const t=S.px!==false&&PX.get(o.p);return t?Math.min(SZ[i][0]/t.bw,SZ[i][1]/t.bh):1e9;}),kM=Math.min(...ks)*1.5;
+    c.forEach((o,i)=>{const p=pk(o.p,SZ[i][0],SZ[i][1],S.px!==false,kM);
       p.style.left=(X[i]-p._w/2)+'em';p.style.top=(49-p._h)+'em';p.style.zIndex=n===3&&i===1?1:2;pks.appendChild(p);
       const b=ball(o.k);b.style.left=(X[i]-13)+'em';b.style.top='8.5em';bsE.appendChild(b);
       const l=document.createElement('div');l.className='ag-lab';l.style.left=(X[i]-12)+'em';l.innerHTML='<b></b>';l.firstChild.textContent=pen(o);labs.appendChild(l);
@@ -204,7 +204,7 @@
     const wob=async()=>{SND.wob();await an(b,[{transform:'none'},{transform:'translateX(-5%) rotate(-15deg)'},{transform:'translateX(5%) rotate(15deg)'},{transform:'none'}],270,'ease-in-out');await W(60);};
     if(o.k==='hoch'){red.classList.add('on');SND.siren();await wob();await an(b,[{transform:'none'},{transform:'translateY(-26%)',offset:.55},{transform:'none'}],330,'ease-in');SND.heavy();shake(3,460);await W(330);red.classList.remove('on');}
     else if(o.k==='bew'){await wob();b.classList.add('pe');SND.open();await W(620);b.classList.remove('pe');SND.lock();await W(120);}
-    else if(o.k==='frei'){await wob();b.classList.add('op');SND.free();confetti();const p=pk(o.p,24,24,1);p.classList.add('gh');p.style.left=(56-p._w/2)+'em';p.style.top=(23-p._h)+'em';fx.appendChild(p);p.style.zIndex=3;
+    else if(o.k==='frei'){await wob();b.classList.add('op');SND.free();confetti();const p=pk(o.p,24,24,S.px!==false);p.classList.add('gh');p.style.left=(56-p._w/2)+'em';p.style.top=(23-p._h)+'em';fx.appendChild(p);p.style.zIndex=3;
       await an(p,[{transform:'translateY(60%) scale(.1)'},{transform:'translateY(-22%) scale(1.12)',offset:.55},{transform:'none'}],480,'cubic-bezier(.2,.8,.3,1)');await W(520);an(p,[{opacity:1},{opacity:0,transform:'translateY(-40%)'}],240,'ease-in',{fill:'forwards'});b.classList.remove('op');await W(150);}
     else{await wob();await wob();await wob();SND.lock();await W(120);}
     // in die Reihe
@@ -249,13 +249,14 @@
       <label style="flex:1 1 100%">Überschrift am Anfang <input id="angeklagt-q" style="width:100%"></label>
       <label style="flex:1 1 100%">Frage am Ende <input id="angeklagt-f" style="width:100%"></label></div>
     <p class="hint"># in der Überschrift = Anzahl der Angeklagten.</p>`);
-  T.group('Angeklagte',`<div class="bar">Bühne zeigt: <span class="seg" id="angeklagt-pv"></span></div><div id="angeklagt-cs"></div>`);
+  T.group('Angeklagte',`<div class="bar">Bühne zeigt: <span class="seg" id="angeklagt-pv"></span></div>
+    <div class="bar"><label>Pokémon als <select id="angeklagt-px"><option value="1">👾 Pixel-Sprite</option><option value="0">🎨 Artwork</option></select></label></div><p class="hint">In der Akte immer Artwork.</p><div id="angeklagt-cs"></div>`);
   T.group('Anordnen',`<div class="bar"><button class="pri" id="angeklagt-arr">✥ Anordnen</button><label><input type="checkbox" id="angeklagt-snd"> Ton</label><label><input type="checkbox" id="angeklagt-ti2"> Überschrift</label><label><input type="checkbox" id="angeklagt-rv"> Schwärzung per eigenem Tipp aufdecken</label></div>
     <div id="angeklagt-arrBox" hidden><div class="bar"><span class="seg" id="angeklagt-arrSel"></span></div>
       <div class="bar"><label style="flex:1 1 200px">Größe <input type="range" id="angeklagt-arrS" min="40" max="160" step="1" style="width:100%"></label><b id="angeklagt-arrSv"></b></div>
       <div class="bar"><button id="angeklagt-arrC">⇔ mittig</button><button id="angeklagt-arrR">↺ Element</button><button id="angeklagt-arrRA">↺ Alles</button></div></div>
     <p class="hint">Element wählen, auf der Bühne ziehen, zwei Finger = Größe.</p>`);
-  T.group('Thumbnail',`<div class="bar"><label style="flex:1 1 140px">Motiv <select id="angeklagt-thM" style="width:100%"></select></label>
+  T.group('Thumbnail',`<div class="bar"><label>Pokémon als <select id="angeklagt-thPx"><option value="0">🎨 Artwork</option><option value="1">👾 Pixel-Sprite</option></select></label><label style="flex:1 1 140px">Motiv <select id="angeklagt-thM" style="width:100%"></select></label>
       <label>Hintergrund <select id="angeklagt-thBg"><option value="d">Dunkel</option><option value="l">Hell</option></select></label></div>
     <div class="bar"><label style="flex:1 1 100%">Große Zeile <input id="angeklagt-thA" style="width:100%"></label><label style="flex:1 1 100%">Zweite Zeile <input id="angeklagt-thB" style="width:100%"></label></div>
     <div class="bar"><button class="pri" id="angeklagt-thGo">🖼 Thumbnail erzeugen</button><button id="angeklagt-thSh" disabled>⇪ Teilen / Sichern</button></div>
@@ -350,6 +351,8 @@
   $('arrRA').onclick=()=>{if(!confirm('Alle Elemente zurück an ihren Platz?'))return;S.lay={};applyLay();selUI();save();};
   $('snd').checked=S.snd;$('snd').onchange=()=>{S.snd=$('snd').checked;save();};
   $('ti2').checked=S.ti!==false;$('ti2').onchange=()=>{S.ti=$('ti2').checked;save();preview();};
+  $('px').value=S.px===false?'0':'1';$('px').onchange=()=>{if(!idle()){$('px').value=S.px===false?'0':'1';busyMsg();return;}S.px=$('px').value==='1';save();if(PV!=='s'){PV='s';pvUI();}preview(1);};
+  $('thPx').value=S.th.px?'1':'0';$('thPx').onchange=()=>{S.th.px=$('thPx').value==='1';save();};
   $('rv').checked=!!S.rv;$('rv').onchange=()=>{if(!idle()){$('rv').checked=!!S.rv;busyMsg();return;}S.rv=$('rv').checked;touched();};
 
   /* ---------- 🖼 Thumbnail (Kanal-Stil wie Custom-Shiny/Ringe: Muster, Bangers gelb/weiß mit schwarzer Kontur, unten frei fürs Gesicht) ---------- */
@@ -360,7 +363,7 @@
   $('thA').oninput=$('thB').oninput=$('thM').onchange=thSave;$('thBg').onchange=()=>{S.th.bg=$('thBg').value;save();};
   const im=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
   async function thMake(){const L0=CS(),mv=$('thM').value,c=mv==='a'?L0:[L0[+mv]].filter(Boolean);if(!c.length)return;$('thGo').disabled=true;$('thInfo').textContent='Erzeuge Thumbnail …';
-    try{const l=$('thBg').value==='l';await Promise.all(c.map(o=>load(o.p)));if(c.some(o=>!TR.has(o.p)))throw new Error('bild');
+    try{const l=$('thBg').value==='l',tp=!!S.th.px;await Promise.all(c.flatMap(o=>tp?[load(o.p),loadPx(o.p)]:[load(o.p)]));if(c.some(o=>!TR.has(o.p)))throw new Error('bild');
       try{await Promise.all([document.fonts.load("80px Bangers"),document.fonts.load("40px AgType")]);}catch(e){}
       const [pat,...B]=await Promise.all([im(l?window.MU_PAT_SRC_L:window.MU_PAT_SRC)].concat(c.flatMap(o=>[im(window.AG_BALLS[o.k].u),im(window.AG_BALLS[o.k].d)])));
       const Wd=1080,H=1920,cv=document.createElement('canvas');cv.width=Wd;cv.height=H;const x=cv.getContext('2d');
@@ -374,8 +377,10 @@
       const g=x.createRadialGradient(Wd/2,Y0+CH*.45,30,Wd/2,Y0+CH*.45,CW*.6);g.addColorStop(0,'#6b7382');g.addColorStop(1,'#23262e');x.fillStyle=g;x.fillRect(X0,Y0,CW,CH);
       x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=5;for(let i=1;i<6;i++){x.beginPath();x.moveTo(X0,Y0+i*CH/6);x.lineTo(X0+CW,Y0+i*CH/6);x.stroke();}
       const PX=n===1?[540]:n===2?[310,770]:[225,540,855],ord=n===3?[1,0,2]:c.map((_,i)=>i);
-      ord.forEach(i=>{const t=TR.get(c[i].p),h=(BY.get(c[i].p)||{h:1}).h,f=Math.max(.8,Math.min(1.15,Math.pow(h/1.4,.16))),mw=(n===1?800:n===2?470:390)*f,mh=(n===1?660:n===2?600:500)*f,k=Math.min(mw/t.bw,mh/t.bh,1.9),w=t.bw*k,hh=t.bh*k;
-        x.save();x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=34;x.shadowOffsetY=14;x.drawImage(t.im,t.bx,t.by,t.bw,t.bh,Math.max(X0+16,Math.min(X0+CW-16-w,PX[i]-w/2)),Y0+CH-50-hh,w,hh);x.restore();});
+      const box=i=>{const h=(BY.get(c[i].p)||{h:1}).h,f=Math.max(.8,Math.min(1.15,Math.pow(h/1.4,.16))),mw=(n===1?800:n===2?470:390)*f,mh=(n===1?660:n===2?600:500)*f;return[mw,mh];};
+      const km=Math.min(...c.map((o,i)=>{const t=pkT(o.p,tp),[a,b]=box(i);return t.u?Math.min(a/t.bw,b/t.bh):1e9;}))*1.5;   // Pixelgröße angleichen wie auf der Bühne
+      ord.forEach(i=>{const t=pkT(c[i].p,tp),[mw,mh]=box(i),k=t.u?Math.max(1,Math.floor(Math.min(mw/t.bw,mh/t.bh,km))):Math.min(mw/t.bw,mh/t.bh,1.9),w=t.bw*k,hh=t.bh*k;
+        x.save();x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=34;x.shadowOffsetY=14;x.imageSmoothingEnabled=!t.u;x.drawImage(t.im,t.bx,t.by,t.bw,t.bh,Math.max(X0+16,Math.min(X0+CW-16-w,PX[i]-w/2)),Y0+CH-50-hh,w,hh);x.restore();});
       const N=n===1?7:9;for(let i=0;i<N;i++){const bx=X0+34+i*(CW-68)/(N-1);x.fillStyle='#22242a';x.fillRect(bx-18,Y0,36,CH);const bg=x.createLinearGradient(bx-12,0,bx+12,0);bg.addColorStop(0,'#9aa5b5');bg.addColorStop(.3,'#e2e8f0');bg.addColorStop(1,'#6b7585');x.fillStyle=bg;x.fillRect(bx-12,Y0,24,CH);}
       for(const y of[Y0-22,Y0+CH-26]){x.fillStyle='#22242a';x.fillRect(X0-14,y-6,CW+28,60);x.fillStyle='#5b626e';x.fillRect(X0-8,y,CW+16,48);x.fillStyle='#d3dae4';for(let i=0;i<8;i++){x.beginPath();x.arc(X0+88+i*112,y+24,8,0,7);x.fill();}}
       word($('thA').value.toUpperCase(),Wd/2,205,220,'#ffd628',-3,Wd*.9);word($('thB').value.toUpperCase(),Wd/2,400,120,'#ffffff',-3,Wd*.88);
