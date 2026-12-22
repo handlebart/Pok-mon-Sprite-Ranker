@@ -976,8 +976,13 @@
     <p class="hint" id="shiny-eyeHint" hidden>Auge antippen (Lupe zielt) – bleibt original. Nochmal antippen = freigeben.</p>
     <p class="hint">Licht und Schatten einer Farbe gehören zu einer Fläche.</p>
     <div class="bar"><button id="shiny-kGo">↻ Flächen neu erkennen</button></div></div>`);
+  /* Tempo des Liquid-Übergangs (v620, Nutzer: beim schnellen Reden dauert er zu lang). Je Short in S.lqS[home] (1/2, fehlt = Normal) → andere Shorts unverändert.
+     m = Zerfließen, f = Fließen, e = Einziehen (ms) */
+  const LQT=[{n:'Normal',m:550,f:1900,e:260},{n:'⚡ Schnell',m:300,f:1050,e:150},{n:'⚡⚡ Turbo',m:170,f:630,e:100}];
+  const lqI=()=>(P&&S.lqS&&S.lqS[HM()])||0,lqT=()=>LQT[lqI()]||LQT[0],lqMs=()=>{const t=lqT();return t.m+t.f+t.e;};
   T.group('Short',`<div class="bar"><label style="flex:1">Titel <input id="shiny-title" placeholder="automatisch: Name + „Custom-Shiny“" style="width:100%"></label></div>
     <div class="bar" id="shiny-transBar"><span>Übergang</span><span class="seg" id="shiny-trans"><button data-t="liquid">💧 Liquid</button><button data-t="cloud">▦ Pixelwolke</button></span></div>
+    <div class="bar" id="shiny-lqBar"><span title="Gilt nur für diesen Short">Tempo</span><span class="seg" id="shiny-lqS">${LQT.map((t,i)=>`<button data-q="${i}">${t.n} · ${HBW.num(Math.round((t.m+t.f+t.e)/100)/10)} s</button>`).join('')}</span></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
     <div class="bar" id="shiny-fxBar"><span>Effekte</span><label title="Aussehen des Vorher/Nachher-Wischers – einschalten je Station im Karten-Menü ⋯">◐ Wischer <select id="shiny-fxWs"><option value="rb">🌈 Regenbogen-Kante</option><option value="liq">💧 Flüssig</option><option value="line">│ Linie mit Griff</option></select></label><label title="Regenbogen-Schimmer läuft über jede Custom-Station und im Überblick"><input type="checkbox" id="shiny-fxH"> 🌈 Holo-Glanz</label><label title="Kurzer Zoom-Stoß mit leichtem Wackeln, wenn eine Station landet"><input type="checkbox" id="shiny-fxP"> 💥 Kamera-Ruck</label><label title="Im Überblick am Ende bekommt jede Station eine Nummer, von unten nach oben (für „Welche ist eure Nummer 1?“)"><input type="checkbox" id="shiny-fxN"> 🔢 Nummern im Überblick</label></div>
 `);
@@ -1231,6 +1236,8 @@
   $('fxWs').onchange=()=>{S.fxWs=$('fxWs').value;save();};delete S.fxW;   // v572: Wischer je Station (Menü ⋯), hier nur das Aussehen
   $('pal').onchange=()=>{if(T.busy){$('pal').checked=!!S.pal;return;}S.pal=$('pal').checked;save();sndUI();T.reset();};
   $('trans').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;S.trans=b.dataset.t;save();uiAll();T.reset();});
+  $('lqS').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy||!P)return;const q=+b.dataset.q;S.lqS=S.lqS||{};if(q)S.lqS[HM()]=q;else delete S.lqS[HM()];
+    if(!Object.keys(S.lqS).length)delete S.lqS;save();uiAll();T.updDur();if(T.clipList)T.clipList();});
   $('title').oninput=()=>{S.title=$('title').value;save();setTitle();};
   $('sOn').onchange=()=>{S.sOn=$('sOn').checked;save();if(S.sOn)au();else bgStop(.3);};
   $('vol').oninput=()=>{S.vol=+$('vol').value;save();if(MG)MG.gain.value=S.vol/100;};
@@ -1240,7 +1247,7 @@
       r.hidden=(k==='liquid'&&S.trans==='cloud')||(k==='fly'&&S.trans!=='cloud')||(k==='pal'&&!S.pal);});
     $('bg').value=BGM[S.bgm]?S.bgm:'off';$('bgV').value=S.bgV??40;$('bgT').textContent=BG&&BG.test?'■ Stopp':'▶ Probe';}
   $('spre').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.sv=Object.assign({},SPRE[b.dataset.p][1]);save();sndUI();playEv('reveal',{},true);});
-  $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k,o=k==='liquid'?{m:.55,f:1.9}:k==='fly'?{d:1.73}:k==='pal'?{d:1.15,n:5}:{};
+  $('sndL').querySelectorAll('.cs-sndR').forEach(r=>{const k=r.dataset.k,o=k==='liquid'?{get m(){return lqT().m/1000;},get f(){return lqT().f/1000;}}:k==='fly'?{d:1.73}:k==='pal'?{d:1.15,n:5}:{};
     r.querySelector('select').onchange=e=>{S.sv=Object.assign({},S.sv);S.sv[k]=e.target.value;save();sndUI();playEv(k,o,true);};
     r.querySelector('input').oninput=e=>{S.sl=Object.assign({},S.sl);S.sl[k]=+e.target.value;save();};
     r.querySelector('input').onchange=()=>playEv(k,o,true);
@@ -1252,7 +1259,7 @@
     {const a=$('alt');if(a)a.hidden=!P||P.id>649||srcOf(P.id)!=='px';if(!$('pxv').hidden){if(!P||P.id>649)$('pxv').hidden=true;else pxvUI();}}
     $('srcHint').textContent=P&&SRC[S.src].max&&P.id>SRC[S.src].max?'Pixel nur bis Gen 5 – hier 3D.':'';
     if(P)srcInfo(P.id,srcOf(P.id)).then(i=>{if(srcOf(P.id)==='3d')$('srcHint').textContent=($('srcHint').textContent?$('srcHint').textContent+' ':'')+'3D: '+i.game;});
-    $('pal').checked=!!S.pal;['fxH','fxP','fxN'].forEach(k=>$(k).checked=!!S[k]);$('fxWs').value=S.fxWs||'rb';$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('title').value=S.title||'';
+    $('pal').checked=!!S.pal;['fxH','fxP','fxN'].forEach(k=>$(k).checked=!!S[k]);$('fxWs').value=S.fxWs||'rb';$('palL').hidden=!S.pal;$('palL').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===palL()));stlUI();$('trans').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.trans||'liquid')));$('lqBar').hidden=S.trans==='cloud';$('lqS').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.q===lqI()));$('title').value=S.title||'';
     $('sOn').checked=!!S.sOn;$('prot').checked=S.prot!==false;$('vol').value=S.vol??70;sndUI();
     varsUI();swUI();preUI();recentUI();}
   /* Presets */
@@ -1286,14 +1293,15 @@
   // Short löschen: eigenes Preset + Stationen + Formen darin (sofern kein anderer Short sie nutzt)
   function delShort(h){const g=shorts().find(x=>x.h===h),stl=S.stl||{};delete S.per[h];
     (g?g.kids:[]).forEach(f=>{const used=Object.keys(stl).some(o=>+o!==h&&(stl[o]||[]).some(q=>q.f===f));if(!used&&!(stl[f]&&stl[f].length))delete S.per[f];});
-    delete stl[h];if(S.done)delete S.done[h];if(S.shot)delete S.shot[h];save();preUI();}
-  $('exp').onclick=()=>{const d=new Date(),ds=d.toISOString().slice(0,10),txt=JSON.stringify({app:'handlebart',kind:'custom-shiny',version:1,per:S.per,stl:S.stl||{},done:S.done||{},shot:S.shot||{}});
+    delete stl[h];if(S.done)delete S.done[h];if(S.shot)delete S.shot[h];if(S.lqS)delete S.lqS[h];save();preUI();}
+  $('exp').onclick=()=>{const d=new Date(),ds=d.toISOString().slice(0,10),txt=JSON.stringify({app:'handlebart',kind:'custom-shiny',version:1,per:S.per,stl:S.stl||{},done:S.done||{},shot:S.shot||{},lqS:S.lqS||{}});
     if(typeof hbSaveFile==='function')hbSaveFile('custom-shiny-'+ds+'.json',txt);$('preMsg').textContent=shorts().length+' Shorts exportiert.';};
   $('imp').onclick=()=>$('file').click();
   $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!j||j.kind!=='custom-shiny'){$('preMsg').textContent='Keine Custom-Shiny-Datei.';return;}
     let n=0,u=0,k=0;const took=new Set();Object.keys(j.per).forEach(id=>{const a=j.per[id],b=S.per[id],w=o=>o.t||o.t0||0;if(b&&w(b)>=w(a)){k++;return;}b?u++:n++;S.per[id]=a;took.add(+id);});
     S.stl=S.stl||{};Object.keys(j.stl||{}).forEach(h=>{if(!S.stl[h]||took.has(+h))S.stl[h]=j.stl[h];});   // Stationen eines Shorts kommen mit (seit v538)
     if(j.done){S.done=S.done||{};Object.keys(j.done).forEach(h=>{if(S.per[h]&&!S.done[h])S.done[h]=j.done[h];});}   // fertig-Markierung kommt mit
+    if(j.lqS){Object.keys(j.lqS).forEach(h=>{if(S.per[h]&&!(S.lqS&&S.lqS[h])&&LQT[j.lqS[h]]){S.lqS=S.lqS||{};S.lqS[h]=j.lqS[h];}});}   // Liquid-Tempo kommt mit (v620)
     if(j.shot){S.shot=S.shot||{};Object.keys(j.shot).forEach(h=>{if((S.per[h]||(S.stl&&S.stl[h]))&&!S.shot[h])S.shot[h]=j.shot[h];});}   // gedreht/Archiv kommt mit (v564)
     save();preUI();
     $('preMsg').textContent=`Übernommen: ${n} neu, ${u} aktualisiert, ${k} unverändert.`;if(P&&S.per[P.id])go(P.id);}).catch(()=>{$('preMsg').textContent='Datei konnte nicht gelesen werden.';});};
@@ -1690,12 +1698,12 @@ T0=n.role==='custom'?TT(v,src):null;
           st.push({x0:s0.x,y0:s0.y,c0:s0.c,x1:b.x+o.x+Math.cos(an)*rr,y1:b.y+o.y+Math.sin(an)*rr,c1:cc,ph:Math.random()*6.28,dl:0.08+Math.random()*0.36,sw:(Math.random()-.5),pal:1});}});
       const N=st.length;Object.assign(Lq,{n:N,sc:new Float32Array(N).fill(1),x:new Float32Array(N),y:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N),a:new Float32Array(N)});}
     const put=(j,x,y,c,al)=>{Lq.x[j]=x;Lq.y[j]=y;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
-    st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;snd('liquid',{m:.55,f:1.9});
+    st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;const TM=lqT();snd('liquid',{m:TM.m/1000,f:TM.f/1000});
     // 1) Verflüssigen: das Bild wird an Ort und Stelle zu glänzender Farbe, wabbelt und sackt leicht
-    await tween(550,k=>{a.vis=Math.max(0,1-k*2.5);const tt=performance.now()/1000;
+    await tween(TM.m,k=>{a.vis=Math.max(0,1-k*2.5);const tt=performance.now()/1000;
       st.forEach((q,j)=>put(j,q.x0+Math.sin(tt*7+q.ph)*ND*0.012*k,q.y0+ND*0.03*k*k+Math.cos(tt*6+q.ph)*ND*0.01*k,q.c0,Math.min(1,k*3)));});a.vis=0;
     // 2) Fließen: jede Farbe fließt direkt in den nächsten Kreis, als zusammenhängender Strom; Farbe wechselt unterwegs
-    const line=jLine(ai,bi);const y0=J.camY,x0=J.camX,mX=(a.x+b.x)/2,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=1900,FL=0.5;
+    const line=jLine(ai,bi);const y0=J.camY,x0=J.camX,mX=(a.x+b.x)/2,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=TM.f,FL=0.5;
     b.vis=1;b.fill={y:bot+ND*0.05,w:0};b.s.dirty=true;
     await tween(DUR,k=>{const tt=performance.now()/1000;const ek=ease(Math.min(1,k*1.15));J.camY=y0+(b.y-y0)*ek;J.camX=x0+(b.x-x0)*ek;line.p=ease(Math.min(1,k*1.4));
       const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);if(PB)b.pk=Math.max(0,Math.min(1,(k-0.5)/0.5));
@@ -1708,7 +1716,7 @@ T0=n.role==='custom'?TT(v,src):null;
           const xx=(sx*(1-w1)+mx*w1)*(1-w2)+q.x1*w2,yy=sy+(q.y1-sy)*e,c2=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,xx,yy,c2,1);return;}
         const x=(1-e)*(1-e)*sx+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*sy+2*(1-e)*e*my+e*e*(q.pal?q.y1:Math.max(q.y1,lv)),cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
     // 3) Rest der Farbe zieht ins Bild ein
-    await tween(260,k=>{for(let j=0;j<Lq.n;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});if(PB)b.pk=1;
+    await tween(TM.e,k=>{for(let j=0;j<Lq.n;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});if(PB)b.pk=1;
     b.fill=null;b.ring=1;J.liq=null;}
   /* 🔢 Nummern im Überblick (S.fxN, Standard aus): Abzeichen oben links an jeder Station, von unten (1) nach oben, ploppen nacheinander auf */
   function numDraw(X,Y,z,W){const t=performance.now()-J.num,bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
@@ -1827,7 +1835,7 @@ T0=n.role==='custom'?TT(v,src):null;
   // Vorher/Nachher-Wischer (1,53 s) zählt in die „Pause nach jedem Schritt“ (v578, Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station)
   const wpMs=k=>{const n=J.nodes[k];return !n?0:n.os?1900:n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:2750)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:lqMs()+40)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
     pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit
     reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}

@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 21.12.2026 · letzte ausgelieferte Version: **619**
+Stand: 22.12.2026 · letzte ausgelieferte Version: **620**
 
 ## 1. Was ist handlebart?
 
@@ -302,7 +302,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v619)
+## 5. Zuletzt geändert (v497–v620)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -440,6 +440,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v618:** Custom-Shiny: Espinodon #998 (Artwork + 3D) und Mega-Espinodon #10325 (3D) mit Flächen je Körperteil über `PARTS` (Nutzer: nicht sauber aufgeteilt – Körper, Eis und Bauchplatten waren eine Fläche, 87–92 %). Keine neue allgemeine Regel, nur diese Nummern. Artwork: Körper ~54 % / Eis & Bauchplatten ~31 % / Flosse innen ~6 % / Linien ~6 % / Krallen ~2,5 %. 3D: Körper / Eis & Bauchplatten / Flosse innen / Krallen / Auge. Mega 3D zusätzlich lila Kristall-Zacken. Eis und Bauchplatten bleiben eine Fläche (gleiche Farbe, im Shiny unverändert) → bei Bedarf mit „🪄 Stelle abtrennen“ trennen. Stabil bei 4–5 Startwerten (Artwork manchmal +1 Rest 0,3 %). Bestehende Presets: „Flächen neu erkennen“. Test: `test/esp1.py` (Hook im Kopf).
 
 - **v619:** Neues Werkstatt-Tool **Angeklagt** (Abschnitt 3): Pokémon vor Gericht mit Akte, Pokédex-Beweis, Strafe, Ball und Ausbruch; eigene Prozesse mit frei gewählten Pokémon, Pokédex-Suche, Thumbnail. Grundgerüst-Option `clipPre`.
+
+- **v620:** Custom-Shiny: **Tempo für den Liquid-Übergang** (Short → „Tempo“, nur bei 💧 Liquid sichtbar; Nutzer hatte im Gorgasonn-Clip schnell geredet, Übergänge dauerten zu lang): Normal 2,7 s / ⚡ Schnell 1,5 s / ⚡⚡ Turbo 0,9 s (`LQT` = Zerfließen/Fließen/Einziehen in ms). **Gilt je Short** (`S.lqS[home]` = 1/2, fehlt = Normal → andere Shorts unverändert; Löschen/Export/Import tragen es mit). Bewegung gleich, nur schneller; Ton, Dauer-Schätzung und Clip-Warnungen (`T.clipList()`) folgen. Getippte Clip-Zeiten bleiben gültig. Wischer (◐, 1,5–1,9 s) und Pixelwolke unverändert. Test: `test/lqs1.py [0|1|2] [pal 0|1]`.
 
 ## 6. Entscheidungen und Gründe
 

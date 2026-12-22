@@ -398,7 +398,7 @@
       $c('Fx').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!D)return;D.fx=b.dataset.x;if(D.fx==='mon'&&D.sw!=null&&n())D.ts[0]=D.sw;store();info();list();});
       T.stage.addEventListener('pointerdown',e=>{if(P&&P.mode==='tap'){e.preventDefault();tap();}});
       T.onActive(on=>{if(!on){cancel();if(T.big)T.setBig(false);}});
-      T.clipBusy=()=>!!P;
+      T.clipBusy=()=>!!P;T.clipList=()=>{if(!P)list();};   // Tool ändert Schritt-Dauern → Warnungen neu
       info();
     }
 
