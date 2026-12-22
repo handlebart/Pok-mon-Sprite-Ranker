@@ -16,6 +16,7 @@
 #angeklagtView .ag-bars .x,#angeklagtView .ag-bars.be .n{display:none}#angeklagtView .ag-bars.be .x{display:block}
 #angeklagtView .ag-pk{position:absolute;filter:drop-shadow(0 1em 1em rgba(0,0,0,.6))}
 #angeklagtView .ag-pk img{position:absolute;display:block;max-width:none;height:auto}
+#angeklagtView .ag-pk.px img{image-rendering:pixelated}
 #angeklagtView .ag-ex{position:absolute;font:11em/1 Bangers,system-ui;color:#ffd52e;-webkit-text-stroke:.18em #111;paint-order:stroke fill;transform:translateX(-50%);animation:agEx .3s cubic-bezier(.3,1.8,.5,1)}
 @keyframes agEx{from{transform:translateX(-50%) scale(0) rotate(-30deg)}}
 #angeklagtView .ag-lab{position:absolute;bottom:5.2em;width:24em;text-align:center}

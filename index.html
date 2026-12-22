@@ -1722,6 +1722,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #angeklagtView .ag-bars .x,#angeklagtView .ag-bars.be .n{display:none}#angeklagtView .ag-bars.be .x{display:block}
 #angeklagtView .ag-pk{position:absolute;filter:drop-shadow(0 1em 1em rgba(0,0,0,.6))}
 #angeklagtView .ag-pk img{position:absolute;display:block;max-width:none;height:auto}
+#angeklagtView .ag-pk.px img{image-rendering:pixelated}
 #angeklagtView .ag-ex{position:absolute;font:11em/1 Bangers,system-ui;color:#ffd52e;-webkit-text-stroke:.18em #111;paint-order:stroke fill;transform:translateX(-50%);animation:agEx .3s cubic-bezier(.3,1.8,.5,1)}
 @keyframes agEx{from{transform:translateX(-50%) scale(0) rotate(-30deg)}}
 #angeklagtView .ag-lab{position:absolute;bottom:5.2em;width:24em;text-align:center}
@@ -2012,7 +2013,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 620</div>
+  <div id="verTag">Version 621</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -10976,11 +10977,17 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
   /* Bilder: sichtbarer Ausschnitt je Artwork, damit Größe und Stand stimmen */
   const TR=new Map();
   const load=id=>TR.has(id)?Promise.resolve():HBW.loadImg(HBW.art(id)).then(im=>{const t=HBW.trim(im);TR.set(id,{im,W:im.naturalWidth,H:im.naturalHeight,bx:t.bx,by:t.by,bw:t.bw,bh:t.bh});}).catch(()=>{});
-  const loadAll=()=>Promise.all(CS().map(c=>load(c.p)));
+  // Gen-5-Pixel-Sprites (v621, Wunsch des Nutzers) für alle Szenen außerhalb der Akte. Ab #650 von Fans gezeichnet, liegen im selben Sprite-Archiv.
+  // Animiert; fehlt das GIF (nur Xerneas #716): Standbild, sonst Artwork.
+  const PX=new Map(),pxU=id=>[HBW.SPR+'versions/generation-v/black-white/animated/'+id+'.gif',HBW.SPR+'versions/generation-v/black-white/'+id+'.png'];
+  const loadPx=async id=>{if(PX.has(id))return;for(const u of pxU(id))try{const im=await HBW.loadImg(u),t=HBW.trim(im);PX.set(id,{u,W:im.naturalWidth,H:im.naturalHeight,bx:t.bx,by:t.by,bw:t.bw,bh:t.bh});return;}catch(e){}};
+  const loadAll=()=>Promise.all(CS().flatMap(c=>[load(c.p),loadPx(c.p)]));
   // Pokémon-Element, eingepasst in w×h (em)
-  function pk(id,w,h){const t=TR.get(id)||{W:475,H:475,bx:0,by:0,bw:475,bh:475},k=Math.min(w/t.bw,h/t.bh),d=document.createElement('div');d.className='ag-pk';d.dataset.p=id;
+  // px = Pixel-Sprite statt Artwork, kM = größte erlaubte Pixelgröße (em)
+  const pkT=(id,px)=>(px&&PX.get(id))||TR.get(id)||{W:475,H:475,bx:0,by:0,bw:475,bh:475};
+  function pk(id,w,h,px,kM){const t=pkT(id,px),k=Math.min(w/t.bw,h/t.bh,t.u&&kM||1e9),d=document.createElement('div');d.className='ag-pk'+(t.u?' px':'');d.dataset.p=id;
     d._w=t.bw*k;d._h=t.bh*k;d.style.width=d._w+'em';d.style.height=d._h+'em';
-    d.innerHTML=`<img src="${HBW.art(id)}" alt="" style="width:${t.W*k}em;left:${-t.bx*k}em;top:${-t.by*k}em">`;return d;}
+    d.innerHTML=`<img src="${t.u||HBW.art(id)}" alt="" style="width:${t.W*k}em;left:${-t.bx*k}em;top:${-t.by*k}em">`;return d;}
   const ball=k=>{const d=document.createElement('div');d.className='ag-b k-'+k;const b=window.AG_BALLS[k];
     d.innerHTML=`<img class="u" src="${b.u}" alt=""><i class="ey"></i><img class="d" src="${b.d}" alt="">`;return d;};
   // Schrift verkleinern, bis sie in w×h (em der Elternfläche) passt
@@ -10991,8 +10998,10 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
   /* ---------- Bilder der Bühne (auch als Vorschau) ---------- */
   const CX=n=>n===1?[37.2]:n===2?[20,54.4]:[13.5,37.2,61];
   function buildCage(){const c=CS(),n=c.length,X=CX(n);pks.innerHTML='';bsE.innerHTML='';labs.innerHTML='';
-    c.forEach((o,i)=>{const h=(BY.get(o.p)||{h:1}).h,f=Math.max(.72,Math.min(1.28,Math.pow(h/1.4,.22))),mx=n===1?46:n===2?32:26;
-      const p=pk(o.p,Math.min(mx*1.25,mx*f*(n===3&&i===1?1.12:1)),n===1?46:Math.min(44,30*f));
+    const mx=n===1?46:n===2?32:26,SZ=c.map((o,i)=>{const h=(BY.get(o.p)||{h:1}).h,f=Math.max(.72,Math.min(1.28,Math.pow(h/1.4,.22)));return[Math.min(mx*1.25,mx*f*(n===3&&i===1?1.12:1)),n===1?46:Math.min(44,30*f)];});
+    // Pixelgröße der Sprites angleichen: kein Sprite mit mehr als 1,5-mal so großen Pixeln wie das feinste
+    const ks=c.map((o,i)=>{const t=PX.get(o.p);return t?Math.min(SZ[i][0]/t.bw,SZ[i][1]/t.bh):1e9;}),kM=Math.min(...ks)*1.5;
+    c.forEach((o,i)=>{const p=pk(o.p,SZ[i][0],SZ[i][1],1,kM);
       p.style.left=(X[i]-p._w/2)+'em';p.style.top=(49-p._h)+'em';p.style.zIndex=n===3&&i===1?1:2;pks.appendChild(p);
       const b=ball(o.k);b.style.left=(X[i]-13)+'em';b.style.top='8.5em';bsE.appendChild(b);
       const l=document.createElement('div');l.className='ag-lab';l.style.left=(X[i]-12)+'em';l.innerHTML='<b></b>';l.firstChild.textContent=pen(o);labs.appendChild(l);
@@ -11076,7 +11085,7 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
     const wob=async()=>{SND.wob();await an(b,[{transform:'none'},{transform:'translateX(-5%) rotate(-15deg)'},{transform:'translateX(5%) rotate(15deg)'},{transform:'none'}],270,'ease-in-out');await W(60);};
     if(o.k==='hoch'){red.classList.add('on');SND.siren();await wob();await an(b,[{transform:'none'},{transform:'translateY(-26%)',offset:.55},{transform:'none'}],330,'ease-in');SND.heavy();shake(3,460);await W(330);red.classList.remove('on');}
     else if(o.k==='bew'){await wob();b.classList.add('pe');SND.open();await W(620);b.classList.remove('pe');SND.lock();await W(120);}
-    else if(o.k==='frei'){await wob();b.classList.add('op');SND.free();confetti();const p=pk(o.p,24,24);p.classList.add('gh');p.style.left=(56-p._w/2)+'em';p.style.top=(23-p._h)+'em';fx.appendChild(p);p.style.zIndex=3;
+    else if(o.k==='frei'){await wob();b.classList.add('op');SND.free();confetti();const p=pk(o.p,24,24,1);p.classList.add('gh');p.style.left=(56-p._w/2)+'em';p.style.top=(23-p._h)+'em';fx.appendChild(p);p.style.zIndex=3;
       await an(p,[{transform:'translateY(60%) scale(.1)'},{transform:'translateY(-22%) scale(1.12)',offset:.55},{transform:'none'}],480,'cubic-bezier(.2,.8,.3,1)');await W(520);an(p,[{opacity:1},{opacity:0,transform:'translateY(-40%)'}],240,'ease-in',{fill:'forwards'});b.classList.remove('op');await W(150);}
     else{await wob();await wob();await wob();SND.lock();await W(120);}
     // in die Reihe
