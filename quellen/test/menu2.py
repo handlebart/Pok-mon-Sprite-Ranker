@@ -1,4 +1,4 @@
-"""v622: Tool-Auswahl mit 8 Karten auf iPhone/iPad (hoch + quer). Prüft: alles im Bild, nichts überlappt, Angeklagt + Szenario öffnen sich, nicht mehr in der Werkstatt."""
+"""v622: Tool-Auswahl mit 9 Karten auf iPhone/iPad (hoch + quer). Prüft: alles im Bild, nichts überlappt, Angeklagt + Szenario öffnen sich, nicht mehr in der Werkstatt."""
 import asyncio,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
@@ -20,7 +20,7 @@ async def main():
                 if c[1]<0 or c[3]>w or c[2]<0 or c[4]>h:bad.append((n,'außerhalb',c))
                 for o in r['o']:
                     if o[3]>o[1] and c[1]<o[3] and o[1]<c[3] and c[2]<o[4] and o[2]<c[4]:bad.append((n,'überlappt',c[0],o))
-            for v in('angeklagt','szenario'):
+            for v in('angeklagt','szenario','ton'):
                 await pg.evaluate("()=>showMainAppView('tools')");k=pg.locator(f'#toolCards [data-view={v}]')
                 if await k.count():
                     await k.click();await pg.wait_for_timeout(500)

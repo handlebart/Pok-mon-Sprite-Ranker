@@ -1,0 +1,9 @@
+
+/* ===================== Ton aus Video (v632) ===================== */
+.ton-ctrl{max-width:680px;margin:0 auto;width:100%}
+#tonView .hbw-root{padding-top:calc(max(16px,env(safe-area-inset-top)) + 56px)}
+.ton-it b{color:#fff;font:800 16px system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}
+.ton-it audio{display:block;width:100%;margin:8px 0}
+.ton-it.bad{border-color:#e53935!important}
+.ton-bar{height:8px;border-radius:4px;background:#14161b;overflow:hidden}
+.ton-bar i{display:block;height:100%;background:linear-gradient(90deg,#fb8c00,#fdd835);transition:width .12s}

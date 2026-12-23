@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 23.12.2026 · letzte ausgelieferte Version: **631**
+Stand: 23.12.2026 · letzte ausgelieferte Version: **632**
 
 ## 1. Was ist handlebart?
 
@@ -38,6 +38,7 @@ quellen/hbw/cs.*           # Custom-Shiny; csdata.js = Sonderformen (Mega, Regio
 quellen/hbw/sz.*           # Szenario-Team (Hauptmenü seit v622); szdata.js = eigene Linien-Symbole (SZ_ICONS)
 quellen/hbw/ag.*           # Angeklagt (seit v619, Hauptmenü seit v622); agdata.js = Urteils-Bälle (Unterteil/Deckel) + Schrift „Special Elite“, erzeugt mit hbw/agdata.py aus hbw/agball/
 quellen/hbw/td.*           # Team-Duell (Werkstatt, seit v623)
+quellen/hbw/ton.*          # Ton aus Video (Hauptmenü, seit v632; eigene Ansicht ohne Bühne, kein HBW.create); Karte toncard.py
 quellen/hbw/kq.*           # Kategorie-Quiz (Hauptmenü); kqdata.js = eingebaute Pokémon-Daten, erzeugt mit hbw/kqdata.py
 quellen/hbw/zrcard.py, cscard.py, kqcard.py, szcard.py, agcard.py   # Menükarten mit SVG-Icon für das Hauptmenü
 quellen/test/              # Playwright-Tests (Python, Chromium), common.py leitet PokeAPI-Aufrufe auf Testdaten um
@@ -49,7 +50,7 @@ quellen/test/              # Playwright-Tests (Python, Chromium), common.py leit
 
 **Bauen** (im Ordner `quellen/`, N = neue Versionsnummer):
 ```
-python3 build.py index413.html ../index.html zr zl gv cs kq sz ag td
+python3 build.py index413.html ../index.html zr zl gv cs kq sz ag td ton
 sed -i 's#<div id="verTag">Version 414</div>#<div id="verTag">Version N</div>#' ../index.html
 ```
 Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor dem Tool-Skript ein.
@@ -57,7 +58,7 @@ Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor d
 
 **Testen** (im Ordner `quellen/`):
 ```
-python3 build.py index413.html out.html zr zl gv cs kq sz ag td
+python3 build.py index413.html out.html zr zl gv cs kq sz ag td ton
 cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
 ```
 - Die Tests lesen `quellen/out.html` (änderbar über `HB_OUT`) und legen Screenshots in `test/shots/` ab (`HB_SHOTS`).
@@ -116,6 +117,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
   - **🖼 Thumbnail** im Kanal-Stil: Muster, „ANGEKLAGT!“ gelb + Zeile weiß, Pokémon in der Zelle, Bälle + Delikte darunter, unten frei fürs Gesicht; alle oder ein einzelnes, dunkel/hell; Texte je Prozess gemerkt (`th`).
   - Grundgerüst-Option `clipPre:true` (nur mit `clipBg`): Einblendungen sind schon vor dem ersten Tipp sichtbar. Andere Tools unverändert.
   - Test: `test/ag1.py flow|edit|clip [video.webm ≥ 36 s]` (`HB_BANGERS`, `HB_SPRITES` = Ordner mit Artworks). Offen: Rückmeldung des Nutzers vom iPhone (Tempo, Ton, Lesbarkeit).
+- **Ton aus Video** (`ton`, seit v632, Hauptmenü, Wunsch des Nutzers): Der Ton aus seinem Kurzbefehl (M4A) knisterte, das Originalvideo nicht; er bearbeitet den Ton vor dem Schnitt in **Cubasis**. Das Tool **kopiert die AAC-Spur unverändert** in eine M4A (kein Neu-Kodieren): liest nur `moov` und die Tonstücke per `File.slice`, schreibt `ftyp/moov/mdat` neu (Edit-Liste übernommen, `esds` auch aus dem QuickTime-`wave`-Kasten, `co64`, bei mehreren Tonspuren die erste mit AAC → iPhone-Raumklang `apac` wird übersprungen). Mehrere Videos auf einmal, Probehören, Teilen einzeln/alle. Nichts wird gespeichert. Ton ohne AAC (PCM, z. B. aus Profi-Kamera-Apps) → Meldung. Test: `test/ton1.py <videos …>` (Pakete und dekodierter Ton bitgleich; 4,7-GB-Datei geprüft). Offen: Rückmeldung iPhone + Cubasis-Import.
 
 **In der Werkstatt:**
 - **Team-Duell** (`td`, Schlüssel/IDs `duell`, seit v623): Short zu zweit im Kampfspiel-Look (Nutzer + die Partnerin vom Kategorie-Quiz, erster Dreh geplant 29.12.2026). Ein Szenario, jeder wählt drei Pokémon, am Ende Frage an die Zuschauer. Entwurf vom Nutzer abgenommen, „Zwischenfall“ ausdrücklich gestrichen.
@@ -311,7 +313,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v631)
+## 5. Zuletzt geändert (v497–v632)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -481,6 +483,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - **✥ Anordnen:** zwei Finger = Größe (dazu Regler 50–180 %). Einmal angeordnet, bleibt die Lage unabhängig von der Schrift (`S.colLay.ch.b` = Bezugshöhe; schon angeordnete werden beim nächsten Ablauf auf ihrer jetzigen Höhe festgehalten). Nicht angeordnet: weiter auf Höhe der Frage.
   - Test: `test/colb1.py [h|v] [liquid|cloud] [Abzweig-Nummern, z. B. 1,2]`.
   - Hinweis: `stl2.py` läuft im Container mehrere Minuten (schon mit v630), besteht aber – ohne kurzes Zeitlimit starten.
+- **v632:** Neues Tool **Ton aus Video** im Hauptmenü (Abschnitt 3): Originalton als M4A ohne Umwandeln. Tool-Auswahl mit 9 Karten: iPad/iPhone quer 5 + 4, hoch 3 + 3 + 3 (Regeln in `toncard.py`, überschreiben `szcard.py`).
 
 ## 6. Entscheidungen und Gründe
 
