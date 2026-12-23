@@ -480,7 +480,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v631:** Custom-Shiny „Im Bild bleiben“ + „Sammelt sich“ (Idee des Nutzers: alter Überblicksplan in klein): Mini-Kreise sind mit **Linien** verbunden, Abzweig-Stationen (↱) hängen **versetzt** daneben (waagerecht darüber, senkrecht rechts), der Hauptweg läuft blasser daran vorbei (`colPlan`, `colGeo`, Linien in `colDraw`). Linien erst blass als Plan, hell, sobald der nächste Kreis gefüllt ist. Nur Custom-Stationen haben Kreise; hängt ein Abzweig an Original/Shiny, beginnt der Plan mit ihm. Standard-Größe passt sich an (mit Abzweig kleiner, `COLG` Abstand 1,34). Ohne „Im Bild bleiben“ unverändert (dort zeigt die Bühne die Linien selbst).
   - **✥ Anordnen:** zwei Finger = Größe (dazu Regler 50–180 %). Einmal angeordnet, bleibt die Lage unabhängig von der Schrift (`S.colLay.ch.b` = Bezugshöhe; schon angeordnete werden beim nächsten Ablauf auf ihrer jetzigen Höhe festgehalten). Nicht angeordnet: weiter auf Höhe der Frage.
   - Test: `test/colb1.py [h|v] [liquid|cloud] [Abzweig-Nummern, z. B. 1,2]`.
-  - Hinweis: `stl2.py` bleibt im Container schon mit v630 nach „Liste: …“ stehen (wartet auf einen Statustext) – nicht untersucht.
+  - Hinweis: `stl2.py` läuft im Container mehrere Minuten (schon mit v630), besteht aber – ohne kurzes Zeitlimit starten.
 
 ## 6. Entscheidungen und Gründe
 
