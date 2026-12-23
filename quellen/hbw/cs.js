@@ -1457,9 +1457,21 @@
     let zf=zF;if(S.pal){const sp=0.53+PAL.xm[palL()];zf=Math.min(zF,W*0.92/(sp*ND));}   // Farbanteile: Platz rechts schaffen
     const off=S.pal?(PAL.xm[palL()]-0.53)/2*ND:0,f=J.fit;
     if(sh)zf=Math.min(zf,(cxs-W*SAFE.side)/(off+0.53*ND));   // v616: Shorts – Stationsring links nicht in den 8-%-Rand (YouTube schneidet am iPhone seitlich ~4 % ab)
+    if(camOn()){const y=(S.camY??CAMD.y)/100*H;zf=Math.min(zf,W*(S.camS??CAMD.s)/100/(1.06*ND));   // v626 „Im Bild bleiben“: kleiner und tiefer; Überblick als Raster (jGrid) um dieselbe Höhe
+      const g=J.grid,zg=g?g.z:zf,yg=Math.min(H*0.63,Math.max(H*0.3,y)),z=zf+(zg-zf)*f;
+      return{W,H,z,cx:cxs+(W*0.455-cxs)*f,cy:y+(yg-y)*f,camY:J.camY,camX:J.camX+off*(1-f),sh,sz:{x:(W*(1-SAFE.br)-cxs)/zf+off,y:(H*SAFE.bt-y)/zf}};}
     const z=zf+(zA-zf)*f;
     const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f,camX=(J.camX+off)+(midX-J.camX-off)*f;
     const sz2=sh?{x:(W*(1-SAFE.br)-cxs)/zf+off,y:(H*SAFE.bt-cyF)/zf}:null;return{W,H,z,cx:cxs,cy,camY,camX,sh,sz:sz2};}
+  /* ---------- v626 🎥 „Im Bild bleiben“ (S.cam, nur Shorts, Standard aus; Wunsch des Nutzers): der Clip läuft nach dem Wechsel hinter den Stationen weiter.
+     Stationen kleiner und tiefer (Gesicht frei), S.camS = Ring-Breite in % der Bühne, S.camY = Höhe der Mitte in %; ohne Titel oben. ---------- */
+  const CAMD={s:46,y:63},camOn=()=>!!S.cam&&T.fmt==='shorts',lightOn=()=>!!(T.light&&T.light())&&!camOn();
+  // Überblick dabei: Raster in der unteren Hälfte statt Säule über dem Gesicht; Mitte = jetzige Kamera, die Stationen gleiten dorthin
+  function jGrid(){const N=J.nodes.length,W=T.stage.clientWidth,H=T.stage.clientHeight,pw=S.pal?0.53+PAL.xm[palL()]+0.12:1.2,ch=1.06*ND+105,aw=W*0.75,ah=H*0.34;let b=null;
+    for(let c=1;c<=Math.min(4,N);c++){const r=Math.ceil(N/c),z=Math.min(aw/(c*pw*ND),ah/(r*ch));if(!b||z>b.z*1.001)b={c,r,z};}
+    const cw=aw/b.c/b.z;J.grid={z:b.z,cw:cw*b.z};
+    J.nodes.forEach((n,i)=>{const r=Math.floor(i/b.c),inR=Math.min(b.c,N-r*b.c);n.hx=n.x;n.hy=n.y;
+      n.gx=J.camX+(i%b.c-(inR-1)/2)*cw-(S.pal?(pw*ND/2-0.56*ND):0);n.gy=J.camY-b.r*ch/2+r*ch+0.53*ND;});}
   const SAFE={br:0.17,bt:0.42,bb:0.82,side:0.08};   // Shorts-Sicherheitszonen wie in base.js (.hbw-safe): Buttons rechts 17 % ab 42 % Höhe bis 82 %; seitlich 8 % Rand (iPhone ist schmaler als 9:16 – füllt YouTube die Höhe, fallen je Seite ~5–9 % weg)
   // Lage der Stationen: Hauptast senkrecht (x=0); Abzweige (side) rechts daneben, zwischen ihrer Station und der nächsten am Hauptast
   function jPlace(nodes){const DX=ND*(S.pal?0.53+PAL.xm[palL()]+0.72:1.4);let y=0,ls=null,lm=0;
@@ -1473,33 +1485,38 @@
   function jLine(ai,bi){const line={a:ai,b:bi,p:0};J.lines.push(line);const b=J.nodes[bi];if(b.tr!=null)J.lines.push({a:b.tr,b:bi,ref:line,tr:1});return line;}
   const NPOOL=[];function nodeCanvas(i){if(!NPOOL[i]){NPOOL[i]=document.createElement('canvas');NPOOL[i].width=NPOOL[i].height=NS;}const c=NPOOL[i];c.getContext('2d').clearRect(0,0,NS,NS);return c;}
   function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=nodeCanvas(i);const s=slot(c);s.circ=true;slots.add(s);
-      return Object.assign({i,s,x:0,y:-i*SP,vis:0,ring:0},o);});jPlace(J.nodes);J.lines=[];J.parts=null;J.labs=0;J.num=0;J.camY=0;J.camX=0;J.fit=0;}
+      return Object.assign({i,s,x:0,y:-i*SP,vis:0,ring:0},o);});jPlace(J.nodes);J.lines=[];J.parts=null;J.labs=0;J.num=0;J.camY=0;J.camX=0;J.fit=0;J.grid=null;}
   function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY,camX,sh}=jView(),d=Math.min(devicePixelRatio||1,2);
     if(wcv.width!==Math.round(W*d)||wcv.height!==Math.round(H*d)){wcv.width=Math.round(W*d);wcv.height=Math.round(H*d);}
     const X=x=>cx+(x-camX)*z,Y=y=>cy+(y-camY)*z;wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,W,H);
     if(J.pk){const k=(performance.now()-J.pk.t0)/380;if(k>=1)J.pk=null;else{const a=J.pk.a,f=(1-k)*(1-k),sc=1+0.045*a*f,ox=Math.sin(k*38)*W*0.006*a*(1-k),oy=Math.cos(k*31)*H*0.004*a*(1-k);
       wx.setTransform(d*sc,0,0,d*sc,d*(W/2*(1-sc)+ox),d*(H/2*(1-sc)+oy));}}   // 💥 Kamera-Ruck
     // Verbindungslinien
-    wx.lineCap='round';wx.lineJoin='round';J.lines.forEach(l=>{const a=J.nodes[l.a],b=J.nodes[l.b],p=l.ref?l.ref.p:l.p;if(p<=0)return;const L=jPath(a,b);
+    wx.lineCap='round';wx.lineJoin='round';const cam=camOn();if(!cam)J.lines.forEach(l=>{const a=J.nodes[l.a],b=J.nodes[l.b],p=l.ref?l.ref.p:l.p;if(p<=0)return;const L=jPath(a,b);
       let tl=0;for(let i=1;i<L.length;i++)tl+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);let rem=tl*p;
-      wx.strokeStyle=T.light&&T.light()?(l.tr?'rgba(60,64,80,.22)':'rgba(60,64,80,.45)'):l.tr?'rgba(255,255,255,.3)':'rgba(255,255,255,.55)';wx.lineWidth=Math.max(2,7*z);wx.setLineDash([]);wx.beginPath();wx.moveTo(X(L[0][0]),Y(L[0][1]));
-      for(let i=1;i<L.length&&rem>0;i++){const sl=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]),t=Math.min(1,rem/(sl||1));rem-=sl;wx.lineTo(X(L[i-1][0]+(L[i][0]-L[i-1][0])*t),Y(L[i-1][1]+(L[i][1]-L[i-1][1])*t));}wx.stroke();});
+      wx.strokeStyle=lightOn()?(l.tr?'rgba(60,64,80,.22)':'rgba(60,64,80,.45)'):l.tr?'rgba(255,255,255,.3)':'rgba(255,255,255,.55)';wx.lineWidth=Math.max(2,7*z);wx.setLineDash([]);wx.beginPath();wx.moveTo(X(L[0][0]),Y(L[0][1]));
+      for(let i=1;i<L.length&&rem>0;i++){const sl=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]),t=Math.min(1,rem/(sl||1));rem-=sl;wx.lineTo(X(L[i-1][0]+(L[i][0]-L[i-1][0])*t),Y(L[i-1][1]+(L[i][1]-L[i-1][1])*t));}wx.stroke();});   // „Im Bild bleiben“: keine Linien, das Liquid verbindet
     // Stationen
-    J.nodes.forEach(n=>{const r=ND*0.53*z,sx=X(n.x),sy=Y(n.y);if(n.ring>0){
+    J.nodes.forEach(n=>{const r=ND*0.53*z,sx=X(n.x),sy=Y(n.y);
+      const rg=n.ring*(cam?Math.max(J.fit,1-Math.min(1,Math.hypot(n.x-J.camX,n.y-J.camY)/(SP*0.8))):1);   // dabei verlassene, leere Kreise ausblenden
+      if(rg>0){
         const g=wx.createRadialGradient(sx,sy,0,sx,sy,r),rc=lc(n.col);g.addColorStop(0,rc+'40');g.addColorStop(0.7,rc+'14');g.addColorStop(1,rc+'00');
-        wx.globalAlpha=n.ring;wx.fillStyle=g;wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.fill();wx.lineWidth=Math.max(2,6*z);wx.strokeStyle=rc;wx.globalAlpha=n.ring*0.85;wx.stroke();wx.globalAlpha=1;}
+        if(cam){wx.globalAlpha=rg;wx.fillStyle='rgba(16,16,24,.55)';wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.fill();}   // über dem Kamerabild: dunkler Grund, sonst geht das Pokémon unter
+        wx.globalAlpha=rg;wx.fillStyle=g;wx.beginPath();wx.arc(sx,sy,r,0,Math.PI*2);wx.fill();wx.lineWidth=Math.max(2,6*z);wx.strokeStyle=rc;wx.globalAlpha=rg*0.85;wx.stroke();wx.globalAlpha=1;}
       if(n.vis>0){wx.save();if(n.fill){const f=n.fill;wx.beginPath();wx.moveTo(sx-ND*z,Y(n.y+ND));   // Füllstand mit Welle
           for(let k=0;k<=24;k++){const xw=-ND*0.6+k/24*ND*1.2;wx.lineTo(X(n.x+xw),Y(f.y+Math.sin(xw*0.05+(f.t||0)*7)*f.w));}wx.lineTo(sx+ND*z,Y(n.y+ND));wx.closePath();wx.clip();}
         wx.globalAlpha=n.vis;wx.imageSmoothingEnabled=true;wx.drawImage(n.s.c,sx-ND/2*z,sy-ND/2*z,ND*z,ND*z);wx.restore();wx.globalAlpha=1;
         if(n.ws&&n.wp>0)fxWipeDraw(n,sx,sy,z,r);if(n.ho!=null)fxHoloDraw(n,sx,sy,z,d);}
-      if(J.labs>0){let fs=Math.max(14,58*z);const ty=sy+r+4*z;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;
-        const L0=W*SAFE.side,R0=W*(sh&&ty+fs>H*SAFE.bt&&ty<H*SAFE.bb?1-SAFE.br:1-SAFE.side),av=R0-L0;let tw=wx.measureText(n.name).width;   // Name im sicheren Bereich halten
+      if(J.labs>0){const nt=cam&&J.grid?n.name.replace(/^Custom · /,''):n.name;let fs=Math.max(14,58*z);const ty=sy+r+4*z;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;
+        const L0=W*SAFE.side,R0=W*(sh&&ty+fs>H*SAFE.bt&&ty<H*SAFE.bb?1-SAFE.br:1-SAFE.side),av=cam&&J.grid?Math.min(R0-L0,J.grid.cw*0.94):R0-L0;let tw=wx.measureText(nt).width;   // Name im sicheren Bereich halten
         if(tw>av){fs*=av/tw;tw=av;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;}const tx=Math.min(Math.max(sx,L0+tw/2),R0-tw/2);
         wx.textAlign='center';wx.textBaseline='top';wx.globalAlpha=J.labs;
-        wx.lineJoin='round';wx.lineWidth=fs*0.16;wx.strokeStyle='#111';wx.strokeText(n.name,tx,ty);wx.fillStyle=n.col;wx.fillText(n.name,tx,ty);wx.globalAlpha=1;}});
+        wx.lineJoin='round';wx.lineWidth=fs*0.16;wx.strokeStyle='#111';wx.strokeText(nt,tx,ty);wx.fillStyle=n.col;wx.fillText(nt,tx,ty);wx.globalAlpha=1;}});
     if(J.num)numDraw(X,Y,z,W);
     if(S.pal){J.nodes.forEach(n=>palDraw(n,X,Y,z));if(J.fit<1){const fn=J.nodes.reduce((a,n)=>Math.hypot(n.y-J.camY,n.x-J.camX)<Math.hypot(a.y-J.camY,a.x-J.camX)?n:a,J.nodes[0]);
         if(fn)labPos(X(fn.x),Y(fn.y)+ND*0.53*z+H*0.01);}}
+    if(cam&&J.fit<1){const fs=Math.max(W*0.055,ND*1.06*z*0.15),fn=J.nodes.reduce((a,n)=>Math.hypot(n.y-J.camY,n.x-J.camX)<Math.hypot(a.y-J.camY,a.x-J.camX)?n:a,J.nodes[0]);
+      if(Math.abs(+labEl.dataset.fs-fs)>0.5){labEl.dataset.fs=fs;labEl._w=null;}labPos(X(fn.x),Y(fn.y)+ND*0.53*z+H*0.006);}
     if(J.liq)liqDraw(J.liq,X,Y,z,W,H);
     // Pixelwolke
     const P2=J.parts;if(P2){const s=Math.max(1,P2.cs*z*1.08);for(let i=0;i<P2.n;i++){const a=P2.a[i];if(a<=0.01)continue;wx.globalAlpha=a;
@@ -1580,7 +1597,7 @@ T0=n.role==='custom'?TT(v,src):null;
         if(xm<=PAL.xm[mode]*ND&&top(L.pts)<=YM&&!hit(L.pts))return L;}
       if(tries>12){const L=first;return L;}}}
   // heller Hintergrund (v569): Ringe, Stiele und Verbindungslinien dunkler (Namen behalten ihre Farbe, haben Kontur)
-  const LCOL={'#ffffff':'#4a4e5c','#fdd835':'#d4a000','#d9b8ff':'#8b5fd0'},lc=c=>T.light&&T.light()?(LCOL[c]||c):c;
+  const LCOL={'#ffffff':'#4a4e5c','#fdd835':'#d4a000','#d9b8ff':'#8b5fd0'},lc=c=>lightOn()?(LCOL[c]||c):c;
   function palDraw(n,X,Y,z){const P2=n.pal,k=n.pk||0;if(!P2||!P2.length||k<=0)return;const al=Math.min(1,n.vis);if(al<=0.01)return;
     const mode=palL(),pk=palKey();if(!n.pl||n.pl.mode!==pk){n.pl=palLay(P2,mode);n.pl.mode=pk;}const{pts,lines}=n.pl;
     const ka=Math.min(1,k*3.2),seg=lines.map(l=>{let s2=0;for(let i=1;i<l.length;i++)s2+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);return s2;}),tl=seg.reduce((a,b)=>a+b,0)||1;
@@ -1727,7 +1744,8 @@ T0=n.role==='custom'?TT(v,src):null;
       wx.lineWidth=Math.max(2,br*0.14);wx.strokeStyle='#111';wx.stroke();
       const fs=br*1.25;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;wx.textAlign='center';wx.textBaseline='middle';wx.fillStyle='#111';wx.fillText(String(i+1),bx,by+fs*0.06);wx.restore();});}
   async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
-    const go=k=>{J.fit=ease(k);J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
+    if(camOn())jGrid();
+    const go=k=>{J.fit=ease(k);if(J.grid)J.nodes.forEach(n=>{n.x=n.hx+(n.gx-n.hx)*J.fit;n.y=n.hy+(n.gy-n.hy)*J.fit;});J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
     const half=()=>J.nodes.forEach(n=>{if(!n.os||!n.osl||n.s.r!==n.os)return;const sl=n.osl;show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.ws=sl;n.wp=0;tween(500,k=>{n.wp=0.5*ease(k);});});   // v591: Original ◐ Shiny halb/halb
     if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=-1e6;return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=performance.now()+250;}
   /* ---------- v571 Effekte (Standard aus): ◐ Wischer, 🌈 Holo-Glanz, 💥 Kamera-Ruck ---------- */
@@ -1822,7 +1840,7 @@ T0=n.role==='custom'?TT(v,src):null;
   function clearStage(){grid.innerHTML='';grid.className='cs-grid';FIN.forEach(s=>{slots.delete(s);s.c.width=s.c.height=1;});FIN=[];main.classList.remove('gone');
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
-    if(i===0)bgStart();
+    if(i===0){bgStart();T.stage.classList.toggle('cs-camon',camOn());if(camOn())T.clipPeek(true);}
     if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.num=0;J.lines=[];
       const n0=J.nodes[0];
       if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
@@ -1837,7 +1855,7 @@ T0=n.role==='custom'?TT(v,src):null;
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
     estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:lqMs()+40)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
     pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit
-    reset:async()=>{bgStop(.3);clearStage();layout();setTitle();hint.style.display='';
+    reset:async()=>{bgStop(.3);T.stage.classList.remove('cs-camon');if(S.cam)T.clipPeek(false);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
       try{await preload();STEPS=steps();swUI();thumbs();T.status(`${nm(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);if(J.warn&&J.warn.length)$('status').textContent+=' · ⚠ Noch ohne eigene Farben: '+J.warn.join(', ');}catch(e){T.status('Bild konnte nicht geladen werden.');}
@@ -2164,6 +2182,15 @@ T0=n.role==='custom'?TT(v,src):null;
     const up=e=>{if(ptr.delete(e.pointerId)){if(ptr.size)st0();else g0=null;}};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
     [rr,BA.box,BQ.el].forEach(el=>el.addEventListener('touchmove',e=>{if(BD.arr)e.preventDefault();},{passive:false}));
     bdUI();}
+  // 🎥 Im Bild bleiben (v626): Schalter + Größe/Höhe; beim Einstellen steht die erste Station über dem Standbild des Clips
+  {const bar=document.createElement('div');bar.className='bar';bar.id='shiny-camBar';
+    bar.innerHTML=`<label title="Nur Shorts: Nach dem Wechsel läuft dein Clip hinter den Stationen weiter, die Stationen sind kleiner und sitzen unter deinem Gesicht"><input type="checkbox" id="shiny-cam"> 🎥 Im Bild bleiben</label><span id="shiny-camO" style="display:flex;flex:1;flex-wrap:wrap;gap:8px"><label style="flex:1">Größe <input type="range" id="shiny-camS" min="30" max="70" step="1"></label><label style="flex:1">Höhe <input type="range" id="shiny-camY" min="25" max="75" step="1"></label><button id="shiny-camR" title="Standard">↺</button></span>`;
+    $('cInfo').after(bar);
+    const ui=()=>{$('cam').checked=!!S.cam;$('camO').hidden=!S.cam;$('camO').style.display=S.cam?'flex':'none';$('camS').value=S.camS??CAMD.s;$('camY').value=S.camY??CAMD.y;T.clipUnder(camOn());};
+    const peek=()=>{if(!T.busy&&!J.on&&camOn()&&STEPS.length)T.next();};
+    $('cam').onchange=()=>{if(T.busy||T.clipBusy()){$('cam').checked=!!S.cam;return T.status('Erst den laufenden Clip stoppen.');}if($('cam').checked)S.cam=1;else{T.clipPeek(false);delete S.cam;}save();ui();T.reset().then(peek);};
+    [['camS','s'],['camY','y']].forEach(([k,d])=>$(k).oninput=()=>{const v=+$(k).value;if(v===CAMD[d])delete S[k];else S[k]=v;save();peek();});
+    $('camR').onclick=()=>{delete S.camS;delete S.camY;save();ui();peek();};T.onFormat(ui);ui();}
   $('thGo').onclick=()=>{if(T.busy)return;thMake();};
   $('thSh').onclick=async()=>{if(!TH_FILE)return;try{if(navigator.canShare&&navigator.canShare({files:[TH_FILE]})){await navigator.share({files:[TH_FILE]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=TH_URL;a.download=TH_FILE.name;document.body.appendChild(a);a.click();a.remove();};

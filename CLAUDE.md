@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 23.12.2026 · letzte ausgelieferte Version: **625**
+Stand: 23.12.2026 · letzte ausgelieferte Version: **626**
 
 ## 1. Was ist handlebart?
 
@@ -311,7 +311,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v625)
+## 5. Zuletzt geändert (v497–v626)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -461,6 +461,9 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v624:** Ringe-Thumbnail: im Shorts-Format ohne die vier dünnen Ringe um den Teamer (Nutzer: dort dreht sich nichts darum); Video 16:9 behält sie.
 
 - **v625:** Ringe-Thumbnail (Shorts): Teamer 10 % größer (Radius 440 statt 400, hält gut 8 % Seitenrand). Video unverändert.
+
+- **v626:** Custom-Shiny: **🎥 Im Bild bleiben** (Clip-Gruppe, `S.cam`, Standard aus, nur Shorts; Anlass: Zuschauerbindung von Machomei/Kappalores/Sen-Long/Arktos knickt bei 0:04–0:07, vermutlich beim Wechsel vom Gesicht zur Bühne; der Digda-Short mit durchgehendem Gesicht hielt besser). Der Clip läuft nach dem Wechsel **hinter** den Stationen weiter: `T.clipUnder(on)` in `base.js` setzt `.hbw-under` → `.hbw-clip.off` liegt dann unter `.hbw-layer` statt unsichtbar zu sein, Muster/Vignette aus; „Zurück zur Kamera“ blendet weiter alles aus. Stationen kleiner und tiefer (`S.camS` Ring-Breite, Standard 46 %; `S.camY` Mitte, Standard 63 % = Lage des Silhouetten-Kreises), dunkler Grund im Kreis, kein Titel, keine Linien, verlassene Kreise blenden aus (`camOn()` in `jView`/`jDraw`). Überblick als Raster unter dem Gesicht (`jGrid`), Namen ohne „Custom ·“. Am Clipende bleibt in der Großansicht das letzte Bild als Standbild (`still`, `.hbw-still`), weil `fresh()` den Clip neu lädt. Einstellen und „Weiter“ von Hand zeigen das Standbild darunter (`T.clipPeek`). Test: `test/cam1.py <video.webm ~26 s> [pal 0|1] [mon|cut] [liquid|cloud]`. Hinweis: `sz2.py` schlägt schon seit spätestens v625 fehl (Probe 0,5 s, Einblendungen nicht versteckt) – nicht untersucht.
+- **Idee des Nutzers (23.12.2026, noch nicht gebaut):** Alternative zum Überblick – beim Stationswechsel fliegt aus jeder Custom-Station ein kleiner Farbklecks in eine freie Ecke und bleibt dort als kleiner Kreis; der Überblick entsteht so schon während des Shorts.
 
 ## 6. Entscheidungen und Gründe
 

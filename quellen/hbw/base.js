@@ -302,6 +302,15 @@
         if(on)monAt=0;
         if(!on&&fx==='flash'&&!vid.classList.contains('off'))T.flash();
         vid.classList.toggle('off',!on);}
+      // v626 „Im Bild bleiben“ (Custom-Shiny): Klasse .off heißt dann „unter der Bühnen-Ebene“ statt unsichtbar (base.css). Am Clipende bleibt das letzte
+      // Bild als Standbild liegen, denn fresh() lädt den Clip neu und zeigte sonst unter dem Überblick wieder den Anfang.
+      T.clipUnder=on=>{T.stage.classList.toggle('hbw-under',!!on);if(!on)still(false);};
+      let stillC=null;function still(on){if(stillC){stillC.width=stillC.height=1;stillC.remove();stillC=null;}
+        if(!on||!T.stage.classList.contains('hbw-under')||!vid.classList.contains('off')||!vid.videoWidth)return;
+        const W=T.stage.clientWidth,H=T.stage.clientHeight,d=Math.min(devicePixelRatio||1,2),c=document.createElement('canvas');c.className='hbw-still';c.width=Math.round(W*d);c.height=Math.round(H*d);
+        const k=Math.max(c.width/vid.videoWidth,c.height/vid.videoHeight),w=vid.videoWidth*k,h=vid.videoHeight*k;
+        try{c.getContext('2d').drawImage(vid,(c.width-w)/2,(c.height-h)/2,w,h);}catch(e){return;}vid.after(c);stillC=c;}
+      T.clipPeek=on=>{if(P||T.big||!vid.getAttribute('src'))return;still(false);if(on)vid.classList.add('off');vid.hidden=!on;};   // ohne laufenden Clip: Standbild unter der Bühne (Einstellen, Weiter von Hand)
       T.clipMon=()=>!!(P&&D&&D.fx==='mon'&&T.clipMonOK&&monAt&&!vid.classList.contains('off'));
       T.clipHide=()=>{vid.classList.add('off');};
       T.clipSw=()=>(D&&D.sw)||(D0&&D0.sw)||null;   // v599: Zeit des Wechsels (beim Mittippen die alte), für Einblendungen vor dem Wechsel
@@ -313,7 +322,7 @@
         $c('Tap').textContent=P&&P.mode==='tap'?tapLabel():'👆 Zeiten mittippen';
         $c('Play').textContent=P?(P.mode==='tap'?(P.k>n()?'■ Fertig':'✕ Abbrechen'):'■ Stopp'):'▶ Probe';
         fl.innerHTML=P?'<button data-f="stop">■</button><button data-f="x">✕</button>':'<button data-f="play">▶</button><button data-f="x">✕</button>';
-        fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')$c('Play').onclick();else{if(P)T.clipStop();T.setBig(false);vid.hidden=true;camFree();}});
+        fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=b.dataset.f;if(f==='play')start('play');else if(f==='stop')$c('Play').onclick();else{if(P)T.clipStop();still(false);T.setBig(false);vid.hidden=true;camFree();}});
       }
       function tapLabel(){const k=P.k,N=n();
         if(k===0&&BG)return'👆 JETZT: '+(T.steps.label(0)||'Start');
@@ -339,7 +348,7 @@
       function start(mode){
         if(!vid.src)return;if(T.autoOn)T.autoStop=true;stop(true,1);
         if(mode==='tap'){D0=JSON.parse(JSON.stringify(D));D={fx:D.fx||'cut',sw:null,out:null,ts:[]};list();}
-        vid.hidden=false;monAt=0;setCam(true);vid.classList.remove('fade');vid.classList.remove('off');
+        still(false);vid.hidden=false;monAt=0;setCam(true);vid.classList.remove('fade');vid.classList.remove('off');
         vid.pause();if(vid.ended||!(vid.currentTime<=0.1))try{vid.currentTime=0;}catch(e){}   // Rückfall – normal steht der Clip schon am Anfang (fresh)
         const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>T.status('Der Clip ließ sich nicht abspielen.'));
         P={mode,ready:false,k:0,due:0,t0:performance.now()};const me=P;
@@ -371,16 +380,16 @@
           if(P.mode!=='tap'&&D){let i=0;while(i<N&&D.ts[i]!=null)i++;P.due=Math.max(P.due,i);}
           if(!P.endAt)P.endAt=performance.now();
           if(performance.now()-P.endAt<60000&&(!P.ready||T.busy||T.stepIdx+1<Math.min(P.due,N))){requestAnimationFrame(tick);return;}
-          const was=P.mode;P=null;fresh();if(!T.big){vid.hidden=true;camFree();}if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
+          const was=P.mode;P=null;if(T.big)still(true);fresh();if(!T.big){vid.hidden=true;camFree();}if(was==='tap'){D0=null;store();list();T.status('Zeiten gespeichert. Mit „▶ Probe“ ansehen.');}$c('TapHint').hidden=true;info();return;}
         requestAnimationFrame(tick);
       }
       $c('Load').onclick=()=>$c('File').click();
-      $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop(true,1);FILE=f;
+      $c('File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;still(false);stop(true,1);FILE=f;
         if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);name=f.name;
         D=C[name]?JSON.parse(JSON.stringify(C[name])):{fx:T.clipMonOK?'mon':'cut',sw:null,out:null,ts:[]};   // v613: neuer Clip in Custom-Shiny startet mit „🔥 Pokémon“D.ts=D.ts||[];
         vid.hidden=true;setCam(true);camFree();vid.onloadedmetadata=()=>{if(!P)try{vid.currentTime=0.05;}catch(_){}info();list();};
         T.status(C[name]?'Clip geladen – gespeicherte Zeiten übernommen.':'Clip geladen. Jetzt „Zeiten mittippen“.');info();list();};
-      $c('Del').onclick=()=>{stop(true,1);FILE=null;vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
+      $c('Del').onclick=()=>{still(false);stop(true,1);FILE=null;vid.pause();if(vid.src)URL.revokeObjectURL(vid.src);vid.removeAttribute('src');vid.load();vid.hidden=true;name='';D=null;
         $c('Info').textContent='Clip entfernt.';camFree();info();list();};
       $c('Tap').onclick=()=>{if(P&&P.mode==='tap')tap();else start('tap');};
       // v593 (Nutzer: nach Abbrechen lief der Clip beim erneuten Mittippen dort weiter, nach dem Ende startete er nicht – nur Entfernen + neu Laden half):
@@ -390,10 +399,10 @@
       // Quelle ganz entfernen (removeAttribute + load), dann frische Blob-Adresse. Immer nach einem Lauf, ohne Prüfung der Uhr (die kann am iPhone lügen).
       function fresh(){if(!FILE||!vid.getAttribute('src'))return false;const old=vid.src;vid.pause();vid.removeAttribute('src');try{vid.load();}catch(e){}
         vid.src=URL.createObjectURL(FILE);URL.revokeObjectURL(old);return true;}
-      function cancel(){if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);setCam(true);if(!T.big)camFree();list();info();}
+      function cancel(){still(false);if(!P)return;if(P.mode==='tap'&&D0){D=D0;D0=null;P.mode='x';}stop(true);setCam(true);if(!T.big)camFree();list();info();}
       T.clipStop=()=>{if(!P)return false;const tap=P.mode==='tap';cancel();T.status(tap?'Mittippen abgebrochen – die alten Zeiten bleiben.':'Clip gestoppt.');return true;};
       $c('Play').onclick=()=>{if(P&&P.mode==='tap'&&P.k>n())stop();else if(P)T.clipStop();else start('play');};   // alle Schritte getippt: speichern statt abbrechen
-      $c('Rec').onclick=()=>{T.setBig(true);vid.hidden=false;setCam(true);try{vid.currentTime=0.05;}catch(e){}stop(true);info();
+      $c('Rec').onclick=()=>{still(false);T.setBig(true);vid.hidden=false;setCam(true);try{vid.currentTime=0.05;}catch(e){}stop(true);info();
         T.status('');};
       $c('Fx').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!D)return;D.fx=b.dataset.x;if(D.fx==='mon'&&D.sw!=null&&n())D.ts[0]=D.sw;store();info();list();});
       T.stage.addEventListener('pointerdown',e=>{if(P&&P.mode==='tap'){e.preventDefault();tap();}});
