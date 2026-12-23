@@ -986,7 +986,7 @@
     <div class="bar" id="shiny-lqBar"><span title="Gilt nur für diesen Short">Tempo</span><span class="seg" id="shiny-lqS">${LQT.map((t,i)=>`<button data-q="${i}">${t.n} · ${HBW.num(Math.round((t.m+t.f+t.e)/100)/10)} s</button>`).join('')}</span></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
     <div class="bar" id="shiny-fxBar"><span>Effekte</span><label title="Aussehen des Vorher/Nachher-Wischers – einschalten je Station im Karten-Menü ⋯">◐ Wischer <select id="shiny-fxWs"><option value="rb">🌈 Regenbogen-Kante</option><option value="liq">💧 Flüssig</option><option value="line">│ Linie mit Griff</option></select></label><label title="Regenbogen-Schimmer läuft über jede Custom-Station und im Überblick"><input type="checkbox" id="shiny-fxH"> 🌈 Holo-Glanz</label><label title="Kurzer Zoom-Stoß mit leichtem Wackeln, wenn eine Station landet"><input type="checkbox" id="shiny-fxP"> 💥 Kamera-Ruck</label><label title="Im Überblick am Ende bekommt jede Station eine Nummer, von unten nach oben (für „Welche ist eure Nummer 1?“)"><input type="checkbox" id="shiny-fxN"> 🔢 Nummern im Überblick</label></div>
-    <div class="bar" id="shiny-colBar"><span>Überblick</span><span class="seg" id="shiny-col"><button data-c="0" title="Eigener Schritt: alle Stationen auf einmal">Am Ende</button><button data-c="1" title="Bei jedem Wechsel spaltet sich ein Teil der Farbe ab und wird in einem kleinen Kreis zum Mini-Bild; Nummern kommen von selbst nach der letzten Station">🫧 Sammelt sich</button></span><span class="seg" id="shiny-colV"><button data-v="0" title="Kreise waagerecht oben (lösen die Frage ab)">↔ Waagerecht</button><button data-v="1" title="Kreise untereinander links">↕ Senkrecht</button></span><button id="shiny-colArr">✥ Anordnen</button></div>
+    <div class="bar" id="shiny-colBar"><span>Überblick</span><span class="seg" id="shiny-col"><button data-c="0" title="Eigener Schritt: alle Stationen auf einmal">Am Ende</button><button data-c="1" title="Mit jeder Custom-Station füllt sich gleichzeitig ihr kleiner Kreis; der letzte Tipp zeigt die Nummern">🫧 Sammelt sich</button></span><span class="seg" id="shiny-colV"><button data-v="0" title="Kreise waagerecht oben (lösen die Frage ab)">↔ Waagerecht</button><button data-v="1" title="Kreise untereinander links">↕ Senkrecht</button></span><button id="shiny-colArr">✥ Anordnen</button></div>
     <div class="bar" id="shiny-colAB" hidden><label style="flex:1">Größe <input type="range" id="shiny-colS" min="50" max="180" step="1" style="width:100%"></label><button id="shiny-colR">↺</button><button class="pri" id="shiny-colOk">✓ Fertig</button></div>
     <p class="hint" id="shiny-colH" hidden>Kreise auf der Bühne mit dem Finger verschieben.</p>
 `);
@@ -1692,7 +1692,7 @@ T0=n.role==='custom'?TT(v,src):null;
     const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c};
       return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,dl:Math.random()*0.28,sw:(Math.random()-.5)*ND*1.1,cs0:S0.cs};});
     const put=(j,x,y,c,al)=>{Pp.x[j]=x;Pp.y[j]=y;Pp.r[j]=c[0];Pp.g[j]=c[1];Pp.b[j]=c[2];Pp.a[j]=al;};
-    const CS=colSplit(a,S0,S1.cs,1/1.08);if(CS){CS.grow(Pp,nt);Pp.sc=new Float32Array(Pp.n).fill(1);}   // v628: ein Teil der Wolke spaltet sich in den Sammel-Kreis ab
+    const CS=colSplit(a,b,S0,S1,S1.cs,1/1.08);if(CS){CS.grow(Pp,nt);Pp.sc=new Float32Array(Pp.n).fill(1);}   // v628: ein Teil der Wolke spaltet sich in den Sammel-Kreis ab
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.parts=Pp;
     await tween(420,k=>{a.s.block=1+(NS/46)*ease(k)*0.5;a.s.dirty=true;st.forEach((q,j)=>Pp.a[j]=ease(k));if(CS)CS.step(0,ease(k));if(k>0.6)a.vis=1-(k-0.6)/0.4;});a.vis=0;a.s.block=1;
     // 2) Flug: Farbe wechselt unterwegs, Kamera fährt mit, Linie wächst
@@ -1746,7 +1746,7 @@ T0=n.role==='custom'?TT(v,src):null;
           st.push({x0:s0.x,y0:s0.y,c0:s0.c,x1:b.x+o.x+Math.cos(an)*rr,y1:b.y+o.y+Math.sin(an)*rr,c1:cc,ph:Math.random()*6.28,dl:0.08+Math.random()*0.36,sw:(Math.random()-.5),pal:1});}});
       const N=st.length;Object.assign(Lq,{n:N,sc:new Float32Array(N).fill(1),x:new Float32Array(N),y:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N),a:new Float32Array(N)});}
     const put=(j,x,y,c,al)=>{Lq.x[j]=x;Lq.y[j]=y;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
-    const CS=colSplit(a,S0,Lq.rad/0.6,1);if(CS){Lq.k0=st.length;CS.grow(Lq,st.length);}   // v628: ein Teil der Farbe spaltet sich in den Sammel-Kreis ab
+    const CS=colSplit(a,b,S0,S1,Lq.rad/0.6,1);if(CS){Lq.k0=st.length;CS.grow(Lq,st.length);}   // v628: ein Teil der Farbe spaltet sich in den Sammel-Kreis ab
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;const TM=lqT();snd('liquid',{m:TM.m/1000,f:TM.f/1000});
     // 1) Verflüssigen: das Bild wird an Ort und Stelle zu glänzender Farbe, wabbelt und sackt leicht
     await tween(TM.m,k=>{a.vis=Math.max(0,1-k*2.5);if(CS)CS.step(0,Math.min(1,k*3));const tt=performance.now()/1000;
@@ -1768,10 +1768,10 @@ T0=n.role==='custom'?TT(v,src):null;
     await tween(TM.e,k=>{for(let j=0;j<Lq.n;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});if(PB)b.pk=1;
     b.fill=null;b.ring=1;J.liq=null;}
   /* ---------- 🫧 Überblick „sammelt sich“ (S.col, v627, Standard aus; Idee des Nutzers): ab der ersten Station stehen kleine „?“-Kreise (einer je Custom-Station).
-     v628 (Nutzer: Klecks „semi gut“): beim Wechsel spaltet sich ein Teil der Liquid-/Pixelwolke ab, fließt in den Kreis und setzt sich dort als Mini-Bild zusammen;
-     bei der letzten Station löst sich dieser Teil von selbst, dann ploppen die Nummern auf. Der Schritt „Überblick“ entfällt.
+     v629 (Nutzer): beim Wechsel ZU einer Custom-Station teilt sich die Wolke – ein Teil füllt die Station, ein Teil gleichzeitig ihren kleinen Kreis (gleiche neue Farben).
+     Der letzte Schritt heißt „Nummern“ und zeigt nur noch die Nummern an den Kreisen.
      S.colV=1 = Kreise senkrecht links, sonst waagerecht oben. Lage S.colLay[ch|c|s|sv|v] = {x,y (cqw/cqh), s}: ch/c = „Im Bild bleiben“ waagerecht/senkrecht, s = Shorts sonst (immer waagerecht, neben der großen Station ist kein Platz), v = Video. ---------- */
-  const COLT={fly:950,pop:360,wait:350,num:170},colN=()=>J.nodes.filter(n=>n.cls==='c').length,colOn=()=>!!S.col&&colN()>0,colKey=()=>camOn()?(S.colV?'c':'ch'):T.fmt==='shorts'?'s':'v',
+  const COLT={pop:360,num:170},colN=()=>J.nodes.filter(n=>n.cls==='c').length,colOn=()=>!!S.col&&colN()>0,colKey=()=>camOn()?(S.colV?'c':'ch'):T.fmt==='shorts'?'s':'v',
     colLay=()=>((S.colLay||{})[colKey()])||{x:0,y:0,s:1},bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
   let COLARR=false;
   function colGeo(W,H){const n=J.col.it.length,L=colLay(),k=colKey(),row=k==='s'||k==='ch',m=n*1.14;
@@ -1780,24 +1780,24 @@ T0=n.role==='custom'?TT(v,src):null;
     const ry=k==='ch'?H*Math.max(14,Math.min(28,S.hq?S.hqY??15:15))/100+W*0.1:H*0.2;
     return{d,p:i=>row?[W*(k==='ch'?0.5:0.46)+(i-(n-1)/2)*g+ox,ry+oy]:[W*(k==='v'?0.06:0.085)+d/2+ox,H*0.15+d/2+i*g+oy]};}
   function colInit(delay){J.col=S.col&&colN()?{t0:performance.now()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0,land:0}))}:null;}
-  /* Teil der Farbe von Station n → ihr Kreis. S0 = Farbzellen der Station (jSample), cs = Zellgröße, auf die sich die Tropfengröße 1 bezieht, f1 = Feinmaß.
-     Jeder Tropfen behält seine Farbe und landet an derselben Stelle des Mini-Bildes. grow(L,k0) hängt sie an die Tropfenliste an, step(k,al) setzt Lage (k 0–1). */
-  function colSplit(n,S0,cs,f1){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t||!S0.cells.length)return null;
+  /* Teil der Farbe auf dem Weg von Station a nach n → Kreis von n. S0/S1 = Farbzellen beider Stationen (jSample), cs = Zellgröße, auf die sich die Tropfengröße 1 bezieht, f1 = Feinmaß.
+     Jeder Tropfen wechselt unterwegs von der alten zur neuen Farbe und landet an seiner Stelle im Mini-Bild. grow(L,k0) hängt sie an die Tropfenliste an, step(k,al) setzt Lage (k 0–1). */
+  function colSplit(a,n,S0,S1,cs,f1){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t||!S0.cells.length||!S1.cells.length)return null;
     o.t=performance.now();
-    const idx=J.col.it.indexOf(o),N=S0.cells.length,M=Math.min(N,Math.max(60,Math.min(260,Math.round(N*0.34)))),C=J.col,D=[];
-    for(let j=0;j<M;j++){const p=S0.cells[Math.floor((j+Math.random())*N/M)];D.push({x:p.x,y:p.y,c:p.c,ph:Math.random()*6.28,sw:Math.random()-.5});}
+    const idx=J.col.it.indexOf(o),N=S1.cells.length,M=Math.min(N,Math.max(60,Math.min(260,Math.round(N*0.34)))),C=J.col,D=[];
+    for(let j=0;j<M;j++){const t=S1.cells[Math.floor((j+Math.random())*N/M)],p=S0.cells[Math.floor((j+Math.random())*S0.cells.length/M)];D.push({x:p.x,y:p.y,c0:p.c,tx:t.x,ty:t.y,c1:t.c,ph:Math.random()*6.28,sw:Math.random()-.5});}
     D.slice().sort((p,q)=>p.y-q.y).forEach((q,i)=>{q.dl=0.06+i/M*0.26+Math.random()*0.02;});   // oben löst sich zuerst
-    let L=null,K0=0;const MC=[0,1,2].map(i=>D.reduce((a,q)=>a+q.c[i],0)/M);
+    let L=null,K0=0;const mean=k=>[0,1,2].map(i=>D.reduce((a,q)=>a+q[k][i],0)/M),M0=mean('c0'),M1=mean('c1');
     return{grow(l,k0){L=l;K0=k0;L.n=k0+M;for(const q of['x','y','r','g','b','a','sc']){if(!L[q])continue;const v=new Float32Array(L.n);if(q==='sc')v.fill(1);v.set(L[q].subarray(0,k0));L[q]=v;}
-        D.forEach((q,j)=>{L.r[K0+j]=q.c[0];L.g[K0+j]=q.c[1];L.b[K0+j]=q.c[2];});},
-      step(k,al){if(J.col!==C)return;const v=jView(),W=v.W,H=v.H,G=colGeo(W,H),[tx,ty]=G.p(idx),r=G.d*0.46,m=2.08*r/ND,sc1=m/v.z*Math.sqrt(S0.cells.length/M)*(S0.cs?S0.cs/cs:1)*f1*1.15,tt=performance.now()/1000;
+        D.forEach((q,j)=>{L.r[K0+j]=q.c0[0];L.g[K0+j]=q.c0[1];L.b[K0+j]=q.c0[2];});},
+      step(k,al){if(J.col!==C)return;const v=jView(),W=v.W,H=v.H,G=colGeo(W,H),[tx,ty]=G.p(idx),r=G.d*0.46,m=2.08*r/ND,sc1=m/v.z*Math.sqrt(N/M)*(S1.cs/cs)*f1*1.15,tt=performance.now()/1000;
         const rs=ND*0.53*v.z,sd=tx>v.cx+W*0.03?1:-1,bx=Math.max(W*0.1,Math.min(W*0.9,v.cx+sd*rs*1.9)),by=(v.cy+ty)/2+H*0.03;   // seitlich an der neuen Station vorbei
         D.forEach((q,j)=>{const i=K0+j,t=Math.max(0,Math.min(1,(k-q.dl)/0.56)),e=ease(t),u=1-e,wb=1-e;
-          const x0=v.cx+(q.x+Math.sin(tt*7+q.ph)*ND*0.012-v.camX)*v.z,y0=v.cy+(q.y-v.camY)*v.z,x1=tx+(q.x-n.x)*m,y1=ty+(q.y-n.y)*m,sp=1-(f1<1?0.75:0.88)*Math.sin(e*Math.PI);
+          const x0=v.cx+(q.x+Math.sin(tt*7+q.ph)*ND*0.012-v.camX)*v.z,y0=v.cy+(q.y-v.camY)*v.z,x1=tx+(q.tx-n.x)*m,y1=ty+(q.ty-n.y)*m,sp=1-(f1<1?0.75:0.88)*Math.sin(e*Math.PI);
           // unterwegs ziehen sich die Tropfen zu einem Strang zusammen
-          const cx0=v.cx+(n.x-v.camX)*v.z,cy0=v.cy+(n.y-v.camY)*v.z,ax=u*u*cx0+2*u*e*bx+e*e*tx,ay=u*u*cy0+2*u*e*by+e*e*ty,ox=(x0-cx0)*u+(x1-tx)*e,oy=(y0-cy0)*u+(y1-ty)*e;
+          const cx0=v.cx+(a.x-v.camX)*v.z,cy0=v.cy+(a.y-v.camY)*v.z,ax=u*u*cx0+2*u*e*bx+e*e*tx,ay=u*u*cy0+2*u*e*by+e*e*ty,ox=(x0-cx0)*u+(x1-tx)*e,oy=(y0-cy0)*u+(y1-ty)*e;
           const px=ax+ox*sp+q.sw*rs*0.12*Math.sin(e*Math.PI),py=ay+oy*sp;
-          L.x[i]=(px-v.cx)/v.z+v.camX;L.y[i]=(py-v.cy)/v.z+v.camY;L.a[i]=al;if(L.sc)L.sc[i]=u+sc1*e+(f1<1?0:1.25*Math.sin(e*Math.PI));const mc=f1<1?0:0.7*Math.sin(e*Math.PI);L.r[i]=q.c[0]+(MC[0]-q.c[0])*mc;L.g[i]=q.c[1]+(MC[1]-q.c[1])*mc;L.b[i]=q.c[2]+(MC[2]-q.c[2])*mc;   /* Liquid: glatter, dicker Strang in Mischfarbe statt Brösel */});
+          L.x[i]=(px-v.cx)/v.z+v.camX;L.y[i]=(py-v.cy)/v.z+v.camY;L.a[i]=al;if(L.sc)L.sc[i]=u+sc1*e+(f1<1?0:1.25*Math.sin(e*Math.PI));const mc=f1<1?0:0.7*Math.sin(e*Math.PI);const col=c=>{const own=q.c0[c]+(q.c1[c]-q.c0[c])*e;return own+(M0[c]+(M1[c]-M0[c])*e-own)*mc;};L.r[i]=col(0);L.g[i]=col(1);L.b[i]=col(2);   /* Liquid: glatter, dicker Strang in Mischfarbe statt Brösel */});
         if(k>=0.86&&!o.land){o.land=performance.now();colSnd();}}};}
   function colSnd(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.01,g=AC.createGain();g.gain.value=((S.sl||{}).pop??100)/100;g.connect(MG);BUS=g;
     try{plop(t,520,.2);bub(t+.05,620,.1);bub(t+.12,820,.08);}catch(_){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(_){}},1200);}
@@ -1814,13 +1814,11 @@ T0=n.role==='custom'?TT(v,src):null;
         wx.globalAlpha=Math.min(1,m*3);wx.fillStyle='#ffd23f';wx.strokeStyle='#111';wx.lineWidth=Math.max(1.5,br*0.15);wx.beginPath();wx.arc(bx,by,br,0,Math.PI*2);wx.fill();wx.stroke();
         wx.font=`${br*1.3}px 'Lilita One',system-ui,sans-serif`;wx.fillStyle='#111';wx.fillText(String(i+1),bx,by+br*0.07);}}});
     wx.restore();}
-  const colEndMs=()=>{const n=J.nodes[J.nodes.length-1];return(n&&n.cls==='c'?COLT.wait+COLT.fly+COLT.pop:0)+colN()*COLT.num+340;};
-  // nach der letzten Station: auch von ihr löst sich ein Teil (das große Bild bleibt stehen), dann Nummern
-  async function colEnd(){const C=J.col,n=J.nodes[J.nodes.length-1];if(!C)return;bgEnd();if(n.cls==='c'){await HBW.sleep(COLT.wait);if(J.col!==C)return;
-      const cl=S.trans==='cloud',S0=jSample(n,cl?undefined:38),L={n:0,k0:0,cs:S0.cs,rad:S0.cs*0.6};for(const q of['x','y','r','g','b','a','sc'])L[q]=new Float32Array(0);
-      const CS=colSplit(n,S0,S0.cs,cl?1/1.08:1);if(CS){CS.grow(L,0);if(cl)J.parts=L;else J.liq=L;await tween(COLT.fly,k=>CS.step(k,Math.min(1,k*6)));if(J.col!==C)return;
-        await tween(COLT.pop,k=>CS.step(1,1-k));if(J.col!==C)return;if(cl)J.parts=null;else J.liq=null;}}
-    C.num=performance.now();if(S.sOn&&au()){const t=AC.currentTime+.01;C.it.forEach((o,i)=>plop(t+i*COLT.num/1000,440*Math.pow(2,PENT[i%PENT.length]/12),.13));}await HBW.sleep(C.it.length*COLT.num+340);}
+  // Custom-Station ohne Übergang davor (erste Station): Kreis füllt sich, wenn sie erscheint
+  function colFirst(n){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t)return;o.t=o.land=performance.now();colSnd();}
+  // letzter Schritt: nur die Nummern
+  const colNumMs=()=>colN()*COLT.num+340;
+  async function colNum(){const C=J.col;if(!C)return;bgEnd();C.num=performance.now();if(S.sOn&&au()){const t=AC.currentTime+.01;C.it.forEach((o,i)=>plop(t+i*COLT.num/1000,440*Math.pow(2,PENT[i%PENT.length]/12),.13));}await HBW.sleep(colNumMs());}
   /* 🔢 Nummern im Überblick (S.fxN, Standard aus): Abzeichen oben links an jeder Station, von unten (1) nach oben, ploppen nacheinander auf */
   function numDraw(X,Y,z,W){const t=performance.now()-J.num,bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
     J.nodes.forEach((n,i)=>{const k=Math.max(0,Math.min(1,(t-i*220)/360));if(k<=0||n.vis<=0)return;const r=ND*0.53*z,br=Math.max(11,r*0.3)*bk(k);
@@ -1919,7 +1917,7 @@ T0=n.role==='custom'?TT(v,src):null;
   /* ---------- Ablauf ---------- */
   let STEPS=[],FIN=[];
   function steps(){if(!P)return[];const st=[];
-    if(!J.nodes.length)return st;st.push({a:'j0',l:J.nodes[0].name});for(let i=1;i<J.nodes.length;i++)st.push({a:'jl',to:i,l:'→ '+J.nodes[i].name});if(J.nodes.length>1&&!colOn())st.push({a:'jfin',l:'Überblick'});
+    if(!J.nodes.length)return st;st.push({a:'j0',l:J.nodes[0].name});for(let i=1;i<J.nodes.length;i++)st.push({a:'jl',to:i,l:'→ '+J.nodes[i].name});if(colOn())st.push({a:'jnum',l:'Nummern'});else if(J.nodes.length>1)st.push({a:'jfin',l:'Überblick'});
     return st;}
   async function preload(){const src=srcOf(P.id);const jobs=[render(P.id,src,'orig'),render(P.id,src,'shiny').catch(()=>null)];P.vars.forEach(v=>jobs.push(render(P.id,src,'custom',v)));await Promise.all(jobs);
     jClear();{jBuild(await jNodes());if(S.pal){const cA=await surfCounts('art').catch(()=>null);for(const n of J.nodes){n.cntA=cA;n.cnt=n.Q?await withP(n.Q,()=>surfCounts(n.src)).catch(()=>null):n.src==='art'?cA:await surfCounts(n.src).catch(()=>null);}}}}
@@ -1930,23 +1928,24 @@ T0=n.role==='custom'?TT(v,src):null;
     if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.num=0;J.lines=[];
       const n0=J.nodes[0];colInit(T.clipMon&&T.clipMon()&&!camOn()?900:150);   // v628: Kreise lösen die Frage ab
       if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
-        snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);punch(1);palGrow(n0);await fxLand(n0);return;}
-      snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);punch(1);palGrow(n0);await fxLand(n0);return;}
+        snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);punch(1);colFirst(n0);palGrow(n0);await fxLand(n0);return;}
+      snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);punch(1);colFirst(n0);palGrow(n0);await fxLand(n0);return;}
     if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);punch(n.cls==='o'?0.6:1);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);palGrow(n);await fxLand(n);return;}
+    if(s.a==='jnum'){await colNum();return;}
     if(s.a==='jfin'){await jFinale(false);J.nodes.filter(n=>n.cls==='c').forEach((n,i)=>fxHolo(n,i*140));return;}
   }
   // Vorher/Nachher-Wischer (1,53 s) zählt in die „Pause nach jedem Schritt“ (v578, Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station)
   const wpMs=k=>{const n=J.nodes[k];return !n?0:n.os?1900:n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;const ce=i===STEPS.length-1&&colOn()?colEndMs():0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?(camOn()?830:1400):720)+wp(0)+ce;if(s.a==='jl')return (S.trans==='cloud'?2200:lqMs()+40)+wp(s.to)+ce;if(s.a==='jfin')return 1150;return 0;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?(camOn()?830:1400):720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:lqMs()+40)+wp(s.to);if(s.a==='jfin')return 1150;if(s.a==='jnum')return colNumMs();return 0;},
     pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit
     reset:async()=>{bgStop(.3);T.stage.classList.remove('cs-camon');if(S.cam)T.clipPeek(false);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
       T.status('Bereite Bilder vor …');
       try{await preload();STEPS=steps();swUI();thumbs();T.status(`${nm(P.id)} – ${P.F.length} Farbflächen · ${P.vars.length} Variante(n) · Quelle: ${srcOf(P.id)==='px'?'Pixel ('+pxOpt(P.id)[2]+')':SRC[srcOf(P.id)].n}${srcOf(P.id)==='3d'?' ('+(await getPair(P.id,'3d')).game+')':''}`);if(J.warn&&J.warn.length)$('status').textContent+=' · ⚠ Noch ohne eigene Farben: '+J.warn.join(', ');}catch(e){T.status('Bild konnte nicht geladen werden.');}
       await preview();try{bdWarm();}catch(e){}},
-    run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);if(J.col&&i===STEPS.length-1)await colEnd();}});
+    run:async i=>{if(i===0){MAIN.r=null;MAIN.dirty=true;setLab('');}await runStep(i);}});
   // Reihenfolge nach dem Arbeitsablauf (v540): erst Pokémon + Karten, dann Short-Einstellungen, zuletzt Aufnahme. Ton + Bühne anfangs eingeklappt.
 
   /* ---------- v594 🖼 Thumbnail (Wunsch des Nutzers): Standbild 1080×1920 – oben Name + „Custom-Shiny“, großer Kreis links Original, rechts die gewählte Station,

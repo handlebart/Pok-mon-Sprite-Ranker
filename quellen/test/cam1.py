@@ -18,6 +18,7 @@ async def main():
         await pg.reload();await pg.wait_for_timeout(300);await pg.evaluate("()=>showMainAppView('shiny')")
         await pg.wait_for_function("()=>!document.getElementById('shiny-reset').disabled",timeout=180000);await pg.wait_for_timeout(800)
         await pg.evaluate("()=>{const b=[...document.querySelectorAll('#shinyView button')].find(x=>x.textContent.includes('Bunt'));b&&b.click();}");await pg.wait_for_timeout(2500)
+        await pg.wait_for_function("()=>/^Bereit/.test(document.getElementById('shiny-stepInfo').textContent)&&!document.getElementById('shiny-reset').disabled",timeout=60000)   # erst wenn alle Bilder vorbereitet sind
         n=await pg.evaluate("()=>document.getElementById('shiny-stepInfo').textContent");print(n)
         await pg.set_input_files('#shiny-cFile',VID);await pg.wait_for_timeout(1500)
         st=pg.locator('#shinyView .hbw-stage');tag=f"cam_{FX}_{TR}_{int(PAL_)}{int(COL)}"

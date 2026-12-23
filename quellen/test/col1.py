@@ -1,4 +1,4 @@
-"""v627 🫧 Überblick „sammelt sich“: „?“-Kreise ab der ersten Station, Klecks je Custom-Station → Mini-Bild, letzte Station + Nummern von selbst, kein Schritt „Überblick“.
+"""🫧 Überblick „sammelt sich“ (v627–v629): „?“-Kreise ab der ersten Station, jeder füllt sich gleichzeitig mit seiner Custom-Station (animiertes Mini-Bild), letzter Schritt „Nummern“.
 Aufruf: python3 col1.py [cam 0|1] [liquid|cloud] [video 0|1] [pal 0|1]"""
 import asyncio,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -17,14 +17,14 @@ async def main():
         await pg.evaluate("()=>document.querySelector('#shiny-col [data-c=\"1\"]').click()");await pg.wait_for_timeout(500)
         idle="()=>!document.getElementById('shiny-reset').disabled";await pg.wait_for_function(idle,timeout=120000)
         info=await pg.inner_text('#shiny-stepInfo');print(info)
-        if '5 Schritte' not in info:F.append('Schrittzahl (5 ohne Überblick erwartet)')
+        if '6 Schritte' not in info:F.append('Schrittzahl (5 Stationen + Nummern erwartet)')
         st=pg.locator('#shinyView .hbw-stage');tag=f'col_{int(CAM)}_{TR}_{int(VI)}_{int(PL)}'
-        for i in range(5):
+        for i in range(6):
             await pg.evaluate("()=>document.getElementById('shiny-next').click()")
-            if i==3:await pg.wait_for_timeout(300);await st.screenshot(path=SHOTS+f'/{tag}_{i}a.png');await pg.wait_for_timeout(250);await st.screenshot(path=SHOTS+f'/{tag}_{i}b.png')
+            if i==2:await pg.wait_for_timeout(300);await st.screenshot(path=SHOTS+f'/{tag}_{i}a.png');await pg.wait_for_timeout(250);await st.screenshot(path=SHOTS+f'/{tag}_{i}b.png')
             await pg.wait_for_function(idle,timeout=60000);await pg.wait_for_timeout(700);await st.screenshot(path=SHOTS+f'/{tag}_{i}z.png')
         info=await pg.inner_text('#shiny-stepInfo');print(info)
-        if 'Fertig (5/5)' not in info:F.append('nicht fertig')
+        if 'Fertig (6/6)' not in info:F.append('nicht fertig')
         # Mini-Bilder laufen weiter (Pixel + 3D animiert, Artwork steht): Ausschnitte über 1,5 s vergleichen
         G="()=>{const c=[...document.querySelectorAll('#shinyView canvas')].filter(c=>c.width===Math.round(document.querySelector('#shinyView .hbw-stage').clientWidth*Math.min(devicePixelRatio,2))&&getComputedStyle(c).display!=='none'&&c.closest('.hbw-layer')).pop(),x=c.getContext('2d'),W=c.width,H=c.height,B=%s;return B.map(([a,b,d])=>{const q=x.getImageData(a*W-d*W/2,b*H-d*W/2,d*W,d*W).data;let h=0;for(let i=0;i<q.length;i+=4)h=(h*31+q[i]+q[i+1]*3+q[i+2]*7)|0;return h;});}"
         if not VI:

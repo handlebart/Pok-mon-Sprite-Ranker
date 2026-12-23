@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 23.12.2026 · letzte ausgelieferte Version: **628**
+Stand: 23.12.2026 · letzte ausgelieferte Version: **629**
 
 ## 1. Was ist handlebart?
 
@@ -311,7 +311,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v628)
+## 5. Zuletzt geändert (v497–v629)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -466,11 +466,12 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v627:** Custom-Shiny: **🫧 Überblick „Sammelt sich“** (Short → Überblick: Am Ende / Sammelt sich, `S.col`, Standard aus; Idee des Nutzers, vom Nutzer mit Mini-Bildern abgenommen). Ab der ersten Station stehen kleine „?“-Kreise am Rand, einer je Custom-Station; bei jedem Wechsel fliegt aus der Custom-Station ein Klecks in ihren Hauptfarben dorthin (`colFly`, 760 ms, läuft neben dem Übergang) und wird zum Mini-Bild (Standbild 220 px). Nach der letzten Station fliegt sie von selbst hinein, dann ploppen die Nummern auf (`colEnd`); der Schritt „Überblick“ entfällt (eine alte Zeit dafür wird ignoriert). Original/Shiny werden nicht gesammelt; ohne Custom-Station bleibt der normale Überblick. Lage: „Im Bild bleiben“ = Spalte links oben, Shorts sonst = Reihe unter dem Titel, Video = Spalte links; ✥ Anordnen (ziehen + Größe) je Fall in `S.colLay.c|s|v`. Test: `test/col1.py [cam 0|1] [liquid|cloud] [video 0|1] [pal 0|1]`.
   - **Fehler behoben (alt):** `T.saveOwn` führt nur zusammen – Schalter, die per `delete S.x` ausgeschaltet werden (Frage, Abzeichen, Tempo Normal, Im Bild bleiben …), waren nach dem Neustart wieder an. Jetzt löscht `saveOwn(S,opt)` fehlende Schlüssel aus einer festen Liste (`OPTK` in `cs.js`, bewusst ohne Presets). **Neue Schalter, die per `delete` ausgehen, dort eintragen.**
 - **v628:** Custom-Shiny, Rückmeldung des Nutzers zu v626/v627:
-  - **Sammeln ohne Klecks:** Beim Wechsel spaltet sich ein Teil der Liquid- bzw. Pixelwolke ab und setzt sich im Kreis zum Mini-Bild zusammen (`colSplit`: hängt Tropfen an die Liste von `jLiquid`/`jLeg` an, Ziel in Bühnen-Koordinaten; Liquid als glatter Strang in Mischfarbe über `L.k0` in `liqDraw`). Bei der letzten Station löst sich der Teil von selbst (`colEnd`). `colFly` entfernt.
+  - **Sammeln ohne Klecks:** Beim Wechsel spaltet sich ein Teil der Liquid- bzw. Pixelwolke ab und setzt sich im Kreis zum Mini-Bild zusammen (`colSplit`: hängt Tropfen an die Liste von `jLiquid`/`jLeg` an, Ziel in Bühnen-Koordinaten; Liquid als glatter Strang in Mischfarbe über `L.k0` in `liqDraw`). `colFly` entfernt. Seit v629 anders herum, siehe dort.
   - **Mini-Bilder sind animiert** (Pixel/3D): gezeichnet wird die laufende Zeichenfläche der Station (`o.n.s.c`), kein Standbild.
   - **Kreise waagerecht oben** (Standard bei „Im Bild bleiben“, Höhe folgt der Frage, 14–28 %) oder senkrecht links (`S.colV=1`, Knopf nur bei „Im Bild bleiben“; sonst immer waagerecht, neben der großen Station ist kein Platz). Beim Wechsel ploppt die Frage weg (`.cs-hq.bye`) und die Kreise erscheinen an ihrer Stelle. Lage je Anordnung in `S.colLay.ch|c|s|v`.
   - **Wechsel „🔥 Pokémon“ bei „Im Bild bleiben“** (`jIntroCam`): verdeckt nicht mehr das ganze Bild. Das Pokémon springt ein Stück aus dem gelben Kreis, färbt sich ein und schlägt in seiner Station ein (Druckwelle, Splitter, Stauchen, dumpfer Schlag `thud`); ca. 0,8 s statt 1,4 s. Ohne „Im Bild bleiben“ unverändert.
-  - Test: `test/col1.py` (prüft auch Animation in den Kreisen und Waagerecht/Senkrecht), `test/cam1.py`. Hinweis: `cam1.py` allein laufen lassen, unter Last schlägt „Standbild beim Einstellen“ fehl.
+  - Test: `test/col1.py` (prüft auch Animation in den Kreisen und Waagerecht/Senkrecht), `test/cam1.py`.
+- **v629:** Custom-Shiny „Sammelt sich“ (Wunsch des Nutzers, damit das Ende kürzer wird): Station und kleiner Kreis füllen sich **gleichzeitig**. Beim Übergang ZU einer Custom-Station teilt sich die Wolke der vorigen Station (auch Original/Shiny); beide Teile wechseln unterwegs zur neuen Farbe (`colSplit(a,n,S0,S1,…)`). Beginnt der Short mit einem Custom, füllt sich dessen Kreis beim Erscheinen (`colFirst`). Letzter Schritt heißt „Nummern“ (`jnum`, `colNum`) und zeigt nur noch die Nummern; er steht an der Stelle des alten Schritts „Überblick“, dessen getippte Zeit gilt dafür weiter. Das automatische Nachsammeln nach der letzten Station (`colEnd`, v627/v628) ist weg.
 
 ## 6. Entscheidungen und Gründe
 
