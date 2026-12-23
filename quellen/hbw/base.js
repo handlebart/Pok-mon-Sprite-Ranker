@@ -124,7 +124,9 @@
     T.save=obj=>{try{localStorage.setItem(SK,JSON.stringify(obj));}catch(e){}};
     // Werte, die das Grundgerüst selbst unter hbw-<key> speichert – Tools dürfen sie beim Speichern nicht mit alten Kopien überschreiben
     const BASEK=['fmt','bg','safe','autoSec','clips','target','fold'];
-    T.saveOwn=S=>{const c=T.load({});for(const k in S)if(!BASEK.includes(k))c[k]=S[k];T.save(c);};
+    // opt (v627): Schalter, die das Tool beim Ausschalten löscht – fehlen sie in S, auch im Speicher entfernen (vorher waren sie nach dem Neustart wieder an).
+    // Bewusst nur diese Liste, nie alles Fehlende: Presets dürfen dadurch nicht verloren gehen.
+    T.saveOwn=(S,opt)=>{const c=T.load({});for(const k in S)if(!BASEK.includes(k))c[k]=S[k];if(opt)opt.forEach(k=>{if(!(k in S))delete c[k];});T.save(c);};
     /* Gruppen in der Bedienung */
     // Gruppen lassen sich einklappen (Überschrift antippen); welche zu sind, merkt sich das Tool unter „fold“ (v540)
     const foldGet=()=>{const f=T.load({}).fold;return Array.isArray(f)?f:null;};
