@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 23.12.2026 · letzte ausgelieferte Version: **629**
+Stand: 23.12.2026 · letzte ausgelieferte Version: **630**
 
 ## 1. Was ist handlebart?
 
@@ -311,7 +311,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v629)
+## 5. Zuletzt geändert (v497–v630)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -472,6 +472,11 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - **Wechsel „🔥 Pokémon“ bei „Im Bild bleiben“** (`jIntroCam`): verdeckt nicht mehr das ganze Bild. Das Pokémon springt ein Stück aus dem gelben Kreis, färbt sich ein und schlägt in seiner Station ein (Druckwelle, Splitter, Stauchen, dumpfer Schlag `thud`); ca. 0,8 s statt 1,4 s. Ohne „Im Bild bleiben“ unverändert.
   - Test: `test/col1.py` (prüft auch Animation in den Kreisen und Waagerecht/Senkrecht), `test/cam1.py`.
 - **v629:** Custom-Shiny „Sammelt sich“ (Wunsch des Nutzers, damit das Ende kürzer wird): Station und kleiner Kreis füllen sich **gleichzeitig**. Beim Übergang ZU einer Custom-Station teilt sich die Wolke der vorigen Station (auch Original/Shiny); beide Teile wechseln unterwegs zur neuen Farbe (`colSplit(a,n,S0,S1,…)`). Beginnt der Short mit einem Custom, füllt sich dessen Kreis beim Erscheinen (`colFirst`). Letzter Schritt heißt „Nummern“ (`jnum`, `colNum`) und zeigt nur noch die Nummern; er steht an der Stelle des alten Schritts „Überblick“, dessen getippte Zeit gilt dafür weiter. Das automatische Nachsammeln nach der letzten Station (`colEnd`, v627/v628) ist weg.
+- **v630:** Custom-Shiny „Im Bild bleiben“ (Nutzer-Video iPhone, Lugia):
+  - **Station = gelber Kreis:** Ist das Abzeichen ❓ Silhouette an, sitzen alle Stationen genau dort, wo der gelbe Kreis per ✥ Anordnen liegt, in derselben Größe (`camQ()` aus `S.bdLay.qs`, Grundlage 50 %/63 %/40 %). Die Regler Größe/Höhe sind dann ausgeblendet; ohne Silhouetten-Kreis gelten sie weiter (`S.camS/camY`).
+  - **Schrift → Kreise:** Die Frage zieht sich in 170 ms auf ihre Mitte zusammen, die „?“-Kreise springen ab 120 ms aus derselben Stelle (`J.col.from`, `hqMid`). Vorher blendete die Schrift langsam aus und die Kreise erschienen einzeln an anderer Stelle. Standard-Höhe der Kreise = Mitte der Frage.
+  - Beim Neustart der Probe blitzte ein Bild lang der alte Durchlauf auf und die Vorschau des bearbeiteten Pokémon blendete über dem Gesicht aus → sofort neu zeichnen (`jDraw()` nach `colInit`), Vorschau/Titel ohne Ausblenden. Nach dem Einschlag fehlte das Pokémon ein Bild lang → Übergabe überlappt 70 ms.
+  - Test: `test/campos1.py <video.webm> [x y s] [pal 0|1]` (misst Ring gegen gelben Kreis).
 
 ## 6. Entscheidungen und Gründe
 

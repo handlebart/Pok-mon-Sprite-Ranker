@@ -1323,8 +1323,10 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 /* v611 ❓ Frage ab Sekunde 0 über dem Kamera-Clip (über dem Abzeichen, unter dem „🔥 Pokémon“-Flug 35) */
 #shinyView .cs-hq{position:absolute;inset:0;z-index:32;pointer-events:none;opacity:0}
 #shinyView .cs-hq.on{opacity:1}
-#shinyView .cs-hq.bye{transform-origin:50% calc(var(--hy,15)*1cqh + 9cqw);animation:csHqBye .26s ease-in both}
-@keyframes csHqBye{0%{opacity:1;transform:scale(1)}25%{opacity:1;transform:scale(1.07)}100%{opacity:0;transform:scale(.25)}}
+#shinyView .cs-hq.bye{transform-origin:50% var(--hc,20%);animation:csHqBye .17s linear both}
+@keyframes csHqBye{0%{opacity:1;transform:scale(1)}28%{opacity:1;transform:scale(1.07)}94%{opacity:1;transform:scale(.16,.22)}100%{opacity:0;transform:scale(.1)}}
+/* „Im Bild bleiben“: Vorschau und Titel sofort weg, nicht über dem Gesicht ausblenden (v630) */
+#shinyView .hbw-stage.cs-camon .cs-main.gone,#shinyView .hbw-stage.cs-camon .hbw-layer>.cs-title{transition:none}
 #shinyView .cs-hqi{position:absolute;left:50%;top:calc(var(--hy,15)*1cqh);width:84cqw;text-align:center;transform-origin:50% 50%;opacity:0;
   font-family:Bangers,'Luckiest Guy',system-ui,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.02;text-transform:uppercase;color:#fdd835;
   -webkit-text-stroke:.12em #000;paint-order:stroke fill;text-shadow:0 .08em 0 #000,0 .2em .45em rgba(0,0,0,.55)}
@@ -2174,7 +2176,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 629</div>
+  <div id="verTag">Version 630</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -9292,6 +9294,8 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   const wcv=T.layer.querySelector('.cs-world'),wx=wcv.getContext('2d');
   const NS=700,SP=470,ND=300;   // Bildauflösung je Station / Abstand / Durchmesser (Welt-Einheiten)
   const J={on:false,nodes:[],camY:0,fit:0,lines:[],parts:null,labs:0};
+  // v630: „Im Bild bleiben“ mit ❓ Silhouetten-Kreis: die Station sitzt genau dort und ist genau so groß wie der (angeordnete) gelbe Kreis
+  const camQ=()=>{if(!S.bd||S.bdA!==2)return null;const L=(S.bdLay||{}).qs||{};return{x:50+(L.x||0),y:63+(L.y||0),w:40*(L.s||1)};};
   function jView(){const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',sz=sh?Math.min(W*0.86,H*0.48):Math.min(H*0.66,W*0.42);
     const N=J.nodes,ys=N.map(n=>n.y),xs=N.map(n=>n.x||0),y0=ys.length?Math.max(...ys):0,y1=ys.length?Math.min(...ys):0,xr=xs.length?Math.max(...xs):0;
     const pw=S.pal?PAL.xm[palL()]*ND:0.12*ND,xmin=S.pal?-0.53*ND:-0.65*ND,xmax=xr+0.53*ND+pw,totalH=(y0-y1)+ND+170;
@@ -9300,9 +9304,9 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     let zf=zF;if(S.pal){const sp=0.53+PAL.xm[palL()];zf=Math.min(zF,W*0.92/(sp*ND));}   // Farbanteile: Platz rechts schaffen
     const off=S.pal?(PAL.xm[palL()]-0.53)/2*ND:0,f=J.fit;
     if(sh)zf=Math.min(zf,(cxs-W*SAFE.side)/(off+0.53*ND));   // v616: Shorts – Stationsring links nicht in den 8-%-Rand (YouTube schneidet am iPhone seitlich ~4 % ab)
-    if(camOn()){const y=(S.camY??CAMD.y)/100*H;zf=Math.min(zf,W*(S.camS??CAMD.s)/100/(1.06*ND));   // v626 „Im Bild bleiben“: kleiner und tiefer; Überblick als Raster (jGrid) um dieselbe Höhe
+    if(camOn()){const Q=camQ(),y=(Q?Q.y:S.camY??CAMD.y)/100*H;zf=Q?W*Q.w/100/(1.06*ND):Math.min(zf,W*(S.camS??CAMD.s)/100/(1.06*ND));const cxq=Q?W*Q.x/100+off*zf:cxs;   // v626 „Im Bild bleiben“: kleiner und tiefer; Überblick als Raster (jGrid) um dieselbe Höhe
       const g=J.grid,zg=g?g.z:zf,yg=Math.min(H*0.63,Math.max(H*0.3,y)),z=zf+(zg-zf)*f;
-      return{W,H,z,cx:cxs+(W*0.455-cxs)*f,cy:y+(yg-y)*f,camY:J.camY,camX:J.camX+off*(1-f),sh,sz:{x:(W*(1-SAFE.br)-cxs)/zf+off,y:(H*SAFE.bt-y)/zf}};}
+      return{W,H,z,cx:cxq+(W*0.455-cxq)*f,cy:y+(yg-y)*f,camY:J.camY,camX:J.camX+off*(1-f),sh,sz:{x:(W*(1-SAFE.br)-cxq)/zf+off,y:(H*SAFE.bt-y)/zf}};}
     const z=zf+(zA-zf)*f;
     const cy=cyF+(cyA-cyF)*f,camY=J.camY+(midY-J.camY)*f,camX=(J.camX+off)+(midX-J.camX-off)*f;
     const sz2=sh?{x:(W*(1-SAFE.br)-cxs)/zf+off,y:(H*SAFE.bt-cyF)/zf}:null;return{W,H,z,cx:cxs,cy,camY,camX,sh,sz:sz2};}
@@ -9473,18 +9477,19 @@ T0=n.role==='custom'?TT(v,src):null;
     const sc=document.createElement('canvas');sc.width=sc.height=N;const sx=sc.getContext('2d'),clr=()=>{x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.globalAlpha=1;};
     const mon=(px,py,w,h,rot,sil)=>{x.save();x.translate(px,py);x.rotate(rot);x.imageSmoothingEnabled=!pxl;x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=W*0.03*d;x.shadowOffsetY=W*0.012*d;x.drawImage(c0,-w/2,-h/2,w,h);x.shadowColor='transparent';
       if(sil>0){sx.globalCompositeOperation='copy';sx.drawImage(c0,0,0);sx.globalCompositeOperation='source-in';sx.fillStyle='#0d0d12';sx.fillRect(0,0,N,N);x.globalAlpha=sil;x.drawImage(sc,-w/2,-h/2,w,h);}x.restore();};
-    const disc=(k)=>{if(!qr||k>=1)return;const r=qr*(1+0.16*k);x.globalAlpha=1-k;const g=x.createRadialGradient(q.x,q.y-r*0.24,r*0.05,q.x,q.y,r);g.addColorStop(0,'#fff3b0');g.addColorStop(0.55,'#ffd23f');g.addColorStop(1,'#f0a400');
+    const disc=(k)=>{if(!qr||k>=1)return;const r=qr;x.globalAlpha=1-k;const g=x.createRadialGradient(q.x,q.y-r*0.24,r*0.05,q.x,q.y,r);g.addColorStop(0,'#fff3b0');g.addColorStop(0.55,'#ffd23f');g.addColorStop(1,'#f0a400');
       x.fillStyle=g;x.beginPath();x.arc(q.x,q.y,r,0,Math.PI*2);x.fill();x.lineWidth=W*0.008;x.strokeStyle='#fff';x.stroke();x.globalAlpha=1;};
     n.vis=0;n.ring=0;const up=ty-H*0.085,sg=[...Array(12)].map((_,i)=>({a:i/12*6.28+Math.random()*0.4,v:0.7+Math.random()*0.6,s:0.6+Math.random()*0.8}));
     clr();disc(0);mon(q.x,q.y,q.d,q.d,0,Q?1:0);st.appendChild(cv);hide();whoosh();
-    try{await tween(440,k=>{const e=1-Math.pow(1-k,2.4),w=q.d+(D*1.3-q.d)*e;n.ring=ease(Math.max(0,(k-0.25)/0.75));clr();disc(Math.max(0,(k-0.15)/0.6));mon(q.x+(tx-q.x)*e,q.y+(up-q.y)*e,w,w,-0.12*Math.sin(k*Math.PI*0.9),Q?Math.pow(1-k,1.6):0);});   // springt heraus
+    try{await tween(440,k=>{const e=1-Math.pow(1-k,2.4),w=q.d+(D*1.3-q.d)*e;n.ring=ease(Math.max(0,(k-0.25)/0.75));clr();disc(Math.max(0,(k-0.1)/0.4));mon(q.x+(tx-q.x)*e,q.y+(up-q.y)*e,w,w,-0.12*Math.sin(k*Math.PI*0.9),Q?Math.pow(1-k,1.6):0);});   // springt heraus
       await tween(170,k=>{const e=k*k*k,w=D*(1.3-0.3*e);clr();mon(tx,up+(ty-up)*e,w*(1-0.05*k),w*(1+0.06*k),-0.12*Math.sin(0.9*Math.PI)*(1-k),0);});   // schlägt ein
     }catch(e){cv.remove();throw e;}
-    n.ring=1;thud();J.pk={t0:performance.now(),a:0.8};const R=D*0.53;let hit;const done=new Promise(z=>hit=z);
+    n.ring=1;thud();J.pk={t0:performance.now(),a:0.8};const R=D*0.53;let hit,at=0;const done=new Promise(z=>hit=z);
     tween(460,k=>{clr();const f=1-k;
       for(const[o,c,lw]of[[0,'255,255,255',0.035],[0.14,'255,210,63',0.05]]){const t=Math.max(0,(k-o)/(1-o));if(t<=0)continue;x.beginPath();x.arc(tx,ty,R*(1+0.62*(1-Math.pow(1-t,2.5))),0,Math.PI*2);x.lineWidth=D*lw*(1-t);x.strokeStyle=`rgba(${c},${0.9*(1-t)})`;x.stroke();}
       sg.forEach((g,i)=>{const D2=R*(1.02+0.6*g.v*(1-f*f)),b=D*0.026*g.s*f;x.fillStyle=i%3?'#ffd23f':'#fff';x.beginPath();x.arc(tx+Math.cos(g.a)*D2,ty+Math.sin(g.a)*D2,b,0,Math.PI*2);x.fill();});
-      if(k<0.45){const s=Math.sin(k/0.45*Math.PI)*0.13;mon(tx,ty+D*s*0.42,D*(1+s*0.7),D*(1-s),0,0);}else if(hit){n.vis=1;n.s.dirty=true;hit();hit=null;}
+      if(k>=0.45&&!at){at=performance.now();n.vis=1;}   // erst übergeben, wenn die Bühne das Pokémon sicher selbst zeichnet (vorher fehlte es ein Bild lang)
+      if(!at||performance.now()-at<70){const s=at?0:Math.sin(k/0.45*Math.PI)*0.13;mon(tx,ty+D*s*0.42,D*(1+s*0.7),D*(1-s),0,0);}else if(hit){hit();hit=null;}
     }).finally(()=>{if(hit){n.vis=1;hit();}cv.remove();});
     await done;return true;}
   function thud(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.005,g=AC.createGain();g.gain.value=((S.sl||{}).reveal??100)/100;g.connect(MG);BUS=g;
@@ -9615,10 +9620,12 @@ T0=n.role==='custom'?TT(v,src):null;
   let COLARR=false;
   function colGeo(W,H){const n=J.col.it.length,L=colLay(),k=colKey(),row=k==='s'||k==='ch',m=n*1.14;
     const d=(k==='ch'?Math.min(W*0.2,W*0.84/m):k==='c'?Math.min(W*0.2,H*0.37/m):k==='s'?Math.min(W*0.125,W*0.75/m):Math.min(H*0.19,H*0.74/m))*L.s,g=d*1.14,ox=L.x*W/100,oy=L.y*H/100;
-    // waagerecht bei „Im Bild bleiben“: dort, wo vorher die Frage stand (Höhe folgt ihr, aber nie über das Gesicht hinunter)
-    const ry=k==='ch'?H*Math.max(14,Math.min(28,S.hq?S.hqY??15:15))/100+W*0.1:H*0.2;
+    // waagerecht bei „Im Bild bleiben“: genau auf der Mitte der Frage, die sie ablösen
+    const ry=k==='ch'?Math.max(H*0.04+d/2,Math.min(H*0.36,J.col.hy*H)):H*0.2;
     return{d,p:i=>row?[W*(k==='ch'?0.5:0.46)+(i-(n-1)/2)*g+ox,ry+oy]:[W*(k==='v'?0.06:0.085)+d/2+ox,H*0.15+d/2+i*g+oy]};}
-  function colInit(delay){J.col=S.col&&colN()?{t0:performance.now()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0,land:0}))}:null;}
+  // Mitte der Frage als Anteil der Bühnen-Höhe
+  function hqMid(){try{const i=HQ.el.firstChild,h=i.offsetHeight;if(S.hq&&h)return(i.offsetTop+h/2)/T.stage.clientHeight;}catch(e){}return 0.2;}
+  function colInit(delay){J.col=S.col&&colN()?{hy:hqMid(),from:null,t0:performance.now()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0,land:0}))}:null;}
   /* Teil der Farbe auf dem Weg von Station a nach n → Kreis von n. S0/S1 = Farbzellen beider Stationen (jSample), cs = Zellgröße, auf die sich die Tropfengröße 1 bezieht, f1 = Feinmaß.
      Jeder Tropfen wechselt unterwegs von der alten zur neuen Farbe und landet an seiner Stelle im Mini-Bild. grow(L,k0) hängt sie an die Tropfenliste an, step(k,al) setzt Lage (k 0–1). */
   function colSplit(a,n,S0,S1,cs,f1){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t||!S0.cells.length||!S1.cells.length)return null;
@@ -9641,8 +9648,8 @@ T0=n.role==='custom'?TT(v,src):null;
   function colSnd(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.01,g=AC.createGain();g.gain.value=((S.sl||{}).pop??100)/100;g.connect(MG);BUS=g;
     try{plop(t,520,.2);bub(t+.05,620,.1);bub(t+.12,820,.08);}catch(_){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(_){}},1200);}
   function colDraw(W,H,top){const C=J.col,now=performance.now(),G=colGeo(W,H),R=G.d/2;wx.save();wx.lineJoin='round';wx.lineCap='round';wx.textAlign='center';wx.textBaseline='middle';
-    C.it.forEach((o,i)=>{const a=COLARR?1:Math.max(0,Math.min(1,(now-C.t0-i*110)/360));if(a<=0)return;const[x,y]=G.p(i),ld=o.land?Math.min(1,(now-o.land)/COLT.pop):-1,k=bk(a);
-      if(!top){if(ld>=1)return;const r=R*0.92*k;wx.globalAlpha=Math.min(1,a*2);wx.fillStyle='rgba(18,16,28,.62)';wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.fill();   // leerer Platz (unter der Farbe)
+    C.it.forEach((o,i)=>{const a=COLARR?1:Math.max(0,Math.min(1,(now-C.t0-i*(C.from?35:110))/360));if(a<=0)return;let[x,y]=G.p(i);if(C.from&&a<1){const e=bk(a);x=C.from[0]+(x-C.from[0])*e;y=C.from[1]+(y-C.from[1])*e;}const ld=o.land?Math.min(1,(now-o.land)/COLT.pop):-1,k=C.from?0.3+0.7*bk(a):bk(a);
+      if(!top){if(ld>=1)return;const r=R*0.92*k;wx.globalAlpha=Math.min(1,a*(C.from?8:2));wx.fillStyle='rgba(18,16,28,.62)';wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.fill();   // leerer Platz (unter der Farbe)
         wx.lineWidth=Math.max(1.5,R*0.07);wx.strokeStyle='#d9b8ff';wx.setLineDash([R*0.3,R*0.22]);wx.stroke();wx.setLineDash([]);
         wx.font=`${R*1.05*k}px 'Lilita One',system-ui,sans-serif`;wx.fillStyle='#d9b8ff';wx.fillText('?',x,y+R*0.05);return;}
       if(ld>=0){const r=R*0.92*(1+0.1*Math.sin(ld*Math.PI));wx.globalAlpha=Math.min(1,ld*1.6);   // Farbe ist da → Mini-Bild blendet darüber ein
@@ -9765,7 +9772,7 @@ T0=n.role==='custom'?TT(v,src):null;
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0){bgStart();T.stage.classList.toggle('cs-camon',camOn());if(camOn())T.clipPeek(true);}
     if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.num=0;J.lines=[];
-      const n0=J.nodes[0];colInit(T.clipMon&&T.clipMon()&&!camOn()?900:150);   // v628: Kreise lösen die Frage ab
+      const n0=J.nodes[0];colInit(T.clipMon&&T.clipMon()&&!camOn()?900:150);jDraw();   // v628: Kreise lösen die Frage ab
       if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
         snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);punch(1);colFirst(n0);palGrow(n0);await fxLand(n0);return;}
       snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);punch(1);colFirst(n0);palGrow(n0);await fxLand(n0);return;}
@@ -9878,8 +9885,8 @@ T0=n.role==='custom'?TT(v,src):null;
   T.stage.appendChild(BD.el);
   const bdCv=BD.el.querySelector('canvas'),bdX=bdCv.getContext('2d'),bdC=BD.el.querySelector('.cs-bdc'),bdL=BD.el.querySelector('.cs-bdl'),bdD=[...BD.el.querySelectorAll('.cs-bdd i')];
   function bdUI(){const c=$('bd');if(!c)return;c.checked=!!S.bd;$('bdA').hidden=!S.bd;$('bdM').hidden=!S.bd||S.bdA===2;BD.el.classList.toggle('arc',S.bdA===1&&!BD.baFail);BD.el.classList.toggle('sq',S.bdA===2);$('bdA').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===String(S.bdA||0)));$('bdArr').hidden=!S.bd||BD.arr;$('bdArrBar').hidden=$('bdArrH').hidden=!BD.arr;$('bdM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===(S.bdM||'sil')));}
-  if($('bd')){$('bd').onchange=()=>{if($('bd').checked)S.bd=1;else{delete S.bd;bdArrEnd();}save();bdUI();bdCheck();};
-    $('bdA').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='0')delete S.bdA;else S.bdA=+b.dataset.x;save();bdUI();bdLayApply();BD.on=false;bdCheck();try{hqUI();}catch(e){}};
+  if($('bd')){$('bd').onchange=()=>{if($('bd').checked)S.bd=1;else{delete S.bd;bdArrEnd();}save();bdUI();bdCheck();if(camUI)camUI();};
+    $('bdA').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='0')delete S.bdA;else S.bdA=+b.dataset.x;save();bdUI();bdLayApply();BD.on=false;bdCheck();try{hqUI();}catch(e){}if(camUI)camUI();};
     $('bdM').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='sil')delete S.bdM;else S.bdM=b.dataset.x;save();bdUI();BD.on=false;bdCheck();};bdUI();}
   // Bilder: Artwork des Shorts (HOME) – Original, Shiny, Custom (Variante der ersten Custom-Artwork-Station, sonst die gerade gewählte)
   async function bdPrep(){if(!P)return;const id=HM(),st=stlGet().map(norm).find(t=>t.f===id&&t.r==='custom'&&t.s==='art');
@@ -10072,7 +10079,9 @@ T0=n.role==='custom'?TT(v,src):null;
   function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!v.hidden&&!v.classList.contains('off')));
     HQ.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';HQ.el.classList.toggle('on',vis);
     if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=requestAnimationFrame(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;
-      if(S.col&&P&&v&&!v.hidden&&v.classList.contains('off')){HQ.el.classList.add('bye');setTimeout(()=>{HQ.el.classList.remove('bye');if(!HQ.on)HQ.el.firstChild.style.opacity=0;},270);}   // v628: macht den Sammel-Kreisen Platz
+      if(S.col&&P&&v&&!v.hidden&&v.classList.contains('off')){const i=HQ.el.firstChild,my=i.offsetTop+i.offsetHeight/2;HQ.el.style.setProperty('--hc',my+'px');HQ.el.classList.add('bye');
+        if(J.col){J.col.from=[T.stage.clientWidth/2,my];J.col.t0=performance.now()+120;}   // v630: Schrift zieht sich zusammen, die Kreise platzen aus derselben Stelle
+        setTimeout(()=>{HQ.el.classList.remove('bye');if(!HQ.on)i.style.opacity=0;},190);}   // v628: macht den Sammel-Kreisen Platz
       else HQ.el.firstChild.style.opacity=0;}}
   if(!S.dv613){S.dv613=1;S.hq=1;S.bd=1;S.bdA=2;save();try{bdUI();hqUI();BD.on=false;bdCheck();hqCheck();}catch(e){}}   // v613: Standard = Frage an + ❓ Silhouette (Wunsch des Nutzers)
   if($('hq')){$('hq').onchange=()=>{if($('hq').checked)S.hq=1;else delete S.hq;save();hqUI();hqPrev();};
@@ -10109,7 +10118,7 @@ T0=n.role==='custom'?TT(v,src):null;
     [rr,BA.box,BQ.el].forEach(el=>el.addEventListener('touchmove',e=>{if(BD.arr)e.preventDefault();},{passive:false}));
     bdUI();}
   // 🫧 Überblick sammelt sich (v627)
-  let colUI=()=>{};
+  let colUI=()=>{};var camUI;
   {const ui=colUI=()=>{$('col').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===!!S.col));$('colArr').hidden=!S.col||COLARR;$('colV').hidden=!S.col||!camOn();$('colV').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===!!S.colV));$('colAB').hidden=$('colH').hidden=!COLARR;$('colS').value=Math.round(colLay().s*100);
       $('fxN').parentNode.hidden=!!S.col;T.stage.style.cursor=COLARR?'move':'';T.stage.style.touchAction=COLARR?'none':'';};
     const set=L=>{const k=colKey();L={x:+L.x.toFixed(2),y:+L.y.toFixed(2),s:+L.s.toFixed(3)};S.colLay=S.colLay||{};if(!L.x&&!L.y&&L.s===1)delete S.colLay[k];else S.colLay[k]=L;if(!Object.keys(S.colLay).length)delete S.colLay;save();ui();};
@@ -10125,9 +10134,10 @@ T0=n.role==='custom'?TT(v,src):null;
     T.onActive(on=>{if(!on)end();});T.onFormat(()=>{COLARR=false;ui();});ui();}
   // 🎥 Im Bild bleiben (v626): Schalter + Größe/Höhe; beim Einstellen steht die erste Station über dem Standbild des Clips
   {const bar=document.createElement('div');bar.className='bar';bar.id='shiny-camBar';
-    bar.innerHTML=`<label title="Nur Shorts: Nach dem Wechsel läuft dein Clip hinter den Stationen weiter, die Stationen sind kleiner und sitzen unter deinem Gesicht"><input type="checkbox" id="shiny-cam"> 🎥 Im Bild bleiben</label><span id="shiny-camO" style="display:flex;flex:1;flex-wrap:wrap;gap:8px"><label style="flex:1">Größe <input type="range" id="shiny-camS" min="30" max="70" step="1"></label><label style="flex:1">Höhe <input type="range" id="shiny-camY" min="25" max="75" step="1"></label><button id="shiny-camR" title="Standard">↺</button></span>`;
+    bar.innerHTML=`<label title="Nur Shorts: Nach dem Wechsel läuft dein Clip hinter den Stationen weiter, die Stationen sind kleiner und sitzen unter deinem Gesicht"><input type="checkbox" id="shiny-cam"> 🎥 Im Bild bleiben</label><span id="shiny-camO" style="display:flex;flex:1;flex-wrap:wrap;gap:8px"><label style="flex:1">Größe <input type="range" id="shiny-camS" min="30" max="70" step="1"></label><label style="flex:1">Höhe <input type="range" id="shiny-camY" min="25" max="75" step="1"></label><button id="shiny-camR" title="Standard">↺</button><span id="shiny-camQ" class="hint" hidden>Platz und Größe = gelber Kreis (✥ Anordnen)</span></span>`;
     $('cInfo').after(bar);
-    const ui=()=>{$('cam').checked=!!S.cam;$('camO').hidden=!S.cam;$('camO').style.display=S.cam?'flex':'none';$('camS').value=S.camS??CAMD.s;$('camY').value=S.camY??CAMD.y;T.clipUnder(camOn());colUI();};
+    const ui=()=>{$('cam').checked=!!S.cam;$('camO').hidden=!S.cam;$('camO').style.display=S.cam?'flex':'none';$('camS').value=S.camS??CAMD.s;$('camY').value=S.camY??CAMD.y;T.clipUnder(camOn());colUI();
+      const q=!!camQ();['camS','camY'].forEach(k=>$(k).parentNode.hidden=q);$('camR').hidden=q;$('camQ').hidden=!q;};camUI=ui;
     const peek=()=>{if(!T.busy&&!J.on&&camOn()&&STEPS.length)T.next();};
     $('cam').onchange=()=>{if(T.busy||T.clipBusy()){$('cam').checked=!!S.cam;return T.status('Erst den laufenden Clip stoppen.');}if($('cam').checked)S.cam=1;else{T.clipPeek(false);delete S.cam;}save();ui();T.reset().then(peek);};
     [['camS','s'],['camY','y']].forEach(([k,d])=>$(k).oninput=()=>{const v=+$(k).value;if(v===CAMD[d])delete S[k];else S[k]=v;save();peek();});

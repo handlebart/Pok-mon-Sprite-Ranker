@@ -203,8 +203,10 @@
 /* v611 ❓ Frage ab Sekunde 0 über dem Kamera-Clip (über dem Abzeichen, unter dem „🔥 Pokémon“-Flug 35) */
 #shinyView .cs-hq{position:absolute;inset:0;z-index:32;pointer-events:none;opacity:0}
 #shinyView .cs-hq.on{opacity:1}
-#shinyView .cs-hq.bye{transform-origin:50% calc(var(--hy,15)*1cqh + 9cqw);animation:csHqBye .26s ease-in both}
-@keyframes csHqBye{0%{opacity:1;transform:scale(1)}25%{opacity:1;transform:scale(1.07)}100%{opacity:0;transform:scale(.25)}}
+#shinyView .cs-hq.bye{transform-origin:50% var(--hc,20%);animation:csHqBye .17s linear both}
+@keyframes csHqBye{0%{opacity:1;transform:scale(1)}28%{opacity:1;transform:scale(1.07)}94%{opacity:1;transform:scale(.16,.22)}100%{opacity:0;transform:scale(.1)}}
+/* „Im Bild bleiben“: Vorschau und Titel sofort weg, nicht über dem Gesicht ausblenden (v630) */
+#shinyView .hbw-stage.cs-camon .cs-main.gone,#shinyView .hbw-stage.cs-camon .hbw-layer>.cs-title{transition:none}
 #shinyView .cs-hqi{position:absolute;left:50%;top:calc(var(--hy,15)*1cqh);width:84cqw;text-align:center;transform-origin:50% 50%;opacity:0;
   font-family:Bangers,'Luckiest Guy',system-ui,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.02;text-transform:uppercase;color:#fdd835;
   -webkit-text-stroke:.12em #000;paint-order:stroke fill;text-shadow:0 .08em 0 #000,0 .2em .45em rgba(0,0,0,.55)}
