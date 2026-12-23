@@ -28,7 +28,7 @@ async def main():
         # Mini-Bilder laufen weiter (Pixel + 3D animiert, Artwork steht): Ausschnitte über 1,5 s vergleichen
         G="()=>{const c=[...document.querySelectorAll('#shinyView canvas')].filter(c=>c.width===Math.round(document.querySelector('#shinyView .hbw-stage').clientWidth*Math.min(devicePixelRatio,2))&&getComputedStyle(c).display!=='none'&&c.closest('.hbw-layer')).pop(),x=c.getContext('2d'),W=c.width,H=c.height,B=%s;return B.map(([a,b,d])=>{const q=x.getImageData(a*W-d*W/2,b*H-d*W/2,d*W,d*W).data;let h=0;for(let i=0;i<q.length;i+=4)h=(h*31+q[i]+q[i+1]*3+q[i+2]*7)|0;return h;});}"
         if not VI:
-            B='[-1,0,1].map(i=>[%s,%s,%s])'%(('0.5+i*0.228','0.15+0.1*W/H','0.11') if CAM else ('0.46+i*0.1425','0.2','0.07'));hs=[]
+            B='[-1,0,1].map(i=>[%s,%s,%s])'%(('0.5+i*0.268','0.15+0.1*W/H','0.11') if CAM else ('0.46+i*0.1425','0.2','0.07'));hs=[]
             for _ in range(6):hs.append(await pg.evaluate(G%B));await pg.wait_for_timeout(250)
             mv=[len({h[i] for h in hs}) for i in range(3)];print('Bilder je Kreis (Artwork, Pixel, 3D):',mv)
             if mv[0]!=1 or mv[1]<2 or mv[2]<2:F.append('Animation in den Kreisen')

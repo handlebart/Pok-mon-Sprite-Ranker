@@ -2176,7 +2176,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 630</div>
+  <div id="verTag">Version 631</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -8829,7 +8829,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     <div class="bar" id="shiny-fxBar"><span>Effekte</span><label title="Aussehen des Vorher/Nachher-Wischers – einschalten je Station im Karten-Menü ⋯">◐ Wischer <select id="shiny-fxWs"><option value="rb">🌈 Regenbogen-Kante</option><option value="liq">💧 Flüssig</option><option value="line">│ Linie mit Griff</option></select></label><label title="Regenbogen-Schimmer läuft über jede Custom-Station und im Überblick"><input type="checkbox" id="shiny-fxH"> 🌈 Holo-Glanz</label><label title="Kurzer Zoom-Stoß mit leichtem Wackeln, wenn eine Station landet"><input type="checkbox" id="shiny-fxP"> 💥 Kamera-Ruck</label><label title="Im Überblick am Ende bekommt jede Station eine Nummer, von unten nach oben (für „Welche ist eure Nummer 1?“)"><input type="checkbox" id="shiny-fxN"> 🔢 Nummern im Überblick</label></div>
     <div class="bar" id="shiny-colBar"><span>Überblick</span><span class="seg" id="shiny-col"><button data-c="0" title="Eigener Schritt: alle Stationen auf einmal">Am Ende</button><button data-c="1" title="Mit jeder Custom-Station füllt sich gleichzeitig ihr kleiner Kreis; der letzte Tipp zeigt die Nummern">🫧 Sammelt sich</button></span><span class="seg" id="shiny-colV"><button data-v="0" title="Kreise waagerecht oben (lösen die Frage ab)">↔ Waagerecht</button><button data-v="1" title="Kreise untereinander links">↕ Senkrecht</button></span><button id="shiny-colArr">✥ Anordnen</button></div>
     <div class="bar" id="shiny-colAB" hidden><label style="flex:1">Größe <input type="range" id="shiny-colS" min="50" max="180" step="1" style="width:100%"></label><button id="shiny-colR">↺</button><button class="pri" id="shiny-colOk">✓ Fertig</button></div>
-    <p class="hint" id="shiny-colH" hidden>Kreise auf der Bühne mit dem Finger verschieben.</p>
+    <p class="hint" id="shiny-colH" hidden>Ein Finger = verschieben, zwei Finger = Größe.</p>
 `);
   T.group('Ton',`<div class="bar"><label><input type="checkbox" id="shiny-sOn"> Ton an</label><label style="flex:1">Gesamt <input type="range" id="shiny-vol" min="0" max="100" style="width:100%"></label></div>
     <div class="bar"><span>Klangstil</span><span class="seg" id="shiny-spre">${Object.entries(SPRE).map(([k,[n]])=>`<button data-p="${k}">${n}</button>`).join('')}</span></div>
@@ -9618,14 +9618,24 @@ T0=n.role==='custom'?TT(v,src):null;
   const COLT={pop:360,num:170},colN=()=>J.nodes.filter(n=>n.cls==='c').length,colOn=()=>!!S.col&&colN()>0,colKey=()=>camOn()?(S.colV?'c':'ch'):T.fmt==='shorts'?'s':'v',
     colLay=()=>((S.colLay||{})[colKey()])||{x:0,y:0,s:1},bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
   let COLARR=false;
+  /* v631 „Im Bild bleiben“: Mini-Kreise als Plan mit Linien und Abzweigungen (wie früher der Überblick). Je Kreis u = Platz entlang der Reihe, v = 1 beim Abzweig (↱);
+     ln = Linien {a,b,tr}, tr = Hauptweg, der blasser an den Abzweigen vorbeiläuft. Nur Custom-Stationen, Original/Shiny haben keinen Kreis. */
+  const COLG=1.34,COLV=0.9;
+  function colPlan(it){const pl=[],ln=[];let u=0,main=-1,v=0;it.forEach((o,i)=>{const sd=o.n.side?1:0;if(i)u+=sd!==v?0.5:1;
+      if(i)ln.push({a:i-1,b:i});if(!sd){if(v&&main>=0)ln.push({a:main,b:i,tr:1});main=i;}v=sd;pl.push({u,v:sd});});
+    return{pl,ln,w:u,two:pl.some(p=>p.v)&&pl.some(p=>!p.v)};}
   function colGeo(W,H){const n=J.col.it.length,L=colLay(),k=colKey(),row=k==='s'||k==='ch',m=n*1.14;
-    const d=(k==='ch'?Math.min(W*0.2,W*0.84/m):k==='c'?Math.min(W*0.2,H*0.37/m):k==='s'?Math.min(W*0.125,W*0.75/m):Math.min(H*0.19,H*0.74/m))*L.s,g=d*1.14,ox=L.x*W/100,oy=L.y*H/100;
-    // waagerecht bei „Im Bild bleiben“: genau auf der Mitte der Frage, die sie ablösen
-    const ry=k==='ch'?Math.max(H*0.04+d/2,Math.min(H*0.36,J.col.hy*H)):H*0.2;
-    return{d,p:i=>row?[W*(k==='ch'?0.5:0.46)+(i-(n-1)/2)*g+ox,ry+oy]:[W*(k==='v'?0.06:0.085)+d/2+ox,H*0.15+d/2+i*g+oy]};}
+    if(k==='ch'||k==='c'){const Q=J.col.plan||(J.col.plan=colPlan(J.col.it)),ox=L.x*W/100,oy=L.y*H/100,m2=Q.w*COLG+1,
+        d=(k==='ch'?Math.min(W*(Q.two?0.165:0.2),W*0.84/m2):Math.min(W*0.2,H*0.34/m2))*L.s,g=d*COLG,vg=Q.two?g*COLV:0;
+      if(k==='ch'){const h=d+vg,ry=Math.max(H*0.04+h/2,Math.min(H*0.36,(L.b??J.col.hy)*H));   // L.b = Höhe, auf der angeordnet wurde: danach unabhängig von der Schrift
+        return{d,ln:Q.ln,p:i=>[W*0.5+(Q.pl[i].u-Q.w/2)*g+ox,ry+vg/2-(Q.two?Q.pl[i].v:0)*vg+oy]};}
+      return{d,ln:Q.ln,p:i=>[W*0.085+d/2+(Q.two?Q.pl[i].v:0)*vg+ox,H*0.15+d/2+Q.pl[i].u*g+oy]};}
+    const d=(k==='s'?Math.min(W*0.125,W*0.75/m):Math.min(H*0.19,H*0.74/m))*L.s,g=d*1.14,ox=L.x*W/100,oy=L.y*H/100;
+    return{d,p:i=>row?[W*0.46+(i-(n-1)/2)*g+ox,H*0.2+oy]:[W*0.06+d/2+ox,H*0.15+d/2+i*g+oy]};}
   // Mitte der Frage als Anteil der Bühnen-Höhe
   function hqMid(){try{const i=HQ.el.firstChild,h=i.offsetHeight;if(S.hq&&h)return(i.offsetTop+h/2)/T.stage.clientHeight;}catch(e){}return 0.2;}
-  function colInit(delay){J.col=S.col&&colN()?{hy:hqMid(),from:null,t0:performance.now()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0,land:0}))}:null;}
+  function colInit(delay){J.col=S.col&&colN()?{hy:hqMid(),from:null,t0:performance.now()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0,land:0}))}:null;
+    const L=J.col&&colKey()==='ch'&&S.colLay&&S.colLay.ch;if(L&&L.b==null){L.b=+J.col.hy.toFixed(4);save();}}   /* schon angeordnet: Lage festhalten, damit die Schrift sie nicht mehr verschiebt */
   /* Teil der Farbe auf dem Weg von Station a nach n → Kreis von n. S0/S1 = Farbzellen beider Stationen (jSample), cs = Zellgröße, auf die sich die Tropfengröße 1 bezieht, f1 = Feinmaß.
      Jeder Tropfen wechselt unterwegs von der alten zur neuen Farbe und landet an seiner Stelle im Mini-Bild. grow(L,k0) hängt sie an die Tropfenliste an, step(k,al) setzt Lage (k 0–1). */
   function colSplit(a,n,S0,S1,cs,f1){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t||!S0.cells.length||!S1.cells.length)return null;
@@ -9648,7 +9658,12 @@ T0=n.role==='custom'?TT(v,src):null;
   function colSnd(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.01,g=AC.createGain();g.gain.value=((S.sl||{}).pop??100)/100;g.connect(MG);BUS=g;
     try{plop(t,520,.2);bub(t+.05,620,.1);bub(t+.12,820,.08);}catch(_){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(_){}},1200);}
   function colDraw(W,H,top){const C=J.col,now=performance.now(),G=colGeo(W,H),R=G.d/2;wx.save();wx.lineJoin='round';wx.lineCap='round';wx.textAlign='center';wx.textBaseline='middle';
-    C.it.forEach((o,i)=>{const a=COLARR?1:Math.max(0,Math.min(1,(now-C.t0-i*(C.from?35:110))/360));if(a<=0)return;let[x,y]=G.p(i);if(C.from&&a<1){const e=bk(a);x=C.from[0]+(x-C.from[0])*e;y=C.from[1]+(y-C.from[1])*e;}const ld=o.land?Math.min(1,(now-o.land)/COLT.pop):-1,k=C.from?0.3+0.7*bk(a):bk(a);
+    const pop=i=>COLARR?1:Math.max(0,Math.min(1,(now-C.t0-i*(C.from?35:110))/360));
+    if(!top&&G.ln)G.ln.forEach(l=>{const al=Math.max(0,Math.min(1,(now-C.t0-430-l.b*60)/220)),v=COLARR?1:al;if(v<=0)return;   // Linien: erst blass als Plan, hell, sobald der Kreis dahinter gefüllt ist
+      const A=G.p(l.a),B=G.p(l.b),q=Math.hypot(B[0]-A[0],B[1]-A[1])||1,ux=(B[0]-A[0])/q,uy=(B[1]-A[1])/q,e=R*0.97,x0=A[0]+ux*e,y0=A[1]+uy*e,x1=B[0]-ux*e,y1=B[1]-uy*e,ob=C.it[l.b],f=ob.land?ease(Math.min(1,(now-ob.land)/COLT.pop)):0;
+      const seg=(k,w,c)=>{wx.lineWidth=w;wx.strokeStyle=c;wx.beginPath();wx.moveTo(x0,y0);wx.lineTo(x0+(x1-x0)*k,y0+(y1-y0)*k);wx.stroke();},lw=Math.max(2,R*(l.tr?0.09:0.13));
+      wx.globalAlpha=v;seg(1,lw+2,'rgba(18,16,28,.45)');seg(1,lw,l.tr?'rgba(217,184,255,.3)':'rgba(217,184,255,.45)');if(f>0)seg(f,lw,l.tr?'rgba(255,255,255,.55)':'#fff');});
+    C.it.forEach((o,i)=>{const a=pop(i);if(a<=0)return;let[x,y]=G.p(i);if(C.from&&a<1){const e=bk(a);x=C.from[0]+(x-C.from[0])*e;y=C.from[1]+(y-C.from[1])*e;}const ld=o.land?Math.min(1,(now-o.land)/COLT.pop):-1,k=C.from?0.3+0.7*bk(a):bk(a);
       if(!top){if(ld>=1)return;const r=R*0.92*k;wx.globalAlpha=Math.min(1,a*(C.from?8:2));wx.fillStyle='rgba(18,16,28,.62)';wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.fill();   // leerer Platz (unter der Farbe)
         wx.lineWidth=Math.max(1.5,R*0.07);wx.strokeStyle='#d9b8ff';wx.setLineDash([R*0.3,R*0.22]);wx.stroke();wx.setLineDash([]);
         wx.font=`${R*1.05*k}px 'Lilita One',system-ui,sans-serif`;wx.fillStyle='#d9b8ff';wx.fillText('?',x,y+R*0.05);return;}
@@ -10121,16 +10136,19 @@ T0=n.role==='custom'?TT(v,src):null;
   let colUI=()=>{};var camUI;
   {const ui=colUI=()=>{$('col').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===!!S.col));$('colArr').hidden=!S.col||COLARR;$('colV').hidden=!S.col||!camOn();$('colV').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===!!S.colV));$('colAB').hidden=$('colH').hidden=!COLARR;$('colS').value=Math.round(colLay().s*100);
       $('fxN').parentNode.hidden=!!S.col;T.stage.style.cursor=COLARR?'move':'';T.stage.style.touchAction=COLARR?'none':'';};
-    const set=L=>{const k=colKey();L={x:+L.x.toFixed(2),y:+L.y.toFixed(2),s:+L.s.toFixed(3)};S.colLay=S.colLay||{};if(!L.x&&!L.y&&L.s===1)delete S.colLay[k];else S.colLay[k]=L;if(!Object.keys(S.colLay).length)delete S.colLay;save();ui();};
-    const end=()=>{if(COLARR){COLARR=false;ui();}},busy=()=>T.busy||T.autoOn||T.clipBusy&&T.clipBusy();
+    const set=L=>{const k=colKey(),b=k==='ch'?L.b??(J.col?J.col.hy:hqMid()):null;L={x:+L.x.toFixed(2),y:+L.y.toFixed(2),s:+L.s.toFixed(3)};if(b!=null&&(L.x||L.y||L.s!==1))L.b=+b.toFixed(4);S.colLay=S.colLay||{};if(!L.x&&!L.y&&L.s===1)delete S.colLay[k];else S.colLay[k]=L;if(!Object.keys(S.colLay).length)delete S.colLay;save();ui();};
+    const end=()=>{if(COLARR){COLARR=false;pt.clear();g=null;ui();}},busy=()=>T.busy||T.autoOn||T.clipBusy&&T.clipBusy();
     $('col').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(busy())return T.status('Erst den laufenden Ablauf stoppen.');if(b.dataset.c==='1')S.col=1;else delete S.col;COLARR=false;save();ui();T.reset().then(()=>{if(T.clipList)T.clipList();});});
     $('colV').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='1')S.colV=1;else delete S.colV;save();ui();});
     $('colArr').onclick=async()=>{if(busy())return T.status('Erst den laufenden Ablauf stoppen.');if(!P||!colN())return T.status('Noch keine Custom-Station im Short.');COLARR=true;ui();T.stage.scrollIntoView({block:'nearest',behavior:'smooth'});if(!J.on)await T.next();};
     $('colOk').onclick=end;$('colR').onclick=()=>set({x:0,y:0,s:1});$('colS').oninput=()=>set({...colLay(),s:+$('colS').value/100});
     ['cPlay','cTap','cRec','next','auto','reset'].forEach(k=>{const b=$(k);if(b)b.addEventListener('click',end,true);});
-    let g=null;T.stage.addEventListener('pointerdown',e=>{if(!COLARR)return;e.preventDefault();g={x:e.clientX,y:e.clientY,L:{...colLay()},id:e.pointerId};});
-    document.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const R=T.stage.getBoundingClientRect(),q=(v,a)=>Math.max(-a,Math.min(a,v));set({x:q(g.L.x+(e.clientX-g.x)/R.width*100,90),y:q(g.L.y+(e.clientY-g.y)/R.height*100,85),s:g.L.s});});
-    ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,e=>{if(g&&e.pointerId===g.id)g=null;}));T.stage.addEventListener('touchmove',e=>{if(COLARR)e.preventDefault();},{passive:false});
+    // ein Finger = verschieben, zwei Finger = Größe
+    let g=null;const pt=new Map(),st0=()=>{const a=[...pt.values()];g=a.length?{x:a.reduce((q,p)=>q+p.x,0)/a.length,y:a.reduce((q,p)=>q+p.y,0)/a.length,d:a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0,L:{...colLay()}}:null;};
+    T.stage.addEventListener('pointerdown',e=>{if(!COLARR)return;e.preventDefault();pt.set(e.pointerId,{x:e.clientX,y:e.clientY});st0();});
+    document.addEventListener('pointermove',e=>{if(!g||!pt.has(e.pointerId))return;pt.set(e.pointerId,{x:e.clientX,y:e.clientY});const a=[...pt.values()],R=T.stage.getBoundingClientRect(),q=(v,m)=>Math.max(-m,Math.min(m,v)),mx=a.reduce((z,p)=>z+p.x,0)/a.length,my=a.reduce((z,p)=>z+p.y,0)/a.length;
+      const sc=g.d&&a.length>1?Math.max(0.5,Math.min(1.8,g.L.s*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/g.d)):g.L.s;set({...g.L,x:q(g.L.x+(mx-g.x)/R.width*100,90),y:q(g.L.y+(my-g.y)/R.height*100,85),s:sc});});
+    ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,e=>{if(pt.delete(e.pointerId))st0();}));T.stage.addEventListener('touchmove',e=>{if(COLARR)e.preventDefault();},{passive:false});
     T.onActive(on=>{if(!on)end();});T.onFormat(()=>{COLARR=false;ui();});ui();}
   // 🎥 Im Bild bleiben (v626): Schalter + Größe/Höhe; beim Einstellen steht die erste Station über dem Standbild des Clips
   {const bar=document.createElement('div');bar.className='bar';bar.id='shiny-camBar';

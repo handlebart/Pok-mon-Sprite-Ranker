@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 23.12.2026 · letzte ausgelieferte Version: **630**
+Stand: 23.12.2026 · letzte ausgelieferte Version: **631**
 
 ## 1. Was ist handlebart?
 
@@ -311,7 +311,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v630)
+## 5. Zuletzt geändert (v497–v631)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -477,6 +477,10 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - **Schrift → Kreise:** Die Frage zieht sich in 170 ms auf ihre Mitte zusammen, die „?“-Kreise springen ab 120 ms aus derselben Stelle (`J.col.from`, `hqMid`). Vorher blendete die Schrift langsam aus und die Kreise erschienen einzeln an anderer Stelle. Standard-Höhe der Kreise = Mitte der Frage.
   - Beim Neustart der Probe blitzte ein Bild lang der alte Durchlauf auf und die Vorschau des bearbeiteten Pokémon blendete über dem Gesicht aus → sofort neu zeichnen (`jDraw()` nach `colInit`), Vorschau/Titel ohne Ausblenden. Nach dem Einschlag fehlte das Pokémon ein Bild lang → Übergabe überlappt 70 ms.
   - Test: `test/campos1.py <video.webm> [x y s] [pal 0|1]` (misst Ring gegen gelben Kreis).
+- **v631:** Custom-Shiny „Im Bild bleiben“ + „Sammelt sich“ (Idee des Nutzers: alter Überblicksplan in klein): Mini-Kreise sind mit **Linien** verbunden, Abzweig-Stationen (↱) hängen **versetzt** daneben (waagerecht darüber, senkrecht rechts), der Hauptweg läuft blasser daran vorbei (`colPlan`, `colGeo`, Linien in `colDraw`). Linien erst blass als Plan, hell, sobald der nächste Kreis gefüllt ist. Nur Custom-Stationen haben Kreise; hängt ein Abzweig an Original/Shiny, beginnt der Plan mit ihm. Standard-Größe passt sich an (mit Abzweig kleiner, `COLG` Abstand 1,34). Ohne „Im Bild bleiben“ unverändert (dort zeigt die Bühne die Linien selbst).
+  - **✥ Anordnen:** zwei Finger = Größe (dazu Regler 50–180 %). Einmal angeordnet, bleibt die Lage unabhängig von der Schrift (`S.colLay.ch.b` = Bezugshöhe; schon angeordnete werden beim nächsten Ablauf auf ihrer jetzigen Höhe festgehalten). Nicht angeordnet: weiter auf Höhe der Frage.
+  - Test: `test/colb1.py [h|v] [liquid|cloud] [Abzweig-Nummern, z. B. 1,2]`.
+  - Hinweis: `stl2.py` bleibt im Container schon mit v630 nach „Liste: …“ stehen (wartet auf einen Statustext) – nicht untersucht.
 
 ## 6. Entscheidungen und Gründe
 
