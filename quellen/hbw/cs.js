@@ -17,7 +17,7 @@
   delete S.mode;delete S.vote;delete S.showOrig;{const c=T.load({});if(['mode','vote','showOrig'].some(k=>k in c)){delete c.mode;delete c.vote;delete c.showOrig;T.save(c);}}   // saveOwn führt zusammen, löscht also nichts
   // Musik hieß früher S.bg – derselbe Name wie der Bühnen-Hintergrund des Grundgerüsts; dadurch überschrieben sich beide (Fehler „BGM[type]“)
   if(S.bgm===undefined){S.bgm=['pad','lofi','chip','box','epic'].includes(S.bg)?S.bg:'off';}
-  const OPTK=['hq','hqT','hqY','bd','bdA','bdM','bdLay','lqS','thPos','fxW','cam','camS','camY','col','colLay'];   // werden zum Ausschalten gelöscht
+  const OPTK=['hq','hqT','hqY','bd','bdA','bdM','bdLay','lqS','thPos','fxW','cam','camS','camY','col','colLay','colV'];   // werden zum Ausschalten gelöscht
   const save=()=>T.saveOwn(S,OPTK);
 
   /* ---------- Farbmathematik (sRGB ↔ OKLab) ---------- */
@@ -986,7 +986,7 @@
     <div class="bar" id="shiny-lqBar"><span title="Gilt nur für diesen Short">Tempo</span><span class="seg" id="shiny-lqS">${LQT.map((t,i)=>`<button data-q="${i}">${t.n} · ${HBW.num(Math.round((t.m+t.f+t.e)/100)/10)} s</button>`).join('')}</span></div>
     <div class="bar" id="shiny-palBar"><label title="An jeder Station wächst seitlich ein Ast mit Kreisen in den Farben des Bildes – je größer der Kreis, desto mehr Fläche hat die Farbe"><input type="checkbox" id="shiny-pal"> 🎨 Farbanteile als Abzweigung zeigen</label><span class="seg" id="shiny-palL" title="Anordnung der Farbkreise"><button data-l="line">┃ Gerade</button><button data-l="arc">◜ Bogen</button><button data-l="grape">🍇 Traube</button><button data-l="twig">⟋ Zweig</button></span></div>
     <div class="bar" id="shiny-fxBar"><span>Effekte</span><label title="Aussehen des Vorher/Nachher-Wischers – einschalten je Station im Karten-Menü ⋯">◐ Wischer <select id="shiny-fxWs"><option value="rb">🌈 Regenbogen-Kante</option><option value="liq">💧 Flüssig</option><option value="line">│ Linie mit Griff</option></select></label><label title="Regenbogen-Schimmer läuft über jede Custom-Station und im Überblick"><input type="checkbox" id="shiny-fxH"> 🌈 Holo-Glanz</label><label title="Kurzer Zoom-Stoß mit leichtem Wackeln, wenn eine Station landet"><input type="checkbox" id="shiny-fxP"> 💥 Kamera-Ruck</label><label title="Im Überblick am Ende bekommt jede Station eine Nummer, von unten nach oben (für „Welche ist eure Nummer 1?“)"><input type="checkbox" id="shiny-fxN"> 🔢 Nummern im Überblick</label></div>
-    <div class="bar" id="shiny-colBar"><span>Überblick</span><span class="seg" id="shiny-col"><button data-c="0" title="Eigener Schritt: alle Stationen auf einmal">Am Ende</button><button data-c="1" title="Bei jedem Wechsel fliegt das Custom als Klecks in einen kleinen Kreis am Rand; Nummern kommen von selbst nach der letzten Station">🫧 Sammelt sich</button></span><button id="shiny-colArr">✥ Anordnen</button></div>
+    <div class="bar" id="shiny-colBar"><span>Überblick</span><span class="seg" id="shiny-col"><button data-c="0" title="Eigener Schritt: alle Stationen auf einmal">Am Ende</button><button data-c="1" title="Bei jedem Wechsel spaltet sich ein Teil der Farbe ab und wird in einem kleinen Kreis zum Mini-Bild; Nummern kommen von selbst nach der letzten Station">🫧 Sammelt sich</button></span><span class="seg" id="shiny-colV"><button data-v="0" title="Kreise waagerecht oben (lösen die Frage ab)">↔ Waagerecht</button><button data-v="1" title="Kreise untereinander links">↕ Senkrecht</button></span><button id="shiny-colArr">✥ Anordnen</button></div>
     <div class="bar" id="shiny-colAB" hidden><label style="flex:1">Größe <input type="range" id="shiny-colS" min="50" max="180" step="1" style="width:100%"></label><button id="shiny-colR">↺</button><button class="pri" id="shiny-colOk">✓ Fertig</button></div>
     <p class="hint" id="shiny-colH" hidden>Kreise auf der Bühne mit dem Finger verschieben.</p>
 `);
@@ -1521,11 +1521,12 @@
         if(fn)labPos(X(fn.x),Y(fn.y)+ND*0.53*z+H*0.01);}}
     if(cam&&J.fit<1){const fs=Math.max(W*0.055,ND*1.06*z*0.15),fn=J.nodes.reduce((a,n)=>Math.hypot(n.y-J.camY,n.x-J.camX)<Math.hypot(a.y-J.camY,a.x-J.camX)?n:a,J.nodes[0]);
       if(Math.abs(+labEl.dataset.fs-fs)>0.5){labEl.dataset.fs=fs;labEl._w=null;}labPos(X(fn.x),Y(fn.y)+ND*0.53*z+H*0.006);}
+    if(J.col)colDraw(W,H,0);
     if(J.liq)liqDraw(J.liq,X,Y,z,W,H);
     // Pixelwolke
     const P2=J.parts;if(P2){const s=Math.max(1,P2.cs*z*1.08);for(let i=0;i<P2.n;i++){const a=P2.a[i];if(a<=0.01)continue;wx.globalAlpha=a;
-      wx.fillStyle=`rgb(${P2.r[i]|0},${P2.g[i]|0},${P2.b[i]|0})`;wx.fillRect(X(P2.x[i])-s/2,Y(P2.y[i])-s/2,s,s);}wx.globalAlpha=1;}
-    if(J.col)colDraw(W,H);}
+      wx.fillStyle=`rgb(${P2.r[i]|0},${P2.g[i]|0},${P2.b[i]|0})`;const q=P2.sc?Math.max(1,s*P2.sc[i]):s;wx.fillRect(X(P2.x[i])-q/2,Y(P2.y[i])-q/2,q,q);}wx.globalAlpha=1;}
+    if(J.col)colDraw(W,H,1);}
   /* ---------- Farbanteile: Ast rechts neben der Station, Kreise = Farben des Bildes, Kreisfläche ∝ Flächenanteil ---------- */
   const PAL={xm:{line:1.02,arc:0.9,grape:0.95,twig:1.02},ym:0.9,rm:0.22,max:5,min:0.03},palL=()=>PAL.xm[S.palL]?S.palL:'line',PLC=document.createElement('canvas'),PLX=PLC.getContext('2d',{willReadFrequently:true});
   function palOf(n){const G=72;PLC.width=PLC.height=G;PLX.clearRect(0,0,G,G);PLX.imageSmoothingEnabled=true;PLX.imageSmoothingQuality='high';
@@ -1625,7 +1626,31 @@ T0=n.role==='custom'?TT(v,src):null;
   /* Clip-Wechsel „🔥 Pokémon“ (v539): die erste Station fliegt riesig herein, deckt für einen Moment die ganze Bühne ab – genau dann verschwindet
      das Kamerabild (hide) – und schrumpft in ihren Kreis. Gezeichnet wird die Zeichenfläche der Station selbst (auch 3D/Pixel, animiert). */
   T.clipMonOK=true;
-  async function jIntro(n,hide){const st=T.stage,W=st.clientWidth,H=st.clientHeight,d=Math.min(devicePixelRatio||1,2);
+  /* v628 „Im Bild bleiben“ (Wunsch des Nutzers): kein Verdecken des ganzen Bildes – das Pokémon springt nur ein Stück aus dem gelben Kreis (Silhouette färbt sich ein)
+     und schlägt in seiner Station ein (Stauchen, Druckwelle, Splitter, dumpfer Schlag). */
+  async function jIntroCam(n,hide){const st=T.stage,W=st.clientWidth,H=st.clientHeight,d=Math.min(devicePixelRatio||1,2);n.s.dirty=true;draw(n.s);const c0=n.s.c,N=c0.width,pxl=!!(n.r&&n.r.px);
+    const v=jView(),D=ND*v.z,tx=v.cx+(n.x-v.camX)*v.z,ty=v.cy+(n.y-v.camY)*v.z,Q=bqRect(),q=Q||{x:tx,y:ty,d:D*0.3},qr=Q?Q.d*300/232/2:0;
+    const cv=document.createElement('canvas');cv.className='cs-intro';cv.width=Math.round(W*d);cv.height=Math.round(H*d);const x=cv.getContext('2d');
+    const sc=document.createElement('canvas');sc.width=sc.height=N;const sx=sc.getContext('2d'),clr=()=>{x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.globalAlpha=1;};
+    const mon=(px,py,w,h,rot,sil)=>{x.save();x.translate(px,py);x.rotate(rot);x.imageSmoothingEnabled=!pxl;x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=W*0.03*d;x.shadowOffsetY=W*0.012*d;x.drawImage(c0,-w/2,-h/2,w,h);x.shadowColor='transparent';
+      if(sil>0){sx.globalCompositeOperation='copy';sx.drawImage(c0,0,0);sx.globalCompositeOperation='source-in';sx.fillStyle='#0d0d12';sx.fillRect(0,0,N,N);x.globalAlpha=sil;x.drawImage(sc,-w/2,-h/2,w,h);}x.restore();};
+    const disc=(k)=>{if(!qr||k>=1)return;const r=qr*(1+0.16*k);x.globalAlpha=1-k;const g=x.createRadialGradient(q.x,q.y-r*0.24,r*0.05,q.x,q.y,r);g.addColorStop(0,'#fff3b0');g.addColorStop(0.55,'#ffd23f');g.addColorStop(1,'#f0a400');
+      x.fillStyle=g;x.beginPath();x.arc(q.x,q.y,r,0,Math.PI*2);x.fill();x.lineWidth=W*0.008;x.strokeStyle='#fff';x.stroke();x.globalAlpha=1;};
+    n.vis=0;n.ring=0;const up=ty-H*0.085,sg=[...Array(12)].map((_,i)=>({a:i/12*6.28+Math.random()*0.4,v:0.7+Math.random()*0.6,s:0.6+Math.random()*0.8}));
+    clr();disc(0);mon(q.x,q.y,q.d,q.d,0,Q?1:0);st.appendChild(cv);hide();whoosh();
+    try{await tween(440,k=>{const e=1-Math.pow(1-k,2.4),w=q.d+(D*1.3-q.d)*e;n.ring=ease(Math.max(0,(k-0.25)/0.75));clr();disc(Math.max(0,(k-0.15)/0.6));mon(q.x+(tx-q.x)*e,q.y+(up-q.y)*e,w,w,-0.12*Math.sin(k*Math.PI*0.9),Q?Math.pow(1-k,1.6):0);});   // springt heraus
+      await tween(170,k=>{const e=k*k*k,w=D*(1.3-0.3*e);clr();mon(tx,up+(ty-up)*e,w*(1-0.05*k),w*(1+0.06*k),-0.12*Math.sin(0.9*Math.PI)*(1-k),0);});   // schlägt ein
+    }catch(e){cv.remove();throw e;}
+    n.ring=1;thud();J.pk={t0:performance.now(),a:0.8};const R=D*0.53;let hit;const done=new Promise(z=>hit=z);
+    tween(460,k=>{clr();const f=1-k;
+      for(const[o,c,lw]of[[0,'255,255,255',0.035],[0.14,'255,210,63',0.05]]){const t=Math.max(0,(k-o)/(1-o));if(t<=0)continue;x.beginPath();x.arc(tx,ty,R*(1+0.62*(1-Math.pow(1-t,2.5))),0,Math.PI*2);x.lineWidth=D*lw*(1-t);x.strokeStyle=`rgba(${c},${0.9*(1-t)})`;x.stroke();}
+      sg.forEach((g,i)=>{const D2=R*(1.02+0.6*g.v*(1-f*f)),b=D*0.026*g.s*f;x.fillStyle=i%3?'#ffd23f':'#fff';x.beginPath();x.arc(tx+Math.cos(g.a)*D2,ty+Math.sin(g.a)*D2,b,0,Math.PI*2);x.fill();});
+      if(k<0.45){const s=Math.sin(k/0.45*Math.PI)*0.13;mon(tx,ty+D*s*0.42,D*(1+s*0.7),D*(1-s),0,0);}else if(hit){n.vis=1;n.s.dirty=true;hit();hit=null;}
+    }).finally(()=>{if(hit){n.vis=1;hit();}cv.remove();});
+    await done;return true;}
+  function thud(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.005,g=AC.createGain();g.gain.value=((S.sl||{}).reveal??100)/100;g.connect(MG);BUS=g;
+    try{kick(t,.45);nz(t,.22,{vol:.22,f0:1400,f1:180,type:'lowpass',q:.7,hold:.15,at:.004});}catch(e){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},900);}
+  async function jIntro(n,hide){if(camOn())return jIntroCam(n,hide);const st=T.stage,W=st.clientWidth,H=st.clientHeight,d=Math.min(devicePixelRatio||1,2);
     n.s.dirty=true;draw(n.s);const c0=n.s.c,N=c0.width,q=120;
     // dichteste Stelle des Bildes (größter Abstand zum durchsichtigen Rand): dort deckt das Bild beim Vergrößern am schnellsten alles ab
     const tc=document.createElement('canvas');tc.width=tc.height=q;const tx=tc.getContext('2d');tx.drawImage(c0,0,0,q,q);const a=tx.getImageData(0,0,q,q).data,Dd=new Float32Array(q*q);
@@ -1667,16 +1692,17 @@ T0=n.role==='custom'?TT(v,src):null;
     const st=tgt.map((t,j)=>{const s=src[Math.min(src.length-1,Math.floor(j*ns/Math.max(1,nt)))]||{x:t.x,y:a.y,c:t.c};
       return{x0:s.x,y0:s.y,c0:s.c,x1:t.x,y1:t.y,c1:t.c,dl:Math.random()*0.28,sw:(Math.random()-.5)*ND*1.1,cs0:S0.cs};});
     const put=(j,x,y,c,al)=>{Pp.x[j]=x;Pp.y[j]=y;Pp.r[j]=c[0];Pp.g[j]=c[1];Pp.b[j]=c[2];Pp.a[j]=al;};
+    const CS=colSplit(a,S0,S1.cs,1/1.08);if(CS){CS.grow(Pp,nt);Pp.sc=new Float32Array(Pp.n).fill(1);}   // v628: ein Teil der Wolke spaltet sich in den Sammel-Kreis ab
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.parts=Pp;
-    await tween(420,k=>{a.s.block=1+(NS/46)*ease(k)*0.5;a.s.dirty=true;st.forEach((q,j)=>Pp.a[j]=ease(k));if(k>0.6)a.vis=1-(k-0.6)/0.4;});a.vis=0;a.s.block=1;
+    await tween(420,k=>{a.s.block=1+(NS/46)*ease(k)*0.5;a.s.dirty=true;st.forEach((q,j)=>Pp.a[j]=ease(k));if(CS)CS.step(0,ease(k));if(k>0.6)a.vis=1-(k-0.6)/0.4;});a.vis=0;a.s.block=1;
     // 2) Flug: Farbe wechselt unterwegs, Kamera fährt mit, Linie wächst
     snd('fly',{d:1.73});const line=jLine(ai,bi);const y0=J.camY,x0=J.camX;
-    await tween(1250,k=>{J.camY=y0+(b.y-y0)*ease(k);J.camX=x0+(b.x-x0)*ease(k);line.p=ease(Math.min(1,k*1.15));
+    await tween(1250,k=>{J.camY=y0+(b.y-y0)*ease(k);J.camX=x0+(b.x-x0)*ease(k);line.p=ease(Math.min(1,k*1.15));if(CS)CS.step(k,1);
       st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/(1-0.28))),e=ease(t),mx=(q.x0+q.x1)/2+q.sw,my=(q.y0+q.y1)/2;
         const x=(1-e)*(1-e)*q.x0+2*(1-e)*e*mx+e*e*q.x1,y=(1-e)*(1-e)*q.y0+2*(1-e)*e*my+e*e*q.y1,cc=[0,1,2].map(i=>q.c0[i]+(q.c1[i]-q.c0[i])*e);put(j,x,y,cc,1);});});
     // 3) Landen: Wolke wird zum Bild
     b.s.block=NS/46*0.5;b.vis=1;b.s.dirty=true;
-    await tween(480,k=>{b.ring=ease(k);b.s.block=1+(NS/46*0.5-1)*(1-ease(k));b.s.dirty=true;for(let j=0;j<nt;j++)Pp.a[j]=1-ease(k);});b.s.block=1;b.s.dirty=true;J.parts=null;}
+    await tween(480,k=>{b.ring=ease(k);b.s.block=1+(NS/46*0.5-1)*(1-ease(k));b.s.dirty=true;for(let j=0;j<nt;j++)Pp.a[j]=1-ease(k);if(CS)CS.step(1,1-k);});b.s.block=1;b.s.dirty=true;J.parts=null;}
   /* ---------- Liquid-Übergang: Bild schmilzt zur Farbpfütze, fließt als marmorierte Farbstränge (einer je Farbton) nach oben,
      wechselt unterwegs die Farbe und füllt die nächste Station von unten wie ein Füllstand. ---------- */
   const LQ=document.createElement('canvas'),LQX=LQ.getContext('2d',{willReadFrequently:true}),LC=document.createElement('canvas'),LCX=LC.getContext('2d',{willReadFrequently:true}),LS=document.createElement('canvas'),LSX=LS.getContext('2d');
@@ -1688,7 +1714,7 @@ T0=n.role==='custom'?TT(v,src):null;
     LQX.clearRect(0,0,w,h);LSX.clearRect(0,0,sw,sh);const rr=L.rad*z*q;
     for(let i=0;i<L.n;i++){if(L.a[i]<=0.02)continue;const sx=X(L.x[i])*q,sy=Y(L.y[i])*q;if(sx<-rr*4||sy<-rr*4||sx>w+rr*4||sy>h+rr*4)continue;
       const r2=rr*(L.sc?L.sc[i]:1);LQX.globalAlpha=L.a[i];LQX.drawImage(BLOB,sx-r2*3.2,sy-r2*3.2,r2*6.4,r2*6.4);
-      LSX.fillStyle=`rgb(${L.r[i]|0},${L.g[i]|0},${L.b[i]|0})`;LSX.beginPath();LSX.arc(sx/2,sy/2,Math.max(1,rr*1.6/2*(L.csc?r2/rr:1)),0,Math.PI*2);LSX.fill();}
+      LSX.fillStyle=`rgb(${L.r[i]|0},${L.g[i]|0},${L.b[i]|0})`;LSX.beginPath();LSX.arc(sx/2,sy/2,Math.max(1,rr*1.6/2*(L.csc||i>=L.k0?r2/rr:1)),0,Math.PI*2);LSX.fill();}
     // Farben weich ineinander laufen lassen (kleine Farbebene, weich hochskaliert = marmoriert statt Konfetti)
     LCX.clearRect(0,0,w,h);LCX.imageSmoothingEnabled=true;LCX.imageSmoothingQuality='high';LCX.drawImage(LS,0,0,sw,sh,0,0,w,h);
     const A=LQX.getImageData(0,0,w,h),C=LCX.getImageData(0,0,w,h),a=A.data,c=C.data,T=0.5*255;
@@ -1720,15 +1746,16 @@ T0=n.role==='custom'?TT(v,src):null;
           st.push({x0:s0.x,y0:s0.y,c0:s0.c,x1:b.x+o.x+Math.cos(an)*rr,y1:b.y+o.y+Math.sin(an)*rr,c1:cc,ph:Math.random()*6.28,dl:0.08+Math.random()*0.36,sw:(Math.random()-.5),pal:1});}});
       const N=st.length;Object.assign(Lq,{n:N,sc:new Float32Array(N).fill(1),x:new Float32Array(N),y:new Float32Array(N),r:new Float32Array(N),g:new Float32Array(N),b:new Float32Array(N),a:new Float32Array(N)});}
     const put=(j,x,y,c,al)=>{Lq.x[j]=x;Lq.y[j]=y;Lq.r[j]=c[0];Lq.g[j]=c[1];Lq.b[j]=c[2];Lq.a[j]=al;};
+    const CS=colSplit(a,S0,Lq.rad/0.6,1);if(CS){Lq.k0=st.length;CS.grow(Lq,st.length);}   // v628: ein Teil der Farbe spaltet sich in den Sammel-Kreis ab
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;const TM=lqT();snd('liquid',{m:TM.m/1000,f:TM.f/1000});
     // 1) Verflüssigen: das Bild wird an Ort und Stelle zu glänzender Farbe, wabbelt und sackt leicht
-    await tween(TM.m,k=>{a.vis=Math.max(0,1-k*2.5);const tt=performance.now()/1000;
+    await tween(TM.m,k=>{a.vis=Math.max(0,1-k*2.5);if(CS)CS.step(0,Math.min(1,k*3));const tt=performance.now()/1000;
       st.forEach((q,j)=>put(j,q.x0+Math.sin(tt*7+q.ph)*ND*0.012*k,q.y0+ND*0.03*k*k+Math.cos(tt*6+q.ph)*ND*0.01*k,q.c0,Math.min(1,k*3)));});a.vis=0;
     // 2) Fließen: jede Farbe fließt direkt in den nächsten Kreis, als zusammenhängender Strom; Farbe wechselt unterwegs
     const line=jLine(ai,bi);const y0=J.camY,x0=J.camX,mX=(a.x+b.x)/2,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=TM.f,FL=0.5;
     b.vis=1;b.fill={y:bot+ND*0.05,w:0};b.s.dirty=true;
     await tween(DUR,k=>{const tt=performance.now()/1000;const ek=ease(Math.min(1,k*1.15));J.camY=y0+(b.y-y0)*ek;J.camX=x0+(b.x-x0)*ek;line.p=ease(Math.min(1,k*1.4));
-      const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);if(PB)b.pk=Math.max(0,Math.min(1,(k-0.5)/0.5));
+      const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);if(PB)b.pk=Math.max(0,Math.min(1,(k-0.5)/0.5));if(CS)CS.step(k,1);
       st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/FL)),e=ease(t);
         if(t>=1&&q.pal){Lq.sc[j]=1;put(j,q.x1,q.y1,q.c1,Math.max(0,1-(k-q.dl-FL)/0.12));return;}   // im Kreis angekommen: geht im Kreis auf
         if(t>=1){Lq.sc[j]=1;const al=q.y1>lv+ND*0.02?Math.max(0,1-(q.y1-lv)/(ND*0.1)):1;put(j,q.x1+Math.sin(tt*6+q.ph)*ND*0.006,Math.max(q.y1,lv),q.c1,al);return;}
@@ -1740,48 +1767,59 @@ T0=n.role==='custom'?TT(v,src):null;
     // 3) Rest der Farbe zieht ins Bild ein
     await tween(TM.e,k=>{for(let j=0;j<Lq.n;j++)Lq.a[j]*=1-k;b.fill={y:top-ND*0.1*k,w:0};});if(PB)b.pk=1;
     b.fill=null;b.ring=1;J.liq=null;}
-  /* ---------- v627 🫧 Überblick „sammelt sich“ (S.col, Standard aus; Idee des Nutzers): ab der ersten Station stehen kleine „?“-Kreise (einer je Custom-Station)
-     am Rand. Beim Wechsel fliegt aus der Custom-Station ein Farbklecks dorthin und wird zum Mini-Bild; die letzte Station folgt von selbst, dann ploppen
-     die Nummern auf. Der Schritt „Überblick“ entfällt. Lage S.colLay[c|s|v] = {x,y (cqw/cqh), s}: c = „Im Bild bleiben“ (Spalte links), s = Shorts (Reihe oben), v = Video (Spalte). ---------- */
-  const COLT={fly:760,pop:420,wait:450,num:170},colN=()=>J.nodes.filter(n=>n.cls==='c').length,colOn=()=>!!S.col&&colN()>0,colKey=()=>camOn()?'c':T.fmt==='shorts'?'s':'v',
+  /* ---------- 🫧 Überblick „sammelt sich“ (S.col, v627, Standard aus; Idee des Nutzers): ab der ersten Station stehen kleine „?“-Kreise (einer je Custom-Station).
+     v628 (Nutzer: Klecks „semi gut“): beim Wechsel spaltet sich ein Teil der Liquid-/Pixelwolke ab, fließt in den Kreis und setzt sich dort als Mini-Bild zusammen;
+     bei der letzten Station löst sich dieser Teil von selbst, dann ploppen die Nummern auf. Der Schritt „Überblick“ entfällt.
+     S.colV=1 = Kreise senkrecht links, sonst waagerecht oben. Lage S.colLay[ch|c|s|sv|v] = {x,y (cqw/cqh), s}: ch/c = „Im Bild bleiben“ waagerecht/senkrecht, s = Shorts sonst (immer waagerecht, neben der großen Station ist kein Platz), v = Video. ---------- */
+  const COLT={fly:950,pop:360,wait:350,num:170},colN=()=>J.nodes.filter(n=>n.cls==='c').length,colOn=()=>!!S.col&&colN()>0,colKey=()=>camOn()?(S.colV?'c':'ch'):T.fmt==='shorts'?'s':'v',
     colLay=()=>((S.colLay||{})[colKey()])||{x:0,y:0,s:1},bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
   let COLARR=false;
-  function colGeo(W,H){const n=J.col.it.length,L=colLay(),k=colKey(),row=k==='s';
-    const d=(k==='c'?Math.min(W*0.2,H*0.37/(n*1.14)):row?Math.min(W*0.125,W*0.75/(n*1.14)):Math.min(H*0.19,H*0.74/(n*1.14)))*L.s,g=d*1.14,ox=L.x*W/100,oy=L.y*H/100;
-    return{d,p:i=>row?[W*0.46+(i-(n-1)/2)*g+ox,H*0.2+oy]:[W*(k==='c'?0.085:0.06)+d/2+ox,H*0.15+d/2+i*g+oy]};}
-  function colInit(delay){J.col=S.col&&colN()?{t0:performance.now()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0}))}:null;}
-  const colScr=n=>{const v=jView();return[v.cx+(n.x-v.camX)*v.z,v.cy+(n.y-v.camY)*v.z,ND*v.z];};
-  // Klecks der Station losschicken: Standbild der Station (klein) + ihre Hauptfarben
-  function colFly(n){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t)return;
-    n.s.dirty=true;draw(n.s);const c=document.createElement('canvas');c.width=c.height=220;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(n.s.c,0,0,220,220);o.im=c;
-    let L=null;try{L=palSurf(n)||palOf(n);}catch(e){}o.cols=(L&&L.length?L:[{col:n.col}]).slice(0,5).map(q=>q.col);
-    o.p0=colScr(n);o.t=performance.now();colSnd();}
-  function colSnd(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.01,g=AC.createGain(),e=t+COLT.fly/1000;g.gain.value=((S.sl||{}).pop??100)/100;g.connect(MG);BUS=g;
-    try{plop(t,300,.12);nz(t+.03,COLT.fly/1000,{vol:.1,f0:400,f1:2600,q:1.2,hold:.5,at:.12});plop(e,520,.2);bub(e+.05,620,.1);bub(e+.12,820,.08);}catch(_){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(_){}},2000);}
-  function colDraw(W,H){const C=J.col,now=performance.now(),G=colGeo(W,H),R=G.d/2;wx.save();wx.lineJoin='round';wx.lineCap='round';wx.textAlign='center';wx.textBaseline='middle';
-    C.it.forEach((o,i)=>{const a=COLARR?1:Math.max(0,Math.min(1,(now-C.t0-i*110)/360));if(a<=0)return;const[x,y]=G.p(i),ld=o.t?(now-o.t-COLT.fly)/COLT.pop:-1,k=bk(a);
-      if(ld<0){const r=R*0.92*k;wx.globalAlpha=Math.min(1,a*2);wx.fillStyle='rgba(18,16,28,.62)';wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.fill();   // leerer Platz
+  function colGeo(W,H){const n=J.col.it.length,L=colLay(),k=colKey(),row=k==='s'||k==='ch',m=n*1.14;
+    const d=(k==='ch'?Math.min(W*0.2,W*0.84/m):k==='c'?Math.min(W*0.2,H*0.37/m):k==='s'?Math.min(W*0.125,W*0.75/m):Math.min(H*0.19,H*0.74/m))*L.s,g=d*1.14,ox=L.x*W/100,oy=L.y*H/100;
+    // waagerecht bei „Im Bild bleiben“: dort, wo vorher die Frage stand (Höhe folgt ihr, aber nie über das Gesicht hinunter)
+    const ry=k==='ch'?H*Math.max(14,Math.min(28,S.hq?S.hqY??15:15))/100+W*0.1:H*0.2;
+    return{d,p:i=>row?[W*(k==='ch'?0.5:0.46)+(i-(n-1)/2)*g+ox,ry+oy]:[W*(k==='v'?0.06:0.085)+d/2+ox,H*0.15+d/2+i*g+oy]};}
+  function colInit(delay){J.col=S.col&&colN()?{t0:performance.now()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0,land:0}))}:null;}
+  /* Teil der Farbe von Station n → ihr Kreis. S0 = Farbzellen der Station (jSample), cs = Zellgröße, auf die sich die Tropfengröße 1 bezieht, f1 = Feinmaß.
+     Jeder Tropfen behält seine Farbe und landet an derselben Stelle des Mini-Bildes. grow(L,k0) hängt sie an die Tropfenliste an, step(k,al) setzt Lage (k 0–1). */
+  function colSplit(n,S0,cs,f1){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t||!S0.cells.length)return null;
+    o.t=performance.now();
+    const idx=J.col.it.indexOf(o),N=S0.cells.length,M=Math.min(N,Math.max(60,Math.min(260,Math.round(N*0.34)))),C=J.col,D=[];
+    for(let j=0;j<M;j++){const p=S0.cells[Math.floor((j+Math.random())*N/M)];D.push({x:p.x,y:p.y,c:p.c,ph:Math.random()*6.28,sw:Math.random()-.5});}
+    D.slice().sort((p,q)=>p.y-q.y).forEach((q,i)=>{q.dl=0.06+i/M*0.26+Math.random()*0.02;});   // oben löst sich zuerst
+    let L=null,K0=0;const MC=[0,1,2].map(i=>D.reduce((a,q)=>a+q.c[i],0)/M);
+    return{grow(l,k0){L=l;K0=k0;L.n=k0+M;for(const q of['x','y','r','g','b','a','sc']){if(!L[q])continue;const v=new Float32Array(L.n);if(q==='sc')v.fill(1);v.set(L[q].subarray(0,k0));L[q]=v;}
+        D.forEach((q,j)=>{L.r[K0+j]=q.c[0];L.g[K0+j]=q.c[1];L.b[K0+j]=q.c[2];});},
+      step(k,al){if(J.col!==C)return;const v=jView(),W=v.W,H=v.H,G=colGeo(W,H),[tx,ty]=G.p(idx),r=G.d*0.46,m=2.08*r/ND,sc1=m/v.z*Math.sqrt(S0.cells.length/M)*(S0.cs?S0.cs/cs:1)*f1*1.15,tt=performance.now()/1000;
+        const rs=ND*0.53*v.z,sd=tx>v.cx+W*0.03?1:-1,bx=Math.max(W*0.1,Math.min(W*0.9,v.cx+sd*rs*1.9)),by=(v.cy+ty)/2+H*0.03;   // seitlich an der neuen Station vorbei
+        D.forEach((q,j)=>{const i=K0+j,t=Math.max(0,Math.min(1,(k-q.dl)/0.56)),e=ease(t),u=1-e,wb=1-e;
+          const x0=v.cx+(q.x+Math.sin(tt*7+q.ph)*ND*0.012-v.camX)*v.z,y0=v.cy+(q.y-v.camY)*v.z,x1=tx+(q.x-n.x)*m,y1=ty+(q.y-n.y)*m,sp=1-(f1<1?0.75:0.88)*Math.sin(e*Math.PI);
+          // unterwegs ziehen sich die Tropfen zu einem Strang zusammen
+          const cx0=v.cx+(n.x-v.camX)*v.z,cy0=v.cy+(n.y-v.camY)*v.z,ax=u*u*cx0+2*u*e*bx+e*e*tx,ay=u*u*cy0+2*u*e*by+e*e*ty,ox=(x0-cx0)*u+(x1-tx)*e,oy=(y0-cy0)*u+(y1-ty)*e;
+          const px=ax+ox*sp+q.sw*rs*0.12*Math.sin(e*Math.PI),py=ay+oy*sp;
+          L.x[i]=(px-v.cx)/v.z+v.camX;L.y[i]=(py-v.cy)/v.z+v.camY;L.a[i]=al;if(L.sc)L.sc[i]=u+sc1*e+(f1<1?0:1.25*Math.sin(e*Math.PI));const mc=f1<1?0:0.7*Math.sin(e*Math.PI);L.r[i]=q.c[0]+(MC[0]-q.c[0])*mc;L.g[i]=q.c[1]+(MC[1]-q.c[1])*mc;L.b[i]=q.c[2]+(MC[2]-q.c[2])*mc;   /* Liquid: glatter, dicker Strang in Mischfarbe statt Brösel */});
+        if(k>=0.86&&!o.land){o.land=performance.now();colSnd();}}};}
+  function colSnd(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.01,g=AC.createGain();g.gain.value=((S.sl||{}).pop??100)/100;g.connect(MG);BUS=g;
+    try{plop(t,520,.2);bub(t+.05,620,.1);bub(t+.12,820,.08);}catch(_){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(_){}},1200);}
+  function colDraw(W,H,top){const C=J.col,now=performance.now(),G=colGeo(W,H),R=G.d/2;wx.save();wx.lineJoin='round';wx.lineCap='round';wx.textAlign='center';wx.textBaseline='middle';
+    C.it.forEach((o,i)=>{const a=COLARR?1:Math.max(0,Math.min(1,(now-C.t0-i*110)/360));if(a<=0)return;const[x,y]=G.p(i),ld=o.land?Math.min(1,(now-o.land)/COLT.pop):-1,k=bk(a);
+      if(!top){if(ld>=1)return;const r=R*0.92*k;wx.globalAlpha=Math.min(1,a*2);wx.fillStyle='rgba(18,16,28,.62)';wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.fill();   // leerer Platz (unter der Farbe)
         wx.lineWidth=Math.max(1.5,R*0.07);wx.strokeStyle='#d9b8ff';wx.setLineDash([R*0.3,R*0.22]);wx.stroke();wx.setLineDash([]);
-        wx.font=`${R*1.05*k}px 'Lilita One',system-ui,sans-serif`;wx.fillStyle='#d9b8ff';wx.fillText('?',x,y+R*0.05);}
-      else{const q=Math.min(1,ld),r=R*0.92*(q<1?bk(0.35+0.65*q):1);wx.globalAlpha=1;
+        wx.font=`${R*1.05*k}px 'Lilita One',system-ui,sans-serif`;wx.fillStyle='#d9b8ff';wx.fillText('?',x,y+R*0.05);return;}
+      if(ld>=0){const r=R*0.92*(1+0.1*Math.sin(ld*Math.PI));wx.globalAlpha=Math.min(1,ld*1.6);   // Farbe ist da → Mini-Bild blendet darüber ein
         const g=wx.createRadialGradient(x,y-r*0.2,r*0.1,x,y,r);g.addColorStop(0,'#3a3350');g.addColorStop(1,'#17141f');wx.fillStyle=g;wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.fill();
-        wx.drawImage(o.im,x-r*1.04,y-r*1.04,r*2.08,r*2.08);
-        if(q<1){wx.save();wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.clip();wx.globalAlpha=(1-q)*(1-q);wx.fillStyle=o.cols[0];wx.fillRect(x-r,y-r,r*2,r*2);wx.restore();   // Farbe zieht ein, Bild bleibt übrig
-          o.cols.forEach((c,j)=>{const an=j/o.cols.length*6.28+0.6,D=r*(1+0.75*Math.sqrt(q)),rr=R*0.17*(1-q);wx.fillStyle=c;wx.beginPath();wx.arc(x+Math.cos(an)*D,y+Math.sin(an)*D,rr,0,Math.PI*2);wx.fill();});}   // Spritzer
-        wx.globalAlpha=1;wx.lineWidth=Math.max(2,R*0.1);wx.strokeStyle='#d9b8ff';wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.stroke();}
+        wx.imageSmoothingEnabled=true;wx.imageSmoothingQuality='high';wx.drawImage(o.n.s.c,x-r*1.04,y-r*1.04,r*2.08,r*2.08);   // laufendes Bild der Station (Pixel/3D bleiben animiert)
+        wx.lineWidth=Math.max(2,R*0.1);wx.strokeStyle='#d9b8ff';wx.beginPath();wx.arc(x,y,r,0,Math.PI*2);wx.stroke();}
       if(C.num){const m=Math.max(0,Math.min(1,(now-C.num-i*COLT.num)/340));if(m>0){const br=Math.max(8,R*0.36)*bk(m),bx=x+R*0.68,by=y-R*0.68;
         wx.globalAlpha=Math.min(1,m*3);wx.fillStyle='#ffd23f';wx.strokeStyle='#111';wx.lineWidth=Math.max(1.5,br*0.15);wx.beginPath();wx.arc(bx,by,br,0,Math.PI*2);wx.fill();wx.stroke();
         wx.font=`${br*1.3}px 'Lilita One',system-ui,sans-serif`;wx.fillStyle='#111';wx.fillText(String(i+1),bx,by+br*0.07);}}});
-    // fliegende Kleckse zuoberst: Kopf + nachziehende Tropfen auf einem Bogen, werden zum Ziel hin kleiner
-    C.it.forEach((o,i)=>{if(!o.t)return;const k=(now-o.t)/COLT.fly;if(k<0||k>=1)return;const[x1,y1]=G.p(i),[x0,y0,D]=o.p0,mx=(x0+x1)/2+(y1-y0)*0.22,my=(y0+y1)/2-Math.abs(x1-x0)*0.25,
-        at=t=>{const u=1-t;return[u*u*x0+2*u*t*mx+t*t*x1,u*u*y0+2*u*t*my+t*t*y1];};
-      const N=9;for(const pass of[0,1])for(let j=N-1;j>=0;j--){const t=ease(Math.max(0,Math.min(1,k*1.18-j*0.02))),[px,py]=at(t),rr=(D*0.17*(1-t)+R*0.62*t)*(1-j*0.085)*Math.min(1,k*7)*(1+0.05*Math.sin(now/45+j));
-        wx.globalAlpha=1;wx.fillStyle=pass?o.cols[j<3?0:(1+(j-3)%Math.max(1,o.cols.length-1))%o.cols.length]:'#111';wx.beginPath();wx.arc(px,py,rr+(pass?0:Math.max(1.5,R*0.07)),0,Math.PI*2);wx.fill();}
-      const[px,py]=at(ease(Math.min(1,k*1.18))),t=ease(k),hr=(D*0.17*(1-t)+R*0.62*t)*Math.min(1,k*7);wx.fillStyle='rgba(255,255,255,.6)';wx.beginPath();wx.ellipse(px-hr*0.35,py-hr*0.38,hr*0.24,hr*0.14,-0.7,0,Math.PI*2);wx.fill();});
     wx.restore();}
   const colEndMs=()=>{const n=J.nodes[J.nodes.length-1];return(n&&n.cls==='c'?COLT.wait+COLT.fly+COLT.pop:0)+colN()*COLT.num+340;};
-  // nach der letzten Station: sie fliegt auch in die Sammlung (das große Bild bleibt stehen), dann Nummern
-  async function colEnd(){const C=J.col,n=J.nodes[J.nodes.length-1];if(!C)return;bgEnd();if(n.cls==='c'){await HBW.sleep(COLT.wait);if(J.col!==C)return;colFly(n);await HBW.sleep(COLT.fly+COLT.pop);if(J.col!==C)return;}
+  // nach der letzten Station: auch von ihr löst sich ein Teil (das große Bild bleibt stehen), dann Nummern
+  async function colEnd(){const C=J.col,n=J.nodes[J.nodes.length-1];if(!C)return;bgEnd();if(n.cls==='c'){await HBW.sleep(COLT.wait);if(J.col!==C)return;
+      const cl=S.trans==='cloud',S0=jSample(n,cl?undefined:38),L={n:0,k0:0,cs:S0.cs,rad:S0.cs*0.6};for(const q of['x','y','r','g','b','a','sc'])L[q]=new Float32Array(0);
+      const CS=colSplit(n,S0,S0.cs,cl?1/1.08:1);if(CS){CS.grow(L,0);if(cl)J.parts=L;else J.liq=L;await tween(COLT.fly,k=>CS.step(k,Math.min(1,k*6)));if(J.col!==C)return;
+        await tween(COLT.pop,k=>CS.step(1,1-k));if(J.col!==C)return;if(cl)J.parts=null;else J.liq=null;}}
     C.num=performance.now();if(S.sOn&&au()){const t=AC.currentTime+.01;C.it.forEach((o,i)=>plop(t+i*COLT.num/1000,440*Math.pow(2,PENT[i%PENT.length]/12),.13));}await HBW.sleep(C.it.length*COLT.num+340);}
   /* 🔢 Nummern im Überblick (S.fxN, Standard aus): Abzeichen oben links an jeder Station, von unten (1) nach oben, ploppen nacheinander auf */
   function numDraw(X,Y,z,W){const t=performance.now()-J.num,bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
@@ -1890,18 +1928,18 @@ T0=n.role==='custom'?TT(v,src):null;
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0){bgStart();T.stage.classList.toggle('cs-camon',camOn());if(camOn())T.clipPeek(true);}
     if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.num=0;J.lines=[];
-      const n0=J.nodes[0];colInit(T.clipMon&&T.clipMon()?1450:650);
+      const n0=J.nodes[0];colInit(T.clipMon&&T.clipMon()&&!camOn()?900:150);   // v628: Kreise lösen die Frage ab
       if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
         snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);punch(1);palGrow(n0);await fxLand(n0);return;}
       snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);punch(1);palGrow(n0);await fxLand(n0);return;}
-    if(s.a==='jl'){const n=J.nodes[s.to];if(J.col)colFly(J.nodes[s.to-1]);labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);punch(n.cls==='o'?0.6:1);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
+    if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);punch(n.cls==='o'?0.6:1);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);palGrow(n);await fxLand(n);return;}
     if(s.a==='jfin'){await jFinale(false);J.nodes.filter(n=>n.cls==='c').forEach((n,i)=>fxHolo(n,i*140));return;}
   }
   // Vorher/Nachher-Wischer (1,53 s) zählt in die „Pause nach jedem Schritt“ (v578, Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station)
   const wpMs=k=>{const n=J.nodes[k];return !n?0:n.os?1900:n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;const ce=i===STEPS.length-1&&colOn()?colEndMs():0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?1400:720)+wp(0)+ce;if(s.a==='jl')return (S.trans==='cloud'?2200:lqMs()+40)+wp(s.to)+ce;if(s.a==='jfin')return 1150;return 0;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;const ce=i===STEPS.length-1&&colOn()?colEndMs():0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?(camOn()?830:1400):720)+wp(0)+ce;if(s.a==='jl')return (S.trans==='cloud'?2200:lqMs()+40)+wp(s.to)+ce;if(s.a==='jfin')return 1150;return 0;},
     pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit
     reset:async()=>{bgStop(.3);T.stage.classList.remove('cs-camon');if(S.cam)T.clipPeek(false);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
@@ -2195,7 +2233,9 @@ T0=n.role==='custom'?TT(v,src):null;
   function hqLoop(){if(!HQ.on){HQ.raf=0;return;}hqPaint();HQ.raf=requestAnimationFrame(hqLoop);}
   function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!v.hidden&&!v.classList.contains('off')));
     HQ.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';HQ.el.classList.toggle('on',vis);
-    if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=requestAnimationFrame(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;HQ.el.firstChild.style.opacity=0;}}
+    if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=requestAnimationFrame(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;
+      if(S.col&&P&&v&&!v.hidden&&v.classList.contains('off')){HQ.el.classList.add('bye');setTimeout(()=>{HQ.el.classList.remove('bye');if(!HQ.on)HQ.el.firstChild.style.opacity=0;},270);}   // v628: macht den Sammel-Kreisen Platz
+      else HQ.el.firstChild.style.opacity=0;}}
   if(!S.dv613){S.dv613=1;S.hq=1;S.bd=1;S.bdA=2;save();try{bdUI();hqUI();BD.on=false;bdCheck();hqCheck();}catch(e){}}   // v613: Standard = Frage an + ❓ Silhouette (Wunsch des Nutzers)
   if($('hq')){$('hq').onchange=()=>{if($('hq').checked)S.hq=1;else delete S.hq;save();hqUI();hqPrev();};
     $('hqT').oninput=()=>{if(!P)return;const t=$('hqT').value;S.hqT=S.hqT||{};if(t.trim())S.hqT[HM()]=t;else delete S.hqT[HM()];if(!Object.keys(S.hqT).length)delete S.hqT;save();hqUI();hqPrev();};
@@ -2231,11 +2271,13 @@ T0=n.role==='custom'?TT(v,src):null;
     [rr,BA.box,BQ.el].forEach(el=>el.addEventListener('touchmove',e=>{if(BD.arr)e.preventDefault();},{passive:false}));
     bdUI();}
   // 🫧 Überblick sammelt sich (v627)
-  {const ui=()=>{$('col').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===!!S.col));$('colArr').hidden=!S.col||COLARR;$('colAB').hidden=$('colH').hidden=!COLARR;$('colS').value=Math.round(colLay().s*100);
+  let colUI=()=>{};
+  {const ui=colUI=()=>{$('col').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===!!S.col));$('colArr').hidden=!S.col||COLARR;$('colV').hidden=!S.col||!camOn();$('colV').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===!!S.colV));$('colAB').hidden=$('colH').hidden=!COLARR;$('colS').value=Math.round(colLay().s*100);
       $('fxN').parentNode.hidden=!!S.col;T.stage.style.cursor=COLARR?'move':'';T.stage.style.touchAction=COLARR?'none':'';};
     const set=L=>{const k=colKey();L={x:+L.x.toFixed(2),y:+L.y.toFixed(2),s:+L.s.toFixed(3)};S.colLay=S.colLay||{};if(!L.x&&!L.y&&L.s===1)delete S.colLay[k];else S.colLay[k]=L;if(!Object.keys(S.colLay).length)delete S.colLay;save();ui();};
     const end=()=>{if(COLARR){COLARR=false;ui();}},busy=()=>T.busy||T.autoOn||T.clipBusy&&T.clipBusy();
     $('col').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(busy())return T.status('Erst den laufenden Ablauf stoppen.');if(b.dataset.c==='1')S.col=1;else delete S.col;COLARR=false;save();ui();T.reset().then(()=>{if(T.clipList)T.clipList();});});
+    $('colV').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='1')S.colV=1;else delete S.colV;save();ui();});
     $('colArr').onclick=async()=>{if(busy())return T.status('Erst den laufenden Ablauf stoppen.');if(!P||!colN())return T.status('Noch keine Custom-Station im Short.');COLARR=true;ui();T.stage.scrollIntoView({block:'nearest',behavior:'smooth'});if(!J.on)await T.next();};
     $('colOk').onclick=end;$('colR').onclick=()=>set({x:0,y:0,s:1});$('colS').oninput=()=>set({...colLay(),s:+$('colS').value/100});
     ['cPlay','cTap','cRec','next','auto','reset'].forEach(k=>{const b=$(k);if(b)b.addEventListener('click',end,true);});
@@ -2247,7 +2289,7 @@ T0=n.role==='custom'?TT(v,src):null;
   {const bar=document.createElement('div');bar.className='bar';bar.id='shiny-camBar';
     bar.innerHTML=`<label title="Nur Shorts: Nach dem Wechsel läuft dein Clip hinter den Stationen weiter, die Stationen sind kleiner und sitzen unter deinem Gesicht"><input type="checkbox" id="shiny-cam"> 🎥 Im Bild bleiben</label><span id="shiny-camO" style="display:flex;flex:1;flex-wrap:wrap;gap:8px"><label style="flex:1">Größe <input type="range" id="shiny-camS" min="30" max="70" step="1"></label><label style="flex:1">Höhe <input type="range" id="shiny-camY" min="25" max="75" step="1"></label><button id="shiny-camR" title="Standard">↺</button></span>`;
     $('cInfo').after(bar);
-    const ui=()=>{$('cam').checked=!!S.cam;$('camO').hidden=!S.cam;$('camO').style.display=S.cam?'flex':'none';$('camS').value=S.camS??CAMD.s;$('camY').value=S.camY??CAMD.y;T.clipUnder(camOn());};
+    const ui=()=>{$('cam').checked=!!S.cam;$('camO').hidden=!S.cam;$('camO').style.display=S.cam?'flex':'none';$('camS').value=S.camS??CAMD.s;$('camY').value=S.camY??CAMD.y;T.clipUnder(camOn());colUI();};
     const peek=()=>{if(!T.busy&&!J.on&&camOn()&&STEPS.length)T.next();};
     $('cam').onchange=()=>{if(T.busy||T.clipBusy()){$('cam').checked=!!S.cam;return T.status('Erst den laufenden Clip stoppen.');}if($('cam').checked)S.cam=1;else{T.clipPeek(false);delete S.cam;}save();ui();T.reset().then(peek);};
     [['camS','s'],['camY','y']].forEach(([k,d])=>$(k).oninput=()=>{const v=+$(k).value;if(v===CAMD[d])delete S[k];else S[k]=v;save();peek();});

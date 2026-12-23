@@ -25,6 +25,13 @@ async def main():
             await pg.wait_for_function(idle,timeout=60000);await pg.wait_for_timeout(700);await st.screenshot(path=SHOTS+f'/{tag}_{i}z.png')
         info=await pg.inner_text('#shiny-stepInfo');print(info)
         if 'Fertig (5/5)' not in info:F.append('nicht fertig')
+        # Mini-Bilder laufen weiter (Pixel + 3D animiert, Artwork steht): Ausschnitte über 1,5 s vergleichen
+        G="()=>{const c=[...document.querySelectorAll('#shinyView canvas')].filter(c=>c.width===Math.round(document.querySelector('#shinyView .hbw-stage').clientWidth*Math.min(devicePixelRatio,2))&&getComputedStyle(c).display!=='none'&&c.closest('.hbw-layer')).pop(),x=c.getContext('2d'),W=c.width,H=c.height,B=%s;return B.map(([a,b,d])=>{const q=x.getImageData(a*W-d*W/2,b*H-d*W/2,d*W,d*W).data;let h=0;for(let i=0;i<q.length;i+=4)h=(h*31+q[i]+q[i+1]*3+q[i+2]*7)|0;return h;});}"
+        if not VI:
+            B='[-1,0,1].map(i=>[%s,%s,%s])'%(('0.5+i*0.228','0.15+0.1*W/H','0.11') if CAM else ('0.46+i*0.1425','0.2','0.07'));hs=[]
+            for _ in range(6):hs.append(await pg.evaluate(G%B));await pg.wait_for_timeout(250)
+            mv=[len({h[i] for h in hs}) for i in range(3)];print('Bilder je Kreis (Artwork, Pixel, 3D):',mv)
+            if mv[0]!=1 or mv[1]<2 or mv[2]<2:F.append('Animation in den Kreisen')
         # Anordnen: ziehen, gespeichert, Standard
         await pg.evaluate("()=>document.getElementById('shiny-colArr').click()");await pg.wait_for_timeout(400);r=await st.bounding_box()
         await pg.mouse.move(r['x']+50,r['y']+100);await pg.mouse.down();await pg.mouse.move(r['x']+50+r['width']*.1,r['y']+100+r['height']*.05,steps=4);await pg.mouse.up()
@@ -33,6 +40,14 @@ async def main():
         await pg.evaluate("()=>document.getElementById('shiny-colR').click()")
         if await pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-shiny')).colLay"):F.append('Standard')
         await pg.evaluate("()=>document.getElementById('shiny-colOk').click()")
+        # Waagerecht/Senkrecht nur bei „Im Bild bleiben“, eigene Lage je Richtung
+        h=await pg.evaluate("()=>document.getElementById('shiny-colV').hidden")
+        if h!=(not CAM or VI):F.append('Knopf Waagerecht/Senkrecht')
+        if CAM and not VI:
+            await pg.evaluate("()=>document.querySelector('#shiny-colV [data-v=\"1\"]').click()");await pg.wait_for_timeout(400);await st.screenshot(path=SHOTS+f'/{tag}_senk.png')
+            if await pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-shiny')).colV")!=1:F.append('Senkrecht')
+            await pg.evaluate("()=>document.querySelector('#shiny-colV [data-v=\"0\"]').click()")
+            if await pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-shiny')).colV"):F.append('Waagerecht')
         # zurück auf „Am Ende“
         await pg.evaluate("()=>document.querySelector('#shiny-col [data-c=\"0\"]').click()");await pg.wait_for_timeout(500);await pg.wait_for_function(idle,timeout=120000);info=await pg.inner_text('#shiny-stepInfo');print(info)
         if '6 Schritte' not in info:F.append('Am Ende: 6 Schritte erwartet')
