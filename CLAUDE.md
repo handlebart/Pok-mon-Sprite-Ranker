@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 23.12.2026 · letzte ausgelieferte Version: **632**
+Stand: 23.12.2026 · letzte ausgelieferte Version: **633**
 
 ## 1. Was ist handlebart?
 
@@ -117,7 +117,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
   - **🖼 Thumbnail** im Kanal-Stil: Muster, „ANGEKLAGT!“ gelb + Zeile weiß, Pokémon in der Zelle, Bälle + Delikte darunter, unten frei fürs Gesicht; alle oder ein einzelnes, dunkel/hell; Texte je Prozess gemerkt (`th`).
   - Grundgerüst-Option `clipPre:true` (nur mit `clipBg`): Einblendungen sind schon vor dem ersten Tipp sichtbar. Andere Tools unverändert.
   - Test: `test/ag1.py flow|edit|clip [video.webm ≥ 36 s]` (`HB_BANGERS`, `HB_SPRITES` = Ordner mit Artworks). Offen: Rückmeldung des Nutzers vom iPhone (Tempo, Ton, Lesbarkeit).
-- **Ton aus Video** (`ton`, seit v632, Hauptmenü, Wunsch des Nutzers): Der Ton aus seinem Kurzbefehl (M4A) knisterte, das Originalvideo nicht; er bearbeitet den Ton vor dem Schnitt in **Cubasis**. Das Tool **kopiert die AAC-Spur unverändert** in eine M4A (kein Neu-Kodieren): liest nur `moov` und die Tonstücke per `File.slice`, schreibt `ftyp/moov/mdat` neu (Edit-Liste übernommen, `esds` auch aus dem QuickTime-`wave`-Kasten, `co64`, bei mehreren Tonspuren die erste mit AAC → iPhone-Raumklang `apac` wird übersprungen). Mehrere Videos auf einmal, Probehören, Teilen einzeln/alle. Nichts wird gespeichert. Ton ohne AAC (PCM, z. B. aus Profi-Kamera-Apps) → Meldung. Test: `test/ton1.py <videos …>` (Pakete und dekodierter Ton bitgleich; 4,7-GB-Datei geprüft). Offen: Rückmeldung iPhone + Cubasis-Import.
+- **Ton aus Video** (`ton`, seit v632, Hauptmenü, Wunsch des Nutzers): Der Ton aus seinem Kurzbefehl (M4A) knisterte, das Originalvideo nicht; er bearbeitet den Ton vor dem Schnitt in **Cubasis**. Das Tool **kopiert die AAC-Spur unverändert** in eine M4A (kein Neu-Kodieren): liest nur `moov` und die Tonstücke per `File.slice`, schreibt `ftyp/moov/mdat` neu (Edit-Liste übernommen, `esds` auch aus dem QuickTime-`wave`-Kasten, `co64`, bei mehreren Tonspuren die erste mit AAC → iPhone-Raumklang `apac` wird übersprungen). Mehrere Videos auf einmal, Probehören, Teilen einzeln/alle. Nichts wird gespeichert. **Unkomprimierter Ton (PCM, seit v633)** → WAV mit denselben Tonwerten (`pcmOf`, `wavEdit`; 16/24/32 Bit, Float, beide Byte-Reihenfolgen): Der Nutzer filmt mit der **Blackmagic-Camera-App + Shure SM7B**, die App kann PCM oder AAC speichern. Andere Formate → Meldung. Test: `test/ton1.py <videos …>` (Pakete und dekodierter Ton bitgleich; 4,7-GB-Datei geprüft). Offen: Rückmeldung iPhone + Cubasis-Import.
 
 **In der Werkstatt:**
 - **Team-Duell** (`td`, Schlüssel/IDs `duell`, seit v623): Short zu zweit im Kampfspiel-Look (Nutzer + die Partnerin vom Kategorie-Quiz, erster Dreh geplant 29.12.2026). Ein Szenario, jeder wählt drei Pokémon, am Ende Frage an die Zuschauer. Entwurf vom Nutzer abgenommen, „Zwischenfall“ ausdrücklich gestrichen.
@@ -313,7 +313,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v632)
+## 5. Zuletzt geändert (v497–v633)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -484,6 +484,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Test: `test/colb1.py [h|v] [liquid|cloud] [Abzweig-Nummern, z. B. 1,2]`.
   - Hinweis: `stl2.py` läuft im Container mehrere Minuten (schon mit v630), besteht aber – ohne kurzes Zeitlimit starten.
 - **v632:** Neues Tool **Ton aus Video** im Hauptmenü (Abschnitt 3): Originalton als M4A ohne Umwandeln. Tool-Auswahl mit 9 Karten: iPad/iPhone quer 5 + 4, hoch 3 + 3 + 3 (Regeln in `toncard.py`, überschreiben `szcard.py`).
+- **v633:** Ton aus Video: unkomprimierter Ton (PCM, z. B. Blackmagic Camera) kommt als WAV heraus statt einer Fehlermeldung.
 
 ## 6. Entscheidungen und Gründe
 

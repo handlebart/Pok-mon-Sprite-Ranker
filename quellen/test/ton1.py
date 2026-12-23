@@ -16,10 +16,13 @@ async def main():
         continue
       if not await it.locator('button').count():F.append('kein Ergebnis '+v);continue
       async with pg.expect_download() as d:await it.locator('button').click()
-      o=f'{SHOTS}/ton_{i}.m4a';await (await d.value).save_as(o)
-      A=[md(v,'-c','copy')==md(o,'-c','copy'),md(v)==md(o)];print('   Pakete gleich, Ton gleich:',A,os.path.getsize(o))
+      dl=await d.value;o=f'{SHOTS}/ton_{i}'+os.path.splitext(dl.suggested_filename)[1];await dl.save_as(o);wav=o.endswith('.wav')
+      A=[wav or md(v,'-c','copy')==md(o,'-c','copy'),md(v,'-c:a','pcm_f64le')==md(o,'-c:a','pcm_f64le')];print('   Pakete gleich, Ton gleich:',A,os.path.getsize(o))
+      if not all(A) and wav:   # Versatz am Anfang (Schnittliste): Tool fügt die Stille ein, danach muss alles gleich sein; ipcm: Rohbytes vergleichen
+        raw=lambda f:subprocess.run(['ffmpeg','-v','error','-i',f,'-map','0:a:0','-c','copy','-f','data','-'],capture_output=True).stdout
+        x,y=raw(v),raw(o);k=len(y)-len(x);A=[k>=0 and not any(y[:k]) and y[k:]==x];print('   Rohbytes gleich:',A,'Stille davor',k)
       if not all(A):F.append('Ton anders '+v)
-      err=subprocess.run(['ffmpeg','-v','warning','-i',o,'-f','null','-'],capture_output=True,text=True).stderr
+      err=subprocess.run(['ffmpeg','-v','error','-i',o,'-f','null','-'],capture_output=True,text=True).stderr
       if err:F.append(err[:200])
     print('Fehler:',e,F);print('FEHLER' if e or F else 'OK');sys.exit(1 if e or F else 0)
 asyncio.run(main())

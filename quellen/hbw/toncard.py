@@ -8,7 +8,7 @@ def card():
       <rect width="200" height="200" rx="18" fill="#2b2f6b"/><g clip-path="url(#toR)"><rect y="14" width="200" height="98" fill="#15171c"/><g class="toF">{ho}{fr}</g>{wv}</g></svg>'''
     return f'''      <button class="toolCard" data-view="ton"><div class="in">
         <div class="prev prevTo">{svg}</div>
-        <h2>Ton aus Video</h2><p>Helfer · Originalton als M4A</p>
+        <h2>Ton aus Video</h2><p>Helfer · Originalton pur</p>
       </div></button>'''
 CSS='''
 .prevTo .toF{animation:toF 5s linear infinite}
