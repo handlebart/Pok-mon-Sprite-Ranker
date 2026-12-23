@@ -2164,7 +2164,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 624</div>
+  <div id="verTag">Version 625</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -3555,7 +3555,7 @@ async function thDraw1(){
   const pat=TH[pk];if(pat){const tl=Math.round(Math.min(W,H)*0.34);for(let y=0;y<H;y+=tl)for(let x=0;x<W;x+=tl)cx.drawImage(pat,x,y,tl,tl);}
   const vg=cx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.35,W/2,H*0.5,Math.max(W,H)*0.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,L?'rgba(60,64,80,.18)':'rgba(0,0,0,.55)');cx.fillStyle=vg;cx.fillRect(0,0,W,H);
   // Teamer: Lage und Größe
-  const Ro=vid?360:400,C=vid?[W-520,H/2]:[W/2,1090],k=Ro/TEAM_R_OUT,Ri=TEAM_R_IN*k,Rm=(Ro+Ri)/2;
+  const Ro=vid?360:440,C=vid?[W-520,H/2]:[W/2,1090],k=Ro/TEAM_R_OUT,Ri=TEAM_R_IN*k,Rm=(Ro+Ri)/2;
   const P=(r,d)=>{const a=(d-90)*Math.PI/180;return[C[0]+Math.cos(a)*r,C[1]+Math.sin(a)*r];};
   const sect=(d0,d1)=>{cx.beginPath();cx.arc(C[0],C[1],Ro,(d0-90)*Math.PI/180,(d1-90)*Math.PI/180);cx.arc(C[0],C[1],Ri,(d1-90)*Math.PI/180,(d0-90)*Math.PI/180,true);cx.closePath();};
   const line=L?'#4a4e5c':'#ffffff';
