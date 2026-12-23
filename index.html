@@ -2164,7 +2164,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 623</div>
+  <div id="verTag">Version 624</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -3561,8 +3561,8 @@ async function thDraw1(){
   const line=L?'#4a4e5c':'#ffffff';
   // Schein + dunkle Scheibe
   cx.save();cx.shadowColor=L?'rgba(90,95,120,.35)':'rgba(255,255,255,.45)';cx.shadowBlur=90;cx.fillStyle=L?'rgba(255,255,255,.75)':'rgba(30,31,36,.92)';cx.beginPath();cx.arc(C[0],C[1],Ro,0,Math.PI*2);cx.fill();cx.restore();
-  // vier Ringe (Rot außen → Grün innen) als Rahmen – das Ringe-Zeichen
-  RINGS.forEach((g,i)=>{cx.lineWidth=10*k*1.4;cx.strokeStyle=g.c;cx.globalAlpha=0.95;cx.beginPath();cx.arc(C[0],C[1],Ro+(4-i)*16*k*1.4,0,Math.PI*2);cx.stroke();});cx.globalAlpha=1;
+  // vier Ringe (Rot außen → Grün innen) als Rahmen – nur Video; in Shorts dreht sich nichts um den Teamer (v624)
+  if(vid)RINGS.forEach((g,i)=>{cx.lineWidth=10*k*1.4;cx.strokeStyle=g.c;cx.globalAlpha=0.95;cx.beginPath();cx.arc(C[0],C[1],Ro+(4-i)*16*k*1.4,0,Math.PI*2);cx.stroke();});cx.globalAlpha=1;
   for(let i=0;i<6;i++){const m=sel[i],d0=i*60,d1=d0+60;
     if(m){const ty=m.types||[];const f0=TYPE_COLORS[ty[0]]||'#cccccc',f1=TYPE_COLORS[ty[1]]||f0;
       sect(d0,d1);
