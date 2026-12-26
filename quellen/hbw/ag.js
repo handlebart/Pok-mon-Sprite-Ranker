@@ -3,7 +3,7 @@
    Ablauf (vom Nutzer): Pokémon stehen ab Sekunde 0 da → Gitter kracht runter → je Fall Akte (Polizeifoto + Delikt), Beweis (Schlüsselstelle
    erst geschwärzt), Strafe (Stempel), Ball (öffnet sich, saugt das Pokémon ein, Urteil = Ball) → alle hinter Gittern + Frage → Ausbruch,
    danach steht alles wieder wie im ersten Bild (Short läuft im Kreis).
-   Prozesse (Presets) mit 1–3 frei gewählten Pokémon in hbw-angeklagt. Kamera-Clip liegt die ganze Zeit darunter (clipBg + clipPre). */
+   Prozesse (Presets) als Trio (bis 3 Pokémon) oder Einzelfall (n:1, v634) in hbw-angeklagt, je Pokémon 1–3 Beweise (b/e + weitere in b2). Kamera-Clip liegt die ganze Zeit darunter (clipBg + clipPre). */
 (function(){
   const T=HBW.create({key:'angeklagt',title:'Angeklagt',icon:'⚖️',menu:true,autoSec:1.4,clip:true,clipBg:true,clipPre:true,
     desc:'Pokémon vor Gericht – angeklagt wegen ihrer eigenen Pokédex-Einträge. Nur Shorts.'});
@@ -15,26 +15,72 @@
   /* ---------- Bälle = Urteile ---------- */
   const BL={bew:{n:'Bewährungsball',s:'auf Bewährung',c:'#ffd02e'},knast:{n:'Knastball',s:'im Knastball',c:'#ff7a1a'},hoch:{n:'Hochsicherheitsball',s:'im Hochsicherheitsball',c:'#ff3b30'},frei:{n:'Freispruchball',s:'unschuldig',c:'#ffd54a'}};
   const BK=Object.keys(BL);
-  /* ---------- Vorgemerkte Fälle (Belege 21.12.2026 in der PokéAPI geprüft); *…* = geschwärzte Stelle ---------- */
+  /* ---------- Vorgemerkte Fälle (Belege 21.12.2026 in der PokéAPI geprüft); *…* = geschwärzte Stelle.
+     [Nr, Delikt, Beweis, Edition, Strafe, Ball, Entlastung, Edition, [weitere Beweise – nur im Einzelfall übernommen, stehen vor dem Hauptbeweis]] ---------- */
   const LIB=[
     [702,'Stromdiebstahl','Fällt die *Stromrechnung* mal unerwartet hoch aus, ist *Dedenne schuld.*','Ultrasonne','6 Monate','bew'],
-    [130,'Brandstiftung','In alten Schriften wird von einem Garados berichtet, das *ein Dorf niedergebrannt* haben soll, in dem ein Streit ausgebrochen war.','Leuchtende Perle','20 Jahre','knast'],
-    [94,'Mord','Gengar *raubt Menschen das Leben,* um einen Begleiter an seiner Seite zu haben, der wie es selbst einmal ein Mensch war.','Mond','Lebenslang','hoch'],
+    [130,'Brandstiftung','In alten Schriften wird von einem Garados berichtet, das *ein Dorf niedergebrannt* haben soll, in dem ein Streit ausgebrochen war.','Leuchtende Perle','20 Jahre','knast','','',[['Aufzeichnungen belegen, dass die *Zerstörungswut* dieses Pokémon *einen ganzen Monat* anhalten kann.', 'Alpha Saphir'], ['Es hat Aufzeichnungen zufolge in alten Zeiten *ganze Städte in Schutt und Asche* gelegt.', 'Let’s Go, Pikachu!']]],
+    [94,'Mord','Gengar *raubt Menschen das Leben,* um einen Begleiter an seiner Seite zu haben, der wie es selbst einmal ein Mensch war.','Mond','Lebenslang','hoch','','',[['Es versteckt sich im Schatten der Menschen und *absorbiert deren Wärme,* sodass die Menschen frieren.', 'Y'], ['*Unartige Kinder holt sich Gengar.* So heißt es weltweit in mündlichen Überlieferungen.', 'Ultrasonne']]],
     [509,'Trickdiebstahl','Lenkt Leute mit seinem süßen Verhalten ab und *stiehlt ihnen ihr Hab und Gut,* nur um ihren verdutzten Blick zu sehen.','Schwarz 2','2 Jahre','knast'],
-    [215,'Bandenraub','Diese raffinierten Pokémon arbeiten bisweilen zu zweit, um *Nester auszurauben.* Während eines die Eltern weglockt, *holt sich das andere die Eier.*','Purpur','5 Jahre','knast'],
-    [425,'Kindesentführung','Es heißt, dass es kleine Kinder an die Hand nehme und *ins Jenseits zerre.*','Sonne','Freispruch','frei','Es versucht, Kinder an der Hand ins Jenseits zu zerren, wird jedoch letztlich stets *von ihnen durch die Gegend gezogen.*','Leuchtende Perle'],
-    [593,'Piraterie','Dringt ein Schiff in sein Revier ein, *bringt es dieses zum Kentern* und saugt die *Lebensenergie aus der Besatzung.*','Schwarz','30 Jahre','hoch'],
-    [478,'Serientäter','Menschen und Pokémon, die ihm gefallen, *friert es mit eisiger Luft ein.* Dann nimmt es sie mit in seinen Bau und *stellt sie dort aus.*','Karmesin','Lebenslang','hoch'],
+    [215,'Bandenraub','Diese raffinierten Pokémon arbeiten bisweilen zu zweit, um *Nester auszurauben.* Während eines die Eltern weglockt, *holt sich das andere die Eier.*','Purpur','5 Jahre','knast','','',[['Dieses äußerst grausame Pokémon stellt seinen Angriff erst dann ein, wenn *der Gegner sich nicht mehr rührt.*', 'Leuchtende Perle']]],
+    [425,'Kindesentführung','Es heißt, dass es kleine Kinder an die Hand nehme und *ins Jenseits zerre.*','Sonne','Freispruch','frei','Es versucht, Kinder an der Hand ins Jenseits zu zerren, wird jedoch letztlich stets *von ihnen durch die Gegend gezogen.*','Leuchtende Perle',[['So manches *kleine Kind soll schon verschwunden sein,* weil es ein Driftlon festhielt, das es mit einem Ballon verwechselt hatte.', 'Karmesin'], ['Sein runder Körper ist mit vielen Seelen gefüllt. Jedes Mal, wenn es *jemanden entführt, wird es größer.*', 'Ultrasonne']]],
+    [593,'Piraterie','Dringt ein Schiff in sein Revier ein, *bringt es dieses zum Kentern* und saugt die *Lebensenergie aus der Besatzung.*','Schwarz','30 Jahre','hoch','','',[['Es heißt, am Meeresboden gebe es *einen Palast aus Schiffen, die es versenkt hat.*', 'Schwarz 2'], ['Man sagt, es würde *Menschen in die Tiefen des Meeres hinabzerren* und ihnen das Leben rauben.', 'Ultramond']]],
+    [478,'Serientäter','Menschen und Pokémon, die ihm gefallen, *friert es mit eisiger Luft ein.* Dann nimmt es sie mit in seinen Bau und *stellt sie dort aus.*','Karmesin','Lebenslang','hoch','','',[['Legenden zufolge belegt es Männer, die Böses tun, mit einem *tödlichen Fluch.*', 'Legenden: Arceus'], ['Es frisst am liebsten *Männerseelen.*', 'Mond']]],
     [430,'Bandenchef','Untergebene Kramurx, die beim Beutefang versagen und Kramshef damit enttäuschen, *jagt es bis ans Ende der Welt,* um sie zu bestrafen.','Mond','Lebenslang','hoch'],
-    [687,'Drahtzieher','Seine hypnotischen Kräfte sind unfassbar stark. Hat es sich ein Opfer gefügig gemacht, *verliert dieses jegliche Erinnerung* an den Vorfall.','Karmesin','15 Jahre','hoch'],
-    [97,'Entführung','Es trägt ein Pendel. Man berichtet von einem Vorfall, bei dem es *ein Kind mitnahm,* das es zuvor hypnotisiert hatte.','X','1 Jahr','bew','Manchmal *unterstützt es das medizinische Personal* in Krankenhäusern, wenn Patienten an Schlaflosigkeit leiden.','Ultramond'],
-    [859,'Einbruch','Es *schleicht sich in Häuser ein* und geht dort auf *Diebeszug.*','Schild','3 Jahre','knast']];
+    [687,'Drahtzieher','Seine hypnotischen Kräfte sind unfassbar stark. Hat es sich ein Opfer gefügig gemacht, *verliert dieses jegliche Erinnerung* an den Vorfall.','Karmesin','15 Jahre','hoch','','',[['Man erzählt sich, dass die hypnotischen Kräfte dieses Pokémon mit einigen *geschichtsträchtigen Ereignissen* in Verbindung stehen.', 'Schild']]],
+    [97,'Entführung','Es trägt ein Pendel. Man berichtet von einem Vorfall, bei dem es *ein Kind mitnahm,* das es zuvor hypnotisiert hatte.','X','1 Jahr','bew','Manchmal *unterstützt es das medizinische Personal* in Krankenhäusern, wenn Patienten an Schlaflosigkeit leiden.','Ultramond',[['Wenn es hungrig ist, versetzt es die Menschen, die es trifft, in Schlaf, *um ihre Träume zu fressen.*', 'HeartGold']]],
+    [859,'Einbruch','Es *schleicht sich in Häuser ein* und geht dort auf *Diebeszug.*','Schild','3 Jahre','knast'],
+    [778,'Mord','Ein Trainer, der durch einen Windstoß Mimigmas wahre Gestalt unter seinem Lumpen erblickte, *starb am selben Abend einen qualvollen Tod.*','Ultramond','10 Jahre','bew','Es versteckt seine schreckliche Gestalt unter einem Lumpen, um sich Menschen und anderen Pokémon zu nähern. *Oft fühlt es sich einsam.*','Mond',[['Niemand weiß, wie es wirklich aussieht. Ein Forscher, der unter seinen Lumpen blickte, soll sich *buchstäblich zu Tode erschreckt* haben.','Sonne']]],
+    [608,'Seelenraub','Es *streift durch Krankenhäuser* und wartet darauf, *dass Menschen verscheiden.*','Purpur','25 Jahre','hoch','','',[['Es gibt sich als Lampe aus und lungert in Städten herum. Entdeckt es einen Menschen, *dessen Todesstunde naht, folgt es ihm leise.*','Schild'],['Es erscheint im Augenblick des Todes und *verschlingt die Seele des Verblichenen* sofort, nachdem sie den Körper verlassen hat.','Karmesin']]],
+    [709,'Menschenfresser','Es wird dafür gefürchtet, *Menschen zu fressen,* die Bäume im Wald fällen.','Schwert','Lebenslang','hoch','Es ist *nett zu allen Lebewesen,* die im Wald leben.','Sonne',[['Wer einen Baum im Wald eines Trombork fällt, wird *tödlich verflucht.*','Mond']]],
+    [93,'Mordversuch','Dieses Pokémon wird versuchen, *an dir zu lecken und dein Leben zu stehlen.*','Omega Rubin','15 Jahre','hoch','','',[['In mondlosen Nächten sucht es nach Opfern, die es *mit einem Fluch belegen* kann.','Ultrasonne']]],
+    [607,'Seelenraub','Es entzündet ein Licht und gibt vor, anderen den Weg zu weisen, doch eigentlich *saugt es ihnen dabei die Lebensenergie aus.*','Purpur','12 Jahre','knast','','',[['Wer vom Weg abkommt, wird von ihm *an der Hand genommen und ins Jenseits gelockt.*','Schwert']]],
+    [609,'Seelenraub','Es *saugt die Seelen seiner Opfer aus und verbrennt sie.*','Schwarz','Lebenslang','hoch'],
+    [292,'Seelendiebstahl','Ein weggeworfener Käferpanzer, der zum Leben erwachte. Schaut man hinein, *stiehlt es einem die Seele.*','Diamant','9 Jahre','knast'],
+    [302,'Seelendiebstahl','Es ist gefürchtet, da man sagt, *es stehle die Seelen der Menschen,* wenn seine Edelsteinaugen furchterregend funkeln.','Mond','9 Jahre','knast'],
+    [679,'Mordversuch','Es wickelt ein blaues Tuch um den Arm von Menschen, die seinen Schwertgriff ergreifen, und *absorbiert deren Lebensenergie, bis sie zusammenbrechen.*','Y','18 Jahre','hoch'],
+    [770,'Serientäter','Kleine Pokémon *verschluckt es lebendig* und saugt ihnen die Lebensenergie aus.','Ultrasonne','Lebenslang','hoch'],
+    [1013,'Hinterhalt','Es *gibt sich als Tee aus* und versucht jenen, die es versehentlich trinken, *die Lebensenergie auszusaugen.*','Karmesin','4 Jahre','bew','Allerdings wird es *oft durchschaut.*','Karmesin'],
+    [711,'Entführung','In Neumondnächten klopft Pumpdjinn an die Eingangstüren der Häuser. *Wer sie ihm öffnet,* wird von ihm *ins Jenseits entführt.*','Schild','20 Jahre','hoch'],
+    [477,'Auftragsentführung','Über Radiowellen empfängt es *Befehle aus dem Jenseits, Menschen und Pokémon zu entführen.*','Schwert','25 Jahre','hoch','In seltenen Fällen nimmt es *versehentlich* auch jene mit, deren Zeit noch nicht gekommen ist.','Legenden: Arceus',[['Es verschluckt Beute im Ganzen mit dem Maul an seinem Bauch, *verspeist aber nur ihre Seele.* Den Körper *spuckt es wieder aus.*','Schild']]],
+    [575,'Kindesentführung','Es *lullt Kinder mittels Hypnose in den Schlaf und entführt sie.*','Karmesin','20 Jahre','hoch'],
+    [355,'Verschleppung','Man sagt, es suche sich *unartige Kinder und verschleppe sie* nachts an einen unbekannten Ort.','HeartGold','15 Jahre','knast','','',[['In tiefster Nacht durchstreift es auf der Suche nach Kindern die Stadt. *Ihre Lebensenergie ist seine Leibspeise.*','Karmesin']]],
+    [55,'Selbstjustiz','Alten Legenden zufolge werden jene Menschen, die es wagen, seinen Fluss zu verschmutzen, von Entoron *ins Wasser gezerrt und entführt.*','Schild','2 Jahre','bew'],
+    [615,'Verschleppung','Mit seinen Ketten aus Eis *friert es jeden ein,* der ihm über den Weg läuft. Dann *verschleppt es sein Opfer* an einen unbekannten Ort.','Schwert','16 Jahre','hoch'],
+    [720,'Schlossdiebstahl','Legenden zufolge hat es einst *ein ganzes Schloss gestohlen,* weil es den darin versteckten Schatz für sich haben wollte.','Omega Rubin','50 Jahre','hoch'],
+    [198,'Juwelenraub','Dieses Pokémon hat ein großes Interesse an allem, was funkelt und glitzert. *Es stiehlt auch Ringe von Frauen.*','Omega Rubin','3 Jahre','knast'],
+    [52,'Diebstahl','Es liebt glitzernde, runde Gegenstände und *stiehlt diese bei jeder Gelegenheit.*','Let’s Go, Pikachu!','8 Monate','bew'],
+    [828,'Diebstahl','Es *markiert heimlich die Beute,* auf die es ein Auge geworfen hat. Dann folgt es dem Geruch und *stiehlt sie,* wenn sich die Gelegenheit bietet.','Schwert','3 Jahre','knast'],
+    [414,'Honigdiebstahl','Nachts fliegt es emsig umher und *stiehlt, während Wadribie schläft,* Honig aus dessen Nest.','Y','6 Monate','bew'],
+    [589,'Muschelraub','Es *stiehlt die Muschel eines Schnuthelms* und vollendet damit seine Ganzkörperrüstung.','Schwert','2 Jahre','knast'],
+    [959,'Plünderung','Es *schleppt alles mit sich nach Hause,* was ihm gefällt.','Purpur','4 Jahre','knast'],
+    [780,'Brandstiftung','Wenn eines der Kinder, mit denen es befreundet ist, von jemandem gehänselt wird, sucht es *das Haus des Übeltäters auf und brennt es nieder.*','Ultrasonne','2 Jahre','bew','Es ist *sehr freundlich und liebt Kinder.* Häufig kommt es aus den Bergen herab in die Städte, um mit seinen kleinen Freunden zu spielen.','Mond'],
+    [797,'Waldbrand','Diese Ultrabestie wurde dabei gesichtet, wie sie mithilfe des Gases, das aus ihren beiden Armen strömt, *große Waldflächen niederbrannte.*','Mond','30 Jahre','hoch'],
+    [635,'Zerstörungswut','In zahlreichen alten Sagen wird von Trikephalo berichtet, die *ganze Dörfer in Schutt und Asche* gelegt haben.','Schwert','Lebenslang','hoch'],
+    [623,'Zerstörungswut','Löst sich das Siegel auf seiner Brust, gerät es völlig außer Kontrolle und *legt ganze Städte in Schutt und Asche.*','Ultramond','25 Jahre','hoch'],
+    [248,'Sachbeschädigung','Berge, die ihm im Weg stehen, reißt es ein und *Häuser macht es dem Erdboden gleich.*','Ultramond','20 Jahre','hoch'],
+    [399,'Sachbeschädigung','Bisweilen spazieren sie seelenruhig ins Dorf und *nagen die dortigen Häuser an.*','Legenden: Arceus','3 Monate','bew'],
+    [1025,'Giftanschlag','Es gibt anderen *giftige Mochi zu essen,* die Kräfte und Begierden wecken, kettet sie so an sich und *kontrolliert sie.*','Karmesin','Lebenslang','hoch'],
+    [318,'Piraterie','Dieses Pokémon hat *schon viele Boote versenkt.*','Omega Rubin','7 Jahre','knast'],
+    [691,'Piraterie','Dringen Tankschiffe in sein Revier ein, *versenkt es diese mithilfe eines Giftes,* das selbst Metall zum Korrodieren bringt.','Schwert','15 Jahre','hoch'],
+    [571,'Massenbetrug','Es kann nicht nur seine Gestalt verändern, sondern auch Illusionen erzeugen, um *auf einen Schlag mehrere Hundert Menschen zu täuschen.*','Ultrasonne','5 Jahre','bew','Es kann auf einen Schlag große Massen von Menschen täuschen und kreiert Illusionen, *um sein Revier zu schützen.*','Purpur'],
+    [758,'Freiheitsberaubung','Zuerst benebelt es Gegner mit Giftgas, um sie danach mit fesselnden Körperbewegungen zu betören und *zu ergebenen Dienern zu machen.*','Karmesin','6 Jahre','knast'],
+    [57,'Körperverletzung','Es *verprügelt jeden, der es nervt,* auch wenn es ihn *bis ans Ende der Welt verfolgen* muss.','Kristall','4 Jahre','knast'],
+    [38,'Verfluchung','Dieses Pokémon ist sehr rachsüchtig. Wer seinen Groll provoziert, den verfolgt bis in seine Nachkommenschaft *ein tausendjähriger Fluch.*','Ultrasonne','1000 Jahre','hoch'],
+    [81,'Sabotage','Da Magnetilo *Stromausfälle verursacht,* werden in vielen Kraftwerken Radiowellen ausgesendet, die es nicht leiden kann, um es zu vertreiben.','Ultrasonne','9 Monate','bew'],
+    [359,'Katastrophen','Jedes Mal, wenn Absol sich den Menschen zeigt, *endet dies in einer Katastrophe* wie Erdbeben oder Sturmflut.','Omega Rubin','Freispruch','frei','Es heißt, Absol sei ein Unheilsbote, doch in Wahrheit hat es ein sanftes Wesen. *Es warnt die Menschen* vor drohenden Katastrophen.','Mond'],
+    [125,'Stromausfall','Für die *Hälfte aller plötzlichen Stromausfälle* sind Elektek verantwortlich. Sie belagern gerne Kraftwerke und *zapfen ihnen Strom ab.*','Sonne','Freispruch','frei','Es wird oft für Stromausfälle verantwortlich gemacht, doch viel häufiger handelt es sich um eine Folge *menschlichen Fehlverhaltens.*','Ultramond'],
+    [491,'Folter','Es vertreibt Eindringlinge aus seinem Revier, indem es sie in Schlaf versetzt und *mit Alpträumen quält.*','X','Freispruch','frei','Verursacht bei in der Nähe Stehenden Alpträume. Dies tut es aber *nur, um sich zu schützen.*','Schwarz']];
   const words=t=>String(t||'').trim().split(/\s+/).filter(Boolean);
   function star(t){let on=false;const w=[],m=[];words(t).forEach((x,i)=>{if(x[0]==='*'){on=true;x=x.slice(1);}let off=false;if(x.endsWith('*')){off=true;x=x.slice(0,-1);}w.push(x);if(on)m.push(i);if(off)on=false;});return{t:w.join(' '),m};}
   const NOCASE=()=>({p:null,d:'',b:{t:'',m:[]},e:'',s:'',k:'knast',x:{t:'',m:[]},xe:''});
-  const fromLib=l=>({p:l[0],d:l[1],b:star(l[2]),e:l[3],s:l[4],k:l[5],x:star(l[6]),xe:l[7]||''});
-  const lib=id=>fromLib(LIB.find(l=>l[0]===id));
-  const QS='Diese # Pokémon gehören ins Gefängnis',QE='Welches Urteil war falsch?';
+  // Beweise eines Falls als Liste (v634): erster in b/e (wie vor v634), weitere in b2 – der schlimmste steht zuletzt
+  const MAXB=3,PS=c=>[{t:c.b.t,m:c.b.m,e:c.e}].concat(Array.isArray(c.b2)?c.b2:[]),PF=c=>PS(c).filter(b=>b.t);
+  function setPS(c,a){a=a.slice(0,MAXB);const f=a[0]||{t:'',m:[],e:''};c.b={t:f.t,m:f.m||[]};c.e=f.e||'';if(a.length>1)c.b2=a.slice(1);else delete c.b2;}
+  const fromLib=(l,all)=>{const c={p:l[0],d:l[1],b:star(l[2]),e:l[3],s:l[4],k:l[5],x:star(l[6]),xe:l[7]||''};
+    if(all&&l[8])setPS(c,l[8].concat([[l[2],l[3]]]).map(b=>Object.assign(star(b[0]),{e:b[1]})));return c;};
+  const lib=(id,all)=>fromLib(LIB.find(l=>l[0]===id),all);
+  const QS='Diese # Pokémon gehören ins Gefängnis',QE='Welches Urteil war falsch?',QS1='Gehört dieses Pokémon ins Gefängnis?',QE1='War das Urteil gerecht?';
   const demo=()=>({t:'Knast-Trio 1',q:QS,f:QE,c:[lib(702),lib(130),lib(94)]});
 
   let S=T.load({list:null,cur:0,lay:{},snd:true,rv:false,ti:true,px:true,th:{}});
@@ -43,7 +89,7 @@
   if(!(S.cur>=0&&S.cur<S.list.length))S.cur=0;
   if(!S.lay||typeof S.lay!=='object')S.lay={};if(!S.th||typeof S.th!=='object')S.th={};
   const save=()=>T.saveOwn({list:S.list,cur:S.cur,lay:S.lay,snd:S.snd,rv:S.rv,ti:S.ti,px:S.px,th:S.th});
-  const PR=()=>S.list[S.cur],CS=()=>PR().c.filter(c=>c.p);
+  const PR=()=>S.list[S.cur],solo=()=>PR().n===1,vis=s=>s.n===1?s.c.slice(0,1):s.c,CS=()=>vis(PR()).filter(c=>c.p);   // Einzelfall zeigt nur den ersten Platz, die anderen bleiben gespeichert
   const title=()=>(PR().q||'').replace('#',CS().length||3);
   const pen=c=>c.s||(c.k==='frei'?'Freispruch':'Schuldig');
 
@@ -134,10 +180,10 @@
     d.innerHTML=`<div class="tab">Akte Nr. ${String(o.p).padStart(3,'0')}</div><div class="foto"><div class="wl">${li}</div></div>
       <div class="sch g"><b>${E(nm(o.p))}</b><span>#${String(o.p).padStart(3,'0')}</span><span>${mtr(hh)}</span></div>
       <div class="sch k"><b>${E(nm(o.p))}</b><span>${E(o.d||'')}</span></div>
-      <div class="pap a"></div><div class="pap x"></div><div class="del"><b>${E(o.d?o.d+'!':'Angeklagt!')}</b></div>
+      ${PF(o).map((b,j)=>`<div class="pap p${j}"></div>`).join('')}<div class="pap x"></div><div class="del"><b>${E(o.d?o.d+'!':'Angeklagt!')}</b></div>
       <div class="st${o.k==='frei'?' fr':''}"><b>${E(pen(o))}</b><span>${E(BL[o.k].s)}</span></div>`;
     p.style.left=(24.5-p._w/2)+'em';p.style.bottom='2em';d.querySelector('.foto').appendChild(p);
-    paper(d.querySelector('.pap.a'),'Beweisstück A',o.b,o.e);if(o.x&&o.x.t)paper(d.querySelector('.pap.x'),'Entlastung',o.x,o.xe);
+    PF(o).forEach((b,j)=>paper(d.querySelector('.pap.p'+j),'Beweisstück '+'ABC'[j],b,b.e));if(o.x&&o.x.t)paper(d.querySelector('.pap.x'),'Entlastung',o.x,o.xe);
     return d;}
   function paper(el,h,b,ed){const w=words(b.t),m=new Set(b.m||[]);let out='',i=0;
     while(i<w.length){if(m.has(i)){let j=i;while(j+1<w.length&&m.has(j+1))j++;out+=`<mark>${E(w.slice(i,j+1).join(' '))}</mark> `;i=j+1;}else{out+=E(w[i])+' ';i++;}}
@@ -146,15 +192,16 @@
     fit(d.querySelector('.sch.g b'),5,2.2,19.5);fit(d.querySelector('.sch.k b'),4.4,2.2,24);fit(d.querySelector('.sch.k span'),3,1.7,24);
     d.querySelectorAll('.pap p').forEach(p=>fit(p,5.4,2.3,36.5,31.5));}
   function buildFile(i,st){const o=CS()[i];fh.innerHTML='';fx.innerHTML='';if(!o)return null;const d=fileEl(o);fh.appendChild(d);ak.classList.add('on');fitFile(d);if(st)d.classList.add(...st.split(' '));return d;}
+  const pap=(d,j)=>d&&d.querySelector('.pap.p'+j),papOn=(d,j,op)=>{const p=pap(d,j);if(p){p.classList.add('on');if(op)p.classList.add('op');}};
   function clear(){T.layer.querySelectorAll('.ag-cf').forEach(e=>e.remove());pks.className='ag-pks';bsE.className='ag-bs';labs.className='ag-labs';barE.className='ag-bars';ak.className='ag-ak';fh.className='ag-fh';fh.innerHTML='';fx.innerHTML='';red.className='ag-red';}
   // Grundbild = Sekunde 0 (und Bild nach dem Ausbruch)
   function build(){applyLay();clear();buildCage();buildRow(0);setTitle(title());pks.classList.add('on');}
   function endPic(){pks.classList.remove('on');bsE.classList.add('on');labs.classList.add('on');barE.classList.add('on');ak.className='ag-ak';labs.querySelectorAll('b').forEach(b=>fit(b,5.6,2.4,24));setTitle(PR().f||'','end');}
   const idle=()=>!T.busy&&!T.autoOn&&!(T.clipBusy&&T.clipBusy())&&T.stepIdx<0;
-  let PV='s',ARR=false,sel='ak';
+  let PV='s',PVN=0,ARR=false,sel='ak';
   function draw(){build();
-    if(ARR){if(sel==='ak'){pks.classList.remove('on');buildRow(1);buildFile(0,'sm pa op st');}else barE.classList.add('on');return;}
-    if(PV==='e')endPic();else if(PV!=='s'){const i=CS().indexOf(PR().c[+PV]);if(i>=0){pks.classList.remove('on');buildRow(i);const d=buildFile(i,PR().c[+PV].b.t?'sm pa op':'de');if(PVX&&PR().c[+PV].x.t)d.classList.add('px');}}}
+    if(ARR){if(sel==='ak'){pks.classList.remove('on');buildRow(1);const d=buildFile(0,'sm st');if(d)PF(CS()[0]).forEach((b,j)=>papOn(d,j,1));}else barE.classList.add('on');return;}
+    if(PV==='e')endPic();else if(PV!=='s'){const i=CS().indexOf(PR().c[+PV]);if(i>=0){pks.classList.remove('on');buildRow(i);const c=PR().c[+PV],n=PF(c).length,d=buildFile(i,n?'sm':'de');if(n){const j=PF(c).findIndex(b=>b.t===(PS(c)[PVN]||{}).t);for(let k=0;k<=(PVX?n-1:Math.max(0,j));k++)papOn(d,k,1);}if(PVX&&c.x.t)d.classList.add('sm','px');}}}
   let PVX=false,pvT=0;
   function preview(now){clearTimeout(pvT);pvT=setTimeout(()=>{if(!idle()||!T.active)return;draw();loadAll().then(()=>{if(idle()&&T.active)draw();});},now?0:60);}
 
@@ -171,7 +218,8 @@
     d.classList.add('fl');SND.shot();await W(230);
     d.classList.add('de');SND.slam();shake(1.4,300);await an(d.querySelector('.del'),[{transform:'rotate(-6deg) scale(2.6)',opacity:0},{transform:'rotate(-6deg) scale(.93)',opacity:1,offset:.6},{transform:'rotate(-6deg)'}],260,'ease-in');}
   const file=()=>fh.lastElementChild;
-  function reveal(d,quiet){if(!d||d.classList.contains('op'))return;d.classList.add('op');if(!quiet)SND.mark();}
+  function reveal(d,j,quiet){const p=pap(d,j);if(!p||p.classList.contains('op'))return;p.classList.add('op');if(!quiet)SND.mark();}
+  const showAll=d=>d&&d.querySelectorAll('.pap:not(.x)').forEach((p,j)=>{papOn(d,j);reveal(d,j,1);});
   let rvT=0;
   async function run(k){const st=STEPS[k];if(!st)return;
     if(st.a==='gate'){clear();buildCage();buildRow(0);setTitle(title());pks.classList.add('on');
@@ -182,11 +230,11 @@
       if(st.i===0){barE.classList.remove('on');pks.classList.remove('on');labs.querySelectorAll('.ag-ex').forEach(x=>x.remove());
         an(cage,[{opacity:1},{opacity:1}],10);}
       ak.classList.add('on');await fileIn(st.i);return;}
-    if(st.a==='proof'){SND.paper();d.classList.add('sm','pa');await W(420);
-      if(!S.rv){clearTimeout(rvT);rvT=setTimeout(()=>reveal(d),1100);}return;}
-    if(st.a==='open'){reveal(d);await W(300);return;}
-    if(st.a==='exo'){clearTimeout(rvT);reveal(d,1);SND.paper();d.classList.add('px');await W(420);SND.mark();return;}
-    if(st.a==='pen'){clearTimeout(rvT);d.classList.add('sm');if(CS()[st.i].b.t)d.classList.add('pa');reveal(d,1);d.classList.add('st');SND.stamp();setTimeout(()=>shake(2,360),120);
+    if(st.a==='proof'){clearTimeout(rvT);for(let k=0;k<st.j;k++)reveal(d,k,1);SND.paper();d.classList.add('sm');papOn(d,st.j);await W(420);
+      if(!S.rv){clearTimeout(rvT);rvT=setTimeout(()=>reveal(d,st.j),1100);}return;}
+    if(st.a==='open'){reveal(d,st.j);await W(300);return;}
+    if(st.a==='exo'){clearTimeout(rvT);showAll(d);SND.paper();d.classList.add('sm');d.classList.add('px');await W(420);SND.mark();return;}
+    if(st.a==='pen'){clearTimeout(rvT);d.classList.add('sm');showAll(d);d.classList.add('st');SND.stamp();setTimeout(()=>shake(2,360),120);
       await an(d.querySelector('.st'),[{transform:'rotate(-11deg) scale(3)',opacity:0},{transform:'rotate(-11deg) scale(.9)',opacity:1,offset:.45},{transform:'rotate(-11deg) scale(1.04)',offset:.7},{transform:'rotate(-11deg)'}],360,'ease-in');return;}
     if(st.a==='ball'){await ballRun(st.i,d);return;}
     if(st.a==='ask'){await askRun();return;}
@@ -233,7 +281,7 @@
   /* ---------- Ablauf ---------- */
   let STEPS=[];
   function steps(){const c=CS();if(!c.length)return[];const st=[{a:'gate',l:'Gitter kracht runter'}];
-    c.forEach((o,i)=>{const n=nm(o.p);st.push({a:'file',i,l:'Akte: '+n});if(o.b.t){st.push({a:'proof',i,l:'Beweis: '+n});if(S.rv&&o.b.m.length)st.push({a:'open',i,l:'Schwärzung weg: '+n});}
+    c.forEach((o,i)=>{const n=nm(o.p);st.push({a:'file',i,l:'Akte: '+n});const B=PF(o);B.forEach((b,j)=>{const z=B.length>1?' '+(j+1):'';st.push({a:'proof',i,j,l:'Beweis'+z+': '+n});if(S.rv&&b.m.length)st.push({a:'open',i,j,l:'Schwärzung weg'+(z&&' (Beweis'+z+')')+': '+n});});
       if(o.x&&o.x.t)st.push({a:'exo',i,l:'Entlastung: '+n});st.push({a:'pen',i,l:'Strafe: '+pen(o)});st.push({a:'ball',i,l:BL[o.k].n+': '+n});});
     st.push({a:'ask',l:'Frage: '+(PR().f||'alle hinter Gittern')});st.push({a:'out',l:'Ausbruch (zurück zum ersten Bild)'});return st;}
   const EST={gate:780,file:1000,proof:430,open:310,exo:430,pen:370,ask:1500,out:2000},EB={bew:3250,knast:2900,hoch:3200,frei:3500};
@@ -243,8 +291,9 @@
 
   /* ---------- Bedienung ---------- */
   T.group('Prozesse',`<div id="angeklagt-list" class="ag-list"></div>
-    <div class="bar"><button class="pri" id="angeklagt-new">＋ Neuer Prozess</button><button id="angeklagt-dup">⧉ Kopie</button><button id="angeklagt-del">✕ Löschen</button></div>
-    <p class="hint">Je Prozess bis zu 3 Angeklagte. Antippen lädt, Änderungen werden direkt gespeichert.</p>
+    <div class="bar"><button class="pri" id="angeklagt-new">＋ Trio</button><button class="pri" id="angeklagt-new1">＋ Einzelfall</button><button id="angeklagt-dup">⧉ Kopie</button><button id="angeklagt-del">✕ Löschen</button></div>
+    <p class="hint">Antippen lädt, Änderungen werden direkt gespeichert.</p>
+    <div class="bar">Art: <span class="seg" id="angeklagt-n"><button data-n="3">👥 Trio</button><button data-n="1">👤 Einzelfall</button></span></div>
     <div class="bar"><label style="flex:1 1 100%">Name <input id="angeklagt-t" style="width:100%"></label>
       <label style="flex:1 1 100%">Überschrift am Anfang <input id="angeklagt-q" style="width:100%"></label>
       <label style="flex:1 1 100%">Frage am Ende <input id="angeklagt-f" style="width:100%"></label></div>
@@ -265,19 +314,25 @@
   T.order(['Ablauf','Prozesse','Angeklagte','Clip','Thumbnail','Anordnen','Bühne'],['Bühne']);
   const busyMsg=()=>T.status('Erst den Ablauf beenden (⟲ Zurück auf Anfang).');
   const touched=()=>{save();if(idle()){STEPS=steps();T.updFlow();}listUI();pvUI();thUI();preview();};
-  function listUI(){$('list').innerHTML=S.list.map((s,i)=>{const c=s.c.filter(o=>o.p);return `<button class="ag-pc${i===S.cur?' on':''}" data-i="${i}"><b>${E(s.t||'Prozess')}</b><div class="tm">${c.map(o=>`<span><img src="${HBW.art(o.p)}" alt="" loading="lazy"><i style="background:${BL[o.k].c}"></i></span>`).join('')||'<em>noch niemand angeklagt</em>'}</div></button>`;}).join('');
+  function listUI(){$('list').innerHTML=S.list.map((s,i)=>{const c=vis(s).filter(o=>o.p);return `<button class="ag-pc${i===S.cur?' on':''}" data-i="${i}"><b>${E(s.t||'Prozess')}</b><div class="tm">${c.map(o=>`<span><img src="${HBW.art(o.p)}" alt="" loading="lazy"><i style="background:${BL[o.k].c}"></i></span>`).join('')||'<em>noch niemand angeklagt</em>'}</div></button>`;}).join('');
     $('list').querySelectorAll('.ag-pc').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i===S.cur)return;if(!idle()){busyMsg();return;}S.cur=i;all();});}
   function all(){PV='s';headUI();casesUI();thReset();touched();}
-  function headUI(){const s=PR();$('t').value=s.t||'';$('q').value=s.q||'';$('f').value=s.f||'';}
+  const TH0='Wer muss in den Knast?',TH1='Schuldig oder nicht?';
+  // Trio ↔ Einzelfall: Standardtexte wechseln mit, eigene bleiben; Angeklagte gehen nie verloren
+  function setN(n){const s=PR();if((s.n===1)===(n===1))return;if(n===1)s.n=1;else delete s.n;
+    const sw=(k,a,b)=>{if(s[k]===(n===1?a:b))s[k]=n===1?b:a;};sw('q',QS,QS1);sw('f',QE,QE1);if(s.th&&s.th.b===(n===1?TH0:TH1))delete s.th.b;if(s.th)delete s.th.m;all();}
+  $('n').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!idle()){busyMsg();return;}setN(+b.dataset.n);});
+  function headUI(){const s=PR();$('n').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(+b.dataset.n===1)===solo()));$('t').value=s.t||'';$('q').value=s.q||'';$('f').value=s.f||'';}
   $('t').oninput=()=>{PR().t=$('t').value;save();listUI();};
   $('q').oninput=()=>{PR().q=$('q').value;PV='s';touched();};$('f').oninput=()=>{PR().f=$('f').value;PV='e';touched();};
   const guard=f=>()=>{if(!idle()){busyMsg();return;}f();};
-  $('new').onclick=guard(()=>{let n=S.list.length+1;while(S.list.some(s=>s.t==='Prozess '+n))n++;S.list.push({t:'Prozess '+n,q:QS,f:QE,c:[NOCASE(),NOCASE(),NOCASE()]});S.cur=S.list.length-1;all();T.status('Neuer Prozess – jetzt die Angeklagten wählen.');});
+  const mk=one=>guard(()=>{const w=one?'Einzelfall ':'Prozess ';let n=S.list.length+1;while(S.list.some(s=>s.t===w+n))n++;const s={t:w+n,q:one?QS1:QS,f:one?QE1:QE,c:[NOCASE(),NOCASE(),NOCASE()]};if(one)s.n=1;S.list.push(s);S.cur=S.list.length-1;all();T.status(one?'Neuer Einzelfall – jetzt den Angeklagten wählen.':'Neuer Prozess – jetzt die Angeklagten wählen.');});
+  $('new').onclick=mk(0);$('new1').onclick=mk(1);
   $('dup').onclick=guard(()=>{const c=JSON.parse(JSON.stringify(PR()));c.t=(c.t||'')+' (Kopie)';S.list.splice(S.cur+1,0,c);S.cur++;all();});
   $('del').onclick=guard(()=>{if(!confirm('Prozess „'+(PR().t||'')+'“ löschen?'))return;S.list.splice(S.cur,1);if(!S.list.length)S.list=[demo()];S.cur=Math.max(0,S.cur-1);all();});
-  function pvUI(){const o=[['s','Anfang']].concat(PR().c.map((c,i)=>c.p?[String(i),nm(c.p)]:null).filter(Boolean),[['e','Finale']]);if(!o.some(x=>x[0]===PV))PV='s';
+  function pvUI(){const o=[['s','Anfang']].concat(vis(PR()).map((c,i)=>c.p?[String(i),nm(c.p)]:null).filter(Boolean),[['e','Finale']]);if(!o.some(x=>x[0]===PV))PV='s';
     $('pv').innerHTML=o.map(([k,n])=>`<button data-k="${k}" class="${k===PV?'on':''}">${E(n)}</button>`).join('');
-    $('pv').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!idle()){busyMsg();return;}PV=b.dataset.k;PVX=false;pvUI();preview(1);});}
+    $('pv').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!idle()){busyMsg();return;}PV=b.dataset.k;PVX=false;PVN=0;pvUI();preview(1);});}
 
   /* ---------- Pokédex ---------- */
   const ED={red:'Rot',blue:'Blau',yellow:'Gelb',gold:'Gold',silver:'Silber',crystal:'Kristall',ruby:'Rubin',sapphire:'Saphir',emerald:'Smaragd',firered:'Feuerrot',leafgreen:'Blattgrün',diamond:'Diamant',pearl:'Perl',platinum:'Platin',
@@ -285,25 +340,39 @@
     'lets-go-pikachu':'Let’s Go, Pikachu!','lets-go-eevee':'Let’s Go, Evoli!',sword:'Schwert',shield:'Schild','brilliant-diamond':'Strahlender Diamant','shining-pearl':'Leuchtende Perle','legends-arceus':'Legenden: Arceus',scarlet:'Karmesin',violet:'Purpur','legends-za':'Legenden: Z-A'};
   const clean=t=>t.replace(/\u00ad\s*/g,'').replace(/\s+/g,' ').replace(/([a-zäöüß])- (?!und\b|oder\b|bzw)([a-zäöüß])/g,'$1$2').trim();
   const CRIME=/(st[ie]*hl|stahl|klau|raub|rauben|dieb|beute|opfer|töt|tödlich|mord|leben|seele|jenseits|entführ|verschw[iau]nd|verschlepp|zerr|kinder|kind\b|gift|brenn|brannt|zerstör|vernicht|verwüst|angreif|greift|attack|fr[ie]ss|frisst|verschling|versenk|kentern|hypnot|fluch|flüche|grausam|brutal|hinterhält|heimtück|täusch|betrüg|lüg|reißt|zerreiß|zerfetz|erstick|würg|lock|falle|gefäng|quäl|wüt|rache|streich|gefähr|schreck|blut|schuld)/i;
-  async function dex(i,box){if(!box.hidden){box.hidden=true;return;}const id=PR().c[i].p;if(!id)return;box.hidden=false;box.innerHTML='<p class="hint">Lade Pokédex-Einträge …</p>';
+  let DX=null;   // offenes Pokédex-Fenster {i,id,L}: bleibt beim Übernehmen offen, damit mehrere Beweise nacheinander gehen
+  const dexOpen=i=>DX&&DX.i===i&&DX.id===PR().c[i].p&&DX.pr===PR();
+  function dexHTML(i){const c=PR().c[i],B=PS(c),L=DX.L;if(!L)return'<p class="hint">Lade Pokédex-Einträge …</p>';
+    return L.length?`<p class="hint">Verdächtige Einträge zuerst 🚨 · bis zu ${MAXB} Beweise antippen, der schlimmste am besten zuletzt.</p>`+L.map((e,j)=>{const n=B.findIndex(b=>b.t===e.t),x=c.x.t===e.t;
+      return `<div class="ag-dx"><p>${e.c?'🚨 ':''}${E(e.t).split(' ').map(w=>CRIME.test(w)?`<b>${w}</b>`:w).join(' ')}</p><small>${E(e.v.join(', '))}</small><div class="bar"><button data-j="${j}" data-w="b" class="${n>=0?'on':''}">${n>=0?'✓ Beweis '+'ABC'[n]:'＋ Beweis'}</button><button data-j="${j}" data-w="x" class="${x?'on':''}">${x?'✓ Entlastung':'Als Entlastung'}</button></div></div>`;}).join(''):'<p class="hint">Keine deutschen Einträge gefunden.</p>';}
+  function dexUse(i,j,w){const e=DX.L[j],c=PR().c[i],v=e.v[e.v.length-1];let msg='Übernommen. Jetzt die Wörter antippen, die geschwärzt starten sollen.',n=0;
+    if(w==='x'){if(c.x.t===e.t){c.x={t:'',m:[]};c.xe='';msg='Entlastung entfernt.';}else{c.x={t:e.t,m:[]};c.xe=v;}}
+    else{const B=PS(c).filter(b=>b.t),k=B.findIndex(b=>b.t===e.t);
+      if(k>=0){B.splice(k,1);msg='Beweis entfernt.';}else if(B.length>=MAXB){T.status('Höchstens '+MAXB+' Beweise je Pokémon – erst einen mit ✓ abwählen.');return;}else{B.push({t:e.t,m:[],e:v});n=B.length-1;}
+      setPS(c,B);}
+    casesUI();show(i,w==='x'&&!!c.x.t,n);T.status(msg);}
+  async function dex(i){if(dexOpen(i)){DX=null;casesUI();return;}const id=PR().c[i].p;if(!id)return;const me=DX={i,id,pr:PR(),L:null};casesUI();
     try{const s=await HBW.species(id),m=new Map();s.flavor_text_entries.filter(f=>f.language.name==='de').forEach(f=>{const t=clean(f.flavor_text);if(!m.has(t))m.set(t,[]);m.get(t).push(ED[f.version.name]||f.version.name);});
-      if(PR().c[i]?.p!==id)return;
-      const L=[...m].map(([t,v])=>({t,v,c:(t.match(new RegExp(CRIME.source,'gi'))||[]).length})).sort((a,b)=>b.c-a.c);
-      box.innerHTML=L.length?`<p class="hint">Verdächtige Einträge zuerst 🚨 · als Beweis übernehmen:</p>`+L.map((e,j)=>`<div class="ag-dx"><p>${e.c?'🚨 ':''}${E(e.t).split(' ').map(w=>CRIME.test(w)?`<b>${w}</b>`:w).join(' ')}</p><small>${E(e.v.join(', '))}</small><div class="bar"><button data-j="${j}" data-w="b">Als Beweis</button><button data-j="${j}" data-w="x">Als Entlastung</button></div></div>`).join(''):'<p class="hint">Keine deutschen Einträge gefunden.</p>';
-      box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const e=L[+b.dataset.j],c=PR().c[i],w=b.dataset.w;c[w]={t:e.t,m:[]};c[w==='b'?'e':'xe']=e.v[e.v.length-1];casesUI();show(i,w==='x');T.status('Übernommen. Jetzt die Wörter antippen, die geschwärzt starten sollen.');});
-    }catch(e){box.innerHTML='<p class="hint">Pokédex konnte nicht geladen werden – Internet prüfen und nochmal tippen.</p>';}}
-  const show=(i,x)=>{PV=String(i);PVX=!!x;touched();};
+      if(DX!==me)return;me.L=[...m].map(([t,v])=>({t,v,c:(t.match(new RegExp(CRIME.source,'gi'))||[]).length})).sort((a,b)=>b.c-a.c);dexFill(i);
+    }catch(e){if(DX!==me)return;DX=null;const box=$('cs').querySelector(`.ag-case[data-i="${i}"] .db`);if(box)box.innerHTML='<p class="hint">Pokédex konnte nicht geladen werden – Internet prüfen und nochmal tippen.</p>';}}
+  function dexFill(i){const box=$('cs').querySelector(`.ag-case[data-i="${i}"] .db`);if(!box||!dexOpen(i))return;box.innerHTML=dexHTML(i);
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!idle()){busyMsg();return;}dexUse(i,+b.dataset.j,b.dataset.w);});}
+  const show=(i,x,n)=>{PV=String(i);PVX=!!x;PVN=n||0;touched();};
   const keep=(o,t)=>{const a=words(o.t),n=words(t),m=[];(o.m||[]).forEach(i=>{   // Markierungen beim Umschreiben am selben Wort halten
       let k=n[i]===a[i]?i:-1;if(k<0){const d=n.length-a.length;if(n[i+d]===a[i])k=i+d;}if(k>=0&&!m.includes(k))m.push(k);});return{t,m:m.sort((p,q)=>p-q)};};
-  function casesUI(){const H=$('cs');H.innerHTML=PR().c.map((c,i)=>{const chips=(o,w)=>o.t?`<div class="ag-w" data-w="${w}">${words(o.t).map((x,j)=>`<button data-j="${j}" class="${o.m.includes(j)?'on':''}">${E(x)}</button>`).join('')}</div>`:'';
+  const LIBS=LIB.slice().sort((a,b)=>nm(a[0]).localeCompare(nm(b[0]),'de'));
+  function casesUI(){const H=$('cs');H.innerHTML=vis(PR()).map((c,i)=>{const B=PS(c),chips=(o,w)=>o.t?`<div class="ag-w" data-w="${w}">${words(o.t).map((x,j)=>`<button data-j="${j}" class="${o.m.includes(j)?'on':''}">${E(x)}</button>`).join('')}</div>`:'';
     return `<div class="ag-case" data-i="${i}"><div class="bar hd"><span class="nr">${i+1}</span>${c.p?`<img src="${HBW.art(c.p)}" alt="">`:''}<b>${c.p?E(nm(c.p)):'Noch frei'}</b>
-        <button class="up"${i?'':' disabled'} title="nach oben">↑</button><button class="rm"${c.p?'':' disabled'} title="Fall leeren">✕</button></div>
+        ${solo()?'':`<button class="up"${i?'':' disabled'} title="nach oben">↑</button>`}<button class="rm"${c.p?'':' disabled'} title="Fall leeren">✕</button></div>
       <div class="bar"><input class="pq" placeholder="${c.p?'Anderes Pokémon suchen …':'Pokémon suchen (Name oder Nummer) …'}" autocomplete="off" autocorrect="off" style="flex:1 1 150px">
-        <select class="lb"><option value="">Vorgemerkte Fälle …</option>${LIB.map(l=>`<option value="${l[0]}">${E(nm(l[0]))} – ${E(l[1])}</option>`).join('')}</select></div><div class="pr" hidden></div>
+        <select class="lb"><option value="">Vorgemerkte Fälle …</option>${LIBS.map(l=>`<option value="${l[0]}">${E(nm(l[0]))} – ${E(l[1])}${solo()&&l[8]?' · '+(l[8].length+1)+' Beweise':''}</option>`).join('')}</select></div><div class="pr" hidden></div>
       ${c.p?`<div class="bar"><label style="flex:1 1 100%">Delikt <input class="d" value="${E(c.d)}" placeholder="z. B. Stromdiebstahl" style="width:100%"></label></div>
-      <div class="bar"><button class="dx">📖 Pokédex-Einträge ansehen</button></div><div class="db" hidden></div>
-      <label>Beweis <textarea class="b" rows="3" placeholder="Pokédex-Text – oben ansehen und übernehmen">${E(c.b.t)}</textarea></label>${chips(c.b,'b')}${c.b.t?'<p class="hint">Wörter antippen = starten geschwärzt, werden dann gelb aufgedeckt.</p>':''}
-      <div class="bar"><label style="flex:1 1 150px">Edition <input class="e" value="${E(c.e)}" placeholder="z. B. Ultrasonne" style="width:100%"></label></div>
+      <div class="bar"><button class="dx">📖 Pokédex-Einträge ansehen</button></div><div class="db"></div>
+      ${B.map((b,j)=>`<div class="ag-pf" data-n="${j}"><div class="bar"><b>Beweis ${B.length>1?'ABC'[j]:''}</b>${B.length>1?`<button class="pu"${j?'':' disabled'} title="früher zeigen">↑</button><button class="px" title="Beweis entfernen">✕</button>`:''}</div>
+        <textarea class="b" rows="3" placeholder="Pokédex-Text – oben ansehen und übernehmen">${E(b.t)}</textarea>${chips(b,j)}
+        <div class="bar"><label style="flex:1 1 150px">Edition <input class="e" value="${E(b.e||'')}" placeholder="z. B. Ultrasonne" style="width:100%"></label></div></div>`).join('')}
+      ${PF(c).length?'<p class="hint">Wörter antippen = starten geschwärzt, werden dann gelb aufgedeckt.</p>':''}
+      ${B.length<MAXB&&B.every(b=>b.t)?`<div class="bar"><button class="pa">＋ Weiterer Beweis (${B.length} von ${MAXB})</button></div>`:''}
       <details${c.x.t?' open':''}><summary>Entlastung (optional, zweiter Eintrag)</summary><textarea class="x" rows="2" placeholder="z. B. für Freispruch oder Bewährung">${E(c.x.t)}</textarea>${chips(c.x,'x')}<input class="xe" value="${E(c.xe)}" placeholder="Edition" style="width:100%"></details>
       <div class="ag-bk">${BK.map(k=>`<button data-k="${k}" class="${c.k===k?'on':''}"><span class="ag-b k-${k}"><img class="u" src="${window.AG_BALLS[k].u}" alt=""><img class="d" src="${window.AG_BALLS[k].d}" alt=""></span>${BL[k].n.replace('ball','&shy;ball').replace('Hochsicherheits','Hoch&shy;sicherheits')}</button>`).join('')}</div>
       <div class="bar"><label style="flex:1 1 150px">Strafe <input class="s" value="${E(c.s)}" placeholder="${c.k==='frei'?'Freispruch':'z. B. 2 Jahre'}" style="width:100%"></label><span class="hint">${E(BL[c.k].s)}</span></div>`:''}</div>`;}).join('');
@@ -315,14 +384,21 @@
         pr.hidden=false;pr.innerHTML=R.map(p=>`<button data-p="${p.id}"><img src="${HBW.art(p.id)}" alt="">${E(p.n)}</button>`).join('')||'<p class="hint">Nichts gefunden.</p>';
         pr.querySelectorAll('button').forEach(b=>b.onclick=lock(()=>pick(+b.dataset.p)));};
       pq.oninput=find;pq.onkeydown=e=>{if(e.key==='Enter'){const b=pr.querySelector('button');if(b)b.click();}};
-      q('.lb').onchange=e=>{const v=+e.target.value;e.target.value='';if(!v)return;if(!idle()){busyMsg();return;}PR().c[i]=lib(v);casesUI();show(i);T.status(nm(v)+' übernommen.');};
-      q('.up').onclick=lock(()=>{const C=PR().c;[C[i-1],C[i]]=[C[i],C[i-1]];casesUI();touched();});
+      q('.lb').onchange=e=>{const v=+e.target.value;e.target.value='';if(!v)return;if(!idle()){busyMsg();return;}PR().c[i]=lib(v,solo());casesUI();show(i);T.status(nm(v)+' übernommen.');};
+      if(q('.up'))q('.up').onclick=lock(()=>{const C=PR().c;[C[i-1],C[i]]=[C[i],C[i-1]];casesUI();touched();});
       q('.rm').onclick=lock(()=>{if((c().b.t||c().d)&&!confirm(nm(c().p)+' aus dem Prozess nehmen?'))return;PR().c[i]=NOCASE();PV='s';casesUI();touched();});
       if(!c().p)return;
-      q('.dx').onclick=()=>dex(i,q('.db'));
-      [['.d','d'],['.e','e'],['.s','s'],['.xe','xe']].forEach(([s,k])=>q(s).oninput=()=>{c()[k]=q(s).value;show(i,k==='xe');});
-      const chipB=()=>r.querySelectorAll('.ag-w button').forEach(b=>b.onclick=()=>{const w=b.parentElement.dataset.w,o=c()[w],j=+b.dataset.j,k=o.m.indexOf(j);if(k<0)o.m.push(j);else o.m.splice(k,1);o.m.sort((a,b)=>a-b);b.classList.toggle('on',k<0);show(i,w==='x');});chipB();
-      ['b','x'].forEach(w=>{q('.'+w).oninput=()=>{c()[w]=keep(c()[w],q('.'+w).value);show(i,w==='x');};q('.'+w).onchange=()=>casesUI();});
+      q('.dx').onclick=()=>dex(i);dexFill(i);
+      const pf=(j,f)=>{const B=PS(c());f(B[j],B);setPS(c(),B);};   // Beweis j ändern
+      r.querySelectorAll('.ag-pf').forEach(p=>{const j=+p.dataset.n,x=s=>p.querySelector(s);
+        x('.b').oninput=()=>{pf(j,(b,B)=>{B[j]=Object.assign(keep(b,x('.b').value),{e:b.e});});show(i,0,j);};x('.b').onchange=()=>casesUI();
+        x('.e').oninput=()=>{pf(j,b=>{b.e=x('.e').value;});show(i,0,j);};
+        if(x('.px'))x('.px').onclick=lock(()=>{pf(j,(b,B)=>B.splice(j,1));casesUI();show(i);});
+        if(x('.pu'))x('.pu').onclick=lock(()=>{pf(j,(b,B)=>{[B[j-1],B[j]]=[B[j],B[j-1]];});casesUI();show(i,0,j-1);});});
+      if(q('.pa'))q('.pa').onclick=lock(()=>{const B=PS(c());B.push({t:'',m:[],e:''});setPS(c(),B);casesUI();T.status('Über 📖 einen Eintrag antippen oder den Text selbst eintragen.');});
+      [['.d','d'],['.s','s'],['.xe','xe']].forEach(([s,k])=>q(s).oninput=()=>{c()[k]=q(s).value;show(i,k==='xe');});
+      const chipB=()=>r.querySelectorAll('.ag-w button').forEach(b=>b.onclick=()=>{const w=b.parentElement.dataset.w,o=w==='x'?c().x:+w?c().b2[+w-1]:c().b,j=+b.dataset.j,k=o.m.indexOf(j);if(k<0)o.m.push(j);else o.m.splice(k,1);o.m.sort((a,b)=>a-b);b.classList.toggle('on',k<0);show(i,w==='x',+w||0);});chipB();
+      ['x'].forEach(w=>{q('.'+w).oninput=()=>{c()[w]=keep(c()[w],q('.'+w).value);show(i,w==='x');};q('.'+w).onchange=()=>casesUI();});
       r.querySelectorAll('.ag-bk button').forEach(b=>b.onclick=()=>{c().k=b.dataset.k;casesUI();show(i);});});}
 
   /* ---------- ✥ Anordnen (wie Szenario-Team) ---------- */
@@ -357,7 +433,7 @@
 
   /* ---------- 🖼 Thumbnail (Kanal-Stil wie Custom-Shiny/Ringe: Muster, Bangers gelb/weiß mit schwarzer Kontur, unten frei fürs Gesicht) ---------- */
   let TF=null,TU=null;
-  function thReset(){const s=PR(),h=s.th||{};$('thA').value=h.a??'Angeklagt!';$('thB').value=h.b??'Wer muss in den Knast?';$('thM').dataset.v=h.m||'a';$('thImg').hidden=true;$('thSh').disabled=true;TF=null;}
+  function thReset(){const s=PR(),h=s.th||{};$('thA').value=h.a??'Angeklagt!';$('thB').value=h.b??(solo()?TH1:TH0);$('thM').dataset.v=h.m||'a';$('thImg').hidden=true;$('thSh').disabled=true;TF=null;}
   function thUI(){const c=CS(),m=$('thM'),v=m.dataset.v||'a';m.innerHTML=`<option value="a">Alle ${c.length>1?c.length:''}</option>`+(c.length>1?c.map((o,i)=>`<option value="${i}">Nur ${E(nm(o.p))}</option>`).join(''):'');m.value=[...m.options].some(o=>o.value===v)?v:'a';$('thGo').disabled=!c.length;$('thBg').value=S.th.bg==='l'?'l':'d';}
   const thSave=()=>{PR().th={a:$('thA').value,b:$('thB').value,m:$('thM').value};$('thM').dataset.v=$('thM').value;save();};
   $('thA').oninput=$('thB').oninput=$('thM').onchange=thSave;$('thBg').onchange=()=>{S.th.bg=$('thBg').value;save();};

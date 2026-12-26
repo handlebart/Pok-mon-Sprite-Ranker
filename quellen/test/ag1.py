@@ -60,7 +60,7 @@ async def main():
                     await pg.wait_for_timeout(300)
                 else:i=await step()
                 if k==3:
-                    assert not await J("()=>document.querySelector('#angeklagtView .ag-f').classList.contains('op')");await shot('03a');await pg.wait_for_timeout(1500);assert await J("()=>document.querySelector('#angeklagtView .ag-f').classList.contains('op')")
+                    assert not await J("()=>document.querySelector('#angeklagtView .pap.p0').classList.contains('op')");await shot('03a');await pg.wait_for_timeout(1500);assert await J("()=>document.querySelector('#angeklagtView .pap.p0').classList.contains('op')")
                 await pg.wait_for_timeout(200);await shot(f'{k:02d}');print(k,i,await J(VIS))
                 if k in(5,9,13):assert await J("()=>document.querySelectorAll('#angeklagtView .ag-row .ag-b').length")==(k-1)//4
             assert await J(VIS)==v0;print('Text im Zettel passt, Ende = Anfang')

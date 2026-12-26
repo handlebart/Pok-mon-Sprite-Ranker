@@ -66,14 +66,16 @@
 #angeklagtView .ag-f.de .del{opacity:1}#angeklagtView .ag-f.sm .del{opacity:0;transition:opacity .15s}
 #angeklagtView .ag-f .del b{display:block;font-family:Bangers,system-ui;font-weight:400;line-height:1;white-space:nowrap;color:#d3201f;-webkit-text-stroke:.16em #fff;paint-order:stroke fill;text-transform:uppercase;letter-spacing:.03em}
 #angeklagtView .ag-f .pap{position:absolute;right:2em;top:2em;width:41.5em;height:43em;background:#fffdf4;padding:2.4em 2.4em 0;box-shadow:0 .7em 1.6em rgba(0,0,0,.35);opacity:0;transform:translateX(35%) rotate(8deg);transition:transform .34s cubic-bezier(.2,.9,.3,1),opacity .15s}
-#angeklagtView .ag-f.pa .pap.a,#angeklagtView .ag-f.px .pap.x{opacity:1;transform:none}
+#angeklagtView .ag-f .pap.on,#angeklagtView .ag-f.px .pap.x{opacity:1;transform:none}
+/* weitere Beweise (v634) liegen leicht verdreht auf dem Stapel */
+#angeklagtView .ag-f .pap.p1.on{transform:translate(-.8em,.7em) rotate(-1.6deg)}#angeklagtView .ag-f .pap.p2.on{transform:translate(.5em,1.1em) rotate(1.3deg)}
 #angeklagtView .ag-f.px .pap.x{transform:rotate(1.5deg);background:#effbea}
 #angeklagtView .ag-f .pap h5{margin:0;font-size:2.7em;line-height:1.1;font-weight:400;text-transform:uppercase;color:#a32}
 #angeklagtView .ag-f .pap.x h5{color:#1f7a3a}
 #angeklagtView .ag-f .pap p{margin:.35em 0 0;line-height:1.2;overflow-wrap:break-word;hyphens:manual;color:#26221a}
 #angeklagtView .ag-f .pap small{position:absolute;left:1em;bottom:.8em;font-size:2.5em;line-height:1;color:#777;white-space:nowrap}
 #angeklagtView .ag-f mark{background:#17181c;color:transparent;transition:background .3s,color .3s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-#angeklagtView .ag-f.op .pap.a mark,#angeklagtView .ag-f .pap.x mark{background:#ffe14d;color:#c81e1e}
+#angeklagtView .ag-f .pap.op mark,#angeklagtView .ag-f .pap.x mark{background:#ffe14d;color:#c81e1e}
 #angeklagtView .ag-f .st{position:absolute;left:4em;top:24em;max-width:64em;border:1.1em double #c81e1e;border-radius:1.4em;background:rgba(255,244,236,.9);color:#c81e1e;padding:1.2em 2.4em .8em;text-align:center;transform:rotate(-11deg);opacity:0;z-index:5}
 #angeklagtView .ag-f.st .st{opacity:1}
 #angeklagtView .ag-f .st.fr{color:#1c8a3f;border-color:#1c8a3f;background:rgba(238,255,240,.92)}
@@ -121,3 +123,5 @@
 #angeklagtView .ag-bk button.on{outline:2px solid #fdd835;background:#2c2d22}
 #angeklagtView .ag-bk .ag-b{position:relative;width:62px;height:62px}
 #angeklagtView .ag-case details{margin:6px 0}#angeklagtView .ag-case summary{cursor:pointer;color:#cfd3dc;font-size:14px;padding:4px 0}
+#angeklagtView .ag-pf{border-left:3px solid #ffe14d;padding:2px 0 2px 10px;margin:8px 0}#angeklagtView .ag-pf>.bar b{flex:1;color:#fff}
+#angeklagtView .ag-dx button.on{background:#ffe14d;color:#111;border-color:#ffe14d}
