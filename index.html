@@ -1723,7 +1723,6 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 /* Überschrift */
 #angeklagtView .ag-ti{left:calc(50cqw - 42.5 * var(--u) * var(--ls,1) + var(--lx,0cqw));top:calc(13.6cqh + var(--ly,0cqh));width:85em;text-align:center;rotate:-2deg;z-index:6}
 #angeklagtView .ag-ti span{display:block;font-family:Bangers,'Luckiest Guy',system-ui;line-height:1.02;letter-spacing:.02em;color:#ffd52e;-webkit-text-stroke:.2em #111;paint-order:stroke fill;text-wrap:balance;text-transform:uppercase;padding:.08em}
-#angeklagtView .ag-ti.out span{color:#ff4b3a}
 /* Gitter, Pokémon, Bälle */
 #angeklagtView .ag-cage{left:calc(44.7cqw - 37.25 * var(--u) * var(--ls,1) + var(--lx,0cqw));top:calc(51cqh + var(--ly,0cqh));width:74.5em;height:54.3em;z-index:3}
 #angeklagtView .ag-cage>div{position:absolute;inset:0;visibility:hidden}
@@ -2205,7 +2204,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 634</div>
+  <div id="verTag">Version 635</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -11397,7 +11396,7 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
   // Schrift verkleinern, bis sie in w×h (em der Elternfläche) passt
   function fit(el,max,min,w,h){if(!h){el.style.width='max-content';el.style.margin='0 auto';}const u=parseFloat(getComputedStyle(el.parentElement).fontSize)||1;let f=max;
     for(let i=0;i<40;i++){el.style.fontSize=f+'em';if((el.scrollWidth<=w*u+1&&(!h||el.scrollHeight<=h*u+1))||f<=min)break;f=Math.max(min,f*.94);}}
-  function setTitle(t,cls){const s=ti.firstElementChild;s.textContent=t;ti.className='ag-ti '+(cls||'');ti.style.display=S.ti===false&&cls!=='end'&&cls!=='out'?'none':'';fit(s,cls==='out'?17:9.4,4,85,19);}
+  function setTitle(t,cls){const s=ti.firstElementChild;s.textContent=t;ti.className='ag-ti '+(cls||'');ti.style.display=S.ti===false&&cls!=='end'?'none':'';fit(s,9.4,4,85,19);}
 
   /* ---------- Bilder der Bühne (auch als Vorschau) ---------- */
   const CX=n=>n===1?[37.2]:n===2?[20,54.4]:[13.5,37.2,61];
@@ -11437,10 +11436,10 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
   function build(){applyLay();clear();buildCage();buildRow(0);setTitle(title());pks.classList.add('on');}
   function endPic(){pks.classList.remove('on');bsE.classList.add('on');labs.classList.add('on');barE.classList.add('on');ak.className='ag-ak';labs.querySelectorAll('b').forEach(b=>fit(b,5.6,2.4,24));setTitle(PR().f||'','end');}
   const idle=()=>!T.busy&&!T.autoOn&&!(T.clipBusy&&T.clipBusy())&&T.stepIdx<0;
-  let PV='s',PVN=0,ARR=false,sel='ak';
+  let PV='s',PVN=0,PVO=0,ARR=false,sel='ak';
   function draw(){build();
     if(ARR){if(sel==='ak'){pks.classList.remove('on');buildRow(1);const d=buildFile(0,'sm st');if(d)PF(CS()[0]).forEach((b,j)=>papOn(d,j,1));}else barE.classList.add('on');return;}
-    if(PV==='e')endPic();else if(PV!=='s'){const i=CS().indexOf(PR().c[+PV]);if(i>=0){pks.classList.remove('on');buildRow(i);const c=PR().c[+PV],n=PF(c).length,d=buildFile(i,n?'sm':'de');if(n){const j=PF(c).findIndex(b=>b.t===(PS(c)[PVN]||{}).t);for(let k=0;k<=(PVX?n-1:Math.max(0,j));k++)papOn(d,k,1);}if(PVX&&c.x.t)d.classList.add('sm','px');}}}
+    if(PV==='e'){endPic();if(PVO&&PR().o)setTitle(PR().o,'end');}else if(PV!=='s'){const i=CS().indexOf(PR().c[+PV]);if(i>=0){pks.classList.remove('on');buildRow(i);const c=PR().c[+PV],n=PF(c).length,d=buildFile(i,n?'sm':'de');if(n){const j=PF(c).findIndex(b=>b.t===(PS(c)[PVN]||{}).t);for(let k=0;k<=(PVX?n-1:Math.max(0,j));k++)papOn(d,k,1);}if(PVX&&c.x.t)d.classList.add('sm','px');}}}
   let PVX=false,pvT=0;
   function preview(now){clearTimeout(pvT);pvT=setTimeout(()=>{if(!idle()||!T.active)return;draw();loadAll().then(()=>{if(idle()&&T.active)draw();});},now?0:60);}
 
@@ -11508,14 +11507,15 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
     const w=[...B].reverse().find(b=>!b.classList.contains('fr'))||B[B.length-1];if(w)w.classList.add('wo');}
   async function outRun(){const B=[...bsE.children],P=[...pks.children];
     B.forEach(b=>b.classList.add('wo','fa'));SND.wob();setTimeout(SND.wob,130);setTimeout(SND.wob,250);await W(380);
-    B.forEach(b=>{b.classList.remove('wo','fa');b.classList.add('op');});SND.out();T.flash();shake(3.4,620);barE.classList.add('be');labs.classList.remove('on');setTitle('Ausbruch!','out');an(ti,[{transform:'scale(2.2)',opacity:0},{transform:'none',opacity:1}],200);
+    B.forEach(b=>{b.classList.remove('wo','fa');b.classList.add('op');});SND.out();T.flash();shake(3.4,620);barE.classList.add('be');labs.classList.remove('on');
+    if(PR().o){setTitle(PR().o,'end');an(ti,[{transform:'scale(1.5)',opacity:0},{transform:'none',opacity:1}],200);}   // v635: kein „Ausbruch!“ mehr – die Schlussfrage bleibt stehen, außer es gibt einen eigenen Satz
     pks.classList.add('on','fr');
     await Promise.all(P.map((p,i)=>{const b=B[i],dx=(b.offsetLeft+b.offsetWidth/2)-(p.offsetLeft+p.offsetWidth/2),dy=(b.offsetTop+b.offsetHeight*.5)-(p.offsetTop+p.offsetHeight/2);
       return an(p,[{transform:`translate(${dx}px,${dy}px) scale(.08)`,filter:'brightness(4)'},{transform:`translate(${dx*.3}px,${dy*.6-p.offsetHeight*.35}px) scale(1.15) rotate(${i%2?7:-7}deg)`,filter:'brightness(1)',offset:.5},{transform:'translateY(0) scale(1.04,.94)',offset:.85},{transform:'none'}],620+i*50,'cubic-bezier(.2,.7,.4,1)');}));
     await W(420);
     // zurück ins erste Bild – Short läuft im Kreis
-    await Promise.all([an(barE,[{transform:'none',opacity:1},{transform:'translateY(60%) rotate(5deg)',opacity:0}],300,'ease-in',{fill:'none'}),an(bsE,[{opacity:1},{opacity:0,transform:'translateY(40%)'}],290,'ease-in')].concat([W(285).then(()=>{barE.className='ag-bars';bsE.className='ag-bs';B.forEach(b=>b.classList.remove('op'));})]));
-    setTitle(title());pks.classList.remove('fr');}
+    await Promise.all([an(ti,[{opacity:1},{opacity:0}],280,'ease-in'),an(barE,[{transform:'none',opacity:1},{transform:'translateY(60%) rotate(5deg)',opacity:0}],300,'ease-in',{fill:'none'}),an(bsE,[{opacity:1},{opacity:0,transform:'translateY(40%)'}],290,'ease-in')].concat([W(285).then(()=>{barE.className='ag-bars';bsE.className='ag-bs';B.forEach(b=>b.classList.remove('op'));})]));
+    setTitle(title());pks.classList.remove('fr');await an(ti,[{opacity:0},{opacity:1}],160);}
 
   /* ---------- Ablauf ---------- */
   let STEPS=[];
@@ -11535,7 +11535,8 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
     <div class="bar">Art: <span class="seg" id="angeklagt-n"><button data-n="3">👥 Trio</button><button data-n="1">👤 Einzelfall</button></span></div>
     <div class="bar"><label style="flex:1 1 100%">Name <input id="angeklagt-t" style="width:100%"></label>
       <label style="flex:1 1 100%">Überschrift am Anfang <input id="angeklagt-q" style="width:100%"></label>
-      <label style="flex:1 1 100%">Frage am Ende <input id="angeklagt-f" style="width:100%"></label></div>
+      <label style="flex:1 1 100%">Frage am Ende <input id="angeklagt-f" style="width:100%"></label>
+      <label style="flex:1 1 100%">Satz beim Ausbruch <input id="angeklagt-o" style="width:100%" placeholder="leer = Frage bleibt stehen"></label></div>
     <p class="hint"># in der Überschrift = Anzahl der Angeklagten.</p>`);
   T.group('Angeklagte',`<div class="bar">Bühne zeigt: <span class="seg" id="angeklagt-pv"></span></div>
     <div class="bar"><label>Pokémon als <select id="angeklagt-px"><option value="1">👾 Pixel-Sprite</option><option value="0">🎨 Artwork</option></select></label></div><p class="hint">In der Akte immer Artwork.</p><div id="angeklagt-cs"></div>`);
@@ -11561,9 +11562,10 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
   function setN(n){const s=PR();if((s.n===1)===(n===1))return;if(n===1)s.n=1;else delete s.n;
     const sw=(k,a,b)=>{if(s[k]===(n===1?a:b))s[k]=n===1?b:a;};sw('q',QS,QS1);sw('f',QE,QE1);if(s.th&&s.th.b===(n===1?TH0:TH1))delete s.th.b;if(s.th)delete s.th.m;all();}
   $('n').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!idle()){busyMsg();return;}setN(+b.dataset.n);});
-  function headUI(){const s=PR();$('n').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(+b.dataset.n===1)===solo()));$('t').value=s.t||'';$('q').value=s.q||'';$('f').value=s.f||'';}
+  function headUI(){const s=PR();$('n').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(+b.dataset.n===1)===solo()));$('t').value=s.t||'';$('q').value=s.q||'';$('f').value=s.f||'';$('o').value=s.o||'';}
   $('t').oninput=()=>{PR().t=$('t').value;save();listUI();};
-  $('q').oninput=()=>{PR().q=$('q').value;PV='s';touched();};$('f').oninput=()=>{PR().f=$('f').value;PV='e';touched();};
+  $('q').oninput=()=>{PR().q=$('q').value;PV='s';touched();};$('f').oninput=()=>{PR().f=$('f').value;PV='e';PVO=0;touched();};
+  $('o').oninput=()=>{const v=$('o').value;if(v)PR().o=v;else delete PR().o;PV='e';PVO=1;touched();};
   const guard=f=>()=>{if(!idle()){busyMsg();return;}f();};
   const mk=one=>guard(()=>{const w=one?'Einzelfall ':'Prozess ';let n=S.list.length+1;while(S.list.some(s=>s.t===w+n))n++;const s={t:w+n,q:one?QS1:QS,f:one?QE1:QE,c:[NOCASE(),NOCASE(),NOCASE()]};if(one)s.n=1;S.list.push(s);S.cur=S.list.length-1;all();T.status(one?'Neuer Einzelfall – jetzt den Angeklagten wählen.':'Neuer Prozess – jetzt die Angeklagten wählen.');});
   $('new').onclick=mk(0);$('new1').onclick=mk(1);
@@ -11571,7 +11573,7 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
   $('del').onclick=guard(()=>{if(!confirm('Prozess „'+(PR().t||'')+'“ löschen?'))return;S.list.splice(S.cur,1);if(!S.list.length)S.list=[demo()];S.cur=Math.max(0,S.cur-1);all();});
   function pvUI(){const o=[['s','Anfang']].concat(vis(PR()).map((c,i)=>c.p?[String(i),nm(c.p)]:null).filter(Boolean),[['e','Finale']]);if(!o.some(x=>x[0]===PV))PV='s';
     $('pv').innerHTML=o.map(([k,n])=>`<button data-k="${k}" class="${k===PV?'on':''}">${E(n)}</button>`).join('');
-    $('pv').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!idle()){busyMsg();return;}PV=b.dataset.k;PVX=false;PVN=0;pvUI();preview(1);});}
+    $('pv').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!idle()){busyMsg();return;}PV=b.dataset.k;PVX=false;PVN=PVO=0;pvUI();preview(1);});}
 
   /* ---------- Pokédex ---------- */
   const ED={red:'Rot',blue:'Blau',yellow:'Gelb',gold:'Gold',silver:'Silber',crystal:'Kristall',ruby:'Rubin',sapphire:'Saphir',emerald:'Smaragd',firered:'Feuerrot',leafgreen:'Blattgrün',diamond:'Diamant',pearl:'Perl',platinum:'Platin',

@@ -53,6 +53,13 @@ async def main():
                 assert not await J("()=>document.querySelector('#angeklagtView .ag-f').classList.contains('st')")
             await shot(str(k));print(k,i,on)
         assert 'Fertig' in i;await click('#angeklagt-reset');await pg.wait_for_timeout(500)
+        # Ausbruch: Frage bleibt stehen, eigener Satz ersetzt sie, Ende = Überschrift
+        T="()=>document.querySelector('#angeklagtView .ag-ti span').textContent"
+        for o in('','Wer hat das Gitter offen gelassen?!'):
+            await J("o=>{const i=document.getElementById('angeklagt-o');i.value=o;i.oninput()}",o)
+            for k in range(8):await step()
+            await click('#angeklagt-next');await pg.wait_for_timeout(900);t=await J(T);print('Ausbruch:',t);assert t==(o or 'War das Urteil gerecht?');await shot('out'+('2' if o else '1'))
+            await pg.wait_for_timeout(2500);assert (await J(T)).startswith('Gehört');await click('#angeklagt-reset');await pg.wait_for_timeout(500)
         # Entwarnung: Mimigma mit Entlastung + schnell weitertippen
         await J("()=>{const s=document.querySelector('#angeklagt-cs .lb');s.value='425';s.onchange({target:s})}");await pg.wait_for_timeout(400)
         for k in range(6):i=await step()

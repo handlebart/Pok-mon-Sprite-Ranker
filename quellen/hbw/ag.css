@@ -5,7 +5,6 @@
 /* Überschrift */
 #angeklagtView .ag-ti{left:calc(50cqw - 42.5 * var(--u) * var(--ls,1) + var(--lx,0cqw));top:calc(13.6cqh + var(--ly,0cqh));width:85em;text-align:center;rotate:-2deg;z-index:6}
 #angeklagtView .ag-ti span{display:block;font-family:Bangers,'Luckiest Guy',system-ui;line-height:1.02;letter-spacing:.02em;color:#ffd52e;-webkit-text-stroke:.2em #111;paint-order:stroke fill;text-wrap:balance;text-transform:uppercase;padding:.08em}
-#angeklagtView .ag-ti.out span{color:#ff4b3a}
 /* Gitter, Pokémon, Bälle */
 #angeklagtView .ag-cage{left:calc(44.7cqw - 37.25 * var(--u) * var(--ls,1) + var(--lx,0cqw));top:calc(51cqh + var(--ly,0cqh));width:74.5em;height:54.3em;z-index:3}
 #angeklagtView .ag-cage>div{position:absolute;inset:0;visibility:hidden}

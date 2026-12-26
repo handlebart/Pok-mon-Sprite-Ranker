@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 26.12.2026 · letzte ausgelieferte Version: **634**
+Stand: 26.12.2026 · letzte ausgelieferte Version: **635**
 
 ## 1. Was ist handlebart?
 
@@ -108,7 +108,7 @@ cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py,
   - **Clip unter den Einblendungen:** Grundgerüst-Option `HBW.create({clipBg:true})` – Video liegt unter `.hbw-layer` (`.bgc`), nie ausgeblendet; „Wechsel“ blendet stattdessen die Ebene ein (`.hbw-hide` bis zum 1. Tipp), 1. Tipp = zugleich 1. Schritt, Wechsel-Auswahl versteckt, „Zurück zur Kamera“ heißt „Alles ausblenden“. Andere Tools unverändert.
   - Ideen für später: Budget-Regel (Basiswert-Punkte), Szenario-Ereignisse, ✥ Anordnen. Tests: `test/sz1.py [video.webm]` (Schritte, Lage Mitte-Karte/Raster, Stempel „? %“), `test/sz2.py <video.webm>` (Mittippen + Probe mit Clip, 8 Schritte; Ende dauert ~5 s).
 - **Angeklagt** (`ag`, Schlüssel/IDs `angeklagt`, seit v619, seit v622 im Hauptmenü, erste Fassung – Nutzer will danach optimieren): Pokémon stehen wegen ihrer eigenen deutschen Pokédex-Einträge vor Gericht. Nur Shorts, Kamera-Clip die ganze Zeit darunter.
-  - **Ablauf (vom Nutzer abgenommener Entwurf):** Pokémon + Überschrift stehen ab Sekunde 0 da → Gitter kracht runter → je Fall Akte (Polizeifoto mit Messlatte im echten Maßstab, Delikt), Beweis (Schlüsselstelle erst geschwärzt, nach 1,1 s von selbst gelb aufgedeckt; Option „per eigenem Tipp“), optional Entlastung (zweiter Eintrag), Strafe (Stempel), Ball (öffnet sich, saugt ein, fliegt in die Reihe) → alle Bälle hinter Gittern + Frage, letzter Ball wackelt → „Ausbruch!“, danach exakt das erste Bild (Short läuft im Kreis). 15 Schritte bei 3 Fällen, ca. 39 s.
+  - **Ablauf (vom Nutzer abgenommener Entwurf):** Pokémon + Überschrift stehen ab Sekunde 0 da → Gitter kracht runter → je Fall Akte (Polizeifoto mit Messlatte im echten Maßstab, Delikt), Beweis (Schlüsselstelle erst geschwärzt, nach 1,1 s von selbst gelb aufgedeckt; Option „per eigenem Tipp“), optional Entlastung (zweiter Eintrag), Strafe (Stempel), Ball (öffnet sich, saugt ein, fliegt in die Reihe) → alle Bälle hinter Gittern + Frage, letzter Ball wackelt → Gitter bricht auf (seit v635 ohne Schriftzug), danach exakt das erste Bild (Short läuft im Kreis). 15 Schritte bei 3 Fällen, ca. 39 s.
   - **Prozesse** (`S.list`, Karten wie Szenario-Team) mit 1–3 Fällen `{p,d,b:{t,m},e,s,k,x:{t,m},xe}`: Pokémon (alle, Suche über `KQ_DATA`), Delikt, Beweis (Text, `m` = Nummern der geschwärzten Wörter), Edition, Strafe, Ball, Entlastung. „📖 Pokédex-Einträge ansehen“ lädt alle deutschen Texte (PokéAPI), verdächtige (`CRIME`) zuerst, per Tipp übernehmen. Immer Originaltext.
   - **Vorgemerkte Fälle** (`LIB`, seit v634 53 Stück, 9. Feld = weitere Beweise, nur im Einzelfall übernommen; jedes Zitat gegen Text und Edition der PokéAPI-CSV geprüft; anfangs 12: Dedenne, Garados, Gengar, Felilou, Sniebel, Driftlon (Entlastung → Freispruch), Apoquallyp, Frosdedje, Kramshef, Calamanero, Hypno (Entlastung → Bewährung), Bähmon. Beispiel „Knast-Trio 1“: Dedenne, Garados, Gengar. Neue gemeinsam gefundene Fälle dort eintragen.
   - **Trio / Einzelfall + mehrere Beweise (seit v634, Wunsch des Nutzers):** Art je Prozess (`n:1` = Einzelfall, fehlt = Trio; `setN` tauscht nur die Standardtexte, die anderen Angeklagten bleiben gespeichert, `vis(s)` blendet sie aus). Je Pokémon 1–3 Beweise: erster wie bisher in `b/e`, weitere in `b2:[{t,m,e}]` (`PS`/`setPS`/`PF`); alte Prozesse unverändert. Jeder Beweis = eigener Schritt und eigenes Blatt (`.pap.p0–p2`, `.on` = liegt da, `.op` = aufgedeckt) auf dem Stapel, **Urteil erst am Schluss, ausdrücklich ohne Hochzählen der Strafe**. Pokédex-Fenster bleibt beim Übernehmen offen (`DX`), „＋ Beweis“ / „✓ Beweis A“ schaltet um; ↑ / ✕ je Beweis. Neue Beweise verschieben die Schritte → Clip neu mittippen. Einzelfall Gengar mit 3 Beweisen: 9 Schritte. Test: `test/ag2.py`.
@@ -314,7 +314,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v634)
+## 5. Zuletzt geändert (v497–v635)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -487,6 +487,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v632:** Neues Tool **Ton aus Video** im Hauptmenü (Abschnitt 3): Originalton als M4A ohne Umwandeln. Tool-Auswahl mit 9 Karten: iPad/iPhone quer 5 + 4, hoch 3 + 3 + 3 (Regeln in `toncard.py`, überschreiben `szcard.py`).
 - **v633:** Ton aus Video: unkomprimierter Ton (PCM, z. B. Blackmagic Camera) kommt als WAV heraus statt einer Fehlermeldung.
 - **v634:** Angeklagt: Prozess als Trio oder Einzelfall, bis zu 3 Beweise je Pokémon (Urteil am Schluss), 41 neue vorgemerkte Fälle.
+- **v635:** Angeklagt: Schriftzug „Ausbruch!“ entfernt (Nutzer mochte ihn nicht; das Aufbrechen selbst bleibt, weil es nahtlos in den Anfang übergeht). Die Schlussfrage bleibt stehen, bis die Überschrift wieder einblendet; optional eigener „Satz beim Ausbruch“ je Prozess (`o`).
 
 ## 6. Entscheidungen und Gründe
 
