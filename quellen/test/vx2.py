@@ -44,6 +44,8 @@ async def main():
                 async with pg.expect_download() as d:await pg.click('#shiny-vxSh')
                 out=SHOTS+f'/vx2_{M}.mov';await (await d.value).save_as(out)
                 for s in json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-count_frames','-of','json',out]))['streams']:print({k:s.get(k) for k in('codec_name','width','height','avg_frame_rate','nb_read_frames','duration','bit_rate')})
+                raw=open(out,'rb').read();c=raw[raw.index(b'colrnclc'):][8:14].hex();print('Farb-Kennzeichnung im Dateikopf:',c)   # iPhone: nur hier; Chromium schreibt zusätzlich sRGB in den Bildstrom
+                if c!='000100010001':F.append('Farbe')
                 w=subprocess.run(['ffmpeg','-v','warning','-i',out,'-f','null','-'],capture_output=True,text=True).stderr;print('ffmpeg:',w or 'keine Warnung')
                 n=(DU+3)/30;subprocess.check_call(['ffmpeg','-v','error','-y','-i',out,'-vf',f'fps=1/{n},scale=180:-1,tile=10x3','-frames:v','1',SHOTS+f'/vx2_{M}.png'])
         if await pg.evaluate("()=>localStorage.getItem('hbw-shiny')")!=before:F.append('gespeicherter Stand verändert')

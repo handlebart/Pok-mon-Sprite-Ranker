@@ -21,7 +21,8 @@ window.HBWVX=(()=>{
     for(let i=0;i<n;i+=q){vOff.push(at);let k=0;parts.push(G[i/q]);for(;k<q&&i+k<n;k++)at+=V[i+k].n;vN.push(k);
       const e=i+q>=n?na:Math.min(na,Math.round((i+q)/fps*sr));if(e>s){aOff.push(at);aN.push(e-s);const b=pcm.subarray(s*4,e*4);parts.push(b);at+=b.length;s=e;}}
     const mat=[0x10000,0,0,0,0x10000,0,0,0,0x40000000];
-    const PR={bt709:1,bt470bg:5,smpte170m:6,bt2020:9,smpte432:12},TR={bt709:1,smpte170m:6,'iec61966-2-1':13},MX={bt709:1,bt470bg:5,smpte170m:6,'bt2020-ncl':9},c=cs||{};
+    // Tonkurve immer als BT.709 kennzeichnen: Die Bildwerte sind dieselben wie im Clip. Safari meldet sRGB (13) – damit rechnete iOS das Video beim Umwandeln dunkler (v638).
+    const PR={bt709:1,bt470bg:5,smpte170m:6,bt2020:9,smpte432:12},TR={bt709:1,smpte170m:6,'iec61966-2-1':1},MX={bt709:1,bt470bg:5,smpte170m:6,'bt2020-ncl':9},c=cs||{};
     const tk=(id,w,h,vol,med)=>box('trak',box('tkhd',u32s([15,0,0,id,0,vd,0,0]),U2(0),U2(0),U2(vol),U2(0),u32s(mat),u32s([w<<16,h<<16])),...med);
     const el=(d,mt)=>box('edts',box('elst',u32s([0,1,d,mt,0x10000])));
     const md=(ts,du,ty,na2,hd,stbl)=>box('mdia',box('mdhd',u32s([0,0,0,ts,du]),U2(0x55c4),U2(0)),box('hdlr',U4(0),enc('mhlr'),enc(ty),new Uint8Array(12),[na2.length],enc(na2)),box('minf',hd,box('hdlr',U4(0),enc('dhlr'),enc('url '),new Uint8Array(12),[0]),box('dinf',box('dref',u32s([0,1]),box('url ',U4(1)))),stbl));

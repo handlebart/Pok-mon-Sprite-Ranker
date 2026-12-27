@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 27.12.2026 · letzte ausgelieferte Version: **638**
+Stand: 27.12.2026 · letzte ausgelieferte Version: **639**
 
 ## 1. Was ist handlebart?
 
@@ -315,7 +315,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v638)
+## 5. Zuletzt geändert (v497–v639)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -502,8 +502,9 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - **Töne** landen in einem `OfflineAudioContext`, dessen `currentTime` die künstliche Zeit zeigt.
   - **Fehler aus v637:** Stimme lag am iPhone 44 ms zu früh (2112 Tonwerte AAC-Vorlauf, am Originalclip gemessen). Jetzt wird die Schnittliste selbst ausgewertet (`convert(f,prog,1)` → `edit`) und der Vorlauf, den das Gerät abschneidet, an einer winzigen eingebauten Testdatei gemessen (`prime`, Meldung „Ton-Ausgleich“). 3 von 150 Clip-Bildern waren noch das vorige → exakt gleiches Bild wird bis zu 3× nachgeholt („nachgeholt“).
   - Nichts wird gespeichert; Presets, Zeiten, Probe und Bildschirmaufnahme unverändert. App muss offen bleiben (iOS hält sonst an → Meldung).
-  - **Offen: Rückmeldung iPhone** (Rechenzeit, Tonlage, 3D). Im Container: 10 s Video in ca. 36 s.
+  - **iPhone geprüft (Gengar-Short, 41 s):** Tonlage 0 ms, alle 1230 Clip-Bilder richtig, 3D und Übergänge sauber. Offen: Rechenzeit. Im Container: 10 s Video in ca. 36 s.
   - Test: `test/vx2.py <clip.mp4> [voll|klein|stage|fade|flash|cloud|arc|circ|out|stop]` (legt Bühne neben Videobild ab; „voll“ = Aufbau des Gengar-Shorts, dauert ~10 min). Ersetzt `vx1.py`.
+- **v639:** Video erstellen: Video war etwas dunkler als der Clip. Die Bildwerte stimmten, aber die Datei war als sRGB gekennzeichnet (so meldet es Safari) → iOS rechnete beim Umwandeln um. Jetzt immer BT.709 (`TR` in `vx.js`).
 
 ## 6. Entscheidungen und Gründe
 
