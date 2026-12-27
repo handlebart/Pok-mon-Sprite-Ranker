@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 26.12.2026 · letzte ausgelieferte Version: **635**
+Stand: 27.12.2026 · letzte ausgelieferte Version: **636**
 
 ## 1. Was ist handlebart?
 
@@ -314,7 +314,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v635)
+## 5. Zuletzt geändert (v497–v636)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -488,6 +488,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v633:** Ton aus Video: unkomprimierter Ton (PCM, z. B. Blackmagic Camera) kommt als WAV heraus statt einer Fehlermeldung.
 - **v634:** Angeklagt: Prozess als Trio oder Einzelfall, bis zu 3 Beweise je Pokémon (Urteil am Schluss), 41 neue vorgemerkte Fälle.
 - **v635:** Angeklagt: Schriftzug „Ausbruch!“ entfernt (Nutzer mochte ihn nicht; das Aufbrechen selbst bleibt, weil es nahtlos in den Anfang übergeht). Die Schlussfrage bleibt stehen, bis die Überschrift wieder einblendet; optional eigener „Satz beim Ausbruch“ je Prozess (`o`).
+- **v636:** Custom-Shiny: **Liquid-Übergang per WebGL** (`lqGL` in `cs.js`; Nutzer fand ihn „nicht ganz flüssig“, iPhone-Aufnahme bestätigte es: nur 18–22 neue Bilder/s, Wischer 39–46, Absprung ~52). Grund: `liqDraw` zeichnete ~1000 Tropfen je Bild einzeln per 2D-Canvas (im Container ~22 ms/Bild Prozessor, neu 0,4 ms). Gleiche Rechnung in drei Durchgängen (Feld, Farbebene, Kante + Glanz), Auflösung, Bewegung, Dauer und Ton unverändert; Farbe am Rand ohne die früheren waagerechten Streifen. Shader werden beim ersten Schritt vorbereitet (`warm`, mit Probe-Tropfen). Kontext verloren (iOS-Hintergrund) → wird neu angelegt; ohne WebGL alte Fassung `liqDraw` + Meldung im Status „Liquid läuft ohne Grafikkarte“. Liquid-Bogen nutzt weiter `liqDraw`. **Rückfall-Stand, falls es dem Nutzer nicht gefällt: v635, Commit `8265d46`.** Offen: Messung am iPhone mit neuer Aufnahme (im Container laufen beide Fassungen fast mit 60). Test: `test/lqgl1.py`.
 
 ## 6. Entscheidungen und Gründe
 

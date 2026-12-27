@@ -2204,7 +2204,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 635</div>
+  <div id="verTag">Version 636</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -9393,7 +9393,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     if(cam&&J.fit<1){const fs=Math.max(W*0.055,ND*1.06*z*0.15),fn=J.nodes.reduce((a,n)=>Math.hypot(n.y-J.camY,n.x-J.camX)<Math.hypot(a.y-J.camY,a.x-J.camX)?n:a,J.nodes[0]);
       if(Math.abs(+labEl.dataset.fs-fs)>0.5){labEl.dataset.fs=fs;labEl._w=null;}labPos(X(fn.x),Y(fn.y)+ND*0.53*z+H*0.006);}
     if(J.col)colDraw(W,H,0);
-    if(J.liq)liqDraw(J.liq,X,Y,z,W,H);
+    if(J.liq)lqGL.draw(J.liq,X,Y,z,W,H);
     // Pixelwolke
     const P2=J.parts;if(P2){const s=Math.max(1,P2.cs*z*1.08);for(let i=0;i<P2.n;i++){const a=P2.a[i];if(a<=0.01)continue;wx.globalAlpha=a;
       wx.fillStyle=`rgb(${P2.r[i]|0},${P2.g[i]|0},${P2.b[i]|0})`;const q=P2.sc?Math.max(1,s*P2.sc[i]):s;wx.fillRect(X(P2.x[i])-q/2,Y(P2.y[i])-q/2,q,q);}wx.globalAlpha=1;}
@@ -9598,6 +9598,57 @@ T0=n.role==='custom'?TT(v,src):null;
       const up=y>2&&x>2?a[p-(w+1)*12+3]:0,dn=y<h-3&&x<w-3?a[p+(w+1)*12+3]:0,edge=Math.min(1,(v-T)/(255*0.25)),sh=Math.max(0,(dn-up)/255-0.15)*0.5*edge,dk=0.8+0.2*edge;
       a[p]=Math.min(255,lr*dk+255*sh);a[p+1]=Math.min(255,lg*dk+255*sh);a[p+2]=Math.min(255,lb*dk+255*sh);a[p+3]=255*Math.min(1,edge*1.6);}
     LQX.putImageData(A,0,0);out.imageSmoothingEnabled=true;out.drawImage(LQ,0,0,w,h,0,0,W,H);}
+  /* v636: Liquid auf der Grafikkarte (WebGL). Vorher zeichnete liqDraw jeden Tropfen (~1000) einzeln per 2D-Canvas und rechnete alle Pixel in JS → am iPhone nur 18–22 Bilder/s.
+     Gleiche Rechnung in drei Durchgängen: Feld (weiche Tropfen), Farbebene (Scheiben, halbe Größe), Kante + Glanz. Nur für den Übergang auf der Bühne; Liquid-Bogen/Thumbnail und
+     Geräte ohne WebGL nutzen weiter liqDraw. lqGL.warm() übersetzt die Shader vor dem ersten Übergang und prüft einmal, ob wirklich etwas gezeichnet wird. */
+  const lqGL=(()=>{let c=null,g=null,pF,pC,pO,vb,ib,qb,F,C,buf=null,cap=0,cw=0,ch=0,bad=false,tries=0;
+    const VS=`attribute vec2 p;attribute vec2 u;attribute vec4 c;varying vec2 v;varying vec4 k;uniform vec2 s;void main(){v=u;k=c;gl_Position=vec4(p/s*2.-1.,0.,1.);}`,
+      PF=`precision highp float;varying vec2 v;varying vec4 k;void main(){float d=length(v),a=(d<.45?mix(1.,.55,d/.45):max(0.,.55*(1.-d)/.55))*k.a;gl_FragColor=vec4(k.rgb*a,a);}`,
+      PC=`precision highp float;varying vec2 v;varying vec4 k;void main(){float a=clamp(k.a-length(v)+.5,0.,1.);gl_FragColor=vec4(k.rgb*a,a);}`,
+      VO=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`,
+      PO=`precision highp float;uniform sampler2D f;uniform sampler2D q;uniform vec2 s;
+        const float T=.5;
+        float F(vec2 p){return texture2D(f,p/s).a;}
+        void main(){vec2 p=vec2(gl_FragCoord.x,s.y-gl_FragCoord.y);vec4 A=texture2D(f,p/s);float v=A.a;if(v<T){gl_FragColor=vec4(0.);return;}
+          vec4 C=texture2D(q,p/s);vec3 l=C.a>.235?C.rgb/C.a:A.rgb/A.a;
+          float up=0.,dn=0.;if(p.x>3.&&p.y>3.){float o=F(p-3.);up=o<T?0.:min(1.,(o-T)/.25*1.6);}if(p.x<s.x-3.&&p.y<s.y-3.)dn=F(p+3.);
+          float e=min(1.,(v-T)/.25),h=max(0.,dn-up-.15)*.5*e,a=min(1.,e*1.6);gl_FragColor=vec4(min(vec3(1.),l*(.8+.2*e)+h)*a,a);}`;
+    const prog=(vs,fs)=>{const P=g.createProgram();[[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]].forEach(([t,x])=>{const o=g.createShader(t);g.shaderSource(o,x);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error('Shader: '+g.getShaderInfoLog(o));g.attachShader(P,o);});
+      ['p','u','c'].forEach((n,i)=>g.bindAttribLocation(P,i,n));g.linkProgram(P);if(!g.getProgramParameter(P,g.LINK_STATUS))throw new Error('Shader-Link');return{P,s:g.getUniformLocation(P,'s'),f:g.getUniformLocation(P,'f'),q:g.getUniformLocation(P,'q')};};
+    const target=()=>{const t=g.createTexture(),b=g.createFramebuffer();return{t,b};};
+    const sizeT=(o,w,h)=>{g.bindTexture(g.TEXTURE_2D,o.t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);
+      [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]].forEach(q=>g.texParameteri(g.TEXTURE_2D,q[0],q[1]));
+      g.bindFramebuffer(g.FRAMEBUFFER,o.b);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,o.t,0);};
+    function room(n){if(n<=cap)return;cap=Math.min(8000,Math.ceil(n*1.3/256)*256);buf=new Float32Array(cap*2*32);const ix=new Uint16Array(cap*2*6);
+      for(let i=0;i<cap*2;i++){const v=i*4,o=i*6;ix[o]=v;ix[o+1]=v+1;ix[o+2]=v+2;ix[o+3]=v+2;ix[o+4]=v+1;ix[o+5]=v+3;}
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);g.bufferData(g.ELEMENT_ARRAY_BUFFER,ix,g.STATIC_DRAW);g.bindBuffer(g.ARRAY_BUFFER,vb);g.bufferData(g.ARRAY_BUFFER,buf.byteLength,g.DYNAMIC_DRAW);}
+    function init(){c=document.createElement('canvas');cw=ch=cap=0;const me=c;c.addEventListener('webglcontextlost',()=>{if(c===me)g=null;});   // iOS nimmt den Kontext im Hintergrund manchmal weg → beim nächsten Mal neu
+      g=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false,depth:false});if(!g)throw new Error('kein WebGL');
+      pF=prog(VS,PF);pC=prog(VS,PC);pO=prog(VO,PO);vb=g.createBuffer();ib=g.createBuffer();qb=g.createBuffer();F=target();C=target();
+      g.bindBuffer(g.ARRAY_BUFFER,qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
+      g.disable(g.DEPTH_TEST);room(1500);g.clearColor(0,0,0,0);
+      // Probe: ein roter Tropfen muss über den ganzen Weg (WebGL → 2D-Canvas) ankommen
+      const L={n:1,k0:1,rad:20,x:[32],y:[20],r:[255],g:[0],b:[0],a:[1]};paint(L,v=>v,v=>v,1,64,64,1);
+      const t=document.createElement('canvas');t.width=t.height=64;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0);const d=x.getImageData(32,20,1,1).data,e=x.getImageData(32,60,1,1).data;
+      if(d[0]<150||d[3]<200||e[3]>20)throw new Error('Probe leer');}
+    function paint(L,X,Y,z,W,H,q){const w=Math.max(8,Math.round(W*q)),h=Math.max(8,Math.round(H*q)),sw=Math.max(4,Math.round(w/2)),sh=Math.max(4,Math.round(h/2)),rr=L.rad*z*q;
+      if(w!==cw||h!==ch){cw=c.width=w;ch=c.height=h;sizeT(F,w,h);sizeT(C,sw,sh);}
+      room(L.n);let m=0;const N=Math.min(L.n,cap),V=[-1,-1,1,-1,-1,1,1,1];
+      for(let pass=0;pass<2;pass++)for(let i=0;i<N;i++){if(L.a[i]<=0.02)continue;const sx=X(L.x[i])*q,sy=Y(L.y[i])*q;if(sx<-rr*4||sy<-rr*4||sx>w+rr*4||sy>h+rr*4)continue;
+        const r2=rr*(L.sc?L.sc[i]:1),R=pass?Math.max(1,rr*1.6/2*(L.csc||i>=L.k0?r2/rr:1)):r2*3.2,ex=pass?R+1:R,px=pass?sx/2:sx,py=pass?sy/2:sy,al=pass?R:L.a[i],f=pass?ex:1,cr=L.r[i]/255,cg=L.g[i]/255,cb=L.b[i]/255;
+        for(let k=0;k<8;k+=2){const o=m*32+k*4;buf[o]=px+V[k]*ex;buf[o+1]=py+V[k+1]*ex;buf[o+2]=V[k]*f;buf[o+3]=V[k+1]*f;buf[o+4]=cr;buf[o+5]=cg;buf[o+6]=cb;buf[o+7]=al;}m++;}
+      const half=m/2;g.bindBuffer(g.ARRAY_BUFFER,vb);if(m)g.bufferSubData(g.ARRAY_BUFFER,0,buf.subarray(0,m*32));g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);
+      for(let i=0;i<3;i++)g.enableVertexAttribArray(i);g.vertexAttribPointer(0,2,g.FLOAT,false,32,0);g.vertexAttribPointer(1,2,g.FLOAT,false,32,8);g.vertexAttribPointer(2,4,g.FLOAT,false,32,16);
+      g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
+      [[F,pF,w,h,0],[C,pC,sw,sh,half]].forEach(([t,p,a,b,o])=>{g.bindFramebuffer(g.FRAMEBUFFER,t.b);g.viewport(0,0,a,b);g.clear(g.COLOR_BUFFER_BIT);g.useProgram(p.P);g.uniform2f(p.s,a,b);if(half)g.drawElements(g.TRIANGLES,half*6,g.UNSIGNED_SHORT,o*12);});
+      g.disable(g.BLEND);g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,w,h);g.useProgram(pO.P);g.disableVertexAttribArray(1);g.disableVertexAttribArray(2);g.bindBuffer(g.ARRAY_BUFFER,qb);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+      g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,F.t);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,C.t);g.activeTexture(g.TEXTURE0);g.uniform1i(pO.f,0);g.uniform1i(pO.q,1);g.uniform2f(pO.s,w,h);g.drawArrays(g.TRIANGLE_STRIP,0,4);}
+    function ready(){if(bad)return false;if(g&&!g.isContextLost())return true;
+      try{if(++tries>12)throw new Error('Kontext geht immer wieder verloren');init();return true;}catch(e){bad=true;g=null;console.error(e);T.status('💧 Liquid läuft ohne Grafikkarte ('+(e&&e.message||e)+') – langsamer. Bitte Bescheid geben.');return false;}}
+    return{warm(){ready();},ok:()=>!!g&&!bad,
+      draw(L,X,Y,z,W,H){if(L.n>8000||!ready())return liqDraw(L,X,Y,z,W,H);
+        try{paint(L,X,Y,z,W,H,0.4);if(g.isContextLost())throw 0;}catch(e){g=null;return liqDraw(L,X,Y,z,W,H);}
+        wx.imageSmoothingEnabled=true;wx.drawImage(c,0,0,cw,ch,0,0,W,H);}};})();
   async function jLiquid(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
     const S0=jSample(a,38);b.s.dirty=true;draw(b.s);const S1=jSample(b,38);
     // oben im alten Bild fließt zuerst los und landet zuerst unten im neuen → das neue Bild füllt sich von unten
@@ -9814,7 +9865,7 @@ T0=n.role==='custom'?TT(v,src):null;
     spark.innerHTML='';qm.classList.remove('on');hlOff();jClear();}
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0){bgStart();T.stage.classList.toggle('cs-camon',camOn());if(camOn())T.clipPeek(true);}
-    if(s.a==='j0'){J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.num=0;J.lines=[];
+    if(s.a==='j0'){if(S.trans!=='cloud')lqGL.warm();J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.num=0;J.lines=[];
       const n0=J.nodes[0];colInit(T.clipMon&&T.clipMon()&&!camOn()?900:150);jDraw();   // v628: Kreise lösen die Frage ab
       if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
         snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);punch(1);colFirst(n0);palGrow(n0);await fxLand(n0);return;}
