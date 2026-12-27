@@ -44,9 +44,12 @@ rep('<script>\n/* ===== Datei speichern: Teilen-Menü','''<script>
 </script>
 <script>
 /* ===== Datei speichern: Teilen-Menü''')
+# Künstliche Uhr (HBWCK, seit v640) vor allem anderen: die Ringe holen sich ihre Zeitgeber daraus
+rep('<script>\n/* ===== POKEMON-RINGE JS','<script>\n'+open(H+'clock.js').read()+'\n</script>\n<script>\n/* ===== POKEMON-RINGE JS')
 # Tool-Scripts vor dem Speichern-Script
 js='<div id="hbwAnchor"></div>\n<script>\n'+open(H+'base.js').read()+'\n</script>\n'
 js+='<script>\n'+open(H+'zremb.js').read()+'\n</script>\n'
+js+='<script>\n'+open(H+'paint.js').read()+'\n</script>\n'   # Bühnen-Maler (HBWPAINT, seit v640)
 js+='<script>\n'+open(H+'vx.js').read()+'\n</script>\n'   # Video-Export (HBWVX, seit v637)
 for t in tools:
     if os.path.exists(H+t+'data.js'): js+='<script>\n'+open(H+t+'data.js').read()+'\n</script>\n'   # eingebaute Daten eines Tools (z. B. kqdata.js)

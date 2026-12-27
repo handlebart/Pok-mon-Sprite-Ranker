@@ -5,9 +5,10 @@
    danach steht alles wieder wie im ersten Bild (Short läuft im Kreis).
    Prozesse (Presets) als Trio (bis 3 Pokémon) oder Einzelfall (n:1, v634) in hbw-angeklagt, je Pokémon 1–3 Beweise (b/e + weitere in b2). Kamera-Clip liegt die ganze Zeit darunter (clipBg + clipPre). */
 (function(){
+  const {setTimeout,clearTimeout,performance}=window.HBWCK;   // echte Zeit, im Video-Export die künstliche Uhr (clock.js)
   const T=HBW.create({key:'angeklagt',title:'Angeklagt',icon:'⚖️',menu:true,autoSec:1.4,clip:true,clipBg:true,clipPre:true,
     desc:'Pokémon vor Gericht – angeklagt wegen ihrer eigenen Pokédex-Einträge. Nur Shorts.'});
-  const E=HBW.esc,$=T.$,W=ms=>HBW.sleep(ms);
+  const E=HBW.esc,$=T.$,W=ms=>window.HBWCK.sleep(ms);
   {const st=document.createElement('style');st.textContent=`@font-face{font-family:'AgType';src:url(${window.AG_FONT}) format('woff2');font-display:block}`;document.head.appendChild(st);}
   /* ---------- Pokémon (eingebaute Daten aus kqdata.js: Name, Größe) ---------- */
   const ALL=window.KQ_DATA.map(r=>({id:r[0],n:r[1],h:r[2]/10})),BY=new Map(ALL.map(p=>[p.id,p]));
@@ -94,7 +95,7 @@
   const pen=c=>c.s||(c.k==='frei'?'Freispruch':'Schuldig');
 
   /* ---------- Ton (WebAudio, nur Geräusche; Ton-Wächter: __dead prüfen) ---------- */
-  let AC=null;const ac=()=>{if(!AC||AC.__dead){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}return AC;};
+  let AC=null;const ac=()=>{if(window.HBWCK.ac)return window.HBWCK.ac;if(!AC||AC.__dead){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}return AC;};
   function tone(f0,f1,d,type,v,dl){if(!S.snd)return;const c=ac();if(!c)return;try{if(c.state!=='running')c.resume();
     const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(dl||0);o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.25,t+.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
@@ -478,5 +479,6 @@
   T.onFormat(()=>{if(idle())preview();});T.onResize(()=>{if(idle())preview();});
   T.onActive(on=>{if(!on){clearTimeout(rvT);if(ARR)setArr(false);return;}
     STEPS=steps();T.updFlow();T.reset2();if(document.fonts)Promise.all([document.fonts.load("40px AgType"),document.fonts.load("40px Bangers")]).then(()=>preview()).catch(()=>{});});
+  window.HBWVX.hbw(T,{name:()=>'Angeklagt '+(PR().t||''),check:()=>!STEPS.length?'Erst einen Prozess mit Pokémon wählen.':null});   // 🎞 Video erstellen (v640)
   applyLay();listUI();headUI();casesUI();thReset();thUI();pvUI();STEPS=steps();T.updFlow();
 })();

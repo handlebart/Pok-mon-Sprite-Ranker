@@ -449,6 +449,7 @@
       else if(keep)cv.set(keep);
       g={disp:0,trans:-1,delay:10};}
     return{W,H,frames};}
+  HBW.parseGIF=parseGIF;   // auch für den Video-Export der anderen Werkzeuge (paint.js)
 
   /* ---------- Bildquellen ----------
      3D: immer das NEUESTE animierte Modell, das es für das Pokémon gibt (gleiche Daten wie die Zeitreise) – sonst Showdown. */

@@ -298,7 +298,7 @@
       const camIs=()=>BG?T.layer.classList.contains('hbw-hide'):!vid.classList.contains('off');
       const camFree=()=>{if(BG)T.layer.classList.remove('hbw-hide');};   // ohne laufenden Clip: Einblendungen sichtbar (Bearbeiten)
       function setCam(on){
-        if(BG){if(on&&o.clipPre&&!(D&&D.out!=null&&vid.currentTime>=D.out)&&!(P&&P.mode==='tap'&&P.k>n()))on=false;   // clipPre (Angeklagt): Einblendungen stehen schon ab Sekunde 0 da, nur „Alles ausblenden“ versteckt sie
+        if(BG){if(on&&o.clipPre&&!(D&&D.out!=null&&(P&&P.sim?P.ct:vid.currentTime)>=D.out)&&!(P&&P.mode==='tap'&&P.k>n()))on=false;   // clipPre (Angeklagt): Einblendungen stehen schon ab Sekunde 0 da, nur „Alles ausblenden“ versteckt sie
           T.layer.classList.toggle('hbw-hide',!!on);return;}
         const fx=(D&&D.fx)||'cut';vid.classList.toggle('fade',fx==='fade');
         if(!on&&fx==='mon'&&T.clipMonOK&&!vid.classList.contains('off')){if(!monAt){monAt=clk()||1;const me=monAt;if(!(P&&P.sim))setTimeout(()=>{if(monAt===me)vid.classList.add('off');},4000);}if(clk()-monAt<4000)return;}
@@ -376,8 +376,8 @@
       /* v638 Video-Export: derselbe Takt wie die Probe, aber ohne laufendes Video – das Tool stellt die Clip-Zeit Bild für Bild weiter.
          at(t,ms): t = Clip-Zeit in s, ms = künstliche Uhr. Nach dem Clipende laufen wie bei der Probe alle Schritte mit Zeit noch durch (pend). */
       T.clipSim={ready:()=>!!(FILE&&D&&D.sw!=null&&n()),miss:()=>D?[...Array(n()).keys()].filter(i=>D.ts[i]==null&&!(i===0&&(BG||D.fx==='mon'&&T.clipMonOK))).length:0,fade:()=>!!D&&D.fx==='fade',
-        start(){stop(true,1);still(false);P={mode:'sim',sim:1,ready:true,k:0,due:0,now:0,t0:0};monAt=0;vid.classList.remove('fade','off');vid.hidden=false;setCam(true);},
-        at(t,ms,end){if(!P)return;P.now=ms;if(end&&D)t=Math.max(t,...D.ts.filter(x=>x!=null),0);drive(t);},
+        start(){stop(true,1);still(false);P={mode:'sim',sim:1,ready:true,k:0,due:0,now:0,ct:0,t0:0};monAt=0;vid.classList.remove('fade','off');vid.hidden=false;setCam(true);},
+        at(t,ms,end){if(!P)return;P.now=ms;P.ct=t;if(end&&D)t=Math.max(t,...D.ts.filter(x=>x!=null),0);drive(t);},
         pend:()=>!!P&&(T.busy||T.stepIdx+1<Math.min(P.due,n())),
         stop(){if(!P||!P.sim)return;P=null;monAt=0;vid.classList.remove('fade','off');if(!T.big)vid.hidden=true;camFree();}};
       function tick(){

@@ -95,7 +95,7 @@ window.HBWVX=(()=>{
           // Safari meldet „fertig gespult“ manchmal, bevor das neue Bild da ist (v637: 3 von 150 Bildern zu früh). Exakt gleiches Bild → kurz warten und nochmal holen.
           for(let r=0;r<3&&z===ls;r++){await wait(12);z=grab();if(z!==ls)stale++;}
           if(z===ls)same++;ls=z;last=f;seeks++;sk+=performance.now()-s0;}
-        x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.drawImage(base,0,0);x.save();o.draw(x,t);x.restore();
+        x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.drawImage(base,0,0);x.save();await o.draw(x,t,base);x.restore();
         const fr=new VideoFrame(c,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});en.encode(fr,{keyFrame:i%(fps*2)===0});fr.close();
         while(en.encodeQueueSize>4&&!err)await wait(2);
         if(i%6===0){o.prog&&o.prog(Math.min(1,i/N0),c,(performance.now()-t1)/1000);await wait(0);}}
@@ -104,5 +104,40 @@ window.HBWVX=(()=>{
       const file=new File(mov({V,G,avcC,cs,W,H,fps,A:m.A,sr}),name,{type:'video/quicktime'});
       return{file,info:{sec:N/fps,frames:N,took:(performance.now()-t0)/1000,video:vMs/1000,seek:sk/seeks,clipFps:cf,clipFrames:seeks,same,stale,voice:m.voice,cut:m.cut,warn:m.warn,codec:cfg.codec,W,H}};
     }finally{document.removeEventListener('visibilitychange',vis);try{if(en&&en.state!=='closed')en.close();}catch(e){}try{lock&&lock.release();}catch(e){}src.close();}}
-  return{run};
+
+  /* ---------- „🎞 Video erstellen“ für Werkzeuge mit HTML-Bühne (v640): Angeklagt, Szenario-Team, Ringe (Shorts) ----------
+     Bühne läuft unsichtbar in der künstlichen Uhr (HBWCK), HBWPAINT zeichnet sie über das Clip-Bild. o:
+     after = Element, hinter das der Knopf kommt · file() · name() · check() → Meldung, wenn es nicht geht · root = Bühne (540 × 960) · skip(el) = nicht zeichnen · clip = <video> der Bühne (Wackeln)
+     fix(an) = Bühnengröße festsetzen · begin() = Ausgangszustand herstellen (echte Zeit) · start() = Uhr läuft · at(t,ms,ende) = Takt der Clip-Zeit · pend(t,dauer) = läuft noch etwas · busy() · end() = aufräumen · note() */
+  const z=(n,k=1)=>n.toFixed(k).replace('.',',');
+  function tool(o){const CK=window.HBWCK,d=document.createElement('div');d.className='hbw-vxb';
+    d.innerHTML='<div class="bar"><button class="pri">🎞 Video erstellen</button></div><p class="hint">Rechnet Clip + getippten Ablauf + Töne als fertiges 9:16-Video. Keine Bildschirmaufnahme nötig.</p><video controls playsinline hidden></video><div class="bar"><button class="pri" hidden>⇪ Teilen / Sichern</button></div>';
+    o.after.after(d);const[go,sh]=d.querySelectorAll('button'),say=m=>{d.querySelector('p').textContent=m;},vd=d.querySelector('video'),O=document.createElement('div');O.className='hbw-vxo';O.hidden=true;
+    O.innerHTML='<canvas width="270" height="480"></canvas><b></b><div class="b"><i></i></div><p>App offen und Bildschirm an lassen.</p><button>✕ Abbrechen</button>';document.body.appendChild(O);const ob=O.querySelector('b'),oi=O.querySelector('i'),oc=O.querySelector('canvas').getContext('2d');
+    const St={on:false,stop:false,file:null,url:null,info:null};O.querySelector('button').onclick=()=>{St.stop=true;ob.textContent='Breche ab …';};
+    sh.onclick=async()=>{const f=St.file;if(!f)return;try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}const a=document.createElement('a');a.href=St.url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();};
+    go.onclick=async()=>{if(St.on||CK.t!=null)return;const no=o.check();if(no)return say('⚠ '+no);St.on=true;St.stop=false;sh.hidden=vd.hidden=true;say('');oi.style.width='0';ob.textContent='Bereite vor …';oc.fillStyle='#111';oc.fillRect(0,0,270,480);O.hidden=false;
+      let P=null,over=null,dur=0;const note=o.note&&o.note();
+      try{const r=await run({file:o.file(),W:1080,H:1920,fps:window.__vxFps||60,name:o.name(),stop:()=>St.stop,
+          prog:(p,c,s)=>{const q=s/p*(1-p);ob.textContent=St.stop?'Breche ab …':p>=1?'Letzte Schritte und Ton …':`${Math.round(p*100)} %`+(p>.03?` · noch ca. ${q>90?Math.ceil(q/60)+' min':Math.ceil(q)+' s'}`:'');oi.style.width=p*100+'%';oc.drawImage(c,0,0,270,480);},
+          prep:async(ac,q)=>{dur=q;o.root.classList.add('hbw-vxs');o.fix(true);await o.begin();P=window.HBWPAINT.make(o.root,{skip:o.skip,now:()=>CK.performance.now()});
+            const c=document.createElement('canvas');c.width=108;c.height=192;await P.frame(c.getContext('2d'));P.reset();   // Bilder und Schriften einmal anfordern
+            await document.fonts.ready;if(St.stop)return;CK.start(o.root,CK.audio(ac));o.start();},
+          step:t=>{const ms=CK.t0+t*1000;return CK.frame(ms,()=>o.at(t,ms,t>=dur));},
+          draw:async(x,t,base)=>{const v=o.clip,m=v&&getComputedStyle(v).transform;if(m&&m!=='none'){const q=new DOMMatrix(m),f=1080/v.offsetWidth;x.fillStyle='#000';x.fillRect(0,0,1080,1920);x.save();x.translate(540,960);x.transform(q.a,q.b,q.c,q.d,q.e*f,q.f*f);x.drawImage(base,-540,-960);x.restore();}
+            x.save();await P.frame(x);x.restore();if(window.__vxT)await window.__vxT(t,x.canvas,o.root);},   // __vxT nur für test/vx3.py
+          more:t=>{if(o.pend(t,dur)){over=1;return true;}if(over==null)return false;over=over===1?t+1.2:over;return t<over;}});   // Schritte am Clipende laufen zu Ende, danach 1,2 s stehen lassen
+        St.file=r.file;if(St.url)URL.revokeObjectURL(St.url);St.url=URL.createObjectURL(r.file);vd.src=St.url;vd.hidden=sh.hidden=false;const i=r.info;St.info=i;if(P.unsup.size)console.warn('Maler:',[...P.unsup].join(', '));
+        say(`✓ Fertig: ${z(i.sec)} s Video in ${z(i.took,0)} s gerechnet · ${z(r.file.size/1e6,0)} MB · Clip ${z(i.clipFps,0)} B/s · ${Math.round(i.seek)} ms je Clip-Bild · nachgeholt ${i.stale} · doppelt ${i.same} von ${i.clipFrames} · Ton-Ausgleich ${i.cut}`+(i.warn?' · ⚠ '+i.warn:'')+(i.voice?` · ⚠ Clip-Ton fehlt (${i.voice})`:'')+(P.missing?' · ⚠ Ein Bild ließ sich nicht laden':'')+(note?' · ⚠ '+note:''));}
+      catch(e){if(!St.stop)console.error(e);say(St.stop?'Abgebrochen.':'⚠ Ging nicht: '+(e&&e.message||e)+(e&&e.own?'':' – bitte Bescheid geben.'));}
+      finally{try{if(CK.t!=null)for(let k=0;k<400&&o.busy();k++)await CK.frame(CK.t+100);}catch(e){console.error(e);}CK.stop();if(P)P.free();
+        try{o.root.classList.remove('hbw-vxs');o.fix(false);await o.end();}catch(e){console.error(e);}O.hidden=true;St.on=false;if(!vd.hidden)vd.scrollIntoView({block:'center',behavior:'smooth'});}};
+    St.go=go;St.cancel=()=>{if(St.on)St.stop=true;};return St;}
+  // Werkzeuge aus dem HBW-Grundgerüst (Clip-Takt: T.clipSim)
+  function hbw(T,o){const sim=T.clipSim,St=tool({after:T.$('cBox'),file:()=>T.clipFile(),name:o.name,root:T.stage,clip:T.stage.querySelector('.hbw-clip'),skip:e=>e.tagName==='VIDEO'||e.classList.contains('hbw-safe')||e.classList.contains('hbw-bgHost')||e.classList.contains('hbw-vig')||e.classList.contains('hbw-still'),
+      check:()=>!T.clipFile()?'Erst oben einen Clip laden.':T.fmt!=='shorts'?'Geht nur im Shorts-Format.':T.busy||T.autoOn||T.clipBusy()?'Erst den laufenden Ablauf stoppen.':!sim.ready()?'Erst „Zeiten mittippen“ – daraus entsteht das Video.':o.check?o.check():null,
+      fix:on=>{T.fix=on?[540,960]:null;T.fit();},begin:async()=>{if(o.begin)await o.begin();await T.reset2();},start:()=>sim.start(),at:(t,ms,end)=>sim.at(t,ms,end),
+      pend:(t,dur)=>{if(sim.pend())return true;if(t<=dur+.02){sim.at(t,window.HBWCK.t,true);return sim.pend();}return false;},busy:()=>T.busy,end:async()=>{sim.stop();await T.reset2();if(o.end)await o.end();},
+      note:()=>{const m=sim.miss();return m?m+' Schritt(e) ohne Zeit fehlen im Video':'';}});T.onActive(on=>{if(!on)St.cancel();});return T.vx=St;}
+  return{run,tool,hbw};
 })();

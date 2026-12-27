@@ -963,6 +963,7 @@ window.muLoop=function(host,opt){
 <script>
 /* ===== POKEMON-RINGE JS (gekapselt) ===== */
 (() => {
+const {setTimeout,clearTimeout,requestAnimationFrame,cancelAnimationFrame,performance}=window.HBWCK;   // echte Zeit, beim Video-Export die künstliche Uhr (hbw/clock.js)
 const CX=800,CY=450,R0=140;
 // Bildschirm (Bühne) in Bühnen-Einheiten; Ringmitte erscheint bei SCX/SCY. Video: 1600x900, Shorts: 1170x2080
 var SW=1600,SH=900,SCX=800,SCY=450,OX=0,OY=0,FMT='video';
@@ -1202,11 +1203,12 @@ function refreshPartners(){
     sel.style.display=others.length?'':'none';
   }
 }
+const VX={on:false};   // Video-Export läuft (v640)
 const mons=[];
 function rndVel(){const a=Math.random()*6.283,s=110+Math.random()*80;return[Math.cos(a)*s,Math.sin(a)*s];}
 function addMon(id,name,ring){
   const el=document.createElement('canvas');el.width=el.height=192;el.className='mon';scene.appendChild(el);
-  const img=new Image();img.src=ART(id);
+  const img=new Image();if(VX.on)img.crossOrigin='anonymous';img.src=ART(id);   // Export: sonst wäre die Zeichenfläche gesperrt
   img.onload=()=>{m.n=-1;};
   img.onerror=()=>{$('status').textContent='Artwork für '+name+' konnte nicht geladen werden.';};
   const a=Math.random()*6.283,d=Math.random()*40,[vx,vy]=rndVel();
@@ -1307,7 +1309,7 @@ let PIX=9; // Zellen pro Seite im Mittelkreis (kleiner = gröber), per Regler 5�
 $('pixSize').oninput=e=>{PIX=+e.target.value;$('pixVal').textContent=PIX;mons.forEach(m=>m.n=-1);};
 function drawPix(m,n){
   if(n===m.n||!m.img.complete||!m.img.naturalWidth)return;
-  m.n=n;const c=m.el.getContext('2d');c.clearRect(0,0,192,192);
+  m.n=m.el._v=n;const c=m.el.getContext('2d');c.clearRect(0,0,192,192);
   if(n>=192){c.imageSmoothingEnabled=true;c.drawImage(m.img,0,0,192,192);return;}
   const s=m.sc||(m.sc=document.createElement('canvas'));s.width=s.height=n;
   const x=s.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(m.img,0,0,n,n);
@@ -1936,7 +1938,7 @@ function rs(kind,arg){
 /* ===================== FORMAT: Video 16:9 / Shorts 9:16 ===================== */
 const pbg=document.getElementById('pringPbg'),midC=document.getElementById('pringMid'),safeEl=document.getElementById('pringSafe');
 /* ---------- v575: Kamera-Clip (nur Shorts, nur pro Sitzung – wird nie gespeichert) ---------- */
-const clipV=$('clipV'),CLIP={url:'',name:''};
+const clipV=$('clipV'),CLIP={url:'',name:'',file:null};
 clipV.addEventListener('loadedmetadata',()=>clipInfo());
 clipV.addEventListener('play',()=>clipBtn());clipV.addEventListener('pause',()=>clipBtn());
 function clipFmt(ms){const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
@@ -1946,7 +1948,7 @@ function clipInfo(){
 function clipBtn(){$('clipPlay').textContent=clipV.paused?'▶ Clip abspielen':'■ Clip stoppen';}
 function clipSet(f){
   if(CLIP.url){clipV.pause();URL.revokeObjectURL(CLIP.url);}
-  CLIP.url=f?URL.createObjectURL(f):'';CLIP.name=f?f.name:'';
+  CLIP.url=f?URL.createObjectURL(f):'';CLIP.name=f?f.name:'';CLIP.file=f||null;
   if(f){clipV.src=CLIP.url;clipV.load();}else{clipV.removeAttribute('src');clipV.load();}
   if(f&&$('bg').value!=='clip'){$('bg').value='clip';}
   applyBg();clipInfo();auPick();
@@ -2891,6 +2893,22 @@ vq('.vok').onclick=async()=>{
   vglPutCfg(k,{x:VE.c.x,y:VE.c.y,z:VE.c.z,cap:VE.c.cap,when:VE.c.when});delete VGL_CACHE[k];vglBtnPaint(VE.m);vdlg.hidden=true;
   $('status').textContent='Vergleichsbild für '+VE.m.name+' gespeichert ('+(VE.c.when?'mit Stichpunkt '+VE.c.when:'mit dem Zoom')+').';};
 
+/* ---------- v640: 🎞 Video erstellen (nur Shorts mit Kamera-Clip): eingeklopfter Takt + Clip als fertige Datei, siehe hbw/vx.js ----------
+   Gleicher Takt wie tkRun, nur in der künstlichen Uhr: ein Klick kommt, sobald seine Zeit da und er ausführbar ist (höchstens 10 s warten). */
+document.addEventListener('DOMContentLoaded',()=>{let rs0=null,i=0,w0=null,skip=0;const off=()=>+$('tkOff').value,SHOW=['pringLoad','pringScene','pringZoom'];
+  const due=ms=>i<TK.ev.length&&Math.max(0,TK.ev[i].t-off())<=ms;
+  VX.st=window.HBWVX.tool({after:$('tkPlay').closest('.bar'),file:()=>CLIP.file,name:()=>'Themen-Team '+(TK.kader||''),root:wrap,skip:e=>e.parentNode===wrap&&(!SHOW.includes(e.id)||e.id!=='pringZoom'&&Z.on&&!Z.busy),   // in der Steckbrief-Ansicht ist die Bühne darunter ganz verdeckt
+    check:()=>FMT!=='shorts'?'Geht nur im Shorts-Format.':!CLIP.file?'Erst unter „Aufnahme“ einen Kamera-Clip laden.':$('bg').value!=='clip'?'Hintergrund auf „🎬 Kamera-Clip“ stellen.':TK.play||TK.rec||ARR.on?'Erst den laufenden Ablauf bzw. das Anordnen beenden.':!TK.ev.length?'Erst den Takt einklopfen.':!getP()[TK.kader]?'Kader „'+TK.kader+'“ gibt es nicht mehr.':null,
+    fix:on=>{['width','height','aspectRatio'].forEach(k=>wrap.style[k]=on?{width:'540px',height:'960px',aspectRatio:'auto'}[k]:'');fit();},
+    begin:async()=>{VX.on=true;TK.play=true;TK.stop=TK.pause=false;tkUI();tkStatus('Video wird gerechnet …');await tkReset(TK.kader,TK.set);
+      for(let n=0;n<100&&mons.some(m=>!m.types);n++)await tkWait(50);const bad=mons.find(m=>!m.img.naturalWidth);if(bad){const e=new Error('Das Artwork von '+bad.name+' ließ sich nicht laden – Internet prüfen und nochmal tippen.');e.own=1;throw e;}},
+    start:()=>{i=skip=0;w0=null;rs0=Object.assign({},RS);const ac=window.HBWCK.ac,g=ac.createGain(),c=ac.createDynamicsCompressor(),b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;
+      g.gain.value=+$('sVol').value/100;c.threshold.value=-10;c.ratio.value=4;g.connect(c);c.connect(ac.destination);Object.assign(RS,{ctx:ac,master:g,noise:b});},
+    at:(t,ms)=>{while(due(t*1000)){const e=TK.ev[i];if(!tkReady(e)){if(w0==null)w0=ms;if(ms-w0<10000)return;skip++;}else tkExec(e);w0=null;i++;}},
+    pend:(t,dur)=>Z.busy||seqBusy()||(i<TK.ev.length&&TK.ev[i].t-off()<dur*1000+8000),
+    busy:()=>Z.busy||seqBusy(),note:()=>'',
+    end:async()=>{if(rs0)Object.assign(RS,rs0);rs0=null;VX.on=false;await tkReset(TK.kader,TK.set);tkEnd(skip?skip+' Klick(s) gingen nicht und fehlen im Video.':'Video-Export beendet.');}});});
+
 /* ---------- Hub-Anbindung: Schleife und Laden nur bei sichtbarer View ---------- */
 let rafId=0,started=false;
 function loop(t){tick(t);rafId=requestAnimationFrame(loop);}
@@ -2899,7 +2917,7 @@ window.pringSetActive=function(active){
     if(!started){started=true;pringStartLoad();}
     if(!rafId){last=performance.now();rafId=requestAnimationFrame(loop);}
     fit();
-  }else{if(rafId){cancelAnimationFrame(rafId);rafId=0;}if(!clipV.paused)clipV.pause();if(ARR.on)arrSet(false);}
+  }else{if(rafId){cancelAnimationFrame(rafId);rafId=0;}if(!clipV.paused)clipV.pause();if(ARR.on)arrSet(false);if(VX.st)VX.st.cancel();}
 };
 })();
 </script>

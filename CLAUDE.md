@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 27.12.2026 · letzte ausgelieferte Version: **639**
+Stand: 27.12.2026 · letzte ausgelieferte Version: **640**
 
 ## 1. Was ist handlebart?
 
@@ -31,6 +31,8 @@ quellen/build.py           # baut die index.html: Basis + HBW-Tools (CSS/JS werd
 quellen/index413.html      # Basis-Hub (Version 413): Startseite, Tool-Menü, Ringe, Auslese, Region, Archiv – handgeschrieben, alles in einer Datei
 quellen/hbw/base.js/.css   # HBW-Framework für neuere Short-Tools (HBW.create, T.flow, T.group, T.$, Speichern/Laden)
 quellen/hbw/vx.js          # Video-Export (window.HBWVX): Clip + Einblendungen + Ton → fertige MOV-Datei; braucht HBW_TON aus ton.js, Takt aus T.clipSim (base.js)
+quellen/hbw/clock.js      # künstliche Uhr (window.HBWCK) für den Video-Export; steht vor allen anderen Skripten, seit v640
+quellen/hbw/paint.js      # Bühnen-Maler (window.HBWPAINT): zeichnet HTML/CSS/SVG-Bühnen auf eine Zeichenfläche, seit v640
 quellen/hbw/zremb.js       # eingebettete Daten für die Sprite-Zeitreise
 quellen/hbw/zr.*           # Sprite-Zeitreise
 quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
@@ -60,7 +62,7 @@ Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor d
 **Testen** (im Ordner `quellen/`):
 ```
 python3 build.py index413.html out.html zr zl gv cs kq sz ag td ton
-cd test && python3 cs15.py            # weitere: kq1.py, kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
+cd test && python3 cs15.py            # weitere: vx3.py ag 0.2,3 (Video-Export), kq1.py, kgo.py, pxv.py, snd.py, cs11.py 6, pxflow.py 6 platinum, stress2.py 6,94,249
 ```
 - Die Tests lesen `quellen/out.html` (änderbar über `HB_OUT`) und legen Screenshots in `test/shots/` ab (`HB_SHOTS`).
 - Python-Playwright nötig (`pip install playwright`). In der Claude-Code-Umgebung wird das vorinstallierte Chromium unter `/opt/pw-browsers/chromium` genutzt (änderbar über `HB_CHROMIUM`), kein `playwright install`.
@@ -315,7 +317,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v639)
+## 5. Zuletzt geändert (v497–v640)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -505,6 +507,14 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - **iPhone geprüft (Gengar-Short, 41 s):** Tonlage 0 ms, alle 1230 Clip-Bilder richtig, 3D und Übergänge sauber. Offen: Rechenzeit. Im Container: 10 s Video in ca. 36 s.
   - Test: `test/vx2.py <clip.mp4> [voll|klein|stage|fade|flash|cloud|arc|circ|out|stop]` (legt Bühne neben Videobild ab; „voll“ = Aufbau des Gengar-Shorts, dauert ~10 min). Ersetzt `vx1.py`.
 - **v639:** Video erstellen: Video war etwas dunkler als der Clip. Die Bildwerte stimmten, aber die Datei war als sRGB gekennzeichnet (so meldet es Safari) → iOS rechnete beim Umwandeln um. Jetzt immer BT.709 (`TR` in `vx.js`).
+
+- **v640:** **🎞 Video erstellen** auch für **Angeklagt, Szenario-Team und Ringe (Shorts = Themen-Team)**: Clip + getippter/eingeklopfter Ablauf + Töne als fertige 9:16-Datei. Custom-Shiny behält seine eigene Fassung (`vxDraw`), Zeitreise und übrige Tools noch ohne.
+  - **Bühnen-Maler (`paint.js`):** Safari kann HTML nicht verlässlich auf eine Zeichenfläche bringen. `HBWPAINT` liest je Bild die sichtbare Bühne (Lage, Farben, Schrift, Rahmen, Schatten, Verläufe, SVG, GIFs, 3D-Drehung der Karten) und zeichnet sie nach. **Aussehen ändern geht deshalb ohne Nacharbeit**, solange nur bekannte CSS-Mittel benutzt werden (Liste im Kopf der Datei; nicht: `mask`, `clip-path`, Mischmodi, `filter: blur`). Neues CSS auf diesen Bühnen → mit `test/vx3.py` vergleichen; Unbekanntes steht als „Maler: …“ in der Konsole.
+  - **Künstliche Uhr (`clock.js`):** Tools holen sich am Skriptanfang `const {setTimeout,clearTimeout,requestAnimationFrame,…,performance}=window.HBWCK` und schreiben wie gewohnt; CSS- und WAAPI-Animationen stellt `HBWCK.frame` von Hand. `HBW.sleep` bleibt echte Zeit → in diesen Tools `HBWCK.sleep`. Ton-Getter geben im Export `HBWCK.ac` zurück.
+  - **Bedienung gemeinsam** in `vx.js`: `HBWVX.tool(o)` (Knopf, Fortschritt, Abbrechen, Teilen, Meldung), `HBWVX.hbw(T,o)` für Tools aus dem Grundgerüst mit `clipBg`. Bühne läuft dabei 540 × 960 außerhalb des Bildschirms.
+  - **Ringe:** Knopf unter ③ Prüfen; nur Shorts-Format, Hintergrund „🎬 Kamera-Clip“, gespeicherter oder frisch eingeklopfter Takt. Gleicher Takt wie `tkRun` (Vorziehen, Warten auf laufende Animationen). Artworks werden dafür mit `crossOrigin` geladen (`VX.on`). Danach steht der Kader wieder am Anfang.
+  - Nichts wird gespeichert; Presets, Zeiten, Probe und Bildschirmaufnahme unverändert.
+  - Test: `test/vx3.py ag|sz|ring [Zeiten]` hält das Rechnen an und legt Bühne | Videobild | Unterschied nebeneinander ab (`HB_MOOD` für Stimmungen, `HB_FULL=1` prüft die ganze Datei, `HB_FPS`). **Offen:** Rechenzeit, Schriftlage und Ton am iPhone.
 
 ## 6. Entscheidungen und Gründe
 

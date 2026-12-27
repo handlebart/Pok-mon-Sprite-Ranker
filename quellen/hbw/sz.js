@@ -6,6 +6,7 @@
    v588: Karten kommen verdeckt (Rückseite: Rollen-Symbol + Name) und drehen sich beim nächsten Tipp um; Überlebenschance (Zahl + Leiste)
    kommt mit der Szenario-Karte und steigt mit jedem Pokémon (Rot → Gelb → Grün), am Ende 100 % → „? %“. Stimmung je Szenario als Option. */
 (function(){
+  const {setTimeout,clearTimeout,performance}=window.HBWCK;   // echte Zeit, im Video-Export die künstliche Uhr (clock.js)
   const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',menu:true,autoSec:1.6,clip:true,clipBg:true,
     desc:'Welche Pokémon nimmst du mit? Je Rolle schwingt eine Karte in die Mitte, am Ende fächert das Team auf. Nur Shorts.'});
   const E=HBW.esc;
@@ -47,7 +48,7 @@
   const SC=()=>S.list[S.cur];
 
   /* ---------- Ton (kurz, WebAudio; Ton-Wächter: __dead prüfen) ---------- */
-  let AC=null;const ac=()=>{if(!AC||AC.__dead){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}return AC;};
+  let AC=null;const ac=()=>{if(window.HBWCK.ac)return window.HBWCK.ac;if(!AC||AC.__dead){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}}return AC;};
   function tone(f0,f1,d,type,v){if(!S.snd)return;const c=ac();if(!c)return;try{if(c.state!=='running')c.resume();
     const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.25,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
@@ -120,7 +121,7 @@
   // v583 (Nutzer-Video: Karte „buggt“ beim Landen im Stapel): kleine Karte blendete nach dem Entfernen der großen erst in 0,2 s ein
   // → kurz halb durchsichtig/doppelt. Jetzt: Bild der kleinen Karte vorher dekodieren, Tausch im selben Bild ohne Überblendung.
   async function toStack(el){if(!el)return;const i=+el.dataset.i,m=miniEl(i);m.style.visibility='hidden';stk.appendChild(m);
-    const im=m.querySelector('img'),dec=im&&im.decode?im.decode().catch(()=>{}):null;
+    const im=m.querySelector('img'),dec=window.HBWCK.t==null&&im&&im.decode?im.decode().catch(()=>{}):null;
     const o=lay(el),mo=lay(m),mr=+m.dataset.r;
     // v584 (Nutzer: Karte schwang erst nach links und flog dann woanders hin zum verschobenen Stapel): ein einziger Kreisbogen,
     // der genau im Stapel endet – Drehpunkt auf der Mittelsenkrechten Karte→Stapel, auf der unteren Seite, Bogen 50°.
@@ -130,9 +131,9 @@
     const th=Math.atan2((ax-P.x)*(by-P.y)-(ay-P.y)*(bx-P.x),(ax-P.x)*(bx-P.x)+(ay-P.y)*(by-P.y))*180/Math.PI,sc=mo.w/o.w,fr=[];
     for(let k=0;k<=8;k++){const t=k/8,a=th*t,p=arc(o,a,P);fr.push({transform:pose(el,o,p.x,p.y,o.w*(1+(sc-1)*t),a+(mr-th)*t)});}
     await el.animate(fr,{duration:820,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'}).finished.catch(()=>{});
-    if(dec)await Promise.race([dec,HBW.sleep(300)]);
+    if(dec)await Promise.race([dec,window.HBWCK.sleep(300)]);
     m.style.visibility='';el.remove();if(i>=0)SND.lock();}
-  async function next(el){const old=CUR;CUR=el;const a=toStack(old);await HBW.sleep(old?140:0);SND.fly();await swingIn(el);await a;}
+  async function next(el){const old=CUR;CUR=el;const a=toStack(old);await window.HBWCK.sleep(old?140:0);SND.fly();await swingIn(el);await a;}
   function build(){const s=SC();applyLay();fan.innerHTML='';stk.innerHTML='';grid.innerHTML='';CUR=null;
     // v582: alle Klassen zurücksetzen – vorher blieb „gone“ am Stapel nach einem Durchlauf hängen → Stapel unsichtbar
     stk.className='sz-stk';stamp.className='sz-stamp';dim.className='sz-dim';grid.className='sz-grid';fan.className='sz-fan';
@@ -152,12 +153,12 @@
   function chanceSet(v){CHV=v;stamp.querySelector('b').textContent=Math.round(v)+' %';const h=Math.max(0,Math.min(120,v*1.2));
     stamp.style.setProperty('--sc',`hsl(${h.toFixed(0)} 92% ${(52-Math.sin(h/120*Math.PI)*4).toFixed(0)}%)`);stamp.style.setProperty('--p',v.toFixed(2));}
   async function chanceTo(v,D){const tok=++CHT,v0=CHV,t0=performance.now();
-    while(true){if(tok!==CHT)return;const p=Math.min(1,(performance.now()-t0)/D);chanceSet(v0+(v-v0)*(1-Math.pow(1-p,2.2)));if(p>=1)return;await HBW.sleep(30);}}
+    while(true){if(tok!==CHT)return;const p=Math.min(1,(performance.now()-t0)/D);chanceSet(v0+(v-v0)*(1-Math.pow(1-p,2.2)));if(p>=1)return;await window.HBWCK.sleep(30);}}
   const chOn=()=>SC().stamp!==false;
   async function stampRun(){const s=SC(),b=stamp.querySelector('b'),fix=s.pct!==''&&s.pct!=null;
     if(!stamp.classList.contains('on')){chanceSet(0);stamp.classList.add('on');}
     await chanceTo(chTo(),fix?1000:1100);
-    if(!fix){await HBW.sleep(150);b.textContent='? %';b.classList.remove('q');void b.offsetWidth;b.classList.add('q');SND.q();await HBW.sleep(450);}}
+    if(!fix){await window.HBWCK.sleep(150);b.textContent='? %';b.classList.remove('q');void b.offsetWidth;b.classList.add('q');SND.q();await window.HBWCK.sleep(450);}}
 
   /* ---------- Ablauf ---------- */
   let STEPS=[];
@@ -168,10 +169,10 @@
     st.push({a:'end',l:'Ergebnis'});return st;}
   async function run(k){const st=STEPS[k];if(!st)return;const s=SC();
     if(st.a==='card'){if(ARR)setArr(false);build();const p=next(cardEl(-1));
-      if(chOn()){await HBW.sleep(260);chanceSet(0);stamp.classList.add('on');setTimeout(SND.stamp,90);}await p;return;}
+      if(chOn()){await window.HBWCK.sleep(260);chanceSet(0);stamp.classList.add('on');setTimeout(SND.stamp,90);}await p;return;}
     if(st.a==='role'){await next(cardEl(st.i,true));return;}
-    if(st.a==='flip'){const f=flip(CUR);await HBW.sleep(210);if(chOn())chanceTo(st.v,700);await f;return;}
-    if(st.a==='pick'){const p=next(cardEl(st.i));await HBW.sleep(500);if(chOn())chanceTo(st.v,700);await p;return;}
+    if(st.a==='flip'){const f=flip(CUR);await window.HBWCK.sleep(210);if(chOn())chanceTo(st.v,700);await f;return;}
+    if(st.a==='pick'){const p=next(cardEl(st.i));await window.HBWCK.sleep(500);if(chOn())chanceTo(st.v,700);await p;return;}
     if(st.a==='end'){const old=CUR;CUR=null;dim.classList.add('on');await toStack(old);
       gridFill();grid.classList.add('on');const cards=[...grid.children],minis=[...stk.children].filter(m=>+m.dataset.i>=0);
       // Fächer um die Mitte des Rasters, Drehpunkt darunter
@@ -304,5 +305,6 @@
   T.onFormat(()=>{if(idle())preview();});
   T.onActive(on=>{if(!on){if(ARR)setArr(false);return;}HBW.names().then(()=>{rolesUI();listUI();preview();}).catch(()=>T.status('Deutsche Namen konnten nicht geladen werden.'));
     STEPS=steps();T.updFlow();T.reset2();});
+  window.HBWVX.hbw(T,{name:()=>(SC().t||'Szenario-Team').replace(/[\\/:*?"<>|]/g,''),check:()=>!STEPS.length?'Erst ein Szenario mit Pokémon wählen.':null,begin:()=>Promise.all((SC().roles||[]).filter(r=>r.p).map(r=>HBW.loadImg(HBW.art(r.p)).catch(()=>{})))});   // 🎞 Video erstellen (v640)
   applyLay();listUI();headUI();rolesUI();STEPS=steps();
 })();
