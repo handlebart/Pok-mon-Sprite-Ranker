@@ -1345,6 +1345,16 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 /* v626 🎥 Im Bild bleiben: kein Titel über dem Kopf, solange die Stationen über dem Kamerabild laufen */
 #shinyView .hbw-stage.cs-camon .hbw-layer>.cs-title{opacity:0}
 
+/* v638 🎞 Video erstellen: Fortschritt über allem; die Bühne rechnet unsichtbar in fester Größe weiter */
+#shinyView .cs-vxo{position:fixed;inset:0;z-index:90;background:#0e0f13;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;color:#fff;text-align:center}
+#shinyView .cs-vxo canvas{height:min(48vh,480px);aspect-ratio:9/16;border-radius:16px;box-shadow:0 0 0 1px #2c303a}
+#shinyView .cs-vxo b{font:800 18px system-ui,-apple-system,sans-serif}
+#shinyView .cs-vxo p{margin:0;color:#a9adb8;font:15px system-ui,-apple-system,sans-serif}
+#shinyView .cs-vxo .b{width:min(320px,80%);height:10px;border-radius:5px;background:#23262f;overflow:hidden}
+#shinyView .cs-vxo .b i{display:block;height:100%;width:0;background:#f59e0b}
+#shinyView .cs-vxo button{padding:12px 22px;border-radius:12px;background:#2a2f3a;color:#fff;border:none;font:700 16px system-ui,-apple-system,sans-serif}
+#shinyView .hbw-stage.cs-vxs{position:fixed;left:0;top:0;visibility:hidden}
+
 /* ===================== Kategorie-Quiz ===================== */
 #kqView .kq-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 #kqView .kq-vid[hidden]{display:none}
@@ -2204,7 +2214,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 637</div>
+  <div id="verTag">Version 638</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -5620,6 +5630,7 @@ window.regionOpen=function(){
     let saEl=null;function safeTop(){if(!saEl){saEl=document.createElement('div');saEl.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)';document.body.appendChild(saEl);}return saEl.offsetHeight||0;}
     function fit(){
       if(!T.active)return;
+      if(T.fix){T.stage.style.width=T.fix[0]+'px';T.stage.style.height=T.fix[1]+'px';rsCbs.forEach(cb=>cb());return;}   // Video-Export: feste Bühnengröße
       if(T.big){
         // v590 (Nutzer: ■/✕ rechts lagen am iPhone hochkant auf der Bühne): Knöpfe entweder rechts neben (Platz beidseits, Bühne mittig)
         // oder als Reihe oben über der Bühne (unter der Dynamic Island) – je nachdem, wo die Bühne größer wird. Sie liegen nie auf der Bühne.
@@ -5744,14 +5755,14 @@ window.regionOpen=function(){
       const store=()=>{if(!name||!D)return;delete C[name];C[name]=D;const k=Object.keys(C);while(k.length>15)delete C[k.shift()];const c=T.load({});c.clips=C;T.save(c);};
       // „Pokémon“-Wechsel: das Video bleibt sichtbar, bis das Tool sein Pokémon groß hereinfliegen lässt und es in dem Moment, in dem es alles
       // abdeckt, mit T.clipHide() ausblendet (Custom-Shiny: erste Station). Kommt das nicht (Tool lädt noch …), nach 4 s einfacher Schnitt.
-      let monAt=0;
+      let monAt=0;const clk=()=>P&&P.sim?P.now:performance.now();   // P.sim: Video-Export mit künstlicher Uhr
       const camIs=()=>BG?T.layer.classList.contains('hbw-hide'):!vid.classList.contains('off');
       const camFree=()=>{if(BG)T.layer.classList.remove('hbw-hide');};   // ohne laufenden Clip: Einblendungen sichtbar (Bearbeiten)
       function setCam(on){
         if(BG){if(on&&o.clipPre&&!(D&&D.out!=null&&vid.currentTime>=D.out)&&!(P&&P.mode==='tap'&&P.k>n()))on=false;   // clipPre (Angeklagt): Einblendungen stehen schon ab Sekunde 0 da, nur „Alles ausblenden“ versteckt sie
           T.layer.classList.toggle('hbw-hide',!!on);return;}
         const fx=(D&&D.fx)||'cut';vid.classList.toggle('fade',fx==='fade');
-        if(!on&&fx==='mon'&&T.clipMonOK&&!vid.classList.contains('off')){if(!monAt){monAt=performance.now();const me=monAt;setTimeout(()=>{if(monAt===me)vid.classList.add('off');},4000);}if(performance.now()-monAt<4000)return;}
+        if(!on&&fx==='mon'&&T.clipMonOK&&!vid.classList.contains('off')){if(!monAt){monAt=clk()||1;const me=monAt;if(!(P&&P.sim))setTimeout(()=>{if(monAt===me)vid.classList.add('off');},4000);}if(clk()-monAt<4000)return;}
         if(on)monAt=0;
         if(!on&&fx==='flash'&&!vid.classList.contains('off'))T.flash();
         vid.classList.toggle('off',!on);}
@@ -5818,13 +5829,23 @@ window.regionOpen=function(){
         else if(P.k===N+1){D.out=t;setCam(true);}
         else{stop();return;}
         P.k++;info();}
+      // Kamerabild und fällige Schritte zur Clip-Zeit t (Probe, Aufnahme und Video-Export)
+      function drive(t){const N=n();
+        if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==camIs())setCam(cam);
+          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if((BG||(D.fx==='mon'&&T.clipMonOK))&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
+        if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();}
+      /* v638 Video-Export: derselbe Takt wie die Probe, aber ohne laufendes Video – das Tool stellt die Clip-Zeit Bild für Bild weiter.
+         at(t,ms): t = Clip-Zeit in s, ms = künstliche Uhr. Nach dem Clipende laufen wie bei der Probe alle Schritte mit Zeit noch durch (pend). */
+      T.clipSim={ready:()=>!!(FILE&&D&&D.sw!=null&&n()),miss:()=>D?[...Array(n()).keys()].filter(i=>D.ts[i]==null&&!(i===0&&(BG||D.fx==='mon'&&T.clipMonOK))).length:0,fade:()=>!!D&&D.fx==='fade',
+        start(){stop(true,1);still(false);P={mode:'sim',sim:1,ready:true,k:0,due:0,now:0,t0:0};monAt=0;vid.classList.remove('fade','off');vid.hidden=false;setCam(true);},
+        at(t,ms,end){if(!P)return;P.now=ms;if(end&&D)t=Math.max(t,...D.ts.filter(x=>x!=null),0);drive(t);},
+        pend:()=>!!P&&(T.busy||T.stepIdx+1<Math.min(P.due,n())),
+        stop(){if(!P||!P.sim)return;P=null;monAt=0;vid.classList.remove('fade','off');if(!T.big)vid.hidden=true;camFree();}};
       function tick(){
         if(!P)return;const t=vid.currentTime,N=n();
         {const el=(performance.now()-P.t0)/1000;if(el<1.5&&P.k===0&&t>el+0.8){try{vid.currentTime=0;}catch(e){}if(el>0.6&&vid.currentTime>el+0.8){   // iOS ignoriert das Zurückspulen manchmal
           const tap=P.mode==='tap';cancel();T.status('⚠ Der Clip stand nicht am Anfang – ist jetzt neu geladen. Bitte nochmal '+(tap?'„Zeiten mittippen“':'„▶ Probe“')+' tippen.');return;}}}
-        if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==camIs())setCam(cam);
-          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if((BG||(D.fx==='mon'&&T.clipMonOK))&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
-        if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();
+        drive(t);
         const s=fmt(t)+' / '+fmt(vid.duration||0);if($c('Time').textContent!==s)$c('Time').textContent=s;
         if(vid.ended){
           // v589: Clip zu Ende, aber noch Schritte übrig (Nutzer: Überblick nach dem Clip). Beim Mittippen bekommt der nächste Schritt das Clipende;
@@ -5892,7 +5913,9 @@ window.ZR_EMB={'6/scarlet-violet':'data:image/webp;base64,UklGRiQiCABXRUJQVlA4WA
 /* Video-Export (v637, Idee des Nutzers): Kamera-Clip = unterste Ebene, Einblendungen Bild für Bild darüber, Ton neu gemischt → fertige Videodatei statt Bildschirmaufnahme.
    Nicht live mitgeschnitten: jedes Bild wird in Ruhe gerechnet, Ruckler des Geräts landen nicht im Video.
    Datei = MOV mit H.264 (VideoEncoder) + unkomprimiertem Ton (PCM „sowt“). PCM bewusst: braucht keinen AudioEncoder (erst Safari 26) und hat keinen Versatz am Anfang.
-   HBWVX.run({file,dur,W,H,fps,draw(x,t,frei),sound(offlineCtx),prog(0–1),stop()}) → {file,info}. */
+   HBWVX.run({file,W,H,fps,name,prep(offlineCtx,clipDauer),step(t),draw(x,t),more(t),prog(0–1,Zeichenfläche),stop()}) → {file,info}.
+   step(t) stellt das Tool auf Zeit t (darf warten), draw malt die Einblendungen über das Clip-Bild. more(t): nach dem Clipende weitermachen, solange true (höchstens TAIL s).
+   Töne plant das Tool während der Schritte in den Offline-Kontext, gerechnet werden sie ganz am Ende. */
 window.HBWVX=(()=>{
   const fail=m=>{const e=new Error(m);e.own=1;throw e;};
   /* ---------- MOV schreiben ---------- */
@@ -5902,11 +5925,12 @@ window.HBWVX=(()=>{
   const u32s=a=>{const d=new DataView(new ArrayBuffer(a.length*4));a.forEach((x,i)=>d.setInt32(i*4,x|0));return new Uint8Array(d.buffer);};
   const runs=a=>{const r=[];for(const x of a){const l=r[r.length-1];if(l&&l[1]===x)l[0]++;else r.push([1,x]);}return r;};
   // V = [{d,key,pts}] in Reihenfolge des Encoders, pts in Bildern; A = Int16Array (Stereo, verschachtelt)
-  function mov({V,avcC,cs,W,H,fps,A,sr}){
+  // G = fertige Bild-Stücke zu je q Bildern (Blobs, damit lange Videos nicht komplett im Arbeitsspeicher liegen)
+  function mov({V,G,avcC,cs,W,H,fps,A,sr}){
     const TS=fps*512,n=V.length,sh=Math.max(0,...V.map((f,i)=>i-f.pts)),ctts=V.map((f,i)=>(f.pts-i+sh)*512),mts=sr,vd=Math.round(n/fps*mts),na=A.length/2,pcm=new Uint8Array(A.buffer,A.byteOffset,A.byteLength);
     // je halbe Sekunde ein Stück Bild, dann ein Stück Ton
     const parts=[],vOff=[],aOff=[],vN=[],aN=[],q=Math.max(1,Math.round(fps/2));let at=0,s=0;
-    for(let i=0;i<n;i+=q){vOff.push(at);let k=0;for(;k<q&&i+k<n;k++){parts.push(V[i+k].d);at+=V[i+k].d.length;}vN.push(k);
+    for(let i=0;i<n;i+=q){vOff.push(at);let k=0;parts.push(G[i/q]);for(;k<q&&i+k<n;k++)at+=V[i+k].n;vN.push(k);
       const e=i+q>=n?na:Math.min(na,Math.round((i+q)/fps*sr));if(e>s){aOff.push(at);aN.push(e-s);const b=pcm.subarray(s*4,e*4);parts.push(b);at+=b.length;s=e;}}
     const mat=[0x10000,0,0,0,0x10000,0,0,0,0x40000000];
     const PR={bt709:1,bt470bg:5,smpte170m:6,bt2020:9,smpte432:12},TR={bt709:1,smpte170m:6,'iec61966-2-1':13},MX={bt709:1,bt470bg:5,smpte170m:6,'bt2020-ncl':9},c=cs||{};
@@ -5919,19 +5943,28 @@ window.HBWVX=(()=>{
     const keys=V.map((f,i)=>f.key?i+1:0).filter(Boolean),cr=runs(ctts);
     const build=o=>box('moov',box('mvhd',u32s([0,0,0,mts,vd,0x10000]),U2(256),new Uint8Array(10),u32s(mat),new Uint8Array(24),U4(3)),
       tk(1,W,H,0,[el(vd,sh*512),md(TS,n*512,'vide','Video',box('vmhd',u32s([1]),new Uint8Array(8)),box('stbl',box('stsd',u32s([0,1]),avc1),box('stts',u32s([0,1,n,512])),
-        ...(sh?[box('ctts',u32s([0,cr.length,...cr.flat()]))]:[]),box('stss',u32s([0,keys.length,...keys])),stsc(vN),box('stsz',u32s([0,0,n,...V.map(f=>f.d.length)])),box('stco',u32s([0,vOff.length,...vOff.map(x=>x+o)]))))]),
+        ...(sh?[box('ctts',u32s([0,cr.length,...cr.flat()]))]:[]),box('stss',u32s([0,keys.length,...keys])),stsc(vN),box('stsz',u32s([0,0,n,...V.map(f=>f.n)])),box('stco',u32s([0,vOff.length,...vOff.map(x=>x+o)]))))]),
       tk(2,0,0,256,[el(Math.min(vd,na),0),md(sr,na,'soun','Ton',box('smhd',u32s([0,0])),box('stbl',box('stsd',u32s([0,1]),sowt),box('stts',u32s([0,1,na,1])),stsc(aN),box('stsz',u32s([0,4,na])),box('stco',u32s([0,aOff.length,...aOff.map(x=>x+o)]))))]));
     const ft=box('ftyp',enc('qt  '),U4(0x200),enc('qt  ')),ln=build(0).length;
     return[ft,build(ft.length+ln+8),new Uint8Array([...U4(at+8),...enc('mdat')]),...parts];}
 
   /* ---------- Ton ---------- */
-  async function mix(o,sr){const N=Math.round(o.dur*sr),C=window.OfflineAudioContext||window.webkitOfflineAudioContext,ac=new C(2,N,sr);let voice='';
-    try{const r=await window.HBW_TON.convert(o.file,()=>{});const b=await ac.decodeAudioData(await r.file.arrayBuffer());const n=ac.createBufferSource();n.buffer=b;n.connect(ac.destination);n.start(0);}
-    catch(e){voice=e&&e.message||String(e);}   // Clip ohne lesbaren Ton: Video trotzdem erzeugen, aber melden
-    o.sound(ac);const r=await ac.startRendering(),L=r.getChannelData(0),R=r.getChannelData(1),A=new Int16Array(N*2);
-    const lim=x=>{const a=Math.abs(x);return a<=.9?x:Math.sign(x)*(.9+.1*Math.tanh((a-.9)/.1));};   // Stimme + Wusch: weich begrenzen statt übersteuern
+  /* Wie viele Tonwerte schneidet dieses Gerät am Anfang einer AAC-Datei ohne Schnittliste selbst ab? (Safari: 2112, Chromium: meist 0/1024.)
+     Gemessen an einer winzigen Testdatei mit einem Knacks an bekannter Stelle (CALP). Ohne das lag die Stimme am iPhone 44 ms zu früh (v637). */
+  const CAL='AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAAAhmcmVlAAABRW1kYXQBGCAHARggBwEYIAcBGCAHARggBwEYQAcBGJk0Pb9v0PQAPu+33GXnPAJiB13vDOgSAg+CZnyeEmIPy9xZUAQEL95NuQwExCs8ExfqCARXYHJP0smEWBh1H4wQALHguId/kwCJiB4vqzOgSAg+CaXyeEmIP4ulsqAICF+8nnJryMqiAABGjNIwxgABR324AACVKcSjIAACuzkYs4AACNKgRkMtwZKFMAAAAACVGiSlwP7ZF8oAAAAAIxYxGGv2QkV4AAAAASn0iU6NQyCJ4pGdSI0JIAAAAAAAFEmycolCjEo0Gzk3ScAAAAAAAAiMxE5axB0MSEYkcoAAAAAAABJw5TCRZDIxopGAb0QkqESjRgAAAAAAAAAA4AEY4AcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAxZtb292AAAAbG12aGQAAAAAAAAAAAAAAAAAAAPoAAABLAABAAABAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAACZXRyYWsAAABcdGtoZAAAAAMAAAAAAAAAAAAAAAEAAAAAAAABLAAAAAAAAAAAAAAAAQEAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAACRlZHRzAAAAHGVsc3QAAAAAAAAAAQAAASwAAAQAAAEAAAAAAd1tZGlhAAAAIG1kaGQAAAAAAAAAAAAAAAAAALuAAAA8QFXEAAAAAAAtaGRscgAAAAAAAAAAc291bgAAAAAAAAAAAAAAAFNvdW5kSGFuZGxlcgAAAAGIbWluZgAAABBzbWhkAAAAAAAAAAAAAAAkZGluZgAAABxkcmVmAAAAAAAAAAEAAAAMdXJsIAAAAAEAAAFMc3RibAAAAGpzdHNkAAAAAAAAAAEAAABabXA0YQAAAAAAAAABAAAAAAAAAAAAAQAQAAAAALuAAAAAAAA2ZXNkcwAAAAADgICAJQABAASAgIAXQBUAAAAAAPoAAAAe1AWAgIAFEYhW5QAGgICAAQIAAAAgc3R0cwAAAAAAAAACAAAADwAABAAAAAABAAAAQAAAABxzdHNjAAAAAAAAAAEAAAABAAAAEAAAAAEAAABUc3RzegAAAAAAAAAAAAAAEAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAQEAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAUc3RjbwAAAAAAAAABAAAALAAAABpzZ3BkAQAAAHJvbGwAAAACAAAAAf//AAAAHHNiZ3AAAAAAcm9sbAAAAAEAAAAQAAAAAQAAAD11ZHRhAAAANW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAACGlsc3Q=',CALP=7024;
+  let cut=null;
+  async function prime(){if(cut!=null)return cut;const f=new File([Uint8Array.from(atob(CAL),c=>c.charCodeAt(0))],'k.m4a'),r=await window.HBW_TON.convert(f,()=>{},1),C=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    const d=(await new C(1,48000,48000).decodeAudioData(await r.file.arrayBuffer())).getChannelData(0);let k=0;for(let i=1;i<d.length;i++)if(Math.abs(d[i])>Math.abs(d[k]))k=i;
+    const c=CALP-k;if(Math.abs(d[k])<.05||c<-64||c>4096)fail('Messung unklar ('+c+')');return cut=c;}
+  async function voice(ac,file){const r=await window.HBW_TON.convert(file,()=>{},1),e=r.edit||{sil:0,mt:0};let c=0,warn='';
+    if(!r.pcm)try{c=await prime();}catch(x){c=/Chrom/.test(navigator.userAgent)?0:2112;warn='Ton-Lage geschätzt';}
+    const b=await ac.decodeAudioData(await r.file.arrayBuffer()),n=ac.createBufferSource(),at=e.sil-e.mt+c/r.sr;n.buffer=b;n.connect(ac.destination);at>=0?n.start(at):n.start(0,-at);return{cut:c,warn};}
+  async function mix(o,ac,N){let v={},err='';
+    try{v=await voice(ac,o.file);}catch(e){err=e&&e.message||String(e);}   // Clip ohne lesbaren Ton: Video trotzdem erzeugen, aber melden
+    const r=await ac.startRendering(),L=r.getChannelData(0),R=r.getChannelData(1),A=new Int16Array(N*2);
+    const lim=x=>{const a=Math.abs(x);return a<=.9?x:Math.sign(x)*(.9+.1*Math.tanh((a-.9)/.1));};   // Stimme + Töne: weich begrenzen statt übersteuern
     for(let i=0;i<N;i++){A[i*2]=Math.round(lim(L[i])*32767);A[i*2+1]=Math.round(lim(R[i])*32767);}
-    return{A,voice};}
+    return{A,voice:err,cut:v.cut||0,warn:v.warn||''};}
 
   /* ---------- Bild ---------- */
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -5947,34 +5980,41 @@ window.HBWVX=(()=>{
       try{if((await VideoEncoder.isConfigSupported(c)).supported)return c;}catch(e){}}
     fail('Das Gerät bietet für '+W+' × '+H+' keinen passenden Video-Encoder an.');}
 
-  async function run(o){const t0=performance.now(),W=o.W,H=o.H,fps=o.fps||60,src=open(o.file),v=src.v;let en=null,lock=null;
+  const TAIL=12;
+  async function run(o){const t0=performance.now(),W=o.W,H=o.H,fps=o.fps||60,sr=48000,src=open(o.file),v=src.v;let en=null,lock=null,hid=false;const vis=()=>{if(document.hidden)hid=true;};document.addEventListener('visibilitychange',vis);
     try{try{lock=await navigator.wakeLock.request('screen');}catch(e){}
-      const cfg=await codec(W,H,fps,o.bitrate||24e6);await src.ready;if(o.prep)await o.prep();
-      const dur=Math.min(o.dur,isFinite(v.duration)?v.duration:o.dur),N=Math.max(1,Math.round(dur*fps));
+      const cfg=await codec(W,H,fps,o.bitrate||24e6);await src.ready;
+      const dur=Math.min(o.dur||Infinity,v.duration);if(!isFinite(dur)||dur<=0)fail('Die Länge des Clips ist nicht lesbar.');
+      const N0=Math.max(1,Math.round(dur*fps)),NM=o.more?N0+TAIL*fps:N0,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,ac=new OC(2,Math.round(NM/fps*sr),sr);
+      if(o.prep)await o.prep(ac,dur);
       let cf=30;try{cf=await window.HBW_TON.fps(o.file)||30;}catch(e){}
       const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{alpha:false}),k=Math.max(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;
       // letztes Clip-Bild merken: bei 60 Bildern/s gehört ein 30er-Clip-Bild zu zwei Ausgabe-Bildern, gespult wird nur einmal
       const base=document.createElement('canvas');base.width=W;base.height=H;const bx=base.getContext('2d',{alpha:false});
-      const sg=document.createElement('canvas');sg.width=sg.height=24;const sx=sg.getContext('2d',{willReadFrequently:true});let last=-1,ls='',seeks=0,same=0,sk=0;
-      const V=[];let avcC=null,cs=null,err=null;
-      en=new VideoEncoder({error:e=>{err=e;},output:(ch,m)=>{const d=new Uint8Array(ch.byteLength);ch.copyTo(d);V.push({d,key:ch.type==='key',pts:Math.round(ch.timestamp*fps/1e6)});
-        const q=m&&m.decoderConfig;if(q&&q.description&&!avcC){const s=q.description;avcC=new Uint8Array(s instanceof ArrayBuffer?s.slice(0):s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength));cs=q.colorSpace;}}});
-      en.configure(cfg);
-      for(let i=0;i<N;i++){if(o.stop&&o.stop())fail('Abgebrochen.');if(err)throw err;
-        const t=i/fps,f=Math.floor(t*cf+1e-4);
-        if(f!==last){last=f;const s0=performance.now();await seek(v,Math.min((f+.5)/cf,Math.max(0,v.duration-.001)));sk+=performance.now()-s0;seeks++;bx.drawImage(v,(W-w)/2,(H-h)/2,w,h);
-          // Fingerabdruck: liefert das Gerät beim Spulen immer wieder dasselbe Bild, soll man es in der Meldung sehen
-          sx.drawImage(base,0,0,24,24);const g=sx.getImageData(0,0,24,24).data;let z='';for(let p=0;p<g.length;p+=4)z+=String.fromCharCode(g[p]+g[p+1]*256);if(z===ls)same++;ls=z;}
-        x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.drawImage(base,0,0);x.save();o.draw(x,t);x.restore();
+      const sg=document.createElement('canvas');sg.width=sg.height=24;const sx=sg.getContext('2d',{willReadFrequently:true});let last=-1,ls='',seeks=0,same=0,sk=0,stale=0;
+      const grab=()=>{bx.drawImage(v,(W-w)/2,(H-h)/2,w,h);sx.drawImage(base,0,0,24,24);const g=sx.getImageData(0,0,24,24).data;let z='';for(let p=0;p<g.length;p+=4)z+=String.fromCharCode(g[p]+g[p+1]*256);return z;};
+      const V=[],G=[],q=Math.max(1,Math.round(fps/2));let buf=[],avcC=null,cs=null,err=null;const pack=()=>{if(buf.length){G.push(new Blob(buf));buf=[];}};
+      en=new VideoEncoder({error:e=>{err=e;},output:(ch,m)=>{const d=new Uint8Array(ch.byteLength);ch.copyTo(d);V.push({n:d.length,key:ch.type==='key',pts:Math.round(ch.timestamp*fps/1e6)});buf.push(d);if(buf.length===q)pack();
+        const p=m&&m.decoderConfig;if(p&&p.description&&!avcC){const s=p.description;avcC=new Uint8Array(s instanceof ArrayBuffer?s.slice(0):s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength));cs=p.colorSpace;}}});
+      en.configure(cfg);const chk=()=>{if(o.stop&&o.stop())fail('Abgebrochen.');if(hid)fail('Die App war im Hintergrund – dabei hält iOS das Rechnen an. Bitte offen lassen und nochmal starten.');if(err)throw err;};
+      let i=0;const t1=performance.now();
+      for(;i<N0||(i<NM&&o.more&&o.more(i/fps));i++){chk();
+        const t=i/fps,f=Math.floor(Math.min(t,dur-.5/cf)*cf+1e-4);let sp=null,s0=0;
+        if(f!==last){s0=performance.now();sp=seek(v,Math.min((f+.5)/cf,Math.max(0,v.duration-.001)));sp.catch(()=>{});}   // spulen, während das Tool rechnet
+        if(o.step)await o.step(t);
+        if(sp){await sp;let z=grab();
+          // Safari meldet „fertig gespult“ manchmal, bevor das neue Bild da ist (v637: 3 von 150 Bildern zu früh). Exakt gleiches Bild → kurz warten und nochmal holen.
+          for(let r=0;r<3&&z===ls;r++){await wait(12);z=grab();if(z!==ls)stale++;}
+          if(z===ls)same++;ls=z;last=f;seeks++;sk+=performance.now()-s0;}
+        x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.drawImage(base,0,0);x.save();o.draw(x,t);x.restore();
         const fr=new VideoFrame(c,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});en.encode(fr,{keyFrame:i%(fps*2)===0});fr.close();
         while(en.encodeQueueSize>4&&!err)await wait(2);
-        if(i%6===0){o.prog&&o.prog(i/N);await wait(0);}}
-      await en.flush();if(err)throw err;if(!avcC||V.length!==N)fail('Der Encoder lieferte '+V.length+' von '+N+' Bildern.');
-      c.width=c.height=base.width=base.height=1;
-      const vMs=performance.now()-t0,sr=48000,m=await mix({...o,dur:N/fps},sr),name=(o.name||'Short')+'.mov';
-      const file=new File(mov({V,avcC,cs,W,H,fps,A:m.A,sr}),name,{type:'video/quicktime'});
-      return{file,info:{sec:N/fps,frames:N,took:(performance.now()-t0)/1000,video:vMs/1000,seek:sk/seeks,clipFps:cf,clipFrames:seeks,same,voice:m.voice,codec:cfg.codec,W,H}};
-    }finally{try{if(en&&en.state!=='closed')en.close();}catch(e){}try{lock&&lock.release();}catch(e){}src.close();}}
+        if(i%6===0){o.prog&&o.prog(Math.min(1,i/N0),c,(performance.now()-t1)/1000);await wait(0);}}
+      await en.flush();chk();pack();const N=i;if(!avcC||V.length!==N)fail('Der Encoder lieferte '+V.length+' von '+N+' Bildern.');
+      const vMs=performance.now()-t0,m=await mix(o,ac,Math.round(N/fps*sr)),name=(o.name||'Short')+'.mov';c.width=c.height=base.width=base.height=1;
+      const file=new File(mov({V,G,avcC,cs,W,H,fps,A:m.A,sr}),name,{type:'video/quicktime'});
+      return{file,info:{sec:N/fps,frames:N,took:(performance.now()-t0)/1000,video:vMs/1000,seek:sk/seeks,clipFps:cf,clipFrames:seeks,same,stale,voice:m.voice,cut:m.cut,warn:m.warn,codec:cfg.codec,W,H}};
+    }finally{document.removeEventListener('visibilitychange',vis);try{if(en&&en.state!=='closed')en.close();}catch(e){}try{lock&&lock.release();}catch(e){}src.close();}}
   return{run};
 })();
 
@@ -8563,6 +8603,20 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
         nc=Math.min(0.32,Math.max(0.08,C*(0.8+R()*0.6)));nl=Math.min(0.95,Math.max(0.2,L+(R()-.5)*0.12));}
       v.t[i]=fromLch(nl,nc,nh);});}
 
+  /* ---------- Uhr (v638, Video-Export): Animationen, Pausen und Töne des Ablaufs nehmen NOW/RAF/LATER/SLEEP/EVERY statt der echten Zeit.
+     Normal ist das die echte Uhr. Beim Export steht CK.t auf der künstlichen Zeit, die vxStep Bild für Bild weiterstellt – so läuft genau derselbe Ablauf,
+     egal wie lange das Gerät je Bild rechnet. GONE = Tonkette nach dem Verklingen abhängen (im Export nie, dort wird erst am Ende gerechnet).
+     Neue Animationen im Ablauf immer mit diesen Helfern schreiben, sonst fehlen sie im Video oder laufen dort falsch. ---------- */
+  const CK={t:null,tm:[],rf:[],id:0},VX={on:false,stop:false,url:null,file:null,ac:null,t:0,t0:0,fl:null};
+  function NOW(){return CK.t??performance.now();}
+  function RAF(fn){if(CK.t!=null)return CK.rf.push(fn);return requestAnimationFrame(t=>CK.t!=null?CK.rf.push(fn):fn(t));}
+  function LATER(fn,ms){if(CK.t==null)return setTimeout(fn,ms);CK.tm.push({at:CK.t+(ms||0),id:++CK.id,fn});}
+  function SLEEP(ms){return new Promise(r=>LATER(r,ms));}
+  function EVERY(fn,ms){if(CK.t==null)return setInterval(fn,ms);const q={at:CK.t+ms,id:++CK.id,fn,ev:ms};CK.tm.push(q);return q;}
+  function NOEVERY(q){if(q&&typeof q==='object')CK.tm=CK.tm.filter(x=>x!==q);else clearInterval(q);}
+  function GONE(g,ms){if(CK.t==null)setTimeout(()=>{try{g.disconnect();}catch(e){}},ms);}
+  const VT=v=>CK.t!=null?VX.t:v?v.currentTime:0,DP=()=>CK.t!=null||VX.on?2:Math.min(devicePixelRatio||1,2);
+
   /* ---------- LIVE-3D in voller Auflösung ----------
      Die Einzelbilder bleiben gepackt im Speicher (≈ Dateigröße). Beim Abspielen wird immer nur das aktuelle Bild entpackt
      und auf der Grafikeinheit (WebGL) umgefärbt. So braucht auch ein 512-px-Modell mit 192 Bildern kaum Arbeitsspeicher. */
@@ -8598,7 +8652,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     C.set(k,em);return em;}
   function liveTick(t){const on=new Set();slots.forEach(s=>{if(s.r&&s.r.live)on.add(s.r.live);});if(MAIN.freeze&&MAIN.r&&MAIN.r.live)on.delete(MAIN.r.live);PEND.forEach(L=>{if(L.n.k>=0)PEND.delete(L);else on.add(L);});on.forEach(L=>liveStep(L,t));}
   function liveStep(L,t){if(L.busy||t<(L.next||0))return;
-    L.busy=true;Promise.all([L.n.step(),L.s?L.s.step():null]).then(()=>{L.busy=false;L.next=Math.max(performance.now(),(L.next||0)+L.n.dur);
+    L.busy=true;Promise.all([L.n.step(),L.s?L.s.step():null]).then(()=>{L.busy=false;L.next=Math.max(NOW(),(L.next||0)+L.n.dur);
       slots.forEach(s=>{if(s.r&&s.r.live===L)s.dirty=true;});}).catch(()=>{L.busy=false;});}
   const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,tEye,upSrc=null,upVer=-1,upEye=null;
     const VS='attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
@@ -8760,13 +8814,14 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   const T1={},T2={},T3={};function tmp3(w,h){if(!T3.c){T3.c=document.createElement('canvas');T3.x=T3.c.getContext('2d');}if(T3.c.width!==w||T3.c.height!==h){T3.c.width=w;T3.c.height=h;}return T3;}
   function tmp(w,h){if(!T1.c){T1.c=document.createElement('canvas');T1.x=T1.c.getContext('2d');}if(T1.c.width!==w||T1.c.height!==h){T1.c.width=w;T1.c.height=h;}return T1;}
   function tmp2(w,h){if(!T2.c){T2.c=document.createElement('canvas');T2.x=T2.c.getContext('2d');}if(T2.c.width<w||T2.c.height<h){T2.c.width=Math.max(w,T2.c.width);T2.c.height=Math.max(h,T2.c.height);}return T2;}
-  let raf=0;(function loop(t){raf=requestAnimationFrame(loop);if(!T.active)return;liveTick(t);
+  let raf=0;(function loop(t){raf=requestAnimationFrame(loop);if(!T.active||CK.t!=null)return;liveTick(t);stageFrame(t);})(0);
+  function stageFrame(t){
     slots.forEach(s=>{const r=s.r;if(!r)return;if(s.freeze){s.t=t;}else if(r.frames.length>1){if(!s.t)s.t=t;while(t-s.t>=r.delays[s.fi%r.delays.length]){s.t+=r.delays[s.fi%r.delays.length];s.fi++;s.dirty=true;}}
-      if(s.dirty){draw(s);s.dirty=false;}});if(typeof jDraw==='function')jDraw();})(0);
+      if(s.dirty){draw(s);s.dirty=false;}});if(typeof jDraw==='function')jDraw();}
   function show(s,r){s.r=r;s.fi=0;s.t=0;s.dirty=true;}
 
   /* Layout */
-  function layout(){const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',d=Math.min(devicePixelRatio||1,2);
+  function layout(){const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',d=DP();
     const sz=sh?Math.min(W*0.86,H*0.48):Math.min(H*0.66,W*0.42);
     const cx=sh?W*0.46:W/2;Object.assign(main.style,{left:(cx-sz/2)+'px',top:(sh?H*0.47:H*0.48)-sz/2+'px',width:sz+'px',height:sz+'px'});
     [cv,hl].forEach(c=>{c.width=Math.round(sz*d);c.height=Math.round(sz*d);});
@@ -8777,7 +8832,8 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
 
   /* ---------- Ton (klein & eigen) ---------- */
   let AC=null,MG=null;
-  function au(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}
+  function au(){if(VX.ac)return AC;   // Video-Export: Töne landen im Offline-Kontext
+    try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}
     if(AC&&AC.__dead){AC=null;NB=null;if(BG){clearInterval(BG.iv);BG=null;}}   // vom Ton-Wächter verworfen (iOS-Unterbrechung) → frisch
     if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();MG=AC.createGain();MG.connect(AC.destination);}
     MG.gain.value=(S.vol??70)/100;if(AC.state!=='running')AC.resume();return AC;}
@@ -8861,7 +8917,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   // Stil vor v536 gewählt (ohne Farbkreis-Ton): passenden Farbkreis-Ton des Stils ergänzen, damit der Stil markiert bleibt
   if(S.sv&&!S.sv.pal){const m=Object.values(SPRE).find(([,p])=>SEV.every(([k])=>k==='pal'||sv(k)===p[k]));if(m)S.sv=Object.assign({},S.sv,{pal:m[1].pal});}
   function playEv(k,o={},force){if(!S.sOn&&!force)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{})[k]??100)/100;g.connect(MG);BUS=g;
-    try{SND[k][sv(k)][1](c.currentTime+.02,o);}catch(e){console.error(e);}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},((o.d||((o.m||0)+(o.f||0))||0)+3)*1000);}
+    try{SND[k][sv(k)][1](c.currentTime+.02,o);}catch(e){console.error(e);}BUS=null;GONE(g,((o.d||((o.m||0)+(o.f||0))||0)+3)*1000);}
   const snd=(k,o)=>playEv(k,o);
   /* Hintergrundmusik: läuft vom ersten Schritt bis kurz nach dem Überblick (Schleife, im Takt vorausgeplant) */
   const BGM={off:['– aus –'],pad:['Klangteppich',76],lofi:['Lo-Fi Beat',82],chip:['8-Bit Loop',120],box:['Spieluhr',92],epic:['Episch',100]};
@@ -8882,23 +8938,23 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   function bgStart(force){bgStop(0);const type=BGM[S.bgm]?S.bgm:'off';if(type==='off'||(!S.sOn&&!force))return;const c=au();if(!c)return;
     const g=AC.createGain();g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(Math.max(.0001,(S.bgV??40)/100),c.currentTime+.8);g.connect(MG);
     const beat=60/BGM[type][1],B={g,type,beat,next:c.currentTime+.05,bar:0,iv:null};
-    B.iv=setInterval(()=>{if(!AC)return;while(B.next<AC.currentTime+.35){BUS=g;try{bgBar(type,B.next,B.bar,beat,g);}catch(e){}BUS=null;B.next+=beat*4;B.bar++;}},60);BG=B;}
-  function bgStop(fade=1.2){const B=BG;BG=null;if(!B)return;clearInterval(B.iv);if(!AC)return;const t=AC.currentTime;
-    try{B.g.gain.cancelScheduledValues(t);B.g.gain.setValueAtTime(Math.max(.0001,B.g.gain.value),t);B.g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.03,fade));}catch(e){}
-    setTimeout(()=>{try{B.g.disconnect();}catch(e){}},(fade+4)*1000);}
-  const bgEnd=()=>{const B=BG;setTimeout(()=>{if(BG===B)bgStop(2.2);},2600);};   // nach dem Überblick sanft ausklingen
+    B.iv=EVERY(()=>{if(!AC)return;while(B.next<AC.currentTime+.35){BUS=g;try{bgBar(type,B.next,B.bar,beat,g);}catch(e){}BUS=null;B.next+=beat*4;B.bar++;}},60);BG=B;}
+  function bgStop(fade=1.2){const B=BG;BG=null;if(!B)return;NOEVERY(B.iv);if(!AC)return;const t=AC.currentTime;
+    try{B.g.gain.cancelScheduledValues(t);B.g.gain.setValueAtTime(Math.max(.0001,CK.t!=null?(S.bgV??40)/100:B.g.gain.value),t);B.g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.03,fade));}catch(e){}
+    GONE(B.g,(fade+4)*1000);}
+  const bgEnd=()=>{const B=BG;LATER(()=>{if(BG===B)bgStop(2.2);},2600);};   // nach dem Überblick sanft ausklingen
   const bgVol=()=>{if(BG&&AC){BG.g.gain.cancelScheduledValues(AC.currentTime);BG.g.gain.setValueAtTime(Math.max(.0001,(S.bgV??40)/100),AC.currentTime);}};
 
   /* ---------- Effekte ---------- */
   const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-  const tween=(ms,fn)=>new Promise(res=>{const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms);fn(k);if(k<1)requestAnimationFrame(f);else res();})(t0);});
+  const tween=(ms,fn)=>new Promise(res=>{const t0=NOW();(function f(t){const k=Math.min(1,(t-t0)/ms);fn(k);if(k<1)RAF(f);else res();})(t0);});
   function pop(el){el.classList.remove('hbw-pop');void el.offsetWidth;el.classList.add('hbw-pop');}
   function sparkle(n=26){spark.innerHTML='';for(let i=0;i<n;i++){const s=document.createElement('i'),a=Math.random()*Math.PI*2,r=30+Math.random()*28;
       s.style.cssText=`--x:${Math.cos(a)*r}%;--y:${Math.sin(a)*r}%;--d:${(Math.random()*.25).toFixed(2)}s;--s:${(.5+Math.random()*.9).toFixed(2)}`;spark.appendChild(s);}
     spark.classList.remove('go');void spark.offsetWidth;spark.classList.add('go');}
   async function pixIn(s,r,ms){show(s,r);s.alpha=1;await tween(ms,k=>{s.block=1+38*(1-ease(k));s.dirty=true;});s.block=1;s.dirty=true;}
   async function pixSwap(s,r,ms){await tween(ms/2,k=>{s.block=1+30*ease(k);s.dirty=true;});show(s,r);await tween(ms/2,k=>{s.block=1+30*(1-ease(k));s.dirty=true;});s.block=1;s.dirty=true;}
-  function setLab(t,cls){labEl.className='cs-lab hbw-t '+(cls||'');labEl.innerHTML='<span class="in">'+t+'</span>';labEl._w=null;labEl.style.visibility=t?'visible':'hidden';if(labEl._p)labPos(...labEl._p);if(t)pop(labEl.firstChild);}
+  function setLab(t,cls){labEl.className='cs-lab hbw-t '+(cls||'');labEl.innerHTML='<span class="in">'+t+'</span>';labEl._w=null;labEl._t=NOW();labEl.style.visibility=t?'visible':'hidden';if(labEl._p)labPos(...labEl._p);if(t)pop(labEl.firstChild);}
   // Stationsname in der sicheren Zone halten (5 % Rand, bei Shorts nicht unter die Buttons rechts): verschieben, sonst kleiner
   function labPos(x,y){labEl._p=[x,y];const W=T.stage.clientWidth,H=T.stage.clientHeight,sh=T.fmt==='shorts',fs=+labEl.dataset.fs||W*0.085;
     if(labEl._w==null){labEl.style.fontSize=fs+'px';labEl._w=labEl.firstChild?labEl.firstChild.offsetWidth:0;}
@@ -9453,10 +9509,10 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   const NPOOL=[];function nodeCanvas(i){if(!NPOOL[i]){NPOOL[i]=document.createElement('canvas');NPOOL[i].width=NPOOL[i].height=NS;}const c=NPOOL[i];c.getContext('2d').clearRect(0,0,NS,NS);return c;}
   function jBuild(nodes){J.nodes.forEach(n=>slots.delete(n.s));J.nodes=nodes.map((o,i)=>{const c=nodeCanvas(i);const s=slot(c);s.circ=true;slots.add(s);
       return Object.assign({i,s,x:0,y:-i*SP,vis:0,ring:0},o);});jPlace(J.nodes);J.lines=[];J.parts=null;J.labs=0;J.num=0;J.camY=0;J.camX=0;J.fit=0;J.grid=null;J.col=null;}
-  function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY,camX,sh}=jView(),d=Math.min(devicePixelRatio||1,2);
+  function jDraw(){if(!J.on)return;const{W,H,z,cx,cy,camY,camX,sh}=jView(),d=DP();
     if(wcv.width!==Math.round(W*d)||wcv.height!==Math.round(H*d)){wcv.width=Math.round(W*d);wcv.height=Math.round(H*d);}
     const X=x=>cx+(x-camX)*z,Y=y=>cy+(y-camY)*z;wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,W,H);
-    if(J.pk){const k=(performance.now()-J.pk.t0)/380;if(k>=1)J.pk=null;else{const a=J.pk.a,f=(1-k)*(1-k),sc=1+0.045*a*f,ox=Math.sin(k*38)*W*0.006*a*(1-k),oy=Math.cos(k*31)*H*0.004*a*(1-k);
+    if(J.pk){const k=(NOW()-J.pk.t0)/380;if(k>=1)J.pk=null;else{const a=J.pk.a,f=(1-k)*(1-k),sc=1+0.045*a*f,ox=Math.sin(k*38)*W*0.006*a*(1-k),oy=Math.cos(k*31)*H*0.004*a*(1-k);
       wx.setTransform(d*sc,0,0,d*sc,d*(W/2*(1-sc)+ox),d*(H/2*(1-sc)+oy));}}   // 💥 Kamera-Ruck
     // Verbindungslinien
     wx.lineCap='round';wx.lineJoin='round';const cam=camOn();if(!cam)J.lines.forEach(l=>{const a=J.nodes[l.a],b=J.nodes[l.b],p=l.ref?l.ref.p:l.p;if(p<=0)return;const L=jPath(a,b);
@@ -9591,7 +9647,7 @@ T0=n.role==='custom'?TT(v,src):null;
   T.clipMonOK=true;
   /* v628 „Im Bild bleiben“ (Wunsch des Nutzers): kein Verdecken des ganzen Bildes – das Pokémon springt nur ein Stück aus dem gelben Kreis (Silhouette färbt sich ein)
      und schlägt in seiner Station ein (Stauchen, Druckwelle, Splitter, dumpfer Schlag). */
-  async function jIntroCam(n,hide){const st=T.stage,W=st.clientWidth,H=st.clientHeight,d=Math.min(devicePixelRatio||1,2);n.s.dirty=true;draw(n.s);const c0=n.s.c,N=c0.width,pxl=!!(n.r&&n.r.px);
+  async function jIntroCam(n,hide){const st=T.stage,W=st.clientWidth,H=st.clientHeight,d=DP();n.s.dirty=true;draw(n.s);const c0=n.s.c,N=c0.width,pxl=!!(n.r&&n.r.px);
     const v=jView(),D=ND*v.z,tx=v.cx+(n.x-v.camX)*v.z,ty=v.cy+(n.y-v.camY)*v.z,Q=bqRect(),q=Q||{x:tx,y:ty,d:D*0.3},qr=Q?Q.d*300/232/2:0;
     const cv=document.createElement('canvas');cv.className='cs-intro';cv.width=Math.round(W*d);cv.height=Math.round(H*d);const x=cv.getContext('2d');
     const sc=document.createElement('canvas');sc.width=sc.height=N;const sx=sc.getContext('2d'),clr=()=>{x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.globalAlpha=1;};
@@ -9604,17 +9660,17 @@ T0=n.role==='custom'?TT(v,src):null;
     try{await tween(440,k=>{const e=1-Math.pow(1-k,2.4),w=q.d+(D*1.3-q.d)*e;n.ring=ease(Math.max(0,(k-0.25)/0.75));clr();disc(Math.max(0,(k-0.1)/0.4));mon(q.x+(tx-q.x)*e,q.y+(up-q.y)*e,w,w,-0.12*Math.sin(k*Math.PI*0.9),Q?Math.pow(1-k,1.6):0);});   // springt heraus
       await tween(170,k=>{const e=k*k*k,w=D*(1.3-0.3*e);clr();mon(tx,up+(ty-up)*e,w*(1-0.05*k),w*(1+0.06*k),-0.12*Math.sin(0.9*Math.PI)*(1-k),0);});   // schlägt ein
     }catch(e){cv.remove();throw e;}
-    n.ring=1;thud();J.pk={t0:performance.now(),a:0.8};const R=D*0.53;let hit,at=0;const done=new Promise(z=>hit=z);
+    n.ring=1;thud();J.pk={t0:NOW(),a:0.8};const R=D*0.53;let hit,at=0;const done=new Promise(z=>hit=z);
     tween(460,k=>{clr();const f=1-k;
       for(const[o,c,lw]of[[0,'255,255,255',0.035],[0.14,'255,210,63',0.05]]){const t=Math.max(0,(k-o)/(1-o));if(t<=0)continue;x.beginPath();x.arc(tx,ty,R*(1+0.62*(1-Math.pow(1-t,2.5))),0,Math.PI*2);x.lineWidth=D*lw*(1-t);x.strokeStyle=`rgba(${c},${0.9*(1-t)})`;x.stroke();}
       sg.forEach((g,i)=>{const D2=R*(1.02+0.6*g.v*(1-f*f)),b=D*0.026*g.s*f;x.fillStyle=i%3?'#ffd23f':'#fff';x.beginPath();x.arc(tx+Math.cos(g.a)*D2,ty+Math.sin(g.a)*D2,b,0,Math.PI*2);x.fill();});
-      if(k>=0.45&&!at){at=performance.now();n.vis=1;}   // erst übergeben, wenn die Bühne das Pokémon sicher selbst zeichnet (vorher fehlte es ein Bild lang)
-      if(!at||performance.now()-at<70){const s=at?0:Math.sin(k/0.45*Math.PI)*0.13;mon(tx,ty+D*s*0.42,D*(1+s*0.7),D*(1-s),0,0);}else if(hit){hit();hit=null;}
+      if(k>=0.45&&!at){at=NOW();n.vis=1;}   // erst übergeben, wenn die Bühne das Pokémon sicher selbst zeichnet (vorher fehlte es ein Bild lang)
+      if(!at||NOW()-at<70){const s=at?0:Math.sin(k/0.45*Math.PI)*0.13;mon(tx,ty+D*s*0.42,D*(1+s*0.7),D*(1-s),0,0);}else if(hit){hit();hit=null;}
     }).finally(()=>{if(hit){n.vis=1;hit();}cv.remove();});
     await done;return true;}
   function thud(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.005,g=AC.createGain();g.gain.value=((S.sl||{}).reveal??100)/100;g.connect(MG);BUS=g;
-    try{kick(t,.45);nz(t,.22,{vol:.22,f0:1400,f1:180,type:'lowpass',q:.7,hold:.15,at:.004});}catch(e){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},900);}
-  async function jIntro(n,hide){if(camOn())return jIntroCam(n,hide);const st=T.stage,W=st.clientWidth,H=st.clientHeight,d=Math.min(devicePixelRatio||1,2);
+    try{kick(t,.45);nz(t,.22,{vol:.22,f0:1400,f1:180,type:'lowpass',q:.7,hold:.15,at:.004});}catch(e){}BUS=null;GONE(g,900);}
+  async function jIntro(n,hide){if(camOn())return jIntroCam(n,hide);const st=T.stage,W=st.clientWidth,H=st.clientHeight,d=DP();
     n.s.dirty=true;draw(n.s);const c0=n.s.c,N=c0.width,q=120;
     // dichteste Stelle des Bildes (größter Abstand zum durchsichtigen Rand): dort deckt das Bild beim Vergrößern am schnellsten alles ab
     const tc=document.createElement('canvas');tc.width=tc.height=q;const tx=tc.getContext('2d');tx.drawImage(c0,0,0,q,q);const a=tx.getImageData(0,0,q,q).data,Dd=new Float32Array(q*q);
@@ -9636,17 +9692,17 @@ T0=n.role==='custom'?TT(v,src):null;
         x2.globalAlpha=sil;x2.imageSmoothingEnabled=!pxl;x2.drawImage(sc,px-pc[0]*s,py-pc[1]*s,N*s,N*s);x2.globalAlpha=1;};
       BQ.fly=true;BQ.el.style.visibility='hidden';
       try{await tween(650,k=>{const e=k*k*(3-2*k),s=Math.exp(L(s1)+(L(s0)-L(s1))*k*k);put2(s,p1[0]+(W/2-p1[0])*e,p1[1]+(H/2-p1[1])*e,Math.pow(1-k,1.4));});   // springt aus dem Kreis, färbt sich ein
-        put(s0,W/2,H/2);hide();await HBW.sleep(90);
+        put(s0,W/2,H/2);hide();await SLEEP(90);
         await tween(650,k=>{const e=ease(k),s=Math.exp(L(s0)+(L(sF)-L(s0))*e);put(s,W/2+(fx-W/2)*e,H/2+(fy-H/2)*e);});
         n.vis=1;n.s.dirty=true;}finally{cv2.remove();BQ.fly=false;BQ.el.style.visibility='';}
       await tween(260,k=>{n.ring=ease(k);});return true;}
     try{await tween(300,k=>{const e=k*k,s=Math.exp(L(sF*1.6)+(L(s0)-L(sF*1.6))*e);put(s,W/2,H*1.3+(H/2-H*1.3)*(1-(1-k)*(1-k)));});   // schnell herein, wächst bis alles bedeckt ist
-      put(s0,W/2,H/2);hide();await HBW.sleep(90);   // ganz kurz bedeckt – jetzt ist das Kamerabild weg
+      put(s0,W/2,H/2);hide();await SLEEP(90);   // ganz kurz bedeckt – jetzt ist das Kamerabild weg
       await tween(650,k=>{const e=ease(k),s=Math.exp(L(s0)+(L(sF)-L(s0))*e);put(s,W/2+(fx-W/2)*e,H/2+(fy-H/2)*e);});   // schrumpft in den Kreis
       n.vis=1;n.s.dirty=true;}finally{cv2.remove();}
     await tween(260,k=>{n.ring=ease(k);});return true;}
   function whoosh(){if(!S.sOn)return;const c=au();if(!c)return;const g=AC.createGain();g.gain.value=((S.sl||{}).reveal??100)/100;g.connect(MG);BUS=g;
-    try{nz(c.currentTime+.01,.5,{vol:.13,f0:250,f1:3800,q:1.1,hold:.35,at:.28});}catch(e){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},1500);}
+    try{nz(c.currentTime+.01,.5,{vol:.13,f0:250,f1:3800,q:1.1,hold:.35,at:.28});}catch(e){}BUS=null;GONE(g,1500);}
   async function jShow(n,ms){n.s.block=1;n.vis=0;n.ring=0;n.s.dirty=true;await tween(ms,k=>{n.vis=Math.min(1,k*1.6);n.ring=ease(k);n.s.block=1+34*(1-ease(k));n.s.dirty=true;});n.s.block=1;n.s.dirty=true;}
   async function jLeg(ai,bi){const a=J.nodes[ai],b=J.nodes[bi];
     // 1) Start: Bild verpixelt sich und zerfällt in die Wolke
@@ -9764,12 +9820,12 @@ T0=n.role==='custom'?TT(v,src):null;
     const CS=colSplit(a,b,S0,S1,Lq.rad/0.6,1);if(CS){Lq.k0=st.length;CS.grow(Lq,st.length);}   // v628: ein Teil der Farbe spaltet sich in den Sammel-Kreis ab
     st.forEach((q,j)=>put(j,q.x0,q.y0,q.c0,0));J.liq=Lq;const TM=lqT();snd('liquid',{m:TM.m/1000,f:TM.f/1000});
     // 1) Verflüssigen: das Bild wird an Ort und Stelle zu glänzender Farbe, wabbelt und sackt leicht
-    await tween(TM.m,k=>{a.vis=Math.max(0,1-k*2.5);if(CS)CS.step(0,Math.min(1,k*3));const tt=performance.now()/1000;
+    await tween(TM.m,k=>{a.vis=Math.max(0,1-k*2.5);if(CS)CS.step(0,Math.min(1,k*3));const tt=NOW()/1000;
       st.forEach((q,j)=>put(j,q.x0+Math.sin(tt*7+q.ph)*ND*0.012*k,q.y0+ND*0.03*k*k+Math.cos(tt*6+q.ph)*ND*0.01*k,q.c0,Math.min(1,k*3)));});a.vis=0;
     // 2) Fließen: jede Farbe fließt direkt in den nächsten Kreis, als zusammenhängender Strom; Farbe wechselt unterwegs
     const line=jLine(ai,bi);const y0=J.camY,x0=J.camX,mX=(a.x+b.x)/2,top=b.y-ND*0.5,bot=b.y+ND*0.5,DUR=TM.f,FL=0.5;
     b.vis=1;b.fill={y:bot+ND*0.05,w:0};b.s.dirty=true;
-    await tween(DUR,k=>{const tt=performance.now()/1000;const ek=ease(Math.min(1,k*1.15));J.camY=y0+(b.y-y0)*ek;J.camX=x0+(b.x-x0)*ek;line.p=ease(Math.min(1,k*1.4));
+    await tween(DUR,k=>{const tt=NOW()/1000;const ek=ease(Math.min(1,k*1.15));J.camY=y0+(b.y-y0)*ek;J.camX=x0+(b.x-x0)*ek;line.p=ease(Math.min(1,k*1.4));
       const lv=bot+(top-bot)*ease(Math.max(0,Math.min(1,(k-0.42)/0.55)));b.fill={y:lv,w:ND*0.02,t:tt};b.ring=Math.min(1,k*1.5);if(PB)b.pk=Math.max(0,Math.min(1,(k-0.5)/0.5));if(CS)CS.step(k,1);
       st.forEach((q,j)=>{const t=Math.max(0,Math.min(1,(k-q.dl)/FL)),e=ease(t);
         if(t>=1&&q.pal){Lq.sc[j]=1;put(j,q.x1,q.y1,q.c1,Math.max(0,1-(k-q.dl-FL)/0.12));return;}   // im Kreis angekommen: geht im Kreis auf
@@ -9805,19 +9861,19 @@ T0=n.role==='custom'?TT(v,src):null;
     return{d,p:i=>row?[W*0.46+(i-(n-1)/2)*g+ox,H*0.2+oy]:[W*0.06+d/2+ox,H*0.15+d/2+i*g+oy]};}
   // Mitte der Frage als Anteil der Bühnen-Höhe
   function hqMid(){try{const i=HQ.el.firstChild,h=i.offsetHeight;if(S.hq&&h)return(i.offsetTop+h/2)/T.stage.clientHeight;}catch(e){}return 0.2;}
-  function colInit(delay){J.col=S.col&&colN()?{hy:hqMid(),from:null,t0:performance.now()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0,land:0}))}:null;
+  function colInit(delay){J.col=S.col&&colN()?{hy:hqMid(),from:null,t0:NOW()+delay,num:0,it:J.nodes.filter(n=>n.cls==='c').map(n=>({n,t:0,land:0}))}:null;
     const L=J.col&&colKey()==='ch'&&S.colLay&&S.colLay.ch;if(L&&L.b==null){L.b=+J.col.hy.toFixed(4);save();}}   /* schon angeordnet: Lage festhalten, damit die Schrift sie nicht mehr verschiebt */
   /* Teil der Farbe auf dem Weg von Station a nach n → Kreis von n. S0/S1 = Farbzellen beider Stationen (jSample), cs = Zellgröße, auf die sich die Tropfengröße 1 bezieht, f1 = Feinmaß.
      Jeder Tropfen wechselt unterwegs von der alten zur neuen Farbe und landet an seiner Stelle im Mini-Bild. grow(L,k0) hängt sie an die Tropfenliste an, step(k,al) setzt Lage (k 0–1). */
   function colSplit(a,n,S0,S1,cs,f1){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t||!S0.cells.length||!S1.cells.length)return null;
-    o.t=performance.now();
+    o.t=NOW();
     const idx=J.col.it.indexOf(o),N=S1.cells.length,M=Math.min(N,Math.max(60,Math.min(260,Math.round(N*0.34)))),C=J.col,D=[];
     for(let j=0;j<M;j++){const t=S1.cells[Math.floor((j+Math.random())*N/M)],p=S0.cells[Math.floor((j+Math.random())*S0.cells.length/M)];D.push({x:p.x,y:p.y,c0:p.c,tx:t.x,ty:t.y,c1:t.c,ph:Math.random()*6.28,sw:Math.random()-.5});}
     D.slice().sort((p,q)=>p.y-q.y).forEach((q,i)=>{q.dl=0.06+i/M*0.26+Math.random()*0.02;});   // oben löst sich zuerst
     let L=null,K0=0;const mean=k=>[0,1,2].map(i=>D.reduce((a,q)=>a+q[k][i],0)/M),M0=mean('c0'),M1=mean('c1');
     return{grow(l,k0){L=l;K0=k0;L.n=k0+M;for(const q of['x','y','r','g','b','a','sc']){if(!L[q])continue;const v=new Float32Array(L.n);if(q==='sc')v.fill(1);v.set(L[q].subarray(0,k0));L[q]=v;}
         D.forEach((q,j)=>{L.r[K0+j]=q.c0[0];L.g[K0+j]=q.c0[1];L.b[K0+j]=q.c0[2];});},
-      step(k,al){if(J.col!==C)return;const v=jView(),W=v.W,H=v.H,G=colGeo(W,H),[tx,ty]=G.p(idx),r=G.d*0.46,m=2.08*r/ND,sc1=m/v.z*Math.sqrt(N/M)*(S1.cs/cs)*f1*1.15,tt=performance.now()/1000;
+      step(k,al){if(J.col!==C)return;const v=jView(),W=v.W,H=v.H,G=colGeo(W,H),[tx,ty]=G.p(idx),r=G.d*0.46,m=2.08*r/ND,sc1=m/v.z*Math.sqrt(N/M)*(S1.cs/cs)*f1*1.15,tt=NOW()/1000;
         const rs=ND*0.53*v.z,sd=tx>v.cx+W*0.03?1:-1,bx=Math.max(W*0.1,Math.min(W*0.9,v.cx+sd*rs*1.9)),by=(v.cy+ty)/2+H*0.03;   // seitlich an der neuen Station vorbei
         D.forEach((q,j)=>{const i=K0+j,t=Math.max(0,Math.min(1,(k-q.dl)/0.56)),e=ease(t),u=1-e,wb=1-e;
           const x0=v.cx+(q.x+Math.sin(tt*7+q.ph)*ND*0.012-v.camX)*v.z,y0=v.cy+(q.y-v.camY)*v.z,x1=tx+(q.tx-n.x)*m,y1=ty+(q.ty-n.y)*m,sp=1-(f1<1?0.75:0.88)*Math.sin(e*Math.PI);
@@ -9825,10 +9881,10 @@ T0=n.role==='custom'?TT(v,src):null;
           const cx0=v.cx+(a.x-v.camX)*v.z,cy0=v.cy+(a.y-v.camY)*v.z,ax=u*u*cx0+2*u*e*bx+e*e*tx,ay=u*u*cy0+2*u*e*by+e*e*ty,ox=(x0-cx0)*u+(x1-tx)*e,oy=(y0-cy0)*u+(y1-ty)*e;
           const px=ax+ox*sp+q.sw*rs*0.12*Math.sin(e*Math.PI),py=ay+oy*sp;
           L.x[i]=(px-v.cx)/v.z+v.camX;L.y[i]=(py-v.cy)/v.z+v.camY;L.a[i]=al;if(L.sc)L.sc[i]=u+sc1*e+(f1<1?0:1.25*Math.sin(e*Math.PI));const mc=f1<1?0:0.7*Math.sin(e*Math.PI);const col=c=>{const own=q.c0[c]+(q.c1[c]-q.c0[c])*e;return own+(M0[c]+(M1[c]-M0[c])*e-own)*mc;};L.r[i]=col(0);L.g[i]=col(1);L.b[i]=col(2);   /* Liquid: glatter, dicker Strang in Mischfarbe statt Brösel */});
-        if(k>=0.86&&!o.land){o.land=performance.now();colSnd();}}};}
+        if(k>=0.86&&!o.land){o.land=NOW();colSnd();}}};}
   function colSnd(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.01,g=AC.createGain();g.gain.value=((S.sl||{}).pop??100)/100;g.connect(MG);BUS=g;
-    try{plop(t,520,.2);bub(t+.05,620,.1);bub(t+.12,820,.08);}catch(_){}BUS=null;setTimeout(()=>{try{g.disconnect();}catch(_){}},1200);}
-  function colDraw(W,H,top){const C=J.col,now=performance.now(),G=colGeo(W,H),R=G.d/2;wx.save();wx.lineJoin='round';wx.lineCap='round';wx.textAlign='center';wx.textBaseline='middle';
+    try{plop(t,520,.2);bub(t+.05,620,.1);bub(t+.12,820,.08);}catch(_){}BUS=null;GONE(g,1200);}
+  function colDraw(W,H,top){const C=J.col,now=NOW(),G=colGeo(W,H),R=G.d/2;wx.save();wx.lineJoin='round';wx.lineCap='round';wx.textAlign='center';wx.textBaseline='middle';
     const pop=i=>COLARR?1:Math.max(0,Math.min(1,(now-C.t0-i*(C.from?35:110))/360));
     if(!top&&G.ln)G.ln.forEach(l=>{const al=Math.max(0,Math.min(1,(now-C.t0-430-l.b*60)/220)),v=COLARR?1:al;if(v<=0)return;   // Linien: erst blass als Plan, hell, sobald der Kreis dahinter gefüllt ist
       const A=G.p(l.a),B=G.p(l.b),q=Math.hypot(B[0]-A[0],B[1]-A[1])||1,ux=(B[0]-A[0])/q,uy=(B[1]-A[1])/q,e=R*0.97,x0=A[0]+ux*e,y0=A[1]+uy*e,x1=B[0]-ux*e,y1=B[1]-uy*e,ob=C.it[l.b],f=ob.land?ease(Math.min(1,(now-ob.land)/COLT.pop)):0;
@@ -9847,12 +9903,12 @@ T0=n.role==='custom'?TT(v,src):null;
         wx.font=`${br*1.3}px 'Lilita One',system-ui,sans-serif`;wx.fillStyle='#111';wx.fillText(String(i+1),bx,by+br*0.07);}}});
     wx.restore();}
   // Custom-Station ohne Übergang davor (erste Station): Kreis füllt sich, wenn sie erscheint
-  function colFirst(n){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t)return;o.t=o.land=performance.now();colSnd();}
+  function colFirst(n){const o=J.col&&J.col.it.find(q=>q.n===n);if(!o||o.t)return;o.t=o.land=NOW();colSnd();}
   // letzter Schritt: nur die Nummern
   const colNumMs=()=>colN()*COLT.num+340;
-  async function colNum(){const C=J.col;if(!C)return;bgEnd();C.num=performance.now();if(S.sOn&&au()){const t=AC.currentTime+.01;C.it.forEach((o,i)=>plop(t+i*COLT.num/1000,440*Math.pow(2,PENT[i%PENT.length]/12),.13));}await HBW.sleep(colNumMs());}
+  async function colNum(){const C=J.col;if(!C)return;bgEnd();C.num=NOW();if(S.sOn&&au()){const t=AC.currentTime+.01;C.it.forEach((o,i)=>plop(t+i*COLT.num/1000,440*Math.pow(2,PENT[i%PENT.length]/12),.13));}await SLEEP(colNumMs());}
   /* 🔢 Nummern im Überblick (S.fxN, Standard aus): Abzeichen oben links an jeder Station, von unten (1) nach oben, ploppen nacheinander auf */
-  function numDraw(X,Y,z,W){const t=performance.now()-J.num,bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
+  function numDraw(X,Y,z,W){const t=NOW()-J.num,bk=k=>{const c=1.70158;k-=1;return 1+(c+1)*k*k*k+c*k*k;};
     J.nodes.forEach((n,i)=>{const k=Math.max(0,Math.min(1,(t-i*220)/360));if(k<=0||n.vis<=0)return;const r=ND*0.53*z,br=Math.max(11,r*0.3)*bk(k);
       let bx=X(n.x)-r*0.74,by=Y(n.y)-r*0.74;bx=Math.max(bx,W*SAFE.side+br);
       wx.save();wx.globalAlpha=Math.min(1,k*3)*n.vis;wx.shadowColor='rgba(0,0,0,.45)';wx.shadowBlur=br*0.4;
@@ -9863,15 +9919,15 @@ T0=n.role==='custom'?TT(v,src):null;
     if(camOn())jGrid();
     const go=k=>{J.fit=ease(k);if(J.grid)J.nodes.forEach(n=>{n.x=n.hx+(n.gx-n.hx)*J.fit;n.y=n.hy+(n.gy-n.hy)*J.fit;});J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
     const half=()=>J.nodes.forEach(n=>{if(!n.os||!n.osl||n.s.r!==n.os)return;const sl=n.osl;show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.ws=sl;n.wp=0;tween(500,k=>{n.wp=0.5*ease(k);});});   // v591: Original ◐ Shiny halb/halb
-    if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=-1e6;return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=performance.now()+250;}
+    if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=-1e6;return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=NOW()+250;}
   /* ---------- v571 Effekte (Standard aus): ◐ Wischer, 🌈 Holo-Glanz, 💥 Kamera-Ruck ---------- */
   let WSL=null;const HO=document.createElement('canvas'),HOX=HO.getContext('2d');
-  function punch(a){if(S.fxP)J.pk={t0:performance.now(),a:a||1};}
+  function punch(a){if(S.fxP)J.pk={t0:NOW(),a:a||1};}
   async function fxWipe(n){if(!n.ro)return;if(!WSL){const c=document.createElement('canvas');c.width=c.height=NS;WSL=slot(c);WSL.circ=true;}
     show(WSL,n.ro);WSL.fi=n.s.fi;WSL.t=n.s.t;slots.add(WSL);n.ws=WSL;n.wp=0;   // gleicher Takt wie die Custom-Station (Pixel-Animation)
-    try{await tween(650,k=>{n.wp=ease(k)*0.85;});await HBW.sleep(320);await tween(560,k=>{n.wp=0.85*(1-ease(k));});}finally{n.wp=0;n.ws=null;slots.delete(WSL);}}
+    try{await tween(650,k=>{n.wp=ease(k)*0.85;});await SLEEP(320);await tween(560,k=>{n.wp=0.85*(1-ease(k));});}finally{n.wp=0;n.ws=null;slots.delete(WSL);}}
   // Aussehen (S.fxWs): rb = Regenbogen-Kante mit Funkeln (Standard), liq = flüssige Welle mit Tropfen, line = Linie mit Griff (v571)
-  function fxWipeDraw(n,sx,sy,z,r,cx,stO){cx=cx||wx;const L=sx-ND/2*z,Tp=sy-ND/2*z,S0=ND*z,lx=L+S0*n.wp,st=stO||S.fxWs||'rb',tm=performance.now()/1000,
+  function fxWipeDraw(n,sx,sy,z,r,cx,stO){cx=cx||wx;const L=sx-ND/2*z,Tp=sy-ND/2*z,S0=ND*z,lx=L+S0*n.wp,st=stO||S.fxWs||'rb',tm=NOW()/1000,
       liq=st==='liq',A=liq?S0*0.035:0,wv=y=>lx+A*Math.sin((y-sy)/(S0*0.16)+tm*5)+A*0.45*Math.sin((y-sy)/(S0*0.07)-tm*7);
     cx.save();cx.beginPath();if(liq){cx.moveTo(L,Tp);for(let y=Tp;y<=Tp+S0;y+=Math.max(2,S0/60))cx.lineTo(wv(y),y);cx.lineTo(L,Tp+S0);cx.closePath();}else cx.rect(L,Tp,lx-L,S0);
     cx.clip();cx.globalAlpha=n.vis;cx.drawImage(n.ws.c,L,Tp,S0,S0);cx.restore();   // links der Kante: Original
@@ -9899,7 +9955,7 @@ T0=n.role==='custom'?TT(v,src):null;
     for(let i=0;i<6;i++){const tw=0.5+0.5*Math.sin(tm*6+i*2.1),y=sy-h*0.85+1.7*h*((i*0.41+0.07)%1);if(tw<0.15)continue;
       cx.globalAlpha=al*tw;star(lx+(i%2?1:-1)*(8+i*2)*z,y,Math.max(3,(10+6*(i%3))*z*tw));}   // Funkeln wie beim Shiny
     cx.restore();}
-  function fxHolo(n,delay){if(!S.fxH)return;setTimeout(()=>{n.ho=0;tween(1400,k=>{n.ho=k;}).then(()=>{n.ho=null;});},delay||0);}
+  function fxHolo(n,delay){if(!S.fxH)return;LATER(()=>{n.ho=0;tween(1400,k=>{n.ho=k;}).then(()=>{n.ho=null;});},delay||0);}
   const HOC=['rgba(255,80,160,.75)','rgba(255,220,80,.8)','rgba(90,255,170,.8)','rgba(80,200,255,.8)','rgba(190,110,255,.75)'];
   function fxHoloDraw(n,sx,sy,z,d){if(n.vis<=0.01)return;const w=Math.max(8,Math.ceil(ND*z*d));if(HO.width!==w||HO.height!==w){HO.width=HO.height=w;}
     HOX.setTransform(1,0,0,1,0,0);HOX.globalCompositeOperation='source-over';HOX.clearRect(0,0,w,w);HOX.drawImage(n.s.c,0,0,w,w);
@@ -9911,7 +9967,7 @@ T0=n.role==='custom'?TT(v,src):null;
      dann wischt die Kante von rechts nach links das Shiny herein (hält kurz in der Mitte), Name, Ring und Farbkreise wechseln zum Shiny.
      Danach zeigt die Station das Shiny (Übergang zur nächsten startet vom Shiny), im Überblick halb Original / halb Shiny. */
   function osReset(n){if(!n.os)return;if(n.osl)slots.delete(n.osl);n.ws=null;n.wp=0;n.col='#ffffff';if(n.name0)n.name=n.name0;if(n.pal0){n.pal=null;n.pal0=null;}}
-  async function fxOS(n){await HBW.sleep(300);if(!n.osl){const c=document.createElement('canvas');c.width=c.height=NS;n.osl=slot(c);n.osl.circ=true;}const sl=n.osl;
+  async function fxOS(n){await SLEEP(300);if(!n.osl){const c=document.createElement('canvas');c.width=c.height=NS;n.osl=slot(c);n.osl.circ=true;}const sl=n.osl;
     show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.wa=0;n.ws=sl;n.wp=1.08;n.s.r=n.os;n.s.dirty=true;   // Original liegt darüber, darunter schon das Shiny (gleicher Takt)
     let mix=null;if(S.pal&&n.pal&&n.pal.length){try{const k=n.role;n.role='shiny';const p2=palSurf(n);n.role=k;
         if(p2&&p2.length===n.pal.length){const rg=c=>(String(c).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);n.pal0=n.pal;
@@ -9921,7 +9977,7 @@ T0=n.role==='custom'?TT(v,src):null;
     n.name0=n.name0||n.name;
     // v592: Kante startet außerhalb des Kreises (1,08) und blendet ein – vorher hing sie beim Landen schon sichtbar rechts im Kreis
     try{await tween(720,k=>{n.wa=Math.min(1,k*4);set(1.08-0.58*ease(k));});n.wa=1;n.col='#fdd835';snd('shiny');sparkle(22);setLab('Shiny <span class="st">✦</span>','s');
-      await HBW.sleep(320);await tween(560,k=>set(0.5*(1-ease(k))));}
+      await SLEEP(320);await tween(560,k=>set(0.5*(1-ease(k))));}
     finally{set(0);n.wa=null;n.ws=null;slots.delete(sl);n.col='#fdd835';n.name=n.name0+' · Shiny';}}
   async function fxLand(n){if(n.os&&n.cls==='o')return fxOS(n);if(n.cls!=='c')return;if(n.ro)await fxWipe(n);fxHolo(n);}
   function jClear(){if(WSL)slots.delete(WSL);J.nodes.forEach(n=>{if(n.osl)slots.delete(n.osl);});J.pk=null;J.col=null;J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
@@ -10086,7 +10142,7 @@ T0=n.role==='custom'?TT(v,src):null;
   const BDP=[['ORIGINAL','#b9c0cc','o'],['SHINY','#fdd835','s'],['CUSTOM','#c9a2ff','c']];
   function bdPhase(t){const sw=(T.clipSw&&T.clipSw())||5.4,w=Math.min(0.45,sw*0.1),h=Math.max(0.1,(sw-2*w)/3);
     if(t<h)return[0,0];if(t<h+w)return[0,(t-h)/w];if(t<2*h+w)return[1,0];if(t<2*h+2*w)return[1,(t-2*h-w)/w];return[2,0];}
-  function bdDraw(now){const v=bdVid(),[k,e]=bdPhase(v?v.currentTime:0),
+  function bdDraw(now){const v=bdVid(),[k,e]=bdPhase(VT(v)),
       ease=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2,n=Math.min(2,k+1),cur=e>=.5?n:k,im=BD.im;
     bdX.clearRect(0,0,300,300);
     if(im){bdX.drawImage(im[BDP[k][2]],0,0);if(e>0){const x=ease*300;bdX.save();bdX.beginPath();bdX.rect(0,0,x,300);bdX.clip();bdX.clearRect(0,0,x,300);bdX.drawImage(im[BDP[n][2]],0,0);bdX.restore();
@@ -10114,7 +10170,7 @@ T0=n.role==='custom'?TT(v,src):null;
     const sh='0 0 0 .5cqw rgba(0,0,0,.35),0 1cqw 3cqw rgba(0,0,0,.55)';
     if(q>0&&q<1){const r=(1-Math.pow(1-q,2.2)),a=(1-q)*0.85;e.boxShadow=`0 0 0 ${(0.5+r*7).toFixed(2)}cqw rgba(255,224,90,${(a*0.55).toFixed(3)}),0 0 0 ${(0.5+r*3.5).toFixed(2)}cqw rgba(255,255,255,${a.toFixed(3)}),${sh}`;}
     else e.boxShadow='';}
-  function bqDraw(now){const v=bdVid(),t=v?v.currentTime:0;BQX.clearRect(0,0,300,300);if(BQ.fly)return;bqPop(t);bqInner(BQX,t,now);}
+  function bqDraw(now){const v=bdVid(),t=VT(v);BQX.clearRect(0,0,300,300);if(BQ.fly)return;bqPop(t);bqInner(BQX,t,now);}
   // Inhalt des Kreises (Silhouette + „?“) auf 300 × 300 Einheiten; auch für den Video-Export
   function bqInner(X,t,now){const im=BD.im;
     if(im&&im.o){if(BQ.imK!==im){BQ.imK=im;BQ.g=0;}const g=BD.arr?14:bqCells(t),sz=232,o=(300-sz)/2;
@@ -10132,7 +10188,7 @@ T0=n.role==='custom'?TT(v,src):null;
   // Lage des Kreises auf der Bühne (für den Absprung in jIntro): Mitte + Durchmesser des Bildbereichs in Bühnen-Pixeln
   function bqRect(){if(S.bdA!==2||!S.bd||!BD.on||!BD.im)return null;const r=BQ.cv.getBoundingClientRect(),R=T.stage.getBoundingClientRect(),k=T.stage.clientWidth/R.width;
     if(!r.width)return null;return{x:(r.left+r.width/2-R.left)*k,y:(r.top+r.height/2-R.top)*k,d:r.width*k*232/300,o:BD.im.o};}
-  function bdLoop(now){if(!BD.on){BD.raf=0;if(BA.cv.width>1){BA.cv.width=BA.cv.height=1;BA.ok=0;}return;}bdPaint(now);BD.raf=requestAnimationFrame(bdLoop);}
+  function bdLoop(now){if(!BD.on){BD.raf=0;if(BA.cv.width>1){BA.cv.width=BA.cv.height=1;BA.ok=0;}return;}bdPaint(now);BD.raf=RAF(bdLoop);}
   // v605: geht beim Bogen etwas schief, nicht still verschwinden – Meldung + für diese Sitzung das Kreis-Abzeichen zeigen
   function bdPaint(now){if(S.bdA===2)return bqDraw(now);if(S.bdA===1&&!BD.baFail){try{baDraw(now);return;}catch(e){BD.baFail=String(e&&e.message||e);console.error(e);BD.el.classList.remove('arc');T.status('💧 Liquid-Bogen ging nicht ('+BD.baFail+') – zeige stattdessen den Kreis. Bitte Bescheid geben.');}}bdDraw(now);}
   /* ---------- v604 💧 Liquid-Bogen (Wunsch des Nutzers, Alternative zum Kreis, S.bdA=1): Liquid fließt von links außerhalb des Bildes herein,
@@ -10175,17 +10231,17 @@ T0=n.role==='custom'?TT(v,src):null;
   const baBz=(a,c,b,e)=>(1-e)*(1-e)*a+2*(1-e)*e*c+e*e*b;
   // v605 (Nutzer: Bogen erschien am iPhone nicht): Zeichenfläche nur noch als Streifen um den Bogen (statt ganze Bühne in 2×) und nach dem
   // Ausblenden freigegeben – iOS hat ein knappes Gesamtbudget für Canvas-Speicher; ist es voll, bleibt eine neue Fläche still leer.
-  function baDraw(now){const G=baGeo(),dpr=Math.min(1.5,window.devicePixelRatio||1),[bl,bt,bw,bh]=G.box,y0=Math.max(0,Math.floor(bt-0.3*G.u)),y1=Math.min(G.H,Math.ceil(bt+bh+0.2*G.u)),
+  function baDraw(now){const G=baGeo(),dpr=(CK.t!=null?2:Math.min(1.5,window.devicePixelRatio||1)),[bl,bt,bw,bh]=G.box,y0=Math.max(0,Math.floor(bt-0.3*G.u)),y1=Math.min(G.H,Math.ceil(bt+bh+0.2*G.u)),
       cw=Math.round(G.W*dpr),ch=Math.max(1,Math.round((y1-y0)*dpr));
     if(BA.cv.width!==cw||BA.cv.height!==ch){BA.cv.width=cw;BA.cv.height=ch;BA.ok=0;}
     const cs=BA.cv.style;if(cs.top!==y0+'px')cs.top=y0+'px';if(cs.height!==(y1-y0)+'px')cs.height=(y1-y0)+'px';   // v606: Höhe eigenständig – oben am Rand blieb top 0 und die alte Höhe stehen → Bild in die Länge gezogen
     const b=BA.box.style;b.left=bl+'px';b.top=bt+'px';b.width=bw+'px';b.height=bh+'px';
     const x=BAX;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cw,ch);x.setTransform(dpr,0,0,dpr,0,-y0*dpr);if(!BD.im||!BA.legs)return;BA.y0=y0;BA.dpr=dpr;
     if(BD.arr){for(let k=0;k<3;k++){baImg(x,G,k,1);baLab(x,G,k,1,now);}return;}   // Anordnen: alle drei auf einmal
-    const vd=bdVid(),t=vd?vd.currentTime:0,TM=baTime(),D=G.D,tt=now/1000;
+    const vd=bdVid(),t=VT(vd),TM=baTime(),D=G.D,tt=now/1000;
     // welcher Abschnitt? k = Bein (0 herein, 1 Original→Shiny, 2 Shiny→Custom)
     let k=0;for(let i=2;i>=0;i--)if(t>=TM.L[i].m0){k=i;break;}const Lg=TM.L[k];
-    if(vd&&!vd.paused&&!BD.arr){if(BA.lt==null||t<BA.lt-0.2)BA.sk=-1;BA.lt=t;for(let i=BA.sk+1;i<=k&&t>=TM.L[i].m0;i++){if(t<TM.L[i].e0-0.05)baSnd(i,TM.L[i],TM,t);BA.sk=i;}}
+    if(vd&&(CK.t!=null||!vd.paused)&&!BD.arr){if(BA.lt==null||t<BA.lt-0.2)BA.sk=-1;BA.lt=t;for(let i=BA.sk+1;i<=k&&t>=TM.L[i].m0;i++){if(t<TM.L[i].e0-0.05)baSnd(i,TM.L[i],TM,t);BA.sk=i;}}
     if(t<Lg.m0){return;}   // noch nichts (ganz am Anfang)
     const legs=BA.legs[k],tg=G.P[k],sp=k?G.P[k-1]:[-0.2*G.W,G.P[0][1]+0.16*G.u];
     // Kontrollpunkt: Schnittpunkt der Tangenten am Bogen (Strom bleibt außen, nicht über dem Kopf); herein: von links unten
@@ -10223,7 +10279,7 @@ T0=n.role==='custom'?TT(v,src):null;
       nz(f0,F+0.12,{vol:.34,f0:240,f1:i===1?2600:1700,q:1.4,at:F*0.45,hold:.5});nz(f0,F+0.1,{vol:.18,f0:160,f1:700,q:.9,at:F*0.4,hold:.5,type:'lowpass'});
       for(let k=0;k<3;k++)bub(f0+F*(0.25+k*0.2),300+k*90+Math.random()*60,.11);
       plop(f0+F,150,.28);nz(f0+F,0.2,{vol:.12,f0:2600,f1:900,q:.8,at:.01,hold:.1});}catch(e){}
-    BUS=null;setTimeout(()=>{try{g.disconnect();}catch(e){}},(Math.max(0,L.e0-t)+1.5)*1000);}
+    BUS=null;GONE(g,(Math.max(0,L.e0-t)+1.5)*1000);}
   function baChk(G,k){if(BA.ok)return;BA.ok=1;const p=G.P[k],r=G.D*0.35,d=BA.dpr,X=Math.max(0,Math.round((p[0]-r)*d)),Y=Math.max(0,Math.round((p[1]-r-BA.y0)*d)),w=Math.max(1,Math.round(2*r*d)),h=w;
     let n=0;try{const a=BAX.getImageData(X,Y,w,h).data;for(let i=3;i<a.length;i+=16)if(a[i]>0){n=1;break;}}catch(e){n=0;}
     if(!n)throw new Error('Zeichenfläche bleibt leer (Canvas-Speicher voll?)');}
@@ -10239,7 +10295,7 @@ T0=n.role==='custom'?TT(v,src):null;
   function bdCheck(){const v=bdVid(),vis=!!(S.bd&&P&&(BD.arr||v&&!v.hidden&&!v.classList.contains('off')));bdLayApply();
     BD.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';BD.el.classList.toggle('on',vis);
     if(vis&&!BD.on){BD.on=true;const ttl2=BD.el.querySelector('.cs-title');ttl2.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl2.querySelector('.s').textContent='Custom-Shiny';
-      bdWarm();bdPaint(performance.now());if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);}
+      bdWarm();bdPaint(NOW());if(!BD.raf)BD.raf=RAF(bdLoop);}
     else if(!vis){BD.on=false;BA.sk=-1;BA.lt=null;bdWarm();}}
   {const v=bdVid();if(v)new MutationObserver(()=>{bdCheck();hqCheck();}).observe(v,{attributes:true,attributeFilter:['class','hidden','src']});}
   /* ---------- v611 ❓ Frage ab Sekunde 0 (Wunsch des Nutzers, Vergleich mit dem Digda-Short: Frage muss ab dem ersten Bild stehen).
@@ -10260,25 +10316,25 @@ T0=n.role==='custom'?TT(v,src):null;
   function hqSndAt(t){
     try{nz(t,.55,{vol:.5,f0:300,f1:5200,q:.9,hold:.3,at:.12});nz(t,.5,{vol:.38,f0:900,f1:140,type:'lowpass',q:.7,hold:.25,at:.1});nz(t+.12,.35,{vol:.18,f0:6000,f1:2500,q:1.4,hold:.2,at:.04});}catch(e){}}
   // Aufploppen aus der Clip-Zeit (spulbar): 0,05–0,5 s
-  function hqPaint(){const v=bdVid(),t=v?v.currentTime:0,run=v&&!v.paused&&!v.ended;
+  function hqPaint(){const v=bdVid(),t=VT(v),run=v&&(CK.t!=null||!v.paused&&!v.ended);
     if(run&&t<0.35&&!HQ.snd){HQ.snd=true;hqSnd();}
     if(!run&&t<0.05)HQ.snd=false;   // gestoppt / zurück am Anfang → nächster Start wuscht wieder
     let k=HQ.prev?1:Math.max(0,Math.min(1,(t-0.05)/0.45));if(k===HQ.lt)return;HQ.lt=k;
     const b=popB(k),i=HQ.el.firstChild;i.style.opacity=Math.min(1,k*3);i.style.transform=`translateX(-50%) rotate(${-4+3*(1-Math.min(1,k*1.4))}deg) scale(${b})`;}
-  function hqLoop(){if(!HQ.on){HQ.raf=0;return;}hqPaint();HQ.raf=requestAnimationFrame(hqLoop);}
+  function hqLoop(){if(!HQ.on){HQ.raf=0;return;}hqPaint();HQ.raf=RAF(hqLoop);}
   function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!v.hidden&&!v.classList.contains('off')));
     HQ.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';HQ.el.classList.toggle('on',vis);
-    if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=requestAnimationFrame(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;
-      if(S.col&&P&&v&&!v.hidden&&v.classList.contains('off')){const i=HQ.el.firstChild,my=i.offsetTop+i.offsetHeight/2;HQ.el.style.setProperty('--hc',my+'px');HQ.el.classList.add('bye');
-        if(J.col){J.col.from=[T.stage.clientWidth/2,my];J.col.t0=performance.now()+120;}   // v630: Schrift zieht sich zusammen, die Kreise platzen aus derselben Stelle
-        setTimeout(()=>{HQ.el.classList.remove('bye');if(!HQ.on)i.style.opacity=0;},190);}   // v628: macht den Sammel-Kreisen Platz
+    if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=RAF(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;
+      if(S.col&&P&&v&&!v.hidden&&v.classList.contains('off')){const i=HQ.el.firstChild,my=i.offsetTop+i.offsetHeight/2;HQ.el.style.setProperty('--hc',my+'px');HQ.el.classList.add('bye');HQ.bye=NOW();
+        if(J.col){J.col.from=[T.stage.clientWidth/2,my];J.col.t0=NOW()+120;}   // v630: Schrift zieht sich zusammen, die Kreise platzen aus derselben Stelle
+        LATER(()=>{HQ.el.classList.remove('bye');if(!HQ.on)i.style.opacity=0;},190);}   // v628: macht den Sammel-Kreisen Platz
       else HQ.el.firstChild.style.opacity=0;}}
   if(!S.dv613){S.dv613=1;S.hq=1;S.bd=1;S.bdA=2;save();try{bdUI();hqUI();BD.on=false;bdCheck();hqCheck();}catch(e){}}   // v613: Standard = Frage an + ❓ Silhouette (Wunsch des Nutzers)
   if($('hq')){$('hq').onchange=()=>{if($('hq').checked)S.hq=1;else delete S.hq;save();hqUI();hqPrev();};
     $('hqT').oninput=()=>{if(!P)return;const t=$('hqT').value;S.hqT=S.hqT||{};if(t.trim())S.hqT[HM()]=t;else delete S.hqT[HM()];if(!Object.keys(S.hqT).length)delete S.hqT;save();hqUI();hqPrev();};
     $('hqY').oninput=()=>{const y=+$('hqY').value;if(y===15)delete S.hqY;else S.hqY=y;save();hqUI();hqPrev();};hqUI();}
   // Vorschau beim Einstellen: 2 s über der Bühne stehen lassen (ohne Ton), damit Text und Höhe sichtbar sind
-  let hqPT=0;function hqPrev(){clearTimeout(hqPT);if(!S.hq||T.clipBusy&&T.clipBusy()){HQ.prev=false;hqCheck();return;}HQ.prev=true;HQ.lt=-1;hqCheck();hqPT=setTimeout(()=>{HQ.prev=false;HQ.lt=-1;hqCheck();},2000);}
+  let hqPT=0;function hqPrev(){clearTimeout(hqPT);if(!S.hq||T.clipBusy&&T.clipBusy()){HQ.prev=false;hqCheck();return;}HQ.prev=true;HQ.lt=-1;hqCheck();hqPT=LATER(()=>{HQ.prev=false;HQ.lt=-1;hqCheck();},2000);}
   ['cPlay','cTap','cRec'].forEach(k=>{const b=$(k);if(b)b.addEventListener('click',()=>{if(HQ.prev){clearTimeout(hqPT);HQ.prev=false;HQ.lt=-1;hqCheck();}});});
   hqCheck();
   /* v603 ✥ Anordnen (Wunsch des Nutzers): Abzeichen auf dem ersten Bild des Clips verschieben (Finger) und skalieren (zwei Finger / Regler).
@@ -10339,9 +10395,9 @@ T0=n.role==='custom'?TT(v,src):null;
   $('thSh').onclick=async()=>{if(!TH_FILE)return;try{if(navigator.canShare&&navigator.canShare({files:[TH_FILE]})){await navigator.share({files:[TH_FILE]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=TH_URL;a.download=TH_FILE.name;document.body.appendChild(a);a.click();a.remove();};
   thUI();
-  /* ---------- v637 🎞 Video-Test (Idee des Nutzers: Clip ist die unterste Ebene, der Ablauf kommt darüber → fertiges Video statt Bildschirmaufnahme).
-     Erster Schritt: die ersten 5 s des Clips mit Frage, gelbem Silhouetten-Kreis (bis zum Wechsel) und Ton, 1080 × 1920, 60 Bilder/s. Technik in vx.js. ---------- */
-  const VX={on:false,stop:false,url:null,file:null};
+  /* ---------- v638 🎞 Video erstellen (Idee des Nutzers: Clip = unterste Ebene, der getippte Ablauf kommt darüber → fertiges Video statt Bildschirmaufnahme; v637 war der 5-s-Test).
+     Der Ablauf selbst läuft unverändert, nur mit künstlicher Uhr (CK, siehe dort) und Takt aus T.clipSim; gezeichnet wird auf 1080 × 1920 bei 60 Bildern/s (vx.js).
+     Alles, was auf der Bühne HTML ist (Name, Titel, Frage, Abzeichen, Muster, Blitz), malen vxLab/vxTitle/vxHq/vxBq/vxBd0/vxBg nach – wer das Aussehen im CSS ändert, muss es hier mitziehen. ---------- */
   function vxText(W,H){   // Frage wie .cs-hqi (Schriftgröße 10,5cqw, Breite 84cqw, Zeile 1,02, Sperrung 0,02em, Kontur 0,12em, zwei Schatten) als fertiges Bild
     const fs=W*.105,ls=fs*.02,lh=fs*1.02,c=document.createElement('canvas'),x=c.getContext('2d'),F=`${fs}px Bangers,'Luckiest Guy',system-ui,sans-serif`;x.font=F;
     const wd=s=>x.measureText(s).width+s.length*ls,L=[];hqText().toUpperCase().split(/\s+/).filter(Boolean).forEach(q=>{const l=L[L.length-1];if(l!=null&&wd(l+' '+q)<=W*.84)L[L.length-1]=l+' '+q;else L.push(q);});
@@ -10359,25 +10415,94 @@ T0=n.role==='custom'?TT(v,src):null;
     disc(R,'#fff');const g=X.createRadialGradient(0,-2*u,0,0,-2*u,Math.hypot(20,22)*u);g.addColorStop(0,'#fff8d2');g.addColorStop(.55,'#ffd84a');g.addColorStop(1,'#f0a020');disc(20*u,g);
     X.scale(40*u/300,40*u/300);X.translate(-150,-150);bqInner(X,t,t*1000);X.restore();
     if(a<1){x.save();x.globalAlpha=a;x.drawImage(ly,0,0);x.restore();}}
-  // Töne des Tools in einen Offline-Kontext umleiten: AC/MG/NB nur für die Dauer des (synchronen) Aufrufs tauschen
-  function vxAudio(ac,fn){const o=[AC,MG,NB,BUS];AC=ac;NB=null;BUS=null;MG=ac.createGain();MG.gain.value=(S.vol??70)/100;MG.connect(ac.destination);try{fn();}finally{[AC,MG,NB,BUS]=o;}}
+  // Töne des Tools landen während des Exports im Offline-Kontext VX.ac; dessen Uhr zeigt die künstliche Zeit (vor dem Rechnen steht sie sonst auf 0)
+  let vxKeep=null;
+  function vxAudio(ac){vxKeep=[AC,MG,NB,BUS];try{Object.defineProperty(ac,'currentTime',{configurable:true,get:()=>Math.max(0,((CK.t??VX.t0)-VX.t0)/1000)});}catch(e){}
+    AC=ac;NB=null;BUS=null;BG=null;MG=ac.createGain();MG.gain.value=(S.vol??70)/100;MG.connect(ac.destination);VX.ac=ac;}
+  // Zeitkurve wie CSS cubic-bezier
+  const cbz=(a,b,c,d)=>k=>{if(k<=0)return 0;if(k>=1)return 1;const f=(p,q,t)=>3*p*t*(1-t)*(1-t)+3*q*t*t*(1-t)+t*t*t;let lo=0,hi=1;for(let i=0;i<24;i++){const m=(lo+hi)/2;f(a,c,m)<k?lo=m:hi=m;}return f(b,d,(lo+hi)/2);};
+  const eCss=cbz(.25,.1,.25,1),eOut=cbz(0,0,.58,1),eIO=cbz(.42,0,.58,1),ePop=cbz(.3,1.6,.5,1),px=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;
+  // Text im Stil .hbw-t (weiß/farbig, dunkle Kontur, weicher Schatten); y = Oberkante der Zeile (Zeilenhöhe 1,02)
+  function vxT(x,s,X,y,fs,col,al){x.font=`${fs}px 'Lilita One',system-ui,sans-serif`;x.textAlign=al||'center';x.textBaseline='alphabetic';x.lineJoin='round';x.lineWidth=fs*.12;const m=x.measureText('M'),as=m.fontBoundingBoxAscent??fs*.9,ds=m.fontBoundingBoxDescent??fs*.22,b=y+(fs*1.02-as-ds)/2+as;
+    x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=fs*.08*2;x.shadowOffsetY=fs*.1*2;x.strokeStyle='#111';x.strokeText(s,X,b);x.restore();x.strokeStyle='#111';x.strokeText(s,X,b);x.fillStyle=col;x.fillText(s,X,b);}
+  // Stationsname (.cs-lab): gleiche Lage und Größe wie auf der Bühne, ploppt auf; ✦ funkelt
+  function vxLab(x,now){const e=labEl.firstChild;if(!e||labEl.style.visibility==='hidden')return;const k=ePop((now-(labEl._t||0))/450),fs=parseFloat(labEl.style.fontSize)||20,st=e.querySelector('.st'),t=st?e.firstChild.textContent:e.textContent,c=labEl.classList,col=c.contains('s')?'#fdd835':c.contains('c')?'#d9b8ff':'#fff';
+    x.save();x.globalAlpha=Math.max(0,Math.min(1,k));x.translate(parseFloat(labEl.style.left),parseFloat(labEl.style.top)+fs*.51);x.scale(.6+.4*k,.6+.4*k);x.font=`${fs}px 'Lilita One',system-ui,sans-serif`;
+    if(!st)vxT(x,t,0,-fs*.51,fs,col);
+    else{const a=x.measureText(t).width,b=x.measureText('✦').width,w=a+b;vxT(x,t,-w/2,-fs*.51,fs,col,'left');const p=((now-(labEl._t||0))/1200)%1,q=p<.5?eIO(p*2):1-eIO(p*2-1);x.globalAlpha*=1-.3*q;x.translate(w/2-b/2,0);x.rotate(20*q*Math.PI/180);x.scale(1+.3*q,1+.3*q);vxT(x,'✦',0,-fs*.51,fs,col);}
+    x.restore();}
+  function vxTitle(x,W,H){const fs=W*.086,X=W*.46,y=H*.06;vxT(x,ttl.querySelector('.n').textContent,X,y,fs,'#fff');vxT(x,'Custom-Shiny',X,y+fs*1.02+fs*.62*.12,fs*.62,'#fdd835');}
+  // Bühnen-Hintergrund (Muster bewegt/still, hell/dunkel) + Vignette
+  function vxBg(x,W,H,now){const l=T.light(),v=T.$('bgSel').value,im=VX.pat;x.fillStyle=l?'#f3f4f6':'#26272c';x.fillRect(0,0,W,H);
+    if(im&&v!=='dark'){const n=Math.max(80,Math.round(W*.34)),o=/still$/i.test(v)?0:(now/8000%1)*n;x.imageSmoothingQuality='high';for(let a=o-n;a<W;a+=n)for(let b=o-n;b<H;b+=n)x.drawImage(im,a,b,n+.5,n+.5);}
+    x.save();x.translate(W/2,H*.45);x.scale(W/2*Math.SQRT2,H*.55*Math.SQRT2);const g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(l?.45:.38,l?'rgba(60,64,80,0)':'rgba(0,0,0,0)');g.addColorStop(1,l?'rgba(60,64,80,.16)':'rgba(0,0,0,.5)');x.fillStyle=g;x.fillRect(-1,-1,2,2);x.restore();}
+  // Kreis-Abzeichen (.cs-bdr, S.bdA=0): Lage aus dem Layout der Bühne, 8° geneigt
+  function vxBd0(x,W,H){const r=BD.el.querySelector('.cs-bdr'),L=bdLay(),w=r.offsetWidth,h=r.offsetHeight,ox=r.offsetLeft,oy=r.offsetTop;x.save();x.translate(ox+w/2+L.x*W/100,oy+h/2+L.y*H/100);x.rotate(-8*Math.PI/180);x.scale(L.s,L.s);x.translate(-w/2,-h/2);
+    const D=bdC.offsetWidth,bw=px(bdC,'borderTopWidth'),cx=bdC.offsetLeft+D/2,cy=bdC.offsetTop+D/2,col=(BDP.find(q=>bdL.textContent.startsWith(q[0]))||BDP[0])[1],em=px(bdC,'fontSize'),dc=(R,f)=>{x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.fillStyle=f;x.fill();};
+    x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=2*em;x.shadowOffsetY=.6*em;dc(D/2,'#000');x.restore();dc(D/2+.25*em,'rgba(0,0,0,.35)');dc(D/2,col);const R=D/2-bw,g=x.createRadialGradient(cx,cy,0,cx,cy,R*Math.SQRT2);g.addColorStop(0,'rgb(46,48,58)');g.addColorStop(1,'rgb(18,19,24)');dc(R,g);
+    x.save();x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.clip();x.drawImage(bdCv,cx-R,cy-R,2*R,2*R);x.restore();
+    const at=e=>{let a=0,b=0;while(e&&e!==r){a+=e.offsetLeft;b+=e.offsetTop;e=e.offsetParent;}return[a,b];},[lx,ly]=at(bdL);vxT(x,bdL.textContent,lx+bdL.offsetWidth/2,ly,px(bdL,'fontSize'),col);
+    bdD.forEach((d,i)=>{const[a,b]=at(d),q=d.offsetWidth/2;x.beginPath();x.arc(a+q,b+q,q+.12*px(d,'fontSize'),0,Math.PI*2);x.fillStyle='#111';x.fill();x.beginPath();x.arc(a+q,b+q,q,0,Math.PI*2);x.fillStyle=d.classList.contains('on')?BDP[i][1]:'#595959';x.fill();});x.restore();}
+  /* Ein Bild zusammensetzen – gleiche Reihenfolge wie die Ebenen der Bühne: (Clip oder Muster) → Ablauf → Kamerabild → Abzeichen → Frage → Absprung → Blitz.
+     Auf x liegt schon das Clip-Bild (1080 × 1920); Bühnenmaße sind 540 × 960, also Faktor 2. */
+  function vxDraw(x,t,o){const W=540,H=960,now=CK.t,v=bdVid(),cam=!v.classList.contains('off'),under=T.stage.classList.contains('hbw-under'),fd=T.clipSim.fade();
+    if(o.cam!==cam){o.cam=cam;o.ct=fd&&t>0?now:-1e9;}const e=eCss((now-o.ct)/350),ca=cam?e:1-e;   // Deckkraft des Kamerabilds (Blende)
+    if(ca<1){let keep=null;if(!under&&ca>0){const c=o.ly;c.getContext('2d').drawImage(x.canvas,0,0);keep=c;}
+      x.save();x.scale(2,2);if(!under)vxBg(x,W,H,now);
+      if(!main.classList.contains('gone')&&MAIN.r){const m=main.style,a=['left','top','width','height'].map(k=>parseFloat(m[k]));x.drawImage(cv,a[0],a[1],a[2],a[3]);}
+      if(!T.stage.classList.contains('cs-camon')&&P)vxTitle(x,W,H);
+      if(J.on)x.drawImage(wcv,0,0,W,H);vxLab(x,now);x.restore();
+      if(keep){x.save();x.globalAlpha=ca;x.drawImage(keep,0,0);x.restore();}}
+    const ba=fd?ca:cam?1:0;x.save();
+    if(S.bd&&BD.im&&ba>0&&!BQ.fly){x.globalAlpha=ba;if(S.bdA===2){if(BD.on||fd)vxBq(x,o.ly,t,1080,1920);}
+      else if(S.bdA===1&&!BD.baFail){if(BA.cv.width>1)x.drawImage(BA.cv,0,parseFloat(BA.cv.style.top)*2,1080,parseFloat(BA.cv.style.height)*2);}
+      else{x.scale(2,2);vxBd0(x,W,H);}}
+    x.restore();
+    if(o.q){const b=HQ.bye?(now-HQ.bye)/170:9;   // Frage: steht mit dem Kamerabild; bei „Sammelt sich“ zieht sie sich beim Wechsel auf ihre Mitte zusammen (csHqBye)
+      if(HQ.on||fd&&ba>0){x.save();if(ba<1&&ba>0)x.globalAlpha=ba;vxHq(x,o.q,t,1080);x.restore();}
+      else if(b<1){const l=(a,c,p,q)=>p+(q-p)*Math.max(0,Math.min(1,(b-a)/(c-a))),z=b<.28?[l(0,.28,1,1.07),l(0,.28,1,1.07)]:b<.94?[l(.28,.94,1.07,.16),l(.28,.94,1.07,.22)]:[l(.94,1,.16,.1),l(.94,1,.22,.1)],my=o.q.top+o.q.h/2;
+        x.save();x.globalAlpha=b<.94?1:l(.94,1,1,0);x.translate(540,my);x.scale(z[0],z[1]);x.translate(-540,-my);vxHq(x,o.q,Math.max(t,.5),1080);x.restore();}}
+    T.stage.querySelectorAll('.cs-intro').forEach(c=>x.drawImage(c,0,0,1080,1920));
+    if(VX.fl!=null){const k=(now-VX.fl)/500;if(k>=1)VX.fl=null;else{x.save();x.globalAlpha=k<.15?.85*eOut(k/.15):.85*(1-eOut((k-.15)/.85));x.fillStyle='#fff';x.fillRect(0,0,1080,1920);x.restore();}}}
+  {const f0=T.flash;T.flash=()=>{if(CK.t!=null)VX.fl=NOW();else f0();};}   // Wechsel „Blitz“
+  /* Künstliche Uhr um ein Bild weiterstellen: fällige Pausen in ihrer Reihenfolge, dann Takt der Clip-Zeit, Animationen, zuletzt 3D/Pixel-Bilder und Bühne */
+  const vxCh=new MessageChannel();let vxRes=[];vxCh.port1.onmessage=()=>{const r=vxRes;vxRes=[];r.forEach(f=>f());};
+  const vxRest=()=>new Promise(r=>{vxRes.push(r);vxCh.port2.postMessage(0);});   // alles Angestoßene (await-Ketten) auslaufen lassen
+  async function vxClock(ms){for(let g=0;g<5000;g++){let q=null;for(const x of CK.tm)if(x.at<=ms&&(!q||x.at<q.at||x.at===q.at&&x.id<q.id))q=x;if(!q)break;
+      CK.t=Math.max(CK.t,q.at);if(q.ev)q.at+=q.ev;else CK.tm.splice(CK.tm.indexOf(q),1);try{q.fn();}catch(e){console.error(e);}await vxRest();}CK.t=ms;}
+  async function vxStep(t,end){const ms=VX.t0+t*1000;await vxClock(ms);VX.t=t;T.clipSim.at(t,ms,end);await vxRest();
+    CK.rf.splice(0).forEach(f=>{try{f(ms);}catch(e){console.error(e);}});await vxRest();
+    liveTick(ms);const lv=[...slots].map(s=>s.r&&s.r.live).filter(Boolean),t1=performance.now();while(lv.some(L=>L.busy)&&performance.now()-t1<4000)await new Promise(r=>setTimeout(r,1));   // 3D-Einzelbild fertig entpacken
+    stageFrame(ms);}
   {const info=$('hqBar')||$('cInfo');if(info){const d=document.createElement('div');d.id='shiny-vx';
-    d.innerHTML=`<div class="bar"><button id="shiny-vxGo">🎞 Video-Test (5 s)</button></div><p class="hint" id="shiny-vxI">Speichert die ersten 5 Sekunden deines Clips mit Frage, gelbem Kreis und Ton als Video. Nur ein Test – App dabei offen lassen.</p><video id="shiny-vxV" controls playsinline hidden style="width:min(240px,60%);border-radius:12px;display:block"></video><div class="bar"><button class="pri" id="shiny-vxSh" hidden>⇪ Teilen / Sichern</button></div>`;
-    info.after(d);}}
-  const VXL=['cPlay','cTap','cRec','cLoad','cDel'];
-  async function vxGo(){const say=m=>{$('vxI').textContent=m;},file=T.clipFile&&T.clipFile();
-    if(VX.on){VX.stop=true;return;}if(!file)return say('⚠ Erst oben einen Clip laden.');if(!P)return say('⚠ Das Pokémon lädt noch.');if(T.fmt!=='shorts')return say('⚠ Der Test geht nur im Shorts-Format.');if(T.clipBusy())return say('⚠ Erst den laufenden Clip stoppen.');
-    VX.on=true;VX.stop=false;$('vxGo').textContent='✕ Abbrechen';$('vxSh').hidden=$('vxV').hidden=true;const dis=VXL.map($).filter(b=>b&&!b.disabled);dis.forEach(b=>b.disabled=true);say('Bereite vor …');
-    const W=1080,H=1920,sw=(T.clipSw&&T.clipSw())??Infinity,circ=!!S.bd&&S.bdA===2;let ly=null,q=null;
-    try{const r=await HBWVX.run({file,dur:5,W,H,fps:60,name:'Video-Test '+nm(HM()),stop:()=>VX.stop,prog:p=>say('Rechne Bilder … '+Math.round(p*100)+' %'),
-        prep:async()=>{await Promise.all(['100px Bangers',"100px 'Lilita One'"].map(f=>document.fonts.load(f).catch(()=>{})));if(circ&&(!BD.im||BD.key!==bdKey()))await bdPrep();if(circ&&!BD.im)throw new Error('Silhouette fehlt');
-          if(S.hq)q=vxText(W,H);if(circ){ly=document.createElement('canvas');ly.width=W;ly.height=H;BQ.g=0;}},
-        draw:(x,t)=>{if(t>=sw)return;if(circ)vxBq(x,ly,t,W,H);if(q)vxHq(x,q,t,W);},sound:ac=>{if(S.hq&&S.sOn&&sw>0)vxAudio(ac,()=>hqSndAt(.03));}});
-      VX.file=r.file;if(VX.url)URL.revokeObjectURL(VX.url);VX.url=URL.createObjectURL(r.file);$('vxV').src=VX.url;$('vxV').hidden=$('vxSh').hidden=false;const i=r.info,z=(n,k=1)=>n.toFixed(k).replace('.',',');
-      say(`✓ Fertig: ${z(i.sec)} s Video in ${z(i.took)} s gerechnet · ${i.W} × ${i.H} · ${z(r.file.size/1e6)} MB · Clip ${z(i.clipFps,0)} B/s, ${Math.round(i.seek)} ms je Clip-Bild`+(i.same>i.clipFrames*.2?` · ⚠ ${i.same} von ${i.clipFrames} Clip-Bildern doppelt`:'')+(i.voice?` · ⚠ Clip-Ton fehlt (${i.voice})`:''));}
-    catch(e){if(!VX.stop)console.error(e);say(VX.stop?'Abgebrochen.':'⚠ Ging nicht: '+(e&&e.message||e)+' – bitte Bescheid geben.');}
-    finally{if(ly)ly.width=ly.height=1;BQ.g=0;VX.on=false;$('vxGo').textContent='🎞 Video-Test (5 s)';dis.forEach(b=>b.disabled=false);}}
-  if($('vxGo')){$('vxGo').onclick=vxGo;$('vxSh').onclick=async()=>{const f=VX.file;if(!f)return;try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    d.innerHTML=`<div class="bar"><button class="pri" id="shiny-vxGo">🎞 Video erstellen</button></div><p class="hint" id="shiny-vxI">Rechnet Clip + getippten Ablauf + Töne als fertiges 9:16-Video. Keine Bildschirmaufnahme nötig.</p><video id="shiny-vxV" controls playsinline hidden style="width:min(240px,60%);border-radius:12px;display:block"></video><div class="bar"><button class="pri" id="shiny-vxSh" hidden>⇪ Teilen / Sichern</button></div>`;
+    info.after(d);const o=document.createElement('div');o.className='cs-vxo';o.id='shiny-vxO';o.hidden=true;o.innerHTML='<canvas width="270" height="480"></canvas><b></b><div class="b"><i></i></div><p>App offen und Bildschirm an lassen.</p><button id="shiny-vxX">✕ Abbrechen</button>';T.view.appendChild(o);}}
+  async function vxGo(){const say=m=>{$('vxI').textContent=m;},file=T.clipFile&&T.clipFile(),sim=T.clipSim,z=(n,k=1)=>n.toFixed(k).replace('.',',');
+    if(VX.on)return;if(!file)return say('⚠ Erst oben einen Clip laden.');if(!P||T.busy)return say('⚠ Die Bilder laden noch – gleich nochmal tippen.');if(T.fmt!=='shorts')return say('⚠ Geht nur im Shorts-Format.');if(T.autoOn||T.clipBusy())return say('⚠ Erst den laufenden Ablauf stoppen.');if(!sim.ready())return say('⚠ Erst „Zeiten mittippen“ – daraus entsteht das Video.');
+    if(HQ.prev){clearTimeout(hqPT);HQ.prev=false;}bdArrEnd();COLARR=false;colUI();
+    VX.on=true;VX.stop=false;$('vxSh').hidden=$('vxV').hidden=true;say('');const O=$('vxO'),oc=O.querySelector('canvas'),ox=oc.getContext('2d'),ob=O.querySelector('b'),oi=O.querySelector('i');oi.style.width='0';ob.textContent='Bereite vor …';ox.fillStyle='#111';ox.fillRect(0,0,270,480);O.hidden=false;
+    const o={cam:null,ct:-1e9,ly:null,q:null},miss=sim.miss();let dur=0,over=null;T.stage.classList.add('cs-vxs');
+    try{const r=await HBWVX.run({file,W:1080,H:1920,fps:60,name:nm(HM())+' Custom-Shiny',stop:()=>VX.stop,
+        prog:(p,c,s)=>{ob.textContent=p>=1?'Letzte Schritte und Ton …':`${Math.round(p*100)} %`+(p>.03?` · noch ca. ${s/p*(1-p)>90?Math.ceil(s/p*(1-p)/60)+' min':Math.ceil(s/p*(1-p))+' s'}`:'');oi.style.width=p*100+'%';ox.drawImage(c,0,0,270,480);},
+        prep:async(ac,d)=>{dur=d;await Promise.all(['100px Bangers',"100px 'Lilita One'"].map(f=>document.fonts.load(f).catch(()=>{})));
+          T.fix=[540,960];T.fit();await T.reset2();clearTimeout(thT);thRun++;if(!STEPS.length)throw new Error('Die Bilder ließen sich nicht laden');
+          if(S.bd&&(!BD.im||BD.key!==bdKey())){for(let k=0;k<200&&BD.busy;k++)await HBW.sleep(50);const k=bdKey();if(!BD.im||BD.key!==k){await bdPrep();BD.key=k;}}
+          const L=[];J.nodes.forEach(n=>[n.r,n.ro,n.os].forEach(r=>{if(r&&r.live&&!L.includes(r.live))L.push(r.live);}));L.forEach(q=>{if(q.n.k<0)PEND.add(q);});
+          for(let k=0;k<300&&L.some(q=>q.n.k<0||q.busy);k++)await HBW.sleep(50);if(L.some(q=>q.n.k<0))throw new Error('Ein 3D-Modell ließ sich nicht laden');
+          if(S.trans!=='cloud')lqGL.warm();VX.pat=T.$('bgSel').value==='dark'?null:await thPat(T.light());o.ly=document.createElement('canvas');o.ly.width=1080;o.ly.height=1920;if(S.hq)o.q=vxText(1080,1920);
+          VX.t0=performance.now();VX.t=0;VX.fl=null;CK.tm=[];CK.rf=[];vxAudio(ac);CK.t=VX.t0;L.forEach(q=>q.next=0);slots.forEach(s=>s.t=0);
+          BD.on=false;BA.sk=-1;BA.lt=null;BQ.g=0;BQ.fly=false;HQ.on=HQ.snd=false;HQ.lt=-1;HQ.bye=0;HQ.el.classList.remove('bye');sim.start();},
+        step:t=>vxStep(t,t>=dur),draw:(x,t)=>vxDraw(x,t,o),
+        more:t=>{if(sim.pend()||t<=dur+.02&&sim.at(t,CK.t,true)===undefined&&sim.pend()){over=1;return true;}if(over==null)return false;over=over===1?t+1.2:over;return t<over;}});   // Schritte am Clipende laufen zu Ende, danach 1,2 s stehen lassen
+      VX.file=r.file;if(VX.url)URL.revokeObjectURL(VX.url);VX.url=URL.createObjectURL(r.file);$('vxV').src=VX.url;$('vxV').hidden=$('vxSh').hidden=false;const i=r.info;VX.info=i;
+      say(`✓ Fertig: ${z(i.sec)} s Video in ${z(i.took,0)} s gerechnet · ${z(r.file.size/1e6,0)} MB · Clip ${z(i.clipFps,0)} B/s · ${Math.round(i.seek)} ms je Clip-Bild · nachgeholt ${i.stale} · doppelt ${i.same} von ${i.clipFrames} · Ton-Ausgleich ${i.cut}`+(i.warn?' · ⚠ '+i.warn:'')+(i.voice?` · ⚠ Clip-Ton fehlt (${i.voice})`:'')+(miss?` · ⚠ ${miss} Schritt(e) ohne Zeit fehlen im Video`:''));}
+    catch(e){if(!VX.stop)console.error(e);say(VX.stop?'Abgebrochen.':'⚠ Ging nicht: '+(e&&e.message||e)+(e&&e.own?'':' – bitte Bescheid geben.'));}
+    finally{try{   // laufenden Schritt ohne Zeichnen zu Ende bringen, dann zurück zur echten Uhr
+        if(CK.t!=null){for(let k=0;k<300&&T.busy;k++){await vxClock(CK.t+100);CK.rf.splice(0).forEach(f=>{try{f(CK.t);}catch(e){}});await vxRest();}}}catch(e){console.error(e);}
+      const rf=CK.rf,tm=CK.tm.filter(q=>!q.ev);CK.t=null;CK.rf=[];CK.tm=[];rf.forEach(f=>RAF(f));tm.forEach(q=>setTimeout(q.fn,0));if(vxKeep){[AC,MG,NB,BUS]=vxKeep;vxKeep=null;}BG=null;VX.ac=null;
+      sim.stop();VX.on=false;T.fix=null;VX.pat=null;VX.fl=null;if(o.ly)o.ly.width=o.ly.height=1;if(o.q)o.q.c.width=o.q.c.height=1;BQ.g=0;slots.forEach(s=>{s.t=0;if(s.r&&s.r.live)s.r.live.next=0;});
+      T.stage.classList.remove('cs-vxs');O.hidden=true;T.fit();await T.reset2();if(VX.file&&!$('vxV').hidden)$('vxV').scrollIntoView({block:'center',behavior:'smooth'});}}
+  if($('vxGo')){$('vxGo').onclick=vxGo;$('vxX').onclick=()=>{VX.stop=true;$('vxO').querySelector('b').textContent='Breche ab …';};$('vxSh').onclick=async()=>{const f=VX.file;if(!f)return;try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=VX.url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();};
     T.onActive(on=>{if(!on&&VX.on)VX.stop=true;});}
   T.order(['Pokémon','Bearbeiten','Short','Ton','Ablauf','Clip','Thumbnail','Bühne'],['Ton','Bühne']);
@@ -12228,7 +12353,11 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
     for(let i=0;i<n;i++){const o=ed.d+8+i*(v1?20:12);E.push(v1?[u64(v,o),v.getInt32(o+8)<0?-1:u64(v,o+8)]:[v.getUint32(o),v.getInt32(o+4)]);}
     const real=E.filter(x=>x[1]>=0);if(real.length!==1)return r;const k=T.P.sr/ts;
     if(E[0][1]<0)r.sil=Math.round(E[0][0]/mts*T.P.sr);r.skip=Math.round(real[0][1]*k)*T.P.fb;if(real[0][0])r.end=r.skip+Math.ceil((real[0][0]+1)/mts*T.P.sr)*T.P.fb;return r;}
-  async function convert(f,prog){
+  // Schnittliste der AAC-Spur für den Video-Export: sil = Stille davor, mt = übersprungener Anfang (Sekunden)
+  function aacEdit(v,T,mts,ts){const r={sil:0,mt:0},ed=kid(v,T.tk,'edts','elst');if(!ed)return r;const v1=v.getUint8(ed.d)===1,n=v.getUint32(ed.d+4);
+    for(let i=0;i<n;i++){const o=ed.d+8+i*(v1?20:12),du=v1?u64(v,o):v.getUint32(o),neg=v.getInt32(o+(v1?8:4))<0;if(neg){r.sil+=du/mts;continue;}r.mt=(v1?u64(v,o+8):v.getUint32(o+4))/ts;break;}return r;}
+  // raw (Video-Export): ohne Schnittliste schreiben und sie stattdessen als edit mitgeben – Safari rechnet sie beim Entschlüsseln sonst doppelt ab (Ton 44 ms zu früh)
+  async function convert(f,prog,raw0){
     const v=await moov(f),T=track(v),raw=b=>new Uint8Array(v.buffer,b.a,b.e-b.a),sub=(p,t)=>{const b=kid(v,p,t);if(!b)fail('Die Tonspur ist unvollständig.');return b;};
     // Zeitangaben: Kopf der Spur (Version 0 oder 1)
     const times=b=>v.getUint8(b.d)===1?{ts:v.getUint32(b.d+20),du:u64(v,b.d+24)}:{ts:v.getUint32(b.d+12),du:v.getUint32(b.d+16)};
@@ -12263,10 +12392,10 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
     const stsc=u32s([0,nsc,...S.flatMap(x=>[x[0],x[1],1])]);
     const build=at=>{let o=at;const pos=ck.map(c=>{const p=o;o+=c[1];return p;});
       const stbl=box('stbl',box('stsd',u32s([0,1]),entry),raw(sub(T.st,'stts')),box('stsc',stsc),raw(sz),box('stco',u32s([0,pos.length]),u32s(pos)));
-      return box('moov',mvhd,box('trak',tkhd,...(ed?[raw(ed)]:[]),box('mdia',mdhd,hdlr,box('minf',box('smhd',u32s([0,0])),box('dinf',box('dref',u32s([0,1]),box('url ',U4(1)))),stbl))));};
+      return box('moov',mvhd,box('trak',tkhd,...(ed&&!raw0?[raw(ed)]:[]),box('mdia',mdhd,hdlr,box('minf',box('smhd',u32s([0,0])),box('dinf',box('dref',u32s([0,1]),box('url ',U4(1)))),stbl))));};
     const ftyp=box('ftyp',enc('M4A '),U4(0),enc('M4A mp42isom')),len=build(0).length;
     const name=base+'.m4a';
-    return{file:new File([ftyp,build(ftyp.length+len+8),new Uint8Array([...U4(tot+8),...enc('mdat')]),...data],name,{type:'audio/mp4'}),dur:mdT.du/mdT.ts,sr,ch};
+    return{file:new File([ftyp,build(ftyp.length+len+8),new Uint8Array([...U4(tot+8),...enc('mdat')]),...data],name,{type:'audio/mp4'}),dur:mdT.du/mdT.ts,sr,ch,edit:aacEdit(v,T,mv.ts,mdT.ts)};
   }
 
   /* ---------- Bedienung ---------- */

@@ -169,6 +169,7 @@
     let saEl=null;function safeTop(){if(!saEl){saEl=document.createElement('div');saEl.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)';document.body.appendChild(saEl);}return saEl.offsetHeight||0;}
     function fit(){
       if(!T.active)return;
+      if(T.fix){T.stage.style.width=T.fix[0]+'px';T.stage.style.height=T.fix[1]+'px';rsCbs.forEach(cb=>cb());return;}   // Video-Export: feste Bühnengröße
       if(T.big){
         // v590 (Nutzer: ■/✕ rechts lagen am iPhone hochkant auf der Bühne): Knöpfe entweder rechts neben (Platz beidseits, Bühne mittig)
         // oder als Reihe oben über der Bühne (unter der Dynamic Island) – je nachdem, wo die Bühne größer wird. Sie liegen nie auf der Bühne.
@@ -293,14 +294,14 @@
       const store=()=>{if(!name||!D)return;delete C[name];C[name]=D;const k=Object.keys(C);while(k.length>15)delete C[k.shift()];const c=T.load({});c.clips=C;T.save(c);};
       // „Pokémon“-Wechsel: das Video bleibt sichtbar, bis das Tool sein Pokémon groß hereinfliegen lässt und es in dem Moment, in dem es alles
       // abdeckt, mit T.clipHide() ausblendet (Custom-Shiny: erste Station). Kommt das nicht (Tool lädt noch …), nach 4 s einfacher Schnitt.
-      let monAt=0;
+      let monAt=0;const clk=()=>P&&P.sim?P.now:performance.now();   // P.sim: Video-Export mit künstlicher Uhr
       const camIs=()=>BG?T.layer.classList.contains('hbw-hide'):!vid.classList.contains('off');
       const camFree=()=>{if(BG)T.layer.classList.remove('hbw-hide');};   // ohne laufenden Clip: Einblendungen sichtbar (Bearbeiten)
       function setCam(on){
         if(BG){if(on&&o.clipPre&&!(D&&D.out!=null&&vid.currentTime>=D.out)&&!(P&&P.mode==='tap'&&P.k>n()))on=false;   // clipPre (Angeklagt): Einblendungen stehen schon ab Sekunde 0 da, nur „Alles ausblenden“ versteckt sie
           T.layer.classList.toggle('hbw-hide',!!on);return;}
         const fx=(D&&D.fx)||'cut';vid.classList.toggle('fade',fx==='fade');
-        if(!on&&fx==='mon'&&T.clipMonOK&&!vid.classList.contains('off')){if(!monAt){monAt=performance.now();const me=monAt;setTimeout(()=>{if(monAt===me)vid.classList.add('off');},4000);}if(performance.now()-monAt<4000)return;}
+        if(!on&&fx==='mon'&&T.clipMonOK&&!vid.classList.contains('off')){if(!monAt){monAt=clk()||1;const me=monAt;if(!(P&&P.sim))setTimeout(()=>{if(monAt===me)vid.classList.add('off');},4000);}if(clk()-monAt<4000)return;}
         if(on)monAt=0;
         if(!on&&fx==='flash'&&!vid.classList.contains('off'))T.flash();
         vid.classList.toggle('off',!on);}
@@ -367,13 +368,23 @@
         else if(P.k===N+1){D.out=t;setCam(true);}
         else{stop();return;}
         P.k++;info();}
+      // Kamerabild und fällige Schritte zur Clip-Zeit t (Probe, Aufnahme und Video-Export)
+      function drive(t){const N=n();
+        if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==camIs())setCam(cam);
+          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if((BG||(D.fx==='mon'&&T.clipMonOK))&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
+        if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();}
+      /* v638 Video-Export: derselbe Takt wie die Probe, aber ohne laufendes Video – das Tool stellt die Clip-Zeit Bild für Bild weiter.
+         at(t,ms): t = Clip-Zeit in s, ms = künstliche Uhr. Nach dem Clipende laufen wie bei der Probe alle Schritte mit Zeit noch durch (pend). */
+      T.clipSim={ready:()=>!!(FILE&&D&&D.sw!=null&&n()),miss:()=>D?[...Array(n()).keys()].filter(i=>D.ts[i]==null&&!(i===0&&(BG||D.fx==='mon'&&T.clipMonOK))).length:0,fade:()=>!!D&&D.fx==='fade',
+        start(){stop(true,1);still(false);P={mode:'sim',sim:1,ready:true,k:0,due:0,now:0,t0:0};monAt=0;vid.classList.remove('fade','off');vid.hidden=false;setCam(true);},
+        at(t,ms,end){if(!P)return;P.now=ms;if(end&&D)t=Math.max(t,...D.ts.filter(x=>x!=null),0);drive(t);},
+        pend:()=>!!P&&(T.busy||T.stepIdx+1<Math.min(P.due,n())),
+        stop(){if(!P||!P.sim)return;P=null;monAt=0;vid.classList.remove('fade','off');if(!T.big)vid.hidden=true;camFree();}};
       function tick(){
         if(!P)return;const t=vid.currentTime,N=n();
         {const el=(performance.now()-P.t0)/1000;if(el<1.5&&P.k===0&&t>el+0.8){try{vid.currentTime=0;}catch(e){}if(el>0.6&&vid.currentTime>el+0.8){   // iOS ignoriert das Zurückspulen manchmal
           const tap=P.mode==='tap';cancel();T.status('⚠ Der Clip stand nicht am Anfang – ist jetzt neu geladen. Bitte nochmal '+(tap?'„Zeiten mittippen“':'„▶ Probe“')+' tippen.');return;}}}
-        if(P.mode!=='tap'&&D){const cam=D.sw==null||t<D.sw||(D.out!=null&&t>=D.out);if(cam!==camIs())setCam(cam);
-          let i=0;while(i<N&&D.ts[i]!=null&&D.ts[i]<=t)i++;if((BG||(D.fx==='mon'&&T.clipMonOK))&&D.sw!=null&&t>=D.sw)i=Math.max(i,Math.min(1,N));P.due=i;}
-        if(P.ready&&!T.busy&&T.stepIdx+1<P.due&&T.stepIdx+1<N)T.next();
+        drive(t);
         const s=fmt(t)+' / '+fmt(vid.duration||0);if($c('Time').textContent!==s)$c('Time').textContent=s;
         if(vid.ended){
           // v589: Clip zu Ende, aber noch Schritte übrig (Nutzer: Überblick nach dem Clip). Beim Mittippen bekommt der nächste Schritt das Clipende;

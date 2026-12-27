@@ -51,7 +51,11 @@
     for(let i=0;i<n;i++){const o=ed.d+8+i*(v1?20:12);E.push(v1?[u64(v,o),v.getInt32(o+8)<0?-1:u64(v,o+8)]:[v.getUint32(o),v.getInt32(o+4)]);}
     const real=E.filter(x=>x[1]>=0);if(real.length!==1)return r;const k=T.P.sr/ts;
     if(E[0][1]<0)r.sil=Math.round(E[0][0]/mts*T.P.sr);r.skip=Math.round(real[0][1]*k)*T.P.fb;if(real[0][0])r.end=r.skip+Math.ceil((real[0][0]+1)/mts*T.P.sr)*T.P.fb;return r;}
-  async function convert(f,prog){
+  // Schnittliste der AAC-Spur für den Video-Export: sil = Stille davor, mt = übersprungener Anfang (Sekunden)
+  function aacEdit(v,T,mts,ts){const r={sil:0,mt:0},ed=kid(v,T.tk,'edts','elst');if(!ed)return r;const v1=v.getUint8(ed.d)===1,n=v.getUint32(ed.d+4);
+    for(let i=0;i<n;i++){const o=ed.d+8+i*(v1?20:12),du=v1?u64(v,o):v.getUint32(o),neg=v.getInt32(o+(v1?8:4))<0;if(neg){r.sil+=du/mts;continue;}r.mt=(v1?u64(v,o+8):v.getUint32(o+4))/ts;break;}return r;}
+  // raw (Video-Export): ohne Schnittliste schreiben und sie stattdessen als edit mitgeben – Safari rechnet sie beim Entschlüsseln sonst doppelt ab (Ton 44 ms zu früh)
+  async function convert(f,prog,raw0){
     const v=await moov(f),T=track(v),raw=b=>new Uint8Array(v.buffer,b.a,b.e-b.a),sub=(p,t)=>{const b=kid(v,p,t);if(!b)fail('Die Tonspur ist unvollständig.');return b;};
     // Zeitangaben: Kopf der Spur (Version 0 oder 1)
     const times=b=>v.getUint8(b.d)===1?{ts:v.getUint32(b.d+20),du:u64(v,b.d+24)}:{ts:v.getUint32(b.d+12),du:v.getUint32(b.d+16)};
@@ -86,10 +90,10 @@
     const stsc=u32s([0,nsc,...S.flatMap(x=>[x[0],x[1],1])]);
     const build=at=>{let o=at;const pos=ck.map(c=>{const p=o;o+=c[1];return p;});
       const stbl=box('stbl',box('stsd',u32s([0,1]),entry),raw(sub(T.st,'stts')),box('stsc',stsc),raw(sz),box('stco',u32s([0,pos.length]),u32s(pos)));
-      return box('moov',mvhd,box('trak',tkhd,...(ed?[raw(ed)]:[]),box('mdia',mdhd,hdlr,box('minf',box('smhd',u32s([0,0])),box('dinf',box('dref',u32s([0,1]),box('url ',U4(1)))),stbl))));};
+      return box('moov',mvhd,box('trak',tkhd,...(ed&&!raw0?[raw(ed)]:[]),box('mdia',mdhd,hdlr,box('minf',box('smhd',u32s([0,0])),box('dinf',box('dref',u32s([0,1]),box('url ',U4(1)))),stbl))));};
     const ftyp=box('ftyp',enc('M4A '),U4(0),enc('M4A mp42isom')),len=build(0).length;
     const name=base+'.m4a';
-    return{file:new File([ftyp,build(ftyp.length+len+8),new Uint8Array([...U4(tot+8),...enc('mdat')]),...data],name,{type:'audio/mp4'}),dur:mdT.du/mdT.ts,sr,ch};
+    return{file:new File([ftyp,build(ftyp.length+len+8),new Uint8Array([...U4(tot+8),...enc('mdat')]),...data],name,{type:'audio/mp4'}),dur:mdT.du/mdT.ts,sr,ch,edit:aacEdit(v,T,mv.ts,mdT.ts)};
   }
 
   /* ---------- Bedienung ---------- */
