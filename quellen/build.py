@@ -47,6 +47,7 @@ rep('<script>\n/* ===== Datei speichern: Teilen-Menü','''<script>
 # Tool-Scripts vor dem Speichern-Script
 js='<div id="hbwAnchor"></div>\n<script>\n'+open(H+'base.js').read()+'\n</script>\n'
 js+='<script>\n'+open(H+'zremb.js').read()+'\n</script>\n'
+js+='<script>\n'+open(H+'vx.js').read()+'\n</script>\n'   # Video-Export (HBWVX, seit v637)
 for t in tools:
     if os.path.exists(H+t+'data.js'): js+='<script>\n'+open(H+t+'data.js').read()+'\n</script>\n'   # eingebaute Daten eines Tools (z. B. kqdata.js)
     js+='<script>\n'+open(H+t+'.js').read()+'\n</script>\n'

@@ -110,6 +110,13 @@
     for(const it of neu){it.p=0;row(it);try{it.r=await convert(it.f,p=>{it.p=p;const i=it.el.querySelector('.ton-bar i');if(i)i.style.width=p*100+'%';});it.url=URL.createObjectURL(it.r.file);}
       catch(e){it.err=e&&e.own?e.message:'Das Video ließ sich nicht lesen ('+(e&&e.message||e)+').';}row(it);}
     $('file').value='';busy=false;ui();};
+  // für den Video-Export (vx.js): Bilder pro Sekunde des Clips aus dem Inhaltsverzeichnis (Mittel über die ganze Spur)
+  async function fps(f){const v=await moov(f),root={d:v.getUint32(0)===1?16:8,e:v.byteLength};
+    for(const tk of boxes(v,root.d,root.e).filter(b=>b.t==='trak')){const md=kid(v,tk,'mdia'),h=kid(v,md,'hdlr');if(!h||typ(v,h.d+8)!=='vide')continue;
+      const m=kid(v,md,'mdhd'),ts=v.getUint32(m.d+(v.getUint8(m.d)===1?20:12)),st=kid(v,md,'minf','stbl','stts'),n=v.getUint32(st.d+4);let c=0,u=0;
+      for(let i=0;i<n;i++){const k=v.getUint32(st.d+8+i*8);c+=k;u+=k*v.getUint32(st.d+12+i*8);}if(u&&c>1)return c*ts/u;}
+    return 0;}
+  window.HBW_TON={convert,fps};
   window.HBW_VIEWS[KEY]=view.id;
   window.HBW_ACT[KEY]=on=>{if(!on)view.querySelectorAll('audio').forEach(a=>a.pause());};
 })();

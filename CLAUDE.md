@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 27.12.2026 · letzte ausgelieferte Version: **636**
+Stand: 27.12.2026 · letzte ausgelieferte Version: **637**
 
 ## 1. Was ist handlebart?
 
@@ -30,6 +30,7 @@ Im Repo-Hauptordner liegt die **gebaute** `index.html` (das ist, was GitHub Page
 quellen/build.py           # baut die index.html: Basis + HBW-Tools (CSS/JS werden eingesetzt)
 quellen/index413.html      # Basis-Hub (Version 413): Startseite, Tool-Menü, Ringe, Auslese, Region, Archiv – handgeschrieben, alles in einer Datei
 quellen/hbw/base.js/.css   # HBW-Framework für neuere Short-Tools (HBW.create, T.flow, T.group, T.$, Speichern/Laden)
+quellen/hbw/vx.js          # Video-Export (window.HBWVX, seit v637): Clip + Einblendungen + Ton → MOV-Datei; braucht HBW_TON aus ton.js
 quellen/hbw/zremb.js       # eingebettete Daten für die Sprite-Zeitreise
 quellen/hbw/zr.*           # Sprite-Zeitreise
 quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
@@ -314,7 +315,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v636)
+## 5. Zuletzt geändert (v497–v637)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -489,6 +490,12 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v634:** Angeklagt: Prozess als Trio oder Einzelfall, bis zu 3 Beweise je Pokémon (Urteil am Schluss), 41 neue vorgemerkte Fälle.
 - **v635:** Angeklagt: Schriftzug „Ausbruch!“ entfernt (Nutzer mochte ihn nicht; das Aufbrechen selbst bleibt, weil es nahtlos in den Anfang übergeht). Die Schlussfrage bleibt stehen, bis die Überschrift wieder einblendet; optional eigener „Satz beim Ausbruch“ je Prozess (`o`).
 - **v636:** Custom-Shiny: **Liquid-Übergang per WebGL** (`lqGL` in `cs.js`; Nutzer fand ihn „nicht ganz flüssig“, iPhone-Aufnahme bestätigte es: nur 18–22 neue Bilder/s, Wischer 39–46, Absprung ~52). Grund: `liqDraw` zeichnete ~1000 Tropfen je Bild einzeln per 2D-Canvas (im Container ~22 ms/Bild Prozessor, neu 0,4 ms). Gleiche Rechnung in drei Durchgängen (Feld, Farbebene, Kante + Glanz), Auflösung, Bewegung, Dauer und Ton unverändert; Farbe am Rand ohne die früheren waagerechten Streifen. Shader werden beim ersten Schritt vorbereitet (`warm`, mit Probe-Tropfen). Kontext verloren (iOS-Hintergrund) → wird neu angelegt; ohne WebGL alte Fassung `liqDraw` + Meldung im Status „Liquid läuft ohne Grafikkarte“. Liquid-Bogen nutzt weiter `liqDraw`. **Rückfall-Stand, falls es dem Nutzer nicht gefällt: v635, Commit `8265d46`.** Offen: Messung am iPhone mit neuer Aufnahme (im Container laufen beide Fassungen fast mit 60). Test: `test/lqgl1.py`.
+
+- **v637:** Custom-Shiny: **🎞 Video-Test (5 s)** (Clip-Gruppe, Idee des Nutzers: „der Clip liegt ja als 9:16 vor, der Ablauf muss nur darübergelegt werden“ → fertiges Video statt Bildschirmaufnahme). Erster Schritt, nur Shorts-Format: die ersten 5 s des geladenen Clips mit Frage, gelbem Silhouetten-Kreis (beides nur bis zum Wechsel) und Ton, 1080 × 1920, 60 Bilder/s, dann Vorschau + „⇪ Teilen / Sichern“.
+  - **Technik (`vx.js`):** nicht live, jedes Bild wird gerechnet: eigenes stummes Video-Element wird je Clip-Bild gespult (`HBW_TON.fps` liest die Bildrate), auf eine Zeichenfläche, `draw(x,t)` des Tools darüber, `VideoEncoder` (H.264, ab iOS 16.4). Ton: Originalspur über `HBW_TON.convert` + Töne des Tools in einem `OfflineAudioContext` (`vxAudio` tauscht `AC/MG/NB/BUS` kurz aus). Datei ist **MOV mit unkomprimiertem Ton** (PCM), weil `AudioEncoder` in Safari erst spät kam; eigener MOV-Schreiber. `play()`+`pause()` des Hilfs-Videos direkt im Tipp (iOS). Nichts wird gespeichert, Ablauf/Presets/Zeiten unberührt.
+  - Frage und Kreis sind dafür per Canvas nachgezeichnet (`vxText`, `vxHq`, `vxBq`); wer ihr Aussehen in `cs.css`/`hqPaint`/`bqPop` ändert, muss es dort mitziehen. Aufplopp-Kurve gemeinsam (`popB`, `bqPopOf`).
+  - Meldung nach dem Lauf zeigt Rechenzeit, Bildrate, ms je Clip-Bild, doppelte Clip-Bilder, fehlenden Ton. **Offen: Rückmeldung vom iPhone** (Speichern, Tempo, Synchronität, Farben bei HDR-Clips). Erst danach ganzer Ablauf im Export, später andere Tools.
+  - Test: `test/vx1.py <clip.mov ≥ 6 s> [Wechsel-Sekunde]` (Bilder der Datei neben Bildern der Bühne; Ton/Bild im Container auf 0 ms gleich mit dem Clip).
 
 ## 6. Entscheidungen und Gründe
 

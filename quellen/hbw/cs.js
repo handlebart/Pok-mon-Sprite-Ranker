@@ -2144,14 +2144,18 @@ T0=n.role==='custom'?TT(v,src):null;
   function bqCells(t){const sw=(T.clipSw&&T.clipSw())||5.4,p=Math.max(0,Math.min(1,t/Math.max(0.5,sw*0.92)));   // 0 → grob, kurz vor dem Wechsel scharf
     return p>=1?0:Math.round(10*Math.pow(16,p*p));}   // 10 … 160 Zellen über die Breite, quadratisch langsam am Anfang
   // v613 (Nutzer): Kreis ploppt zusammen mit der Frage + Wusch auf (Clip-Zeit 0,05–0,5 s, gleiche Kurve wie die Frage), danach ein Puls-Ring vom Rand nach außen
-  function bqPop(t){const k=BD.arr?1:Math.max(0,Math.min(1,(t-0.05)/0.45)),q=BD.arr?1:Math.max(0,Math.min(1,(t-0.5)/0.7)),key=k+'|'+q;if(BQ.pk===key)return;BQ.pk=key;
-    let b=k<=0?0:k<.6?.25+.85*(k/.6):k<.8?1.1-.14*((k-.6)/.2):.96+.04*((k-.8)/.2);
+  const popB=k=>k<=0?0:k<.6?.25+.85*(k/.6):k<.8?1.1-.14*((k-.6)/.2):.96+.04*((k-.8)/.2);
+  function bqPopOf(t){const k=Math.max(0,Math.min(1,(t-0.05)/0.45)),q=Math.max(0,Math.min(1,(t-0.5)/0.7));let b=popB(k);
     if(q>0&&q<1)b*=1+0.05*Math.sin(Math.PI*Math.min(1,q/0.35));   // kleiner Schlag beim Puls
+    return{k,q,b};}
+  function bqPop(t){const{k,q,b}=bqPopOf(BD.arr?9:t),key=k+'|'+q;if(BQ.pk===key)return;BQ.pk=key;
     const e=BQ.el.style;e.opacity=Math.min(1,k*3);e.setProperty('--bp',b);
     const sh='0 0 0 .5cqw rgba(0,0,0,.35),0 1cqw 3cqw rgba(0,0,0,.55)';
     if(q>0&&q<1){const r=(1-Math.pow(1-q,2.2)),a=(1-q)*0.85;e.boxShadow=`0 0 0 ${(0.5+r*7).toFixed(2)}cqw rgba(255,224,90,${(a*0.55).toFixed(3)}),0 0 0 ${(0.5+r*3.5).toFixed(2)}cqw rgba(255,255,255,${a.toFixed(3)}),${sh}`;}
     else e.boxShadow='';}
-  function bqDraw(now){const v=bdVid(),t=v?v.currentTime:0,im=BD.im,X=BQX;X.clearRect(0,0,300,300);if(BQ.fly)return;bqPop(t);
+  function bqDraw(now){const v=bdVid(),t=v?v.currentTime:0;BQX.clearRect(0,0,300,300);if(BQ.fly)return;bqPop(t);bqInner(BQX,t,now);}
+  // Inhalt des Kreises (Silhouette + „?“) auf 300 × 300 Einheiten; auch für den Video-Export
+  function bqInner(X,t,now){const im=BD.im;
     if(im&&im.o){if(BQ.imK!==im){BQ.imK=im;BQ.g=0;}const g=BD.arr?14:bqCells(t),sz=232,o=(300-sz)/2;
       X.save();X.beginPath();X.arc(150,150,150,0,Math.PI*2);X.clip();
       if(g){if(BQ.g!==g){BQ.g=g;BQ.sm.width=BQ.sm.height=g;BQS.clearRect(0,0,g,g);BQS.imageSmoothingEnabled=true;BQS.drawImage(im.o,0,0,g,g);
@@ -2291,15 +2295,15 @@ T0=n.role==='custom'?TT(v,src):null;
     if(document.activeElement!==$('hqT'))$('hqT').value=(P&&S.hqT&&S.hqT[HM()])||'';$('hqT').placeholder=hqDef()||'Frage';$('hqY').value=S.hqY??15;
     HQ.el.querySelector('span').textContent=hqText();HQ.el.style.setProperty('--hy',S.hqY??15);}
   // Wusch: Rauschen mit steigendem Filter + tiefer Schub, deutlich lauter als die Übergänge (folgt Ton an/aus und Gesamtlautstärke)
-  function hqSnd(){if(!S.sOn)return;const c=au();if(!c)return;const t=c.currentTime+.01;
+  function hqSnd(){if(!S.sOn)return;const c=au();if(!c)return;hqSndAt(c.currentTime+.01);}
+  function hqSndAt(t){
     try{nz(t,.55,{vol:.5,f0:300,f1:5200,q:.9,hold:.3,at:.12});nz(t,.5,{vol:.38,f0:900,f1:140,type:'lowpass',q:.7,hold:.25,at:.1});nz(t+.12,.35,{vol:.18,f0:6000,f1:2500,q:1.4,hold:.2,at:.04});}catch(e){}}
   // Aufploppen aus der Clip-Zeit (spulbar): 0,05–0,5 s
   function hqPaint(){const v=bdVid(),t=v?v.currentTime:0,run=v&&!v.paused&&!v.ended;
     if(run&&t<0.35&&!HQ.snd){HQ.snd=true;hqSnd();}
     if(!run&&t<0.05)HQ.snd=false;   // gestoppt / zurück am Anfang → nächster Start wuscht wieder
     let k=HQ.prev?1:Math.max(0,Math.min(1,(t-0.05)/0.45));if(k===HQ.lt)return;HQ.lt=k;
-    const b=k<=0?0:k<.6?.25+.85*(k/.6):k<.8?1.1-.14*((k-.6)/.2):.96+.04*((k-.8)/.2);
-    const i=HQ.el.firstChild;i.style.opacity=Math.min(1,k*3);i.style.transform=`translateX(-50%) rotate(${-4+3*(1-Math.min(1,k*1.4))}deg) scale(${b})`;}
+    const b=popB(k),i=HQ.el.firstChild;i.style.opacity=Math.min(1,k*3);i.style.transform=`translateX(-50%) rotate(${-4+3*(1-Math.min(1,k*1.4))}deg) scale(${b})`;}
   function hqLoop(){if(!HQ.on){HQ.raf=0;return;}hqPaint();HQ.raf=requestAnimationFrame(hqLoop);}
   function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!v.hidden&&!v.classList.contains('off')));
     HQ.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';HQ.el.classList.toggle('on',vis);
@@ -2374,6 +2378,47 @@ T0=n.role==='custom'?TT(v,src):null;
   $('thSh').onclick=async()=>{if(!TH_FILE)return;try{if(navigator.canShare&&navigator.canShare({files:[TH_FILE]})){await navigator.share({files:[TH_FILE]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=TH_URL;a.download=TH_FILE.name;document.body.appendChild(a);a.click();a.remove();};
   thUI();
+  /* ---------- v637 🎞 Video-Test (Idee des Nutzers: Clip ist die unterste Ebene, der Ablauf kommt darüber → fertiges Video statt Bildschirmaufnahme).
+     Erster Schritt: die ersten 5 s des Clips mit Frage, gelbem Silhouetten-Kreis (bis zum Wechsel) und Ton, 1080 × 1920, 60 Bilder/s. Technik in vx.js. ---------- */
+  const VX={on:false,stop:false,url:null,file:null};
+  function vxText(W,H){   // Frage wie .cs-hqi (Schriftgröße 10,5cqw, Breite 84cqw, Zeile 1,02, Sperrung 0,02em, Kontur 0,12em, zwei Schatten) als fertiges Bild
+    const fs=W*.105,ls=fs*.02,lh=fs*1.02,c=document.createElement('canvas'),x=c.getContext('2d'),F=`${fs}px Bangers,'Luckiest Guy',system-ui,sans-serif`;x.font=F;
+    const wd=s=>x.measureText(s).width+s.length*ls,L=[];hqText().toUpperCase().split(/\s+/).filter(Boolean).forEach(q=>{const l=L[L.length-1];if(l!=null&&wd(l+' '+q)<=W*.84)L[L.length-1]=l+' '+q;else L.push(q);});
+    const pad=Math.ceil(fs*.8),w=Math.ceil(W*.84+pad*2),h=Math.ceil(L.length*lh+pad*2),m=x.measureText('M'),as=m.fontBoundingBoxAscent??fs*.88,ds=m.fontBoundingBoxDescent??fs*.23;c.width=w;c.height=h;x.font=F;x.lineWidth=fs*.12;x.lineJoin='miter';x.miterLimit=4;
+    L.forEach((l,i)=>{const x0=(w-wd(l))/2,y=pad+i*lh+(lh-as-ds)/2+as,each=f=>{for(let k=0;k<l.length;k++)f(l[k],x0+x.measureText(l.slice(0,k+1)).width-x.measureText(l[k]).width+k*ls,y);};
+      x.strokeStyle='#000';each((a,b,d)=>x.strokeText(a,b,d));x.fillStyle='#fdd835';each((a,b,d)=>x.fillText(a,b,d));});
+    const o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=fs*.45;g.shadowOffsetY=fs*.2;g.drawImage(c,0,0);g.shadowColor='#000';g.shadowBlur=0;g.shadowOffsetY=fs*.08;g.drawImage(c,0,0);
+    g.shadowColor='transparent';g.drawImage(c,0,0);return{c:o,w,h,top:(S.hqY??15)/100*H-pad};}
+  function vxHq(x,q,t,W){const k=Math.max(0,Math.min(1,(t-.05)/.45)),b=popB(k);if(k<=0)return;x.save();x.globalAlpha=Math.min(1,k*3);x.translate(W/2,q.top+q.h/2);x.rotate((-4+3*(1-Math.min(1,k*1.4)))*Math.PI/180);x.scale(b,b);x.drawImage(q.c,-q.w/2,-q.h/2);x.restore();}
+  function vxBq(x,ly,t,W,H){const{k,q,b}=bqPopOf(t);if(k<=0)return;const u=W/100,L=(S.bdLay||{}).qs||{x:0,y:0,s:1},a=Math.min(1,k*3),X=a<1?ly.getContext('2d'):x;if(a<1)X.clearRect(0,0,W,H);
+    X.save();X.translate(W/2+L.x*u,H*.63+L.y*H/100);X.scale(L.s*b,L.s*b);const R=21.1*u,disc=(r,f)=>{X.beginPath();X.arc(0,0,r,0,Math.PI*2);X.fillStyle=f;X.fill();};   // 40cqw innen + 1,1cqw Rand
+    X.save();X.shadowColor='rgba(0,0,0,.55)';X.shadowBlur=3*u*L.s*b;X.shadowOffsetY=u*L.s*b;disc(R,'#000');X.restore();
+    const ring=(r,f)=>{X.beginPath();X.arc(0,0,R+r*u,0,Math.PI*2);X.arc(0,0,R-1,0,Math.PI*2,true);X.fillStyle=f;X.fill();};ring(.5,'rgba(0,0,0,.35)');
+    if(q>0&&q<1){const r=1-Math.pow(1-q,2.2),al=(1-q)*.85;ring(.5+r*3.5,`rgba(255,255,255,${al})`);ring(.5+r*7,`rgba(255,224,90,${al*.55})`);}
+    disc(R,'#fff');const g=X.createRadialGradient(0,-2*u,0,0,-2*u,Math.hypot(20,22)*u);g.addColorStop(0,'#fff8d2');g.addColorStop(.55,'#ffd84a');g.addColorStop(1,'#f0a020');disc(20*u,g);
+    X.scale(40*u/300,40*u/300);X.translate(-150,-150);bqInner(X,t,t*1000);X.restore();
+    if(a<1){x.save();x.globalAlpha=a;x.drawImage(ly,0,0);x.restore();}}
+  // Töne des Tools in einen Offline-Kontext umleiten: AC/MG/NB nur für die Dauer des (synchronen) Aufrufs tauschen
+  function vxAudio(ac,fn){const o=[AC,MG,NB,BUS];AC=ac;NB=null;BUS=null;MG=ac.createGain();MG.gain.value=(S.vol??70)/100;MG.connect(ac.destination);try{fn();}finally{[AC,MG,NB,BUS]=o;}}
+  {const info=$('hqBar')||$('cInfo');if(info){const d=document.createElement('div');d.id='shiny-vx';
+    d.innerHTML=`<div class="bar"><button id="shiny-vxGo">🎞 Video-Test (5 s)</button></div><p class="hint" id="shiny-vxI">Speichert die ersten 5 Sekunden deines Clips mit Frage, gelbem Kreis und Ton als Video. Nur ein Test – App dabei offen lassen.</p><video id="shiny-vxV" controls playsinline hidden style="width:min(240px,60%);border-radius:12px;display:block"></video><div class="bar"><button class="pri" id="shiny-vxSh" hidden>⇪ Teilen / Sichern</button></div>`;
+    info.after(d);}}
+  const VXL=['cPlay','cTap','cRec','cLoad','cDel'];
+  async function vxGo(){const say=m=>{$('vxI').textContent=m;},file=T.clipFile&&T.clipFile();
+    if(VX.on){VX.stop=true;return;}if(!file)return say('⚠ Erst oben einen Clip laden.');if(!P)return say('⚠ Das Pokémon lädt noch.');if(T.fmt!=='shorts')return say('⚠ Der Test geht nur im Shorts-Format.');if(T.clipBusy())return say('⚠ Erst den laufenden Clip stoppen.');
+    VX.on=true;VX.stop=false;$('vxGo').textContent='✕ Abbrechen';$('vxSh').hidden=$('vxV').hidden=true;const dis=VXL.map($).filter(b=>b&&!b.disabled);dis.forEach(b=>b.disabled=true);say('Bereite vor …');
+    const W=1080,H=1920,sw=(T.clipSw&&T.clipSw())??Infinity,circ=!!S.bd&&S.bdA===2;let ly=null,q=null;
+    try{const r=await HBWVX.run({file,dur:5,W,H,fps:60,name:'Video-Test '+nm(HM()),stop:()=>VX.stop,prog:p=>say('Rechne Bilder … '+Math.round(p*100)+' %'),
+        prep:async()=>{await Promise.all(['100px Bangers',"100px 'Lilita One'"].map(f=>document.fonts.load(f).catch(()=>{})));if(circ&&(!BD.im||BD.key!==bdKey()))await bdPrep();if(circ&&!BD.im)throw new Error('Silhouette fehlt');
+          if(S.hq)q=vxText(W,H);if(circ){ly=document.createElement('canvas');ly.width=W;ly.height=H;BQ.g=0;}},
+        draw:(x,t)=>{if(t>=sw)return;if(circ)vxBq(x,ly,t,W,H);if(q)vxHq(x,q,t,W);},sound:ac=>{if(S.hq&&S.sOn&&sw>0)vxAudio(ac,()=>hqSndAt(.03));}});
+      VX.file=r.file;if(VX.url)URL.revokeObjectURL(VX.url);VX.url=URL.createObjectURL(r.file);$('vxV').src=VX.url;$('vxV').hidden=$('vxSh').hidden=false;const i=r.info,z=(n,k=1)=>n.toFixed(k).replace('.',',');
+      say(`✓ Fertig: ${z(i.sec)} s Video in ${z(i.took)} s gerechnet · ${i.W} × ${i.H} · ${z(r.file.size/1e6)} MB · Clip ${z(i.clipFps,0)} B/s, ${Math.round(i.seek)} ms je Clip-Bild`+(i.same>i.clipFrames*.2?` · ⚠ ${i.same} von ${i.clipFrames} Clip-Bildern doppelt`:'')+(i.voice?` · ⚠ Clip-Ton fehlt (${i.voice})`:''));}
+    catch(e){if(!VX.stop)console.error(e);say(VX.stop?'Abgebrochen.':'⚠ Ging nicht: '+(e&&e.message||e)+' – bitte Bescheid geben.');}
+    finally{if(ly)ly.width=ly.height=1;BQ.g=0;VX.on=false;$('vxGo').textContent='🎞 Video-Test (5 s)';dis.forEach(b=>b.disabled=false);}}
+  if($('vxGo')){$('vxGo').onclick=vxGo;$('vxSh').onclick=async()=>{const f=VX.file;if(!f)return;try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    const a=document.createElement('a');a.href=VX.url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();};
+    T.onActive(on=>{if(!on&&VX.on)VX.stop=true;});}
   T.order(['Pokémon','Bearbeiten','Short','Ton','Ablauf','Clip','Thumbnail','Bühne'],['Ton','Bühne']);
   let started=false;
   T.onActive(async on=>{if(!on)return;layout();if(!started){started=true;await HBW.names().catch(()=>{});HOME=S.home||S.id||6;try{await loadMon(S.id||HOME);}catch(e){}if(!P){try{await loadMon(HOME);}catch(e){}}$('q').value=HBW.nameOf(spOf(HM()));uiAll();}T.reset();});
