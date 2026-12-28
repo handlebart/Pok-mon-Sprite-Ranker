@@ -2227,7 +2227,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 642</div>
+  <div id="verTag">Version 643</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -8347,7 +8347,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   delete S.mode;delete S.vote;delete S.showOrig;{const c=T.load({});if(['mode','vote','showOrig'].some(k=>k in c)){delete c.mode;delete c.vote;delete c.showOrig;T.save(c);}}   // saveOwn führt zusammen, löscht also nichts
   // Musik hieß früher S.bg – derselbe Name wie der Bühnen-Hintergrund des Grundgerüsts; dadurch überschrieben sich beide (Fehler „BGM[type]“)
   if(S.bgm===undefined){S.bgm=['pad','lofi','chip','box','epic'].includes(S.bg)?S.bg:'off';}
-  const OPTK=['hq','hqT','hqY','bd','bdA','bdM','bdLay','lqS','thPos','fxW','cam','camS','camY','col','colLay','colV'];   // werden zum Ausschalten gelöscht
+  const OPTK=['hq','hqT','hqY','bd','bdA','bdM','bdLay','lqS','thPos','thF','fxW','cam','camS','camY','col','colLay','colV'];   // werden zum Ausschalten gelöscht
   const save=()=>T.saveOwn(S,OPTK);
 
   /* ---------- Farbmathematik (sRGB ↔ OKLab) ---------- */
@@ -10390,7 +10390,8 @@ T0=n.role==='custom'?TT(v,src):null;
 
   /* ---------- v594 🖼 Thumbnail (Wunsch des Nutzers): Standbild 1080×1920 – oben Name + „Custom-Shiny“, großer Kreis links Original, rechts die gewählte Station,
      Kante nach dem Übergang (Liquid = flüssige Kante, Pixelwolke = Pixel-Kante), unten frei (Gesicht/Aufrufe). Nichts wird gespeichert außer der Station-Wahl in der Sitzung. ---------- */
-  T.group('Thumbnail',`<div class="bar"><label style="flex:1">Station <select id="shiny-thSt" style="width:100%"></select></label></div>
+  T.group('Thumbnail',`<div class="bar"><span class="seg" id="shiny-thF"><button data-x="yt">▶ YouTube</button><button data-x="tt">♪ TikTok</button></span></div>
+    <div class="bar"><label style="flex:1">Station <select id="shiny-thSt" style="width:100%"></select></label></div>
     <div class="bar"><label style="flex:1" title="Wo die Kante den Kreis teilt – links Original, rechts die Station">Teilung <input type="range" id="shiny-thPos" min="20" max="80" step="1" value="50" style="width:100%"></label><b id="shiny-thPosV">50 %</b></div>
     <div class="bar"><button class="pri" id="shiny-thGo">🖼 Thumbnail erzeugen</button><button id="shiny-thSh" disabled>⇪ Teilen / Sichern</button></div>
     <p class="hint" id="shiny-thInfo">Links Original, rechts die Station · Kante wie der Übergang (Liquid / Pixelwolke) · Bild lange drücken → „Zu Fotos hinzufügen“.</p>
@@ -10401,9 +10402,12 @@ T0=n.role==='custom'?TT(v,src):null;
   function thUI(){const sel=$('thSt');if(!sel)return;const L=thList();
     if(!L.some(x=>thKey(x.o)===TH_SEL)){const c=L.find(x=>norm(x.o).r==='custom')||L[L.length-1];TH_SEL=c?thKey(c.o):null;}
     sel.innerHTML=L.map(({o})=>`<option value="${HBW.esc(thKey(o))}"${thKey(o)===TH_SEL?' selected':''}>${HBW.esc(stName(o))}</option>`).join('');
-    $('thGo').disabled=!L.length;thPosUI();}
+    $('thGo').disabled=!L.length;thPosUI();thFUI();}
   // v595 Teilung je Station (S.thPos[Schlüssel] = 20…80, Standard 50)
   function thPosUI(){const v=((S.thPos||{})[TH_SEL])??50;$('thPos').value=v;$('thPosV').textContent=v+' %';}
+  // v643 Format: TikTok = gleiches Bild, aber alles im mittleren 3:4-Ausschnitt (y 240–1680), den das Profil-Raster zeigt; unten links bleibt Platz für die Aufrufzahl. S.thF='tt', fehlt = YouTube.
+  function thFUI(){$('thF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.x==='tt')===(S.thF==='tt')));}
+  $('thF').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='tt')S.thF='tt';else delete S.thF;save();thFUI();if(TH_IM){if(TH_IM.key===TH_SEL)thDraw();else thMake();}};
   $('thSt').onchange=()=>{TH_SEL=$('thSt').value;thPosUI();};
   $('thPos').oninput=()=>{const v=+$('thPos').value;$('thPosV').textContent=v+' %';S.thPos=S.thPos||{};if(v===50)delete S.thPos[TH_SEL];else S.thPos[TH_SEL]=v;if(!Object.keys(S.thPos).length)delete S.thPos;save();
     if(TH_IM&&TH_IM.key===TH_SEL)thDraw();};   // Vorschau folgt beim Schieben (Bilder bleiben im Zwischenspeicher)
@@ -10436,7 +10440,7 @@ T0=n.role==='custom'?TT(v,src):null;
   async function thDraw(){if(TH_BUSY){TH_NEXT=true;return;}TH_BUSY=true;
     try{do{TH_NEXT=false;await thDraw1();}while(TH_NEXT);}catch(e){console.error(e);$('thInfo').textContent='Thumbnail ließ sich nicht erzeugen.';}finally{TH_BUSY=false;}}
   async function thDraw1(){const{o,t,right,imR,imL,pat,l,box}=TH_IM,pos=(((S.thPos||{})[TH_IM.key])??50)/100;
-    {const W=1080,H=1920,Rr=500,C=[W/2,1075];
+    {const tt=S.thF==='tt',W=1080,H=1920,Rr=tt?435:500,C=[W/2,tt?1085:1075];
       const c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d');
       cx.fillStyle=l?'#f3f4f6':'#26272c';cx.fillRect(0,0,W,H);
       if(pat){const tl=Math.round(W*0.34);for(let y=0;y<H;y+=tl)for(let x=0;x<W;x+=tl)cx.drawImage(pat,x,y,tl,tl);}
@@ -10445,7 +10449,7 @@ T0=n.role==='custom'?TT(v,src):null;
       // Schein + Kreis wie auf der Bühne
       cx.save();cx.shadowColor=right==='custom'?'rgba(190,150,255,.75)':'rgba(253,216,53,.6)';cx.shadowBlur=90;cx.fillStyle=l?'rgba(255,255,255,.6)':'rgba(30,31,36,.9)';cx.beginPath();cx.arc(C[0],C[1],Rr,0,Math.PI*2);cx.fill();cx.restore();
       const gr=cx.createRadialGradient(C[0],C[1],0,C[0],C[1],Rr);gr.addColorStop(0,rc+'40');gr.addColorStop(0.7,rc+'14');gr.addColorStop(1,rc+'00');cx.fillStyle=gr;cx.beginPath();cx.arc(C[0],C[1],Rr,0,Math.PI*2);cx.fill();
-      const S0=box,L0=C[0]-S0/2,T0=C[1]-S0/2,lx=C[0]-Rr+2*Rr*pos;
+      const S0=box*Rr/500,L0=C[0]-S0/2,T0=C[1]-S0/2,lx=C[0]-Rr+2*Rr*pos;
       cx.drawImage(imR,L0,T0,S0,S0);
       if(S.trans==='cloud')thPixEdge(cx,imR,imL,L0,T0,S0,lx,C[0],C[1],Rr);
       else fxWipeDraw({wp:(lx-L0)/S0,ws:{c:imL},vis:1,wa:1},C[0],C[1],S0/ND,Rr,cx,'liq');
@@ -10455,15 +10459,15 @@ T0=n.role==='custom'?TT(v,src):null;
         cx.translate(W/2,y);cx.rotate(rot*Math.PI/180);cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
         cx.fillStyle='rgba(0,0,0,.75)';cx.strokeStyle='rgba(0,0,0,.75)';cx.lineWidth=fs*0.17;cx.strokeText(s2,fs*0.05,fs*0.06);cx.fillText(s2,fs*0.05,fs*0.06);
         cx.strokeStyle='#000';cx.lineWidth=fs*0.16;cx.strokeText(s2,0,0);cx.fillStyle=fill;cx.fillText(s2,0,0);cx.restore();};
-      word(nm(t.f).toUpperCase(),215,210,'#ffd628',-3,W*0.9);
-      word('CUSTOM-SHINY',410,120,'#ffffff',-3,W*0.8);
+      word(nm(t.f).toUpperCase(),tt?390:215,tt?200:210,'#ffd628',-3,W*(tt?0.86:0.9));
+      word('CUSTOM-SHINY',tt?562:410,tt?112:120,'#ffffff',-3,W*0.8);
       const tag=(s2,x,fill)=>{cx.save();cx.font='74px Bangers, system-ui';cx.textAlign='center';cx.textBaseline='top';cx.lineJoin='round';cx.lineWidth=14;cx.strokeStyle='#000';cx.strokeText(s2,x,C[1]+Rr+18);cx.fillStyle=fill;cx.fillText(s2,x,C[1]+Rr+18);cx.restore();};
       const tx=(a,b)=>Math.max(170,Math.min(W-170,(a+b)/2));   // Beschriftung mittig unter der jeweiligen Hälfte, nicht über den Rand
       tag('ORIGINAL',Math.min(tx(C[0]-Rr,lx),lx-150),'#9ccbff');tag(right==='custom'?'CUSTOM':'SHINY',Math.max(tx(lx,C[0]+Rr),lx+150),right==='custom'?'#d9b8ff':'#fdd835');
       const blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)throw new Error('png');
-      const fn=`thumbnail-${nm(t.f).toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`;TH_FILE=new File([blob],fn,{type:'image/png'});
+      const fn=`thumbnail-${tt?'tiktok-':''}${nm(t.f).toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`;TH_FILE=new File([blob],fn,{type:'image/png'});
       if(TH_URL)URL.revokeObjectURL(TH_URL);TH_URL=URL.createObjectURL(blob);const im=$('thImg');im.src=TH_URL;im.hidden=false;$('thSh').disabled=false;
-      $('thInfo').textContent=`Fertig: ${stName(o)} · Kante ${S.trans==='cloud'?'Pixelwolke':'Liquid'} · Teilung ${Math.round(pos*100)} % · Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.`;
+      $('thInfo').textContent=`Fertig: ${tt?'TikTok · ':''}${stName(o)} · Kante ${S.trans==='cloud'?'Pixelwolke':'Liquid'} · Teilung ${Math.round(pos*100)} % · Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.`;
     }}
   /* ---------- v598 🏷 Format-Abzeichen (Wunsch des Nutzers): solange der Kamera-Clip zu sehen ist, steht oben schon der Bühnen-Titel
      (Name + „Custom-Shiny“, gleiche Lage → beim Wechsel bleibt er nahtlos stehen) und darunter ein kleiner Kreis, der im Kreis

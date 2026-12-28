@@ -46,5 +46,17 @@ async def main():
         v3=await pg.evaluate("()=>document.getElementById('shiny-thPos').value");print('3D-Station Regler:',v3);assert v3=='50'
         await pg.evaluate("(l)=>{const s=document.getElementById('shiny-thSt');s.value=[...s.options].find(o=>o.textContent===l).value;s.onchange();}",'Custom · Artwork')
         va=await pg.evaluate("()=>document.getElementById('shiny-thPos').value");print('Artwork-Station Regler:',va);assert va=='72'
+        # v643: TikTok-Format – Umschalten zeichnet sofort neu, gemerkt, zurück auf YouTube = Schrift oben gleich (die flüssige Kante hängt von der Uhr ab)
+        G="async()=>{const r=await fetch(document.getElementById('shiny-thImg').src);const b=await r.blob();return await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b);});}"
+        top=lambda d:pg.evaluate("async(d)=>{const i=new Image();i.src=d;await i.decode();const c=document.createElement('canvas');c.width=1080;c.height=460;const x=c.getContext('2d');x.drawImage(i,0,0);return c.toDataURL();}",d)
+        async def fmt(x):
+            old=await pg.evaluate("()=>document.getElementById('shiny-thImg').src")
+            await pg.evaluate("(x)=>document.querySelector('#shiny-thF [data-x=\"'+x+'\"]').click()",x)
+            await pg.wait_for_function("(o)=>document.getElementById('shiny-thImg').src!==o",arg=old);return await pg.evaluate(G)
+        yt=await pg.evaluate(G);tt=await fmt('tt');assert 'TikTok' in await pg.inner_text('#shiny-thInfo') and tt!=yt
+        open(os.path.join(SHOTS,'th_tiktok.png'),'wb').write(base64.b64decode(tt.split(',')[1]))
+        g=lambda:pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-shiny')).thF")
+        assert await g()=='tt';await make('Custom · 3D','cloud','th_tiktok_cloud.png')
+        await make('Custom · Artwork','liquid','th_tiktok2.png');y2=await fmt('yt');assert await top(y2)==await top(yt)!=await top(tt);assert await g() is None;print('TikTok ok')
         print('Fehler:',e);assert not e;await b.close()
 asyncio.run(main())
