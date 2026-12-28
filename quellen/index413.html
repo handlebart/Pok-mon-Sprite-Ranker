@@ -860,6 +860,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 </div>
 </section>
 <section class="grp" id="pringThG"><h3>🖼 Thumbnail</h3>
+<div class="bar"><div class="fmt" id="pringThF"><button data-x="yt">▶ YouTube</button><button data-x="tt">♪ TikTok</button></div></div>
 <div class="bar"><input type="text" id="pringThT" placeholder="Thema (groß, gelb) – z. B. Schwertkämpfer" size="22"><input type="text" id="pringThS" placeholder="Zeile darunter (weiß)" size="16"><label>Hintergrund <select id="pringThBg"><option value="d">Dunkel</option><option value="l">Hell</option></select></label></div>
 <div class="hint">Pokémon antippen = sichtbar im Teamer (Reihenfolge = Antippen), die übrigen Felder bleiben „?“. Wird je Kader gemerkt.</div>
 <div id="pringThChips" class="thchips"></div>
@@ -2103,6 +2104,10 @@ $('safeChk').onchange=()=>{safeEl.hidden=FMT!=='shorts'||!$('safeChk').checked;}
    übrige Felder „?“. Unten frei für Gesicht. Shorts 1080×1920, Video 1920×1080. Je Kader gemerkt in localStorage 'pring-thumb' (klein). ---------- */
 (()=>{
 const TK='pring-thumb';
+// v644 Format: TikTok = immer 9:16 (auch bei Bühne 16:9), alles im mittleren 3:4-Ausschnitt (y 240–1680) des Profil-Rasters. Gilt für alle Kader; Schlüssel fehlt = YouTube.
+const TKF='pring-thumb-f';let thTT=false;try{thTT=localStorage.getItem(TKF)==='tt';}catch(e){}
+const thFUI=()=>$('thF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.x==='tt')===thTT));thFUI();
+$('thF').onclick=e=>{const b=e.target.closest('button');if(!b)return;thTT=b.dataset.x==='tt';try{if(thTT)localStorage.setItem(TKF,'tt');else localStorage.removeItem(TKF);}catch(e){}thFUI();thRedraw();};
 const thAll=()=>{try{return JSON.parse(localStorage.getItem(TK)||'{}')||{};}catch(e){return {};}};
 const thKey=()=>$('pName').value.trim()||'–';
 const thGet=()=>thAll()[thKey()]||null;
@@ -2133,7 +2138,7 @@ function thRedraw(force){if(!TH.made)return;if(TH.busy){TH.next=true;return;}thD
 async function thDraw(){TH.busy=true;
   try{do{TH.next=false;await thDraw1();}while(TH.next);}catch(e){console.error(e);$('thInfo').textContent='Thumbnail ließ sich nicht erzeugen.';}finally{TH.busy=false;}}
 async function thDraw1(){
-  const st=thState(),L=st.bg==='l',vid=FMT==='video';
+  const st=thState(),L=st.bg==='l',tt=thTT,vid=FMT==='video'&&!tt;
   const W=vid?1920:1080,H=vid?1080:1920;
   const sel=st.sel.map(id=>mons.find(m=>m.id===id)).filter(Boolean);
   for(const m of sel){if(!TH.im.has(m.id))TH.im.set(m.id,await loadImg(ART(m.id)));await thTypes(m);}
@@ -2145,7 +2150,7 @@ async function thDraw1(){
   const pat=TH[pk];if(pat){const tl=Math.round(Math.min(W,H)*0.34);for(let y=0;y<H;y+=tl)for(let x=0;x<W;x+=tl)cx.drawImage(pat,x,y,tl,tl);}
   const vg=cx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.35,W/2,H*0.5,Math.max(W,H)*0.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,L?'rgba(60,64,80,.18)':'rgba(0,0,0,.55)');cx.fillStyle=vg;cx.fillRect(0,0,W,H);
   // Teamer: Lage und Größe
-  const Ro=vid?360:440,C=vid?[W-520,H/2]:[W/2,1090],k=Ro/TEAM_R_OUT,Ri=TEAM_R_IN*k,Rm=(Ro+Ri)/2;
+  const Ro=vid?360:440,C=vid?[W-520,H/2]:[W/2,tt?1130:1090],k=Ro/TEAM_R_OUT,Ri=TEAM_R_IN*k,Rm=(Ro+Ri)/2;
   const P=(r,d)=>{const a=(d-90)*Math.PI/180;return[C[0]+Math.cos(a)*r,C[1]+Math.sin(a)*r];};
   const sect=(d0,d1)=>{cx.beginPath();cx.arc(C[0],C[1],Ro,(d0-90)*Math.PI/180,(d1-90)*Math.PI/180);cx.arc(C[0],C[1],Ri,(d1-90)*Math.PI/180,(d0-90)*Math.PI/180,true);cx.closePath();};
   const line=L?'#4a4e5c':'#ffffff';
@@ -2186,14 +2191,14 @@ async function thDraw1(){
   const lines=(s2,max,maxW)=>{if(fit(s2,max,maxW)>=max*0.72||!s2.includes(' '))return[s2];const ws=s2.split(' ');let best=null;
     for(let i=1;i<ws.length;i++){const a=ws.slice(0,i).join(' '),b=ws.slice(i).join(' '),f=Math.min(fit(a,max,maxW),fit(b,max,maxW));if(!best||f>best.f)best={f,l:[a,b]};}
     return best.f>fit(s2,max,maxW)?best.l:[s2];};
-  {const X=vid?470:W/2,mW=vid?800:W*0.88,m1=vid?170:200,L1=lines(T1,m1,mW),f1=Math.min(...L1.map(l=>fit(l,m1,mW))),f2=vid?100:118;
-    const hT=L1.length*f1*0.92+f2*1.05,y0=vid?H/2-hT/2+f1*0.46:(L1.length>1?165:215);
+  {const X=vid?470:W/2,mW=vid?800:W*0.88,m1=vid?170:200,L1=lines(T1,m1,mW),two=L1.length>1,f1=Math.min(tt?(two?130:185):m1,...L1.map(l=>fit(l,m1,mW))),f2=vid?100:tt&&two?95:118;
+    const hT=L1.length*f1*0.92+f2*1.05,y0=vid?H/2-hT/2+f1*0.46:tt?(two?350:392):(two?165:215);
     L1.forEach((l,i)=>word(l,X,y0+i*f1*0.92,f1,'#ffd628',-3,mW));
     word(T2,X,y0+(L1.length-1)*f1*0.92+f1*0.5+f2*0.75,f2,'#ffffff',-3,mW*0.9);}
   const blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)throw new Error('png');
-  const fn=`thumbnail-${(st.t||$('pName').value||'team').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`;TH.file=new File([blob],fn,{type:'image/png'});
+  const fn=`thumbnail-${tt?'tiktok-':''}${(st.t||$('pName').value||'team').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`;TH.file=new File([blob],fn,{type:'image/png'});
   if(TH.url)URL.revokeObjectURL(TH.url);TH.url=URL.createObjectURL(blob);const img=$('thImg');img.src=TH.url;img.hidden=false;$('thSh').disabled=false;
-  $('thInfo').textContent=`Fertig (${vid?'Video 16:9':'Shorts 9:16'}, ${sel.length}/6 im Teamer) – Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.`;}
+  $('thInfo').textContent=`Fertig (${tt?'TikTok 9:16':vid?'Video 16:9':'Shorts 9:16'}, ${sel.length}/6 im Teamer) – Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.`;}
 $('thGo').onclick=async()=>{if(!mons.length){$('thInfo').textContent='Erst einen Kader laden.';return;}$('thGo').disabled=true;$('thInfo').textContent='Erzeuge Thumbnail …';
   try{TH.made=true;if(TH.busy)TH.next=true;else await thDraw();}finally{$('thGo').disabled=false;}};
 $('thSh').onclick=async()=>{if(!TH.file)return;try{if(navigator.canShare&&navigator.canShare({files:[TH.file]})){await navigator.share({files:[TH.file]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
