@@ -2227,7 +2227,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 644</div>
+  <div id="verTag">Version 645</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -12222,7 +12222,8 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
       <div class="bar"><label style="flex:1 1 200px">Größe <input type="range" id="angeklagt-arrS" min="40" max="160" step="1" style="width:100%"></label><b id="angeklagt-arrSv"></b></div>
       <div class="bar"><button id="angeklagt-arrC">⇔ mittig</button><button id="angeklagt-arrR">↺ Element</button><button id="angeklagt-arrRA">↺ Alles</button></div></div>
     <p class="hint">Element wählen, auf der Bühne ziehen, zwei Finger = Größe.</p>`);
-  T.group('Thumbnail',`<div class="bar"><label>Pokémon als <select id="angeklagt-thPx"><option value="0">🎨 Artwork</option><option value="1">👾 Pixel-Sprite</option></select></label><label style="flex:1 1 140px">Motiv <select id="angeklagt-thM" style="width:100%"></select></label>
+  T.group('Thumbnail',`<div class="bar"><span class="seg" id="angeklagt-thF"><button data-x="yt">▶ YouTube</button><button data-x="tt">♪ TikTok</button></span></div>
+    <div class="bar"><label>Pokémon als <select id="angeklagt-thPx"><option value="0">🎨 Artwork</option><option value="1">👾 Pixel-Sprite</option></select></label><label style="flex:1 1 140px">Motiv <select id="angeklagt-thM" style="width:100%"></select></label>
       <label>Hintergrund <select id="angeklagt-thBg"><option value="d">Dunkel</option><option value="l">Hell</option></select></label></div>
     <div class="bar"><label style="flex:1 1 100%">Große Zeile <input id="angeklagt-thA" style="width:100%"></label><label style="flex:1 1 100%">Zweite Zeile <input id="angeklagt-thB" style="width:100%"></label></div>
     <div class="bar"><button class="pri" id="angeklagt-thGo">🖼 Thumbnail erzeugen</button><button id="angeklagt-thSh" disabled>⇪ Teilen / Sichern</button></div>
@@ -12350,13 +12351,16 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
   $('rv').checked=!!S.rv;$('rv').onchange=()=>{if(!idle()){$('rv').checked=!!S.rv;busyMsg();return;}S.rv=$('rv').checked;touched();};
 
   /* ---------- 🖼 Thumbnail (Kanal-Stil wie Custom-Shiny/Ringe: Muster, Bangers gelb/weiß mit schwarzer Kontur, unten frei fürs Gesicht) ---------- */
-  let TF=null,TU=null;
+  let TF=null,TU=null,thRun=false;
+  // v645 Format: TikTok = gleiche Anordnung, auf 88 % verkleinert in den mittleren 3:4-Ausschnitt (y 240–1680) des Profil-Rasters. S.th.f='tt', fehlt = YouTube.
+  function thFUI(){$('thF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.x==='tt')===(S.th.f==='tt')));}
+  $('thF').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='tt')S.th.f='tt';else delete S.th.f;save();thFUI();if(TF&&!thRun)thMake();};thFUI();
   function thReset(){const s=PR(),h=s.th||{};$('thA').value=h.a??'Angeklagt!';$('thB').value=h.b??(solo()?TH1:TH0);$('thM').dataset.v=h.m||'a';$('thImg').hidden=true;$('thSh').disabled=true;TF=null;}
   function thUI(){const c=CS(),m=$('thM'),v=m.dataset.v||'a';m.innerHTML=`<option value="a">Alle ${c.length>1?c.length:''}</option>`+(c.length>1?c.map((o,i)=>`<option value="${i}">Nur ${E(nm(o.p))}</option>`).join(''):'');m.value=[...m.options].some(o=>o.value===v)?v:'a';$('thGo').disabled=!c.length;$('thBg').value=S.th.bg==='l'?'l':'d';}
   const thSave=()=>{PR().th={a:$('thA').value,b:$('thB').value,m:$('thM').value};$('thM').dataset.v=$('thM').value;save();};
   $('thA').oninput=$('thB').oninput=$('thM').onchange=thSave;$('thBg').onchange=()=>{S.th.bg=$('thBg').value;save();};
   const im=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
-  async function thMake(){const L0=CS(),mv=$('thM').value,c=mv==='a'?L0:[L0[+mv]].filter(Boolean);if(!c.length)return;$('thGo').disabled=true;$('thInfo').textContent='Erzeuge Thumbnail …';
+  async function thMake(){const L0=CS(),mv=$('thM').value,c=mv==='a'?L0:[L0[+mv]].filter(Boolean);if(!c.length)return;const tt=S.th.f==='tt';thRun=true;$('thGo').disabled=true;$('thInfo').textContent='Erzeuge Thumbnail …';
     try{const l=$('thBg').value==='l',tp=!!S.th.px;await Promise.all(c.flatMap(o=>tp?[load(o.p),loadPx(o.p)]:[load(o.p)]));if(c.some(o=>!TR.has(o.p)))throw new Error('bild');
       try{await Promise.all([document.fonts.load("80px Bangers"),document.fonts.load("40px AgType")]);}catch(e){}
       const [pat,...B]=await Promise.all([im(l?window.MU_PAT_SRC_L:window.MU_PAT_SRC)].concat(c.flatMap(o=>[im(window.AG_BALLS[o.k].u),im(window.AG_BALLS[o.k].d)])));
@@ -12365,6 +12369,7 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
       const vg=x.createRadialGradient(Wd/2,H/2,Wd*.35,Wd/2,H/2,H*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,l?'rgba(60,64,80,.18)':'rgba(0,0,0,.55)');x.fillStyle=vg;x.fillRect(0,0,Wd,H);
       const word=(s,cx,y,max,fill,rot,mw,sw)=>{if(!s)return;x.save();x.font=`${max}px Bangers, 'Luckiest Guy', system-ui`;const w=x.measureText(s).width,f=w>mw?max*mw/w:max;x.font=`${f}px Bangers, 'Luckiest Guy', system-ui`;x.translate(cx,y);x.rotate(rot*Math.PI/180);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
         x.fillStyle=x.strokeStyle='rgba(0,0,0,.75)';x.lineWidth=f*.17;x.strokeText(s,f*.05,f*.06);x.fillText(s,f*.05,f*.06);x.strokeStyle=sw||'#000';x.lineWidth=f*.16;x.strokeText(s,0,0);x.fillStyle=fill;x.fillText(s,0,0);x.restore();};
+      if(tt){x.save();x.translate(Wd*.06,202);x.scale(.88,.88);}
       // Zelle
       const X0=60,Y0=520,CW=960,CH=760,n=c.length;
       x.save();x.shadowColor=l?'rgba(40,44,60,.45)':'rgba(255,190,60,.45)';x.shadowBlur=80;x.fillStyle='#14161b';x.fillRect(X0,Y0,CW,CH);x.restore();
@@ -12381,11 +12386,13 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
       // Bälle auf dem unteren Balken + Delikt
       const bs=n===1?430:n===2?380:330;c.forEach((o,i)=>{const yb=Y0+CH+78;x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=22;x.shadowOffsetY=10;x.drawImage(B[i*2],PX[i]-bs/2,yb-bs/2,bs,bs);x.restore();x.drawImage(B[i*2+1],PX[i]-bs/2,yb-bs/2,bs,bs);
         if(o.d)word(o.d.toUpperCase()+(n===1?'?':''),PX[i],n===1?Y0+CH-150:yb+bs*.42,n===1?170:74,'#ff4b3a',n===1?-6:-3,n===1?900:n===2?430:300,'#fff');});
+      if(tt)x.restore();
       const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)throw new Error('png');
-      TF=new File([blob],`thumbnail-angeklagt-${(PR().t||'prozess').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`,{type:'image/png'});if(TU)URL.revokeObjectURL(TU);TU=URL.createObjectURL(blob);$('thImg').src=TU;$('thImg').hidden=false;$('thSh').disabled=false;
-      $('thInfo').textContent='Fertig · 1080 × 1920 · Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.';
+      TF=new File([blob],`thumbnail-${tt?'tiktok-':''}angeklagt-${(PR().t||'prozess').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`,{type:'image/png'});if(TU)URL.revokeObjectURL(TU);TU=URL.createObjectURL(blob);$('thImg').src=TU;$('thImg').hidden=false;$('thSh').disabled=false;
+      $('thInfo').textContent='Fertig · '+(tt?'TikTok · ':'')+'1080 × 1920 · Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.';
     }catch(e){console.error(e);$('thInfo').textContent='Thumbnail ließ sich nicht erzeugen – Internet prüfen und nochmal tippen.';}
-    finally{$('thGo').disabled=false;}}
+    finally{thRun=false;$('thGo').disabled=false;}
+    if(TF&&tt!==(S.th.f==='tt'))return thMake();}   // während des Rechnens umgeschaltet
   $('thGo').onclick=thMake;
   $('thSh').onclick=async()=>{if(!TF)return;try{if(navigator.canShare&&navigator.canShare({files:[TF]})){await navigator.share({files:[TF]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
     const a=document.createElement('a');a.href=TU;a.download=TF.name;document.body.appendChild(a);a.click();a.remove();};
