@@ -53,6 +53,7 @@ js+='<script>\n'+open(H+'paint.js').read()+'\n</script>\n'   # Bühnen-Maler (HB
 js+='<script>\n'+open(H+'vx.js').read()+'\n</script>\n'   # Video-Export (HBWVX, seit v637)
 for t in tools:
     if os.path.exists(H+t+'data.js'): js+='<script>\n'+open(H+t+'data.js').read()+'\n</script>\n'   # eingebaute Daten eines Tools (z. B. kqdata.js)
+    if os.path.exists(H+t+'mask.js'): js+='<script>\n'+open(H+t+'mask.js').read()+'\n</script>\n'   # Flächen-Karten (csmask.js, seit v646)
     js+='<script>\n'+open(H+t+'.js').read()+'\n</script>\n'
 rep('<script>\n/* ===== Datei speichern: Teilen-Menü', js+'<script>\n/* ===== Datei speichern: Teilen-Menü')
 # Muster-Loop: Werkstatt-Tools dürfen den Canvas-Loop erzwingen

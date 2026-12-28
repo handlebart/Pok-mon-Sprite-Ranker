@@ -194,6 +194,61 @@
     10325:{'3d':{'Körper':[[-0.36,-0.93,-0.7,-0.37,0.65,0.65,0],[-0.49,-0.69,-0.64,-0.31,0.75,0.62,0.07]],'Eis & Bauchplatten':[[-0.46,-0.18,-0.38,-0.14,0,0.6,0.34],[-0.58,-0.43,-0.49,-0.32,0.71,0.6,0.21],[-0.62,-0.24,-0.49,-0.2,0.7,0.6,0.26],[-0.18,-0.07,-0.15,-0.05,0,0.6,0.7],[-0.87,-0.32,-0.7,-0.25,0.7,0.6,0.05],[-0.38,-0.67,-0.32,-0.52,0.7,0.6,0.16]],'Kristall-Zacken':[[0.24,-0.95,0.18,-0.76,0.7,0.6,0.01],[-0.06,-0.94,-0.12,-0.73,0.67,0.61,0.03],[0.14,-0.66,0.08,-0.51,0.68,0.61,0.17]],'Flosse innen':[[-0.01,-0.02,-0.01,-0.02,0,0.6,0.37],[0.01,-0.37,0,-0.3,0,0.6,0.29]],'Krallen':[[0.94,0.32,0.77,-0.19,0.66,0.69,0],[0.83,-0.29,0.37,-0.54,0.61,0.68,0.04]],'Auge':[[-0.35,0.92,-0.28,0.73,0.7,0.6,0.01]]}}};
   // eigener Start-Wert fürs Artwork (Weißes Kyurem: mit dem üblichen landete die gelbe Stirn in einer Gruppe mit den Schwanz-Schatten, die im Shiny lila werden)
   const PSEED={10023:13};
+  /* ---------- Flächen-Karten (v646, Nutzer: Palkia braucht „überall saubere Flächen“) ----------
+     Bei Palkia unterscheiden sich Körper, Helm, Krallen und Perle in der Farbe kaum; jede Zuordnung Pixel für Pixel nach Farbe bleibt fleckig, und
+     geglättete Kanten (Weiß ↔ Lila) landen in der falschen Fläche → heller Saum. Deshalb liegt je Bild eine fertige Karte bei (csmask.js, CS_MASK):
+     Körperteil je Pixel, bei 3D für jedes Einzelbild. Eine Gruppe je Teil, g.mk = Kartenwert (im Preset gespeichert). Dazu Kanten-Mischung:
+     an der Grenze zweier Teile wird der Pixel in seine beiden Anteile zerlegt und jeder Anteil für sich umgefärbt (mkPaint, im Shader gleich).
+     Nur bei frischer Erkennung / „Flächen neu erkennen“; Gruppen ohne mk (alte Presets, alle anderen Pokémon) laufen genau wie bisher. */
+  const MKF=(q,l)=>q.mix&&(l>7||l===q.mix[1])?q.mix[0]:l;   // Teile-Familie: Verlauf und beide Enden gelten als ein Teil (keine Kante dazwischen)
+  async function mkLoad(id,src){const q=(window.CS_MASK||{})[id+'|'+src];if(!q)return null;
+    try{const b=Uint8Array.from(atob(q.d),c=>c.charCodeAt(0)),R=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      const n=q.w*q.h,fr=[];let p=0,prev=null;
+      for(let k=0;k<q.n;k++){const m=new Uint8Array(n);let o=0;while(o<n){const v=R[p]>>4,c=(R[p]&15)<<8|R[p+1];p+=2;if(v)m.fill(v,o,o+c);o+=c;}
+        if(prev)for(let i=0;i<n;i++)m[i]^=prev[i];prev=m;fr.push(m);}
+      return Object.assign({},q,{d:null,fr:fr.map(m=>mkFlag(q,m,q.w,q.h))});}catch(e){console.warn('Flächen-Karte',e);return null;}}
+  // Kartenwert + 64 = Kern (rundum dasselbe Teil), + 128 = Kante (anderes Teil höchstens 2 Pixel entfernt)
+  function mkFlag(q,m,w,h){const o=new Uint8Array(m.length);for(let i=0;i<o.length;i++)o[i]=m[i]|64;
+    const mark=(x0,y0,x1,y1)=>{for(let y=Math.max(0,y0-2);y<=Math.min(h-1,y1+2);y++)for(let x=Math.max(0,x0-2);x<=Math.min(w-1,x1+2);x++){const i=y*w+x;o[i]|=128;if(x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1)o[i]&=191;}};
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,a=m[i];if(x<w-1&&m[i+1]!==a&&a&&m[i+1]&&MKF(q,a)!==MKF(q,m[i+1]))mark(x,y,x,y);if(y<h-1&&m[i+w]!==a&&a&&m[i+w]&&MKF(q,a)!==MKF(q,m[i+w]))mark(x,y,x,y);
+      if(x&&m[i-1]!==a&&a&&m[i-1]&&MKF(q,a)!==MKF(q,m[i-1]))mark(x,y,x,y);if(y&&m[i-w]!==a&&a&&m[i-w]&&MKF(q,a)!==MKF(q,m[i-w]))mark(x,y,x,y);}
+    return o;}
+  // Karte auf ein (ggf. verkleinertes) Bild legen: rc = Ausschnitt des Originalbilds, den es zeigt
+  function mkFit(q,k,W,H,rc){const m=q.fr[k],o=new Uint8Array(W*H),fx=rc.w/W,fy=rc.h/H;for(let y=0;y<H;y++){const Y=Math.floor(rc.y+(y+.5)*fy)-q.y;if(Y<0||Y>=q.h)continue;
+      for(let x=0;x<W;x++){const X=Math.floor(rc.x+(x+.5)*fx)-q.x;if(X>=0&&X<q.w)o[y*W+x]=m[Y*q.w+X]&15;}}
+    return{q,d:mkFlag(q,o,W,H)};}
+  const mkOn=G=>!!(G&&G.length&&G[0].mk>0);
+  function mkGroups(pairs,q){const A=q.teile.map(()=>({m:[0,0,0],s:[0,0,0],n:0,c:0}));
+    pairs.forEach(([N,Sh])=>{const lm=N.lm;if(!lm)return;const d=N.data,e=Sh?Sh.data:null;for(let i=0,p=0;i<lm.d.length;i++,p+=4){if(d[p+3]<200)continue;const l=lm.d[i]&15;if(!l)continue;
+        if(q.mix&&l>7){A[q.mix[0]-1].c+=1-(l-7)/8;A[q.mix[1]-1].c+=(l-7)/8;continue;}const a=A[l-1];if(!a)continue;const u=lab(d[p],d[p+1],d[p+2]),v=e&&e[p+3]>=200?lab(e[p],e[p+1],e[p+2]):u;a.n++;a.c++;for(let k=0;k<3;k++){a.m[k]+=u[k];a.s[k]+=v[k];}}});
+    const g=A.map((a,i)=>{const m=a.n?a.m.map(v=>+(v/a.n).toFixed(5)):[.5,0,0],s=a.n?a.s.map(v=>+(v/a.n).toFixed(5)):[.5,0,0],r={f:feat(m,s),m,s,n:Math.max(1,Math.round(a.c)),mk:i+1};if(q.ol&&q.ol.includes(i+1))r.ol=1;if(q.au&&q.au.includes(i+1))r.au=1;return r;});
+    return{g,F:g.map((_,i)=>[i])};}
+  // Ein Pixel mit Karte umfärben. D = Umrechnung je Gruppe (Gruppe = Kartenwert − 1). Der Shader (mkCol) rechnet genauso – Änderungen in beiden.
+  function mkPaint(d,W,H,lm,D){const q=lm.q,M=lm.d,MX=l=>!!q.mix&&l>7,MW=l=>MX(l)?(l-7)/8:q.mix&&l===q.mix[1]?1:0,rec=(l,c,w)=>{const L=lab(c[0],c[1],c[2]);if(q.mix&&w>0&&w<1){const a=applyX(D[q.mix[0]-1],L),b=applyX(D[q.mix[1]-1],L);return rgb(a[0]+(b[0]-a[0])*w,a[1]+(b[1]-a[1])*w,a[2]+(b[2]-a[2])*w);}return D[l-1]?rgb(...applyX(D[l-1],L)):c;};
+    const cl=v=>v<0?0:v>255?255:Math.round(v);
+    return i=>{const p=i*4,c=[d[p],d[p+1],d[p+2]],v=M[i],l0=v&15;if(!l0)return c;const x=i%W,y=(i/W)|0,A=MKF(q,l0);let l=l0,wA=-1;
+      // Verlauf (Ur-Palkias Spitzen): Anteil über 5×5 Pixel gemittelt, sonst sieht man die acht Stufen
+      if(q.mix&&A===q.mix[0]){let a=0,n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const e=M[Y*W+X]&15;if(e&&MKF(q,e)===A){a+=MW(e);n++;}}wA=a/n;l=wA>=1?q.mix[1]:q.mix[0];}
+      if(!(v&128))return rec(l,c,wA);
+      const w=new Float64Array(16);let lB=0,dB=99;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(d[j*4+3]<8||!(M[j]&15))continue;w[MKF(q,M[j]&15)]+=Math.exp(-(dx*dx+dy*dy)/2.5);}
+      let B=0,bw=0;for(let f=1;f<9;f++)if(f!==A&&w[f]>bw){bw=w[f];B=f;}if(!B)return rec(l,c,wA);
+      const sa=[0,0,0],sb=[0,0,0];let na=0,nb=0;const pa=[],pb=[];
+      for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X,k=j*4;if(d[k+3]<230)continue;const e=M[j],f=MKF(q,e&15);if(f!==A&&f!==B||!(e&15))continue;
+        const r=dx*dx+dy*dy;if(f===B&&r<dB){dB=r;lB=e&15;}const t=f===A?sa:sb;if(e&64){t[0]+=d[k];t[1]+=d[k+1];t[2]+=d[k+2];if(f===A)na++;else nb++;}else(f===A?pa:pb).push(k);}
+      if(!lB)return rec(l,c,wA);
+      const far=(P,o)=>{let b=null,bd=-1;for(const k of P){const z=(d[k]-o[0])**2+(d[k+1]-o[1])**2+(d[k+2]-o[2])**2;if(z>bd){bd=z;b=[d[k],d[k+1],d[k+2]];}}return b;};
+      let a=na?sa.map(z=>z/na):null,b=nb?sb.map(z=>z/nb):null;if(!b)b=far(pb,a||c)||c;if(!a)a=far(pa,b)||c;
+      const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],q2=(ab[0]**2+ab[1]**2+ab[2]**2)/65025;const t0=q2>1e-6?((c[0]-a[0])*ab[0]+(c[1]-a[1])*ab[1]+(c[2]-a[2])*ab[2])/65025/q2:0;let t=Math.max(0,Math.min(1,(t0-.06)/.88));
+      const am=(ab[0]+ab[1]+ab[2])/3,qf=.3*q2+4*((ab[0]-am)**2+(ab[1]-am)**2+(ab[2]-am)**2)/65025;let k=Math.max(0,Math.min(1,(qf-.06)/.12));k=k*k*(3-2*k);{const r=[0,1,2].reduce((s,z)=>s+(c[z]-a[z]-ab[z]*t0)**2,0)/65025/Math.max(q2,1e-6);k*=1-Math.max(0,Math.min(1,(r-.03)/.12));}t=w[B]/(w[A]+w[B])*(1-k)+t*k;if(t<=0)return rec(l,c,wA);
+      const e=[0,1,2].map(z=>c[z]-a[z]-ab[z]*t),r1=rec(l,a.map((z,n)=>cl(z+e[n])),wA),lb=MX(lB)?(lB>10?q.mix[1]:q.mix[0]):lB,r2=rec(lb,b.map((z,n)=>cl(z+e[n])),MX(lB)?MW(lB):-1);return[0,1,2].map(z=>Math.round(r1[z]*(1-t)+r2[z]*t));};}
+  /* Pixel-Sprite mit fester Palette (v646): Palkias Gen-5-Sprite hat genau 15 Farbpaare normal→shiny, jedes gehört zu einem Körperteil. g.mk=-1 = Palette.
+     ol = Umrisse, dick = nur flächige Stellen (gleiches Grau steckt auch in weichen Linien → die zählen zu den Umrissen), au = sehr kleine Flecken dieses Teils sind das Auge. */
+  const PXPAL={484:{'Körper':[['efe7ff','ffdeee'],['ceb5d6','dea4a4'],['a59cb5','cd6a73'],['f7efff','f6eeff']],'Streifen':[['8c5294','ac3152'],['bd6bd6','d5628b']],'Dunkelgrau':[['73737b','6a5a62'],['9c9ca5','b4b4bd']],
+    'Helm & Krallen':[['dee7ef','dedeff'],['bdcede','b4acde'],['ffffff','ffffff']],'Perle':[['f7a59c','f6a49c'],['f75242','f65241']],'Linien':[['393939','4a3939'],['101010','101010']],ol:'Linien',dick:'Dunkelgrau',au:'Perle'}};
+  function palGroups(pairs,def){const hx=h=>lab(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4),16)),g=[],F=[];
+    Object.entries(def).forEach(([k,v])=>{if(!Array.isArray(v))return;F.push(v.map(([a,b])=>{const m=hx(a),s=hx(b),r={f:feat(m,s),m,s,n:0,mk:-1};if(k===def.ol)r.ol=1;if(k===def.dick)r.dk=1;if(k===def.au)r.au=1;g.push(r);return g.length-1;}));});
+    pairs.forEach(([N])=>{const d=N.data;for(let p=0;p<d.length;p+=4){if(d[p+3]<200)continue;const l=lab(d[p],d[p+1],d[p+2]);let b=0,bd=9;g.forEach((q,i)=>{const z=dist(l,q.m);if(z<bd){bd=z;b=i;}});g[b].n++;}});g.forEach(q=>q.n=Math.max(1,q.n));return{g,F};}
   function surfacesP(G,pt){const ks=Object.keys(pt),by=ks.map(()=>[]),own=[];
     G.forEach((g,i)=>{if(!g.f){own.push([i]);return;}let b=-1,bd=1e9;ks.forEach((k,j)=>pt[k].forEach(v=>{const d=fd(g.f,v);if(d<bd){bd=d;b=j;}}));if(bd>PARTMAX)own.push([i]);else by[b].push(i);});
     return[...by.filter(x=>x.length),...own];}
@@ -351,9 +406,15 @@
           mx=c=>{const t=w1*A[c]+w2*Z[c];return ln?(c?nl[c]+(t-nl[c])*0.45:nl[c]):t;},o3=rgb(mx(0),mx(1),mx(2));c.out=(o3[0]<<16)|(o3[1]<<8)|o3[2];}
         cache.set(key,c);}
       ent[i]=c;line[i]=c.ln;if(d[p+3]>=40){G[i]=c.g;opaque++;}}
+    const mk=mkOn(Gs)&&N.lm?N.lm:null,pal=!!(Gs[0]&&Gs[0].mk===-1);   // v646: Flächen-Karte bzw. feste Palette
+    if(mk){const q=mk.q;for(let i=0;i<n;i++)if(G[i]>=0){const l=mk.d[i]&15;if(l)G[i]=(q.mix&&l>7?q.mix[l-7>=4?1:0]:l)-1;}}
     // Abgetrennte Stellen („Stelle abtrennen“): ein zusammenhängender Bereich einer Gruppe, dessen Lage im Bild zu einer gespeicherten
     // Stelle passt (z. B. Flamme oben rechts), bekommt deren eigene Fläche – auch wenn die Farbe exakt dieselbe ist wie am Bauch.
     const rfix=new Map();
+    if(pal&&Gs.some(g=>g.dk)){const dk=Gs.map(g=>!!g.dk),li=Gs.findIndex(g=>g.ol),is=i=>i>=0&&i<n&&G[i]>=0&&dk[G[i]],th=new Uint8Array(n);   // dünne graue Linien → Umrisse
+      for(let i=0;i<n-W;i++)if(i%W<W-1&&is(i)&&is(i+1)&&is(i+W)&&is(i+W+1))th[i]=th[i+1]=th[i+W]=th[i+W+1]=1;
+      if(li>=0)for(let i=0;i<n;i++)if(is(i)&&!th[i]){const x=i%W;let nb=false;for(let dy=-1;dy<=1&&!nb;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,j=i+dy*W+dx;if(X>=0&&X<W&&j>=0&&j<n&&th[j]){nb=true;break;}}if(!nb)rfix.set(i,li);}
+      rfix.forEach((g,i)=>G[i]=g);}
     if(Gs.some(g=>g.reg&&!g.reg.ar)){let x0=W,y0=H,x1=0,y1=0;for(let i=0;i<n;i++)if(G[i]>=0){const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
       const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),par=new Map();Gs.forEach((g,i)=>{if(g.reg&&!g.reg.ar){if(!par.has(g.reg.p))par.set(g.reg.p,[]);par.get(g.reg.p).push(i);}});
       // Je zusammenhängendem Bereich: Woran grenzt er? Die abgetrennte Flamme grenzt an die übrige Flamme, der Bauch an den Körper.
@@ -378,16 +439,19 @@
     const fix=new Map();
     if(o.px&&opaque){const sf=new Int16Array(Gs.length);FX.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const SF=i=>G[i]<0?-1:sf[G[i]];
       const seen=new Uint8Array(n),st=[];
-      for(let s0=0;s0<n;s0++){if(G[s0]<0||seen[s0]||line[s0])continue;const f0=SF(s0),mem=[s0];seen[s0]=1;let big=false;
-        for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=n||seen[j]||line[j]||G[j]<0||SF(j)!==f0)continue;seen[j]=1;mem.push(j);if(mem.length>4){big=true;break;}}if(big)break;}
+      for(let s0=0;s0<n;s0++){if(G[s0]<0||seen[s0]||line[s0]||pal&&Gs[G[s0]].m[0]<.98)continue;const f0=SF(s0),mem=[s0];seen[s0]=1;let big=false;
+        for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=n||seen[j]||line[j]||G[j]<0||SF(j)!==f0)continue;seen[j]=1;mem.push(j);if(mem.length>(pal?6:4)){big=true;break;}}if(big)break;}
         if(big)continue;
         const cnt=new Map();let tot=0;const ms=new Set(mem);
         for(const i of mem){const x=i%W,y=(i/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;
-          if(ms.has(j)||G[j]<0||line[j])continue;tot++;cnt.set(G[j],(cnt.get(G[j])||0)+1);}}
+          if(ms.has(j)||G[j]<0||line[j])continue;tot++;const gj=pal&&FX[sf[G[j]]]?FX[sf[G[j]]].gi[0]:G[j];cnt.set(gj,(cnt.get(gj)||0)+1);}}
         let bg=-1,bc=0;cnt.forEach((c,g)=>{if(c>bc){bc=c;bg=g;}});
-        if(bg>=0&&sf[bg]!==f0&&bc>=tot*0.75&&tot>=4)for(const i of mem){G[i]=bg;fix.set(i,bg);}}}
+        if(bg>=0&&sf[bg]!==f0&&(!pal||Gs[bg].au)&&bc>=tot*0.75&&tot>=4)for(const i of mem){G[i]=bg;fix.set(i,bg);}}}
     const det=new Uint8Array(n);
-    if(o.protect&&opaque){const sf=new Int16Array(Gs.length);FX.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const SG=new Int16Array(n);for(let i=0;i<n;i++)SG[i]=G[i]>=0?sf[G[i]]:-1;const comp=new Int32Array(n).fill(-1),stack=new Int32Array(n),minC=Math.max(4,opaque*0.0004),maxC=opaque*0.015,R=Math.max(2,Math.round(Math.max(W,H)/60));let cid=0;
+    if(o.protect&&opaque&&(mk||pal)){if(mk){for(let i=0;i<n;i++)if(G[i]>=0&&Gs[G[i]].au)det[i]=1;}
+      else{const seen=new Uint8Array(n);for(let s0=0;s0<n;s0++){if(G[s0]<0||seen[s0]||!Gs[G[s0]].au)continue;const mem=[s0];seen[s0]=1;for(let q=0;q<mem.length;q++){const i=mem[q],x=i%W;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,j=i+dy*W+dx;if(X<0||X>=W||j<0||j>=n||seen[j]||G[j]<0||!Gs[G[j]].au)continue;seen[j]=1;mem.push(j);}}
+        if(mem.length<=6)mem.forEach(i=>det[i]=1);}}}
+    else if(o.protect&&opaque){const sf=new Int16Array(Gs.length);FX.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const SG=new Int16Array(n);for(let i=0;i<n;i++)SG[i]=G[i]>=0?sf[G[i]]:-1;const comp=new Int32Array(n).fill(-1),stack=new Int32Array(n),minC=Math.max(4,opaque*0.0004),maxC=opaque*0.015,R=Math.max(2,Math.round(Math.max(W,H)/60));let cid=0;
       for(let s0=0;s0<n;s0++){if(SG[s0]<0||comp[s0]>=0||line[s0])continue;const gg=SG[s0];let sp=0;stack[sp++]=s0;comp[s0]=cid;const mem=[];
         while(sp){const i=stack[--sp];mem.push(i);const x=i%W;
           if(x>0){const j=i-1;if(comp[j]<0&&SG[j]===gg&&!line[j]){comp[j]=cid;stack[sp++]=j;}}
@@ -407,11 +471,12 @@
     // 👁 Von Hand festgelegte Augen: alles innerhalb des dunklen Umrisses um die gemerkte Stelle bleibt original – egal welche Fläche
     let eye=null,ecell=null;if(P.ey&&P.ey.length&&opaque){const r=eyeRun(W,H,G,ent,P.ey,opaque);eye=r.mask;ecell=r.cells;for(let i=0;i<n;i++)if(eye[i])det[i]=1;}
     let out=null;
-    if(v){out=new ImageData(W,H);const od=out.data;
+    if(v){out=new ImageData(W,H);const od=out.data,mp=mk?mkPaint(d,W,H,mk,D):null;
       for(let i=0,p=0;i<n;i++,p+=4){const a=d[p+3];if(!a)continue;od[p+3]=a;
         if(det[i]){od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];continue;}
         if(rfix.has(i)&&!fix.has(i)){const x=D[rfix.get(i)];if(x){const o3=rgb(...applyX(x,lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];}else{od[p]=d[p];od[p+1]=d[p+1];od[p+2]=d[p+2];}continue;}
         if(fix.has(i)){const o3=rgb(...applyX(D[fix.get(i)],lab(d[p],d[p+1],d[p+2])));od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];continue;}
+        if(mp){const o3=mp(i);od[p]=o3[0];od[p+1]=o3[1];od[p+2]=o3[2];continue;}
         const c=ent[i].out;od[p]=c>>16;od[p+1]=(c>>8)&255;od[p+2]=c&255;}}
     return{G,det,out,eye,ecell,ent};}
 
@@ -493,7 +558,7 @@
     return new Blob([head,...parts],{type:'image/webp'});}
   async function decodeBlob(bl){if(window.createImageBitmap){try{return await createImageBitmap(bl);}catch(e){}}
     const u=URL.createObjectURL(bl);try{const im=new Image();im.src=u;await im.decode();return im;}finally{setTimeout(()=>URL.revokeObjectURL(u),1000);}}
-  async function webpFrames(I,rc,sc,step,onp){const full=document.createElement('canvas');full.width=I.W;full.height=I.H;const fx=full.getContext('2d');
+  async function webpFrames(I,rc,sc,step,onp,mk){const full=document.createElement('canvas');full.width=I.W;full.height=I.H;const fx=full.getContext('2d');
     const ow=Math.max(1,Math.round(rc.w*sc)),oh=Math.max(1,Math.round(rc.h*sc)),oc=document.createElement('canvas');oc.width=ow;oc.height=oh;const ox=oc.getContext('2d',{willReadFrequently:true});
     const out=[];let prev=null,acc=0;
     for(let k=0;k<I.fr.length;k++){const f=I.fr[k];
@@ -501,7 +566,7 @@
       if(f.fl&2)fx.clearRect(f.x,f.y,f.w,f.h);
       const bm=await decodeBlob(stillWebp(f));fx.drawImage(bm,f.x,f.y);if(bm.close)bm.close();prev=f;acc+=Math.max(20,f.dur||33);
       if(k%step===step-1||k===I.fr.length-1){ox.clearRect(0,0,ow,oh);ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';ox.drawImage(full,rc.x,rc.y,rc.w,rc.h,0,0,ow,oh);
-        out.push({img:ox.getImageData(0,0,ow,oh),delay:acc});acc=0;}
+        const im=ox.getImageData(0,0,ow,oh);if(mk)im.lm=mkFit(mk,k,ow,oh,rc);out.push({img:im,delay:acc});acc=0;}
       if(onp&&k%12===0)onp(k/I.fr.length);}
     full.width=full.height=oc.width=oc.height=1;   // Speicher sofort freigeben (iPhone)
     return{W:ow,H:oh,frames:out};}
@@ -540,13 +605,15 @@
       T.status('Lade '+(src==='art'?'Artwork':isPx(src)?'Pixel-Sprite':'3D-Modell ('+inf.game+')')+' …');
       let n,s=null,live=null,lsc=1;
       let miss=false;const sv=x=>{if(x===MISS){miss=true;return null;}return x;};
-      if(src==='art'||/\.png$/.test(u0)){n=await imgData(u0);s=sv(await tryS(imgData,u1));if(src==='art'&&s)s=alignShiny(n,s);}
+      if(src==='art'||/\.png$/.test(u0)){n=await imgData(u0);s=sv(await tryS(imgData,u1));if(src==='art'&&s)s=alignShiny(n,s);
+        if(src==='art'){const q=await mkLoad(id,'art');if(q&&q.W===n.W&&q.W===n.H)n.frames[0].img.lm=mkFit(q,0,n.W,n.H,{x:0,y:0,w:n.W,h:n.H});}}
       else if(!isW){const[a,b0]=await Promise.all([fetchBuf(u0),tryS(fetchBuf,u1)]),b=sv(b0);n=parseGIF(a);try{s=b?parseGIF(b):null;}catch(e){s=null;}}
       else{const[a,b0]=await Promise.all([fetchBuf(u0),tryS(fetchBuf,u1)]),b=sv(b0);const A=webpInfo(a),B=b?webpInfo(b):null;
         let x0=1e9,y0=1e9,x1=0,y1=0;[A,B].forEach(I=>I&&I.fr.forEach(f=>{x0=Math.min(x0,f.x);y0=Math.min(y0,f.y);x1=Math.max(x1,f.x+f.w);y1=Math.max(y1,f.y+f.h);}));
         const rc={x:x0,y:y0,w:x1-x0,h:y1-y0},sc=Math.min(1,MAXD/Math.max(rc.w,rc.h)),useLive=GL.ok(),step=Math.max(1,Math.ceil(A.fr.length/(useLive?32:MAXF))),tot=B?2:1;
-        if(useLive){live={n:makeStream(A,rc),s:B?makeStream(B,rc):null,rc,next:0,busy:false};lsc=sc;}
-        n=await webpFrames(A,rc,sc,step,k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(k*100/tot)} %`));
+        let mk=src==='3d'?await mkLoad(id,'3d'):null;if(mk&&(mk.W!==A.W||mk.n!==A.fr.length))mk=null;   // Karte passt nur zu genau diesem Modell
+        if(useLive){live={mk,n:makeStream(A,rc),s:B?makeStream(B,rc):null,rc,next:0,busy:false};lsc=sc;}
+        n=await webpFrames(A,rc,sc,step,k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(k*100/tot)} %`),mk);
         if(B)s=await webpFrames(B,rc,sc,step,k=>T.status(`3D-Modell (${inf.game}) wird vorbereitet … ${Math.round(50+k*50)} %`));}
       const pair=!!s&&s.W===n.W&&s.H===n.H&&s.frames.length===n.frames.length;
       bbox(n);if(s){bbox(s);if(pair){const X0=Math.min(n.bx,s.bx),Y0=Math.min(n.by,s.by),X1=Math.max(n.bx+n.bw,s.bx+s.bw),Y1=Math.max(n.by+n.bh,s.by+s.bh);
@@ -566,7 +633,7 @@
   // zugeordnet, aus dem Speicher geladen (Neustart, Form-Station im Ablauf, Kartenwechsel) nach reiner Farbe → Flächen verschoben sich
   // ohne Zutun (Nutzer: Mega-Hundemon). Alte Presets ohne f bleiben bewusst, wie sie sind (Grundsatz: gespeicherte Shorts ändern sich nie).
   function perGet(id){return S.per[id];}
-  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,r3:g.r3,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined,dn:q.dn?1:undefined,ek:q.ek?1:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
+  function perTouch(){if(!P)return;S.per[P.id]={k:P.k,g:P.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,mk:g.mk,au:g.au,dk:g.dk,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:P.Fa.map(f=>f.gi),FA:P.FA,S:P.S?Object.fromEntries(Object.entries(P.S).map(([k,q])=>[k,{g:q.g.map(g=>({m:g.m.map(v=>+v.toFixed(5)),s:(g.s||g.m).map(v=>+v.toFixed(5)),n:g.n,sp:g.sp?1:0,reg:g.reg,ol:g.ol?1:undefined,mk:g.mk,au:g.au,dk:g.dk,r3:g.r3,f:g.f?g.f.map(v=>+v.toFixed(4)):undefined})),F:q.F.map(f=>f.gi),FA:q.FA,ey:q.ey&&q.ey.length?q.ey:undefined,dn:q.dn?1:undefined,ek:q.ek?1:undefined}])):undefined,ey:P.ey&&P.ey.length?P.ey:undefined,sv:2,pv:(S.pxv||{})[P.id],vars:P.vars,cur:P.cur,t0:(S.per[P.id]||{}).t0||Date.now(),t:Date.now()};save();preUI();}
   async function loadMon(id,{recalc=false}={}){
     T.status('Lade '+nm(id)+' …');
     [...media.keys()].forEach(k=>{if(!k.startsWith(id+'|'))media.delete(k);});[...rendered.keys()].forEach(k=>{if(!k.startsWith(id+'|'))rendered.delete(k);});   // Speicher: nur das aktuelle Pokémon behalten
@@ -654,9 +721,9 @@
   function liveStep(L,t){if(L.busy||t<(L.next||0))return;
     L.busy=true;Promise.all([L.n.step(),L.s?L.s.step():null]).then(()=>{L.busy=false;L.next=Math.max(NOW(),(L.next||0)+L.n.dur);
       slots.forEach(s=>{if(s.r&&s.r.live===L)s.dirty=true;});}).catch(()=>{L.busy=false;});}
-  const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,tEye,upSrc=null,upVer=-1,upEye=null;
+  const GL=(()=>{let c=null,g=null,ok=null,loc={},tImg,tSh,tEye,tMk,upSrc=null,upVer=-1,upEye=null,upMk=null;
     const VS='attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
-    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform float uK[16];uniform float uSoft;uniform float uFeat;uniform vec4 uF1[16];uniform vec4 uF2[16];uniform vec4 uP[16];uniform vec3 uQ[16];uniform float uDen;uniform vec2 uPx;uniform float uSf[16];uniform sampler2D uEye;uniform vec4 uEyR;uniform float uEyOn;uniform vec4 uRP[8];uniform vec3 uRQ[8];uniform float uEdg;
+    const FS=`precision highp float;varying vec2 uv;uniform sampler2D uImg;uniform sampler2D uSh;uniform float uHasSh,uN,uWL;uniform vec3 uM[16];uniform vec3 uS[16];uniform float uK[16];uniform float uSoft;uniform float uFeat;uniform vec4 uF1[16];uniform vec4 uF2[16];uniform vec4 uP[16];uniform vec3 uQ[16];uniform float uDen;uniform vec2 uPx;uniform float uSf[16];uniform sampler2D uEye;uniform vec4 uEyR;uniform float uEyOn;uniform vec4 uRP[8];uniform vec3 uRQ[8];uniform float uEdg;uniform sampler2D uMk;uniform vec4 uMkR;uniform vec3 uMkX;
       float lin(float c){return c<=0.04045?c/12.92:pow((c+0.055)/1.055,2.4);}
       float gam(float c){return c<=0.0031308?12.92*c:1.055*pow(max(c,0.),1./2.4)-0.055;}
       vec3 toLab(vec3 c){vec3 r=vec3(lin(c.r),lin(c.g),lin(c.b));
@@ -681,6 +748,28 @@
       float sfOf(float i){float r=-1.;for(int k=0;k<16;k++){if(float(k)==i)r=uSf[k];}return r;}
       // Fläche eines Nachbar-Pixels (−1 = durchsichtig)
       float grpAt(vec2 p){vec4 c=texture2D(uImg,p);if(c.a<0.004)return -1.;vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,p);bool hs=uHasSh>.5&&sh.a>.1;float i=grp(n,hs?toLab(sh.rgb):n,hs,-1.).x;return sfOf(i);}
+      // Flächen-Karte (v646) – gleiche Rechnung wie mkPaint in cs.js. uMkX = (an, Verlauf von, Verlauf nach), uMkR = Lage der Karte im Bild
+      float mkAt(vec2 p){vec2 q=(p-uMkR.xy)/uMkR.zw;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 0.;return floor(texture2D(uMk,q).r*255.+.5);}
+      float mkL(float v){return mod(v,16.);}
+      float mkF(float l){return uMkX.y>.5&&(l>7.5||l==uMkX.z)?uMkX.y:l;}
+      float mkW(float l){return l>7.5?(l-7.)/8.:(l==uMkX.z?1.:0.);}
+      vec3 mkRec(float l,vec3 c,float w){vec3 L=toLab(c);if(w>0.&&w<1.)return toRgb(mix(app(uMkX.y-1.,L),app(uMkX.z-1.,L),w));vec4 p=par(l-1.);if(p.x<.5||p.x>2.5)return c;return toRgb(app(l-1.,L));}
+      vec3 mkCol(float v,vec3 c){float l=mkL(v),A=mkF(l),wA=-1.;
+        if(uMkX.y>.5&&A==uMkX.y){float a=0.,n=0.;for(int j=0;j<5;j++)for(int i=0;i<5;i++){float e=mkL(mkAt(uv+vec2(float(i)-2.,float(j)-2.)*uPx));if(e>.5&&mkF(e)==A){a+=mkW(e);n+=1.;}}wA=a/n;l=wA>=1.?uMkX.z:uMkX.y;}
+        if(v<128.)return mkRec(l,c,wA);
+        float fa[25],wg[25];for(int k=0;k<25;k++){float fk=float(k),dy=floor(fk/5.),dx=fk-dy*5.-2.;dy-=2.;vec2 p=uv+vec2(dx,dy)*uPx;float m=mkL(mkAt(p));bool ok=m>.5&&texture2D(uImg,p).a>.03;fa[k]=ok?mkF(m):0.;wg[k]=exp(-(dx*dx+dy*dy)/2.5);}
+        float B=0.,bw=0.,wa=0.;for(int f=1;f<9;f++){float ff=float(f),s=0.;for(int k=0;k<25;k++){if(fa[k]==ff)s+=wg[k];}if(ff==A)wa=s;else if(s>bw){bw=s;B=ff;}}
+        if(B<.5)return mkRec(l,c,wA);
+        vec3 sa=vec3(0.),sb=vec3(0.);float na=0.,nb=0.,lB=0.,dB=99.;
+        for(int j=0;j<7;j++)for(int i=0;i<7;i++){vec2 o=vec2(float(i)-3.,float(j)-3.),p=uv+o*uPx;float e=mkAt(p),m=mkL(e),f=mkF(m);if(m<.5||(f!=A&&f!=B))continue;vec4 x=texture2D(uImg,p);if(x.a<.9)continue;
+          float r=dot(o,o);if(f==B&&r<dB){dB=r;lB=m;}if(mod(floor(e/64.),2.)>.5){if(f==A){sa+=x.rgb;na+=1.;}else{sb+=x.rgb;nb+=1.;}}}
+        if(lB<.5)return mkRec(l,c,wA);
+        vec3 a=na>0.?sa/na:c,b=nb>0.?sb/nb:c;
+        if(nb<.5||na<.5){float da=-1.,db=-1.;vec3 a0=a,b0=b;
+          if(nb<.5){for(int j=0;j<7;j++)for(int i=0;i<7;i++){vec2 p=uv+vec2(float(i)-3.,float(j)-3.)*uPx;float m=mkL(mkAt(p));if(m<.5||mkF(m)!=B)continue;vec4 x=texture2D(uImg,p);if(x.a<.9)continue;float z=dot(x.rgb-a0,x.rgb-a0);if(z>db){db=z;b=x.rgb;}}}
+          b0=b;if(na<.5){for(int j=0;j<7;j++)for(int i=0;i<7;i++){vec2 p=uv+vec2(float(i)-3.,float(j)-3.)*uPx;float m=mkL(mkAt(p));if(m<.5||mkF(m)!=A)continue;vec4 x=texture2D(uImg,p);if(x.a<.9)continue;float z=dot(x.rgb-b0,x.rgb-b0);if(z>da){da=z;a=x.rgb;}}}}
+        vec3 ab=b-a;float q2=dot(ab,ab),t0=q2>1e-6?dot(c-a,ab)/q2:0.,t=clamp((t0-.06)/.88,0.,1.),k=smoothstep(.06,.18,.3*q2+4.*dot(ab-dot(ab,vec3(1./3.)),ab-dot(ab,vec3(1./3.))));vec3 rs=c-a-ab*t0;k*=1.-clamp((dot(rs,rs)/max(q2,1e-6)-.03)/.12,0.,1.);t=mix(bw/(wa+bw),t,k);if(t<=0.)return mkRec(l,c,wA);
+        vec3 e=c-a-ab*t;return mix(mkRec(l,clamp(a+e,0.,1.),wA),mkRec(uMkX.y>.5&&lB>7.5?(lB>10.5?uMkX.z:uMkX.y):lB,clamp(b+e,0.,1.),uMkX.y>.5&&lB>7.5?mkW(lB):-1.),t);}
       void main(){vec4 c=texture2D(uImg,uv);if(c.a<0.004){gl_FragColor=vec4(0.);return;}
         // 👁 angetippte Augen (v556): Maske dieses Einzelbilds (kleiner Ausschnitt uEyR) → exakt original
         // 🪄 abgetrennte Stellen (v557): Maskenwert 1…8 → Umrechnung dieser Stelle (uRP/uRQ) statt der Gruppe
@@ -688,6 +777,9 @@
           if(mv>.5){vec4 rp=vec4(0.);vec3 rq=vec3(0.);for(int k=0;k<8;k++){if(float(k+1)==mv){rp=uRP[k];rq=uRQ[k];}}
             if(rp.x>3.5){if(rp.x<4.5)gl_FragColor=vec4(.9,.9,.9,.9);else if(rp.x<5.5)gl_FragColor=vec4(0.);else gl_FragColor=vec4(.85,.27,.27,.85);return;}
             if(rp.x>2.5||rp.x<.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}gl_FragColor=vec4(toRgb(appP(rp,rq,toLab(c.rgb)))*c.a,c.a);return;}}}
+        if(uMkX.x>.5){float v=mkAt(uv),l=mkL(v);if(l>.5){float md=par((uMkX.y>.5&&l>7.5?(l>10.5?uMkX.z:uMkX.y):l)-1.).x;
+          if(md>3.5){if(md<4.5)gl_FragColor=vec4(.9,.9,.9,.9);else if(md<5.5)gl_FragColor=vec4(0.);else gl_FragColor=vec4(.85,.27,.27,.85);return;}
+          gl_FragColor=vec4(mkCol(v,c.rgb)*c.a,c.a);return;}}
         vec3 n=toLab(c.rgb);vec4 sh=texture2D(uSh,uv);bool hs=uHasSh>.5&&sh.a>.1;vec3 s=hs?toLab(sh.rgb):n;
         vec4 r=grp(n,s,hs,-1.);float i1=r.x,i2=r.y,d1=r.z,d2=r.w;
         // Sprenkel glätten (v555, Sen-Long: cremefarbene Stellen liegen zwischen blassem Grün und Weiß, Pixel kippten nesterweise → gelbe Punkte).
@@ -717,19 +809,23 @@
       const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o));return o;};
       const pg=g.createProgram();g.attachShader(pg,sh(g.VERTEX_SHADER,VS));g.attachShader(pg,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(pg);if(!g.getProgramParameter(pg,g.LINK_STATUS))throw new Error('link');g.useProgram(pg);
       const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const ap=g.getAttribLocation(pg,'p');g.enableVertexAttribArray(ap);g.vertexAttribPointer(ap,2,g.FLOAT,false,0,0);
-      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uK','uSoft','uFeat','uF1','uF2','uP','uQ','uDen','uPx','uSf','uEye','uEyR','uEyOn','uRP','uRQ','uEdg'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
+      ['uImg','uSh','uHasSh','uN','uWL','uM','uS','uK','uSoft','uFeat','uF1','uF2','uP','uQ','uDen','uPx','uSf','uEye','uEyR','uEyOn','uRP','uRQ','uEdg','uMk','uMkR','uMkX'].forEach(k=>loc[k]=g.getUniformLocation(pg,k));
       const mk=()=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER].forEach(p=>g.texParameteri(g.TEXTURE_2D,p,g.NEAREST));
         g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return t;};
-      g.activeTexture(g.TEXTURE2);tEye=mk();g.activeTexture(g.TEXTURE1);tSh=mk();g.activeTexture(g.TEXTURE0);tImg=mk();g.uniform1i(loc.uImg,0);g.uniform1i(loc.uSh,1);g.uniform1i(loc.uEye,2);
+      g.activeTexture(g.TEXTURE3);tMk=mk();g.uniform1i(loc.uMk,3);g.activeTexture(g.TEXTURE2);tEye=mk();g.activeTexture(g.TEXTURE1);tSh=mk();g.activeTexture(g.TEXTURE0);tImg=mk();g.uniform1i(loc.uImg,0);g.uniform1i(loc.uSh,1);g.uniform1i(loc.uEye,2);
       g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);ok=true;}catch(e){console.warn('WebGL',e);ok=false;}return ok;}
-    function render(src,shs,ver,par,em){if(!init())return null;
+    function render(src,shs,ver,par,em,mq){if(!init())return null;
+      const md=mq&&mq.fr[mq.k];if(md&&upMk!==md){g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,tMk);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage2D(g.TEXTURE_2D,0,g.LUMINANCE,mq.w,mq.h,0,g.LUMINANCE,g.UNSIGNED_BYTE,md);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.activeTexture(g.TEXTURE0);upMk=md;}
       if(em&&upEye!==em){g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,tEye);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texImage2D(g.TEXTURE_2D,0,g.LUMINANCE,em.w,em.h,0,g.LUMINANCE,g.UNSIGNED_BYTE,em.d);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.activeTexture(g.TEXTURE0);upEye=em;}
       if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height;g.viewport(0,0,c.width,c.height);upSrc=null;}
       if(upSrc!==src||upVer!==ver){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,tSh);if(shs)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,shs);
         g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tImg);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src);upSrc=src;upVer=ver;}
       g.uniform1f(loc.uHasSh,shs?1:0);g.uniform1f(loc.uN,par.N);g.uniform1f(loc.uWL,par.wL);g.uniform3fv(loc.uM,par.M);g.uniform3fv(loc.uS,par.S);
-      g.uniform1fv(loc.uK,par.K);g.uniform1f(loc.uFeat,par.feat?1:0);g.uniform4fv(loc.uF1,par.F1);g.uniform4fv(loc.uF2,par.F2);g.uniform1f(loc.uSoft,0);g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.uniform1f(loc.uDen,par.dn?1:0);g.uniform1f(loc.uEdg,par.ek?1:0);if(par.Sf)g.uniform1fv(loc.uSf,par.Sf);g.uniform1f(loc.uEyOn,em?1:0);if(par.RP){g.uniform4fv(loc.uRP,par.RP);g.uniform3fv(loc.uRQ,par.RQ);}if(em)g.uniform4f(loc.uEyR,em.x/c.width,em.y/c.height,em.w/c.width,em.h/c.height);g.uniform2f(loc.uPx,1/c.width,1/c.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
+      g.uniform1fv(loc.uK,par.K);g.uniform1f(loc.uFeat,par.feat?1:0);g.uniform4fv(loc.uF1,par.F1);g.uniform4fv(loc.uF2,par.F2);g.uniform1f(loc.uSoft,0);g.uniform4fv(loc.uP,par.P);g.uniform3fv(loc.uQ,par.Q);g.uniform1f(loc.uDen,par.dn?1:0);g.uniform1f(loc.uEdg,par.ek?1:0);if(par.Sf)g.uniform1fv(loc.uSf,par.Sf);g.uniform1f(loc.uEyOn,em?1:0);if(par.RP){g.uniform4fv(loc.uRP,par.RP);g.uniform3fv(loc.uRQ,par.RQ);}if(em)g.uniform4f(loc.uEyR,em.x/c.width,em.y/c.height,em.w/c.width,em.h/c.height);g.uniform2f(loc.uPx,1/c.width,1/c.height);g.uniform3f(loc.uMkX,md?1:0,md&&mq.mix?mq.mix[0]:0,md&&mq.mix?mq.mix[1]:0);if(md)g.uniform4f(loc.uMkR,mq.x/c.width,mq.y/c.height,mq.w/c.width,mq.h/c.height);g.drawArrays(g.TRIANGLE_STRIP,0,4);return c;}
     return{ok:init,render};})();
+  // Karte zum aktuellen Einzelbild des Live-Modells (nur wenn die Gruppen dazu gehören)
+  const mkLive=(L,par)=>par&&par.mk&&L.mk&&L.n.k>=0?{fr:L.mk.fr,k:L.n.k,w:L.mk.w,h:L.mk.h,mix:L.mk.mix,x:L.mk.x-L.rc.x,y:L.mk.y-L.rc.y}:null;
+  const mkGi=(L,px,py)=>{const q=L.mk,x=px+L.rc.x-q.x,y=py+L.rc.y-q.y;if(x<0||y<0||x>=q.w||y>=q.h)return-1;const l=q.fr[L.n.k][y*q.w+x]&15;return(q.mix&&l>7?q.mix[l>10?1:0]:l)-1;};
   function liveProt(pr,ps){const F=ps.F,Gq=ps.g;const key=JSON.stringify(F.map(f=>f.gi))+Gq.length+(Gq[0]?Gq[0].m[0]:0);if(pr.protKey===key)return pr.prot;
     const sf=new Int16Array(Gq.length);F.forEach((f,fi)=>f.gi.forEach(i=>sf[i]=fi));const tot=new Float64Array(F.length),dc=new Float64Array(F.length),o=Object.assign({},popts('3d',pr),{protect:true,F});
     pr.n.frames.forEach((f,i)=>{const res=process(f.img,pr.pair?pr.s.frames[i].img:null,ps,null,o);for(let j=0;j<res.G.length;j++){const gg=res.G[j];if(gg<0)continue;tot[sf[gg]]++;if(res.det[j])dc[sf[gg]]++;}});
@@ -746,11 +842,11 @@
       if(x.k==='c'){RP[k*4]=1;RP[k*4+1]=x.dL;RP[k*4+2]=x.TC;RP[k*4+3]=x.Th;RQ[k*3]=x.Sh;RQ[k*3+1]=x.SC;RQ[k*3+2]=x.hk;}else{RP[k*4]=2;RP[k*4+1]=x.d[0];RP[k*4+2]=x.t[0];RP[k*4+3]=x.t[1];RQ[k*3]=x.m[0];RQ[k*3+1]=x.m[1];}});
     const F1=new Float32Array(64),F2=new Float32Array(64),feat=!!(Gq[0]&&Gq[0].f);if(feat)Gq.slice(0,16).forEach((gg,i)=>{for(let q=0;q<4;q++)F1[i*4+q]=gg.f[q];for(let q=0;q<3;q++)F2[i*4+q]=gg.f[4+q];});
     const Sf=new Float32Array(16).fill(-1);F.forEach((f,fi)=>f.gi.forEach(i=>{if(i<16)Sf[i]=fi;}));
-    return{P:Pp,Q,M,S:Sg,K,F1,F2,feat,N:Math.min(16,Gq.length),wL:0.3,dn:v&&v.dn?1:0,ek:v&&v.ek?1:0,Sf,ey:v&&v.ey&&v.ey.length?v.ey:null,rg:rg.length?rg:null,RP,RQ};}
+    return{P:Pp,Q,M,S:Sg,K,F1,F2,feat,N:Math.min(16,Gq.length),wL:0.3,dn:v&&v.dn?1:0,ek:v&&v.ek?1:0,mk:mkOn(Gq),Sf,ey:v&&v.ey&&v.ey.length?v.ey:null,rg:rg.length?rg:null,RP,RQ};}
 
   /* ---------- Bilder je Rolle (Original / Shiny / Variante) ---------- */
   const rendered=new Map();   // Schlüssel → {W,H,bx,by,bw,bh,frames:[ImageData],delays,px}
-  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(TT(v,src))+JSON.stringify(FF(v,src).map(f=>f.gi))+GG(v,src).length+(GG(v,src)[0]?GG(v,src)[0].m[0]:0)+(S.prot!==false)+JSON.stringify(EY(v,src)||0)+(own(v,src)&&P.S&&P.S[src]&&P.S[src].dn?'d':'')+(own(v,src)&&P.S&&P.S[src]&&P.S[src].ek?'e':''):'');
+  const rkey=(id,src,role,v)=>id+'|'+src+'|'+role+'|'+(v?JSON.stringify(TT(v,src))+JSON.stringify(FF(v,src).map(f=>f.gi))+GG(v,src).length+(GG(v,src)[0]?GG(v,src)[0].m[0]:0)+(GG(v,src)[0]&&GG(v,src)[0].mk?'m'+GG(v,src)[0].mk:'')+(S.prot!==false)+JSON.stringify(EY(v,src)||0)+(own(v,src)&&P.S&&P.S[src]&&P.S[src].dn?'d':'')+(own(v,src)&&P.S&&P.S[src]&&P.S[src].ek?'e':''):'');
   const popts=(src,pr)=>({soft:src==='art',protect:S.prot!==false,quant:src!=='art',wL:src==='art'?0.55:0.3,px:pr.px});
   // Rezept je Quelle: verknüpft = alle nutzen v.t (Artwork); getrennt = Pixel/3D haben eigene Kopien
   // Jede Quelle hat bei „getrennt“ ihre EIGENEN Farbgruppen (erkannt am eigenen Bild + eigenem Shiny) und eigene Flächen
@@ -759,10 +855,11 @@
   function GG(v,src){if(!own(v,src))return P.g;return P.S&&P.S[src]?P.S[src].g:[];}
   const EY=(v,src)=>src==='art'?P.ey:own(v,src)&&P.S&&P.S[src]?P.S[src].ey:null;
   const PS=(v,src)=>({g:GG(v,src),F:FF(v,src),ey:EY(v,src)}),CG=()=>GG(V(),srcOf(P.id));
-  function detectArt(art,id){if(art.miss)throw new Error('shiny');const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1+(PSEED[+id]||0));return{g,F:surfacesF(g,1,id,'art')};}
+  function detectArt(art,id){if(art.miss)throw new Error('shiny');const a0=art.n.frames[0].img;if(a0.lm)return mkGroups([[a0,art.pair?art.s.frames[0].img:null]],a0.lm.q);const g=clustersF([[art.n.frames[0].img,art.pair?art.s.frames[0].img:null]],16,id*7919+1+(PSEED[+id]||0));return{g,F:surfacesF(g,1,id,'art')};}
   async function ensureSrc(src,force,Q){Q=Q||P;Q.S=Q.S||{};if(Q.S[src]&&!force)return Q.S[src];const pr=await getPair(Q.id,src);if(pr.miss)throw new Error('shiny');const fr=pr.n.frames,st=Math.max(1,Math.ceil(fr.length/24)),pairs=[];
     for(let i=0;i<fr.length;i+=st)pairs.push([fr[i].img,pr.pair?pr.s.frames[i].img:null]);   // ALLE Bewegungsphasen (bis 24 Bilder) zusammen auswerten
-    const g=clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=surfacesF(g,isPx(src)?0:src==='3d'?2:1,Q.id,isPx(src)?(['a','bw'].includes(pxO(Q.id,src)[0])?'px':null):src==='3d'?'3d':'art');
+    const pp=isPx(src)&&['a','bw'].includes(pxO(Q.id,src)[0])&&PXPAL[Q.id],fx=fr[0].img.lm?mkGroups(pairs,fr[0].img.lm.q):pp?palGroups(pairs,pp):null;
+    const g=fx?fx.g:clustersF(pairs,16,Q.id*7919+(isPx(src)?3:5)),F=fx?fx.F:surfacesF(g,isPx(src)?0:src==='3d'?2:1,Q.id,isPx(src)?(['a','bw'].includes(pxO(Q.id,src)[0])?'px':null):src==='3d'?'3d':'art');
     const ey=Q.S[src]&&Q.S[src].ey,ek=Q.S[src]&&Q.S[src].ek;Q.S[src]={g,F:surfInfo(g,F),FA:F.map(x=>x.slice()),ey,dn:src==='3d'?1:undefined,ek};return Q.S[src];}   // Augen bleiben beim Neu-Erkennen
   // Rezept von einer Flächen-Einteilung auf eine andere übertragen (jede neue Fläche übernimmt die Farbe der alten Fläche ihrer ersten Stufe)
   function mapT(oldF,t,newF){return newF.map(f=>{const o=oldF.findIndex(x=>x.gi.includes(f.gi[0]));const x=o<0?null:xform(oldF[o],t[o]);return x?applyX(x,f.m):null;});}
@@ -802,7 +899,7 @@
     const w=r.bw*sc,h=r.bh*sc,dx=(c.width-w)/2,dy=(c.height-h)/2;
     let src;
     if(r.live){const L=r.live;if(L.n.k<0)return;src=r.role==='shiny'?L.s.front:L.n.front;
-      if(r.role==='custom'){src=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.par,eyeLive(L,r.par));if(!src)return;}}
+      if(r.role==='custom'){src=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,r.par,eyeLive(L,r.par),mkLive(L,r.par));if(!src)return;}}
     else src=r.frames[s.fi%r.frames.length];
     if(src instanceof ImageData){const t=tmp3(src.width,src.height);t.x.putImageData(src,0,0);src=t.c;}
     if(s.black){const t=tmp(r.W,r.H);t.x.clearRect(0,0,r.W,r.H);t.x.drawImage(src,0,0);t.x.globalCompositeOperation='source-in';t.x.fillStyle='#0b0b0d';t.x.fillRect(0,0,r.W,r.H);t.x.globalCompositeOperation='source-over';src=t.c;}
@@ -1066,7 +1163,7 @@
   const shades=(f,x)=>f.gi.map(i=>{const g=CG()[i];return g?css(x?applyX(x,g.m):g.m):'#000';});
   const grad=a=>a.length>1?`linear-gradient(180deg,${a.slice().reverse().join(',')})`:a[0];
   const pctTxt=q=>{const p=q*100;return p>=1?Math.round(p)+'%':p>=0.1?p.toFixed(1).replace('.',',')+'%':'<0,1%';};   // unter 1 % mit Nachkomma (Lugias Zunge ≈ 0,5 %, nicht 0 %)
-  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;{const q=srcOf(P.id)==='3d'&&own(V(),'3d')&&P.S&&P.S['3d'];$('dnW').hidden=!q;if(q){$('dn').checked=!!q.dn;$('ek').checked=!!q.ek;}}const v=ED(),src=srcOf(P.id),cn=cntNow(src),nOf=(g,i)=>cn?cn[i]:g.n,tot=P.F.reduce((a,g,i)=>a+nOf(g,i),0)||1;
+  function swUI(){const c=$('sw');c.innerHTML='';if(!P)return;{const q=srcOf(P.id)==='3d'&&own(V(),'3d')&&P.S&&P.S['3d'];$('dnW').hidden=!q||mkOn(q.g);if(q){$('dn').checked=!!q.dn;$('ek').checked=!!q.ek;}}const v=ED(),src=srcOf(P.id),cn=cntNow(src),nOf=(g,i)=>cn?cn[i]:g.n,tot=P.F.reduce((a,g,i)=>a+nOf(g,i),0)||1;
     if(!cn)surfCounts(src).then(r=>{if(r&&cntNow(src))swUI();}).catch(()=>{});
     P.F.forEach((g,i)=>{const x=xform(g,v.t[i]),b=document.createElement('button');b.className='cs-swI'+(i===SEL?' on':'')+(v.lock[i]?' lk':'');const sl=g.gi.every(k=>{const q=CG()[k];return q&&q.ol;});
       b.innerHTML=`<span style="background:${grad(shades(g))}"></span><span style="background:${grad(shades(g,x))}"></span><small>${sl?'◌ ':''}${g.gi.length>1?g.gi.length+' Stufen · ':''}${pctTxt(nOf(g,i)/tot)}</small>`;b.onclick=()=>pick(i);c.appendChild(b);});
@@ -1177,7 +1274,7 @@
     if(!cc||cc.length<12){T.status('Hier lässt sich kein Bereich abgrenzen – etwas weiter in die Mitte der Stelle tippen.');return;}
     const mu=[0,0,0];for(const i of cc){const l=f.ent[i].l;mu[0]+=l[0]/cc.length;mu[1]+=l[1]/cc.length;mu[2]+=l[2]/cc.length;}
     const sl=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,FT=G0[0]&&G0[0].f?feat(c0,sl&&sl[3]>25?lab(sl[0],sl[1],sl[2]):null):null;
-    let gi=0,bd=1e9;G0.forEach((g,i)=>{if(g.r3)return;const x=FT?fd(FT,g.f):2*dist(c0,g.m);if(x<bd){bd=x;gi=i;}});const fi=P.F.findIndex(q=>q.gi.includes(gi));
+    let gi=0,bd=1e9;G0.forEach((g,i)=>{if(g.r3)return;const x=FT?fd(FT,g.f):2*dist(c0,g.m);if(x<bd){bd=x;gi=i;}});if(mkOn(G0)&&L.mk&&L.n.k>=0){const m=mkGi(L,px,py);if(m>=0)gi=m;}const fi=P.F.findIndex(q=>q.gi.includes(gi));
     const b=eyeBox(f.W,f.H,f.G),tot=G0.reduce((a,x)=>a+(x.r3?0:x.n),0),nn=Math.max(1,Math.round(tot*cc.length/f.op)),m=mu.map(v=>+v.toFixed(4));
     const r3={c:[+((px-b.x0)/b.bw).toFixed(4),+((py-b.y0)/b.bh).toFixed(4)],n:+(cc.length/f.op).toFixed(5),l:m.map(v=>+v.toFixed(3)),t:cc.t};
     if(fi>=0){const sf=P.F[fi].gi.reduce((a,k)=>a+(G0[k].r3?0:G0[k].n),0);if(sf>nn)P.F[fi].gi.forEach(k=>{if(!G0[k].r3)G0[k].n=Math.max(1,Math.round(G0[k].n*(1-nn/sf)));});}
@@ -1352,7 +1449,7 @@
   const cntNow=src=>{if(!P)return null;const v=V(),F=FF(v,src),G=GG(v,src);return CNT.get(P.id+'|'+src+'|'+(src==='px'?pxOpt(P.id)[0]:'')+'|'+G.length+'|'+JSON.stringify(F.map(f=>f.gi)))||null;};
   async function classify(){const src=srcOf(P.id),pr=await getPair(P.id,src),fi=MAIN.fi%pr.n.frames.length;
     return{pr,m:pr.n,res:process(pr.n.frames[fi].img,pr.pair?pr.s.frames[fi].img:null,PS(V(),src),null,popts(src,pr))};}
-  function hlLive(r,par){const L=r.live,c=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,par,par&&par.rg?eyeLive(L,Object.assign({},par,{ey:null})):null);if(!c)return;const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);
+  function hlLive(r,par){const L=r.live,c=GL.render(L.n.front,L.s&&L.s.k===L.n.k?L.s.front:null,L.n.ver,par,par&&par.rg?eyeLive(L,Object.assign({},par,{ey:null})):null,mkLive(L,par));if(!c)return;const x=hl.getContext('2d');x.clearRect(0,0,hl.width,hl.height);
     const{dx,dy,sc}=MAIN.box;x.drawImage(c,r.bx,r.by,r.bw,r.bh,dx,dy,r.bw*sc,r.bh*sc);hl.classList.remove('go');void hl.offsetWidth;hl.classList.add('go');clearTimeout(hlTimer);hlTimer=setTimeout(hlOff,1600);}
   async function hlOn(i){if(!P||T.stepIdx>=0)return;if(!MAIN.r||!MAIN.box)return;
     if(MAIN.r.live){const r=MAIN.r;hlLive(r,liveParams(r.pr,null,i));return;}
@@ -1379,7 +1476,7 @@
         doEye({G:f.G,ent:f.ent,ecell:ec},{W:f.W,H:f.H,bx:r.bx,by:r.by,bw:r.bw,bh:r.bh,live:1},py*f.W+px,px,py);return;}
       const d=L.n.fx.getImageData(px,py,1,1).data;if(d[3]<40){SEL=-1;swUI();return;}
       const e=L.s&&L.s.k===L.n.k?L.s.fx.getImageData(px,py,1,1).data:null,nl=lab(d[0],d[1],d[2]),sl=e&&e[3]>25?lab(e[0],e[1],e[2]):null;
-      let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{if(g.r3)return;const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});let fi=P.F.findIndex(f=>f.gi.includes(gi));
+      let gi=0,bd=1e9;const FT=CG()[0]&&CG()[0].f?feat(nl,sl):null;CG().forEach((g,i)=>{if(g.r3)return;const x=FT?fd(FT,g.f):sl?jd(nl,sl,g,0.3):2*dist(nl,g.m);if(x<bd){bd=x;gi=i;}});if(mkOn(CG())&&L.mk&&L.n.k>=0){const m=mkGi(L,px,py);if(m>=0)gi=m;}let fi=P.F.findIndex(f=>f.gi.includes(gi));
       {const em=eyeLive(L,r.par);if(em&&px>=em.x&&py>=em.y&&px<em.x+em.w&&py<em.y+em.h){const mv=em.d[(py-em.y)*em.w+px-em.x];   // abgetrennte Stelle → ihre Fläche
         if(mv&&mv<255&&r.par&&r.par.rg&&r.par.rg[mv-1]){const ri=CG().findIndex(g=>g.r3&&g.r3.c===r.par.rg[mv-1].c);const f2=P.F.findIndex(f=>f.gi.includes(ri));if(f2>=0)fi=f2;}}}
       if(CUT){loupe.style.display='none';doCut3d(L,r,px,py);return;}

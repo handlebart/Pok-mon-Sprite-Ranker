@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 28.12.2026 · letzte ausgelieferte Version: **645**
+Stand: 28.12.2026 · letzte ausgelieferte Version: **646**
 
 ## 1. Was ist handlebart?
 
@@ -38,6 +38,7 @@ quellen/hbw/zr.*           # Sprite-Zeitreise
 quellen/hbw/zl.*           # Pokémon in Zahlen (Werkstatt)
 quellen/hbw/gv.*           # Größenvergleich (Werkstatt)
 quellen/hbw/cs.*           # Custom-Shiny; csdata.js = Sonderformen (Mega, Regional, Gigadynamax, andere) mit deutschen Namen, erzeugt mit hbw/csdata.py
+quellen/hbw/csmask.js      # Flächen-Karten für Custom-Shiny (window.CS_MASK, seit v646, ~0,5 MB), gepackt mit hbw/csmask.py (--entpacken holt sie zurück)
 quellen/hbw/sz.*           # Szenario-Team (Hauptmenü seit v622); szdata.js = eigene Linien-Symbole (SZ_ICONS)
 quellen/hbw/ag.*           # Angeklagt (seit v619, Hauptmenü seit v622); agdata.js = Urteils-Bälle (Unterteil/Deckel) + Schrift „Special Elite“, erzeugt mit hbw/agdata.py aus hbw/agball/
 quellen/hbw/td.*           # Team-Duell (Werkstatt, seit v623)
@@ -56,7 +57,7 @@ quellen/test/              # Playwright-Tests (Python, Chromium), common.py leit
 python3 build.py index413.html ../index.html zr zl gv cs kq sz ag td ton
 sed -i 's#<div id="verTag">Version 414</div>#<div id="verTag">Version N</div>#' ../index.html
 ```
-Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor dem Tool-Skript ein.
+Liegt neben einem Tool eine Datei `hbw/<tool>data.js`, baut `build.py` sie vor dem Tool-Skript ein (ebenso `hbw/<tool>mask.js`).
 `build.py` zählt die Version der Basis nur um eins hoch (413 → 414). Deshalb wird die echte Nummer danach mit `sed` gesetzt. Kontrolle: Mit N=502 entsteht aus den Quellen von v502 eine byte-identische `index.html`.
 
 **Testen** (im Ordner `quellen/`):
@@ -225,6 +226,12 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Shiny-Bild fehlt (v550):** Ließ sich das Shiny nicht laden, lief alles still ohne Shiny weiter (Zuordnung ohne Abgleich → Flächen verrutschen), und das für die ganze Sitzung (gemerkt in `media`). Jetzt `tryS`: bis zu 3 Versuche; 404 = gibt es wirklich nicht (kein Fehler); sonst `pr.miss` → Warnung im Status, Paar und Bild werden nicht gemerkt (nächster Aufruf lädt neu), und **ohne Shiny wird nie erkannt** (`detectArt`/`ensureSrc` werfen `shiny`, Meldung über `lerr`) – sonst würde eine schlechte Einteilung gespeichert. Test: `test/reload1.py` (Hooks im Kopf).
 
 - **Pokémon-eigene Flächen (v596, `PARTS` in `cs.js`, Nutzer: Kyurem „ordentliche Flächen, die wirklich die Körperteile einfärben“):** Kyurem: Eis und grauer Körper wurden eine Fläche (Artwork 89 %), 3D von Schwarzem/Weißem Kyurem bunt gemischt – allgemeine Regeln trennen das nicht (Shiny-Helligkeitsverhältnis Körper 0,6–0,8 ↔ Eis 1,0 liegt in der Toleranz). Statt Regeln für alle: je Nummer + Quelle (`art`, `px` = nur Gen-5-Sprite animiert/still, `3d`) Körperteile mit Vorbild-Merkmalen (`feat`-Vektoren der von Hand zugeordneten Gruppen). `surfacesF(G,soft,id,pk)` → `surfacesP`: jede Gruppe zum Teil des nächsten Vorbilds (`fd`), Abstand > `PARTMAX` 0,35 = eigene Fläche. Teile: 646 Artwork Körper/Eis/Schwanzflosse/Krallen/Gelb, Pixel Eis/Körper/Krallen/Gelb, 3D Körper/Eis/Krallen & Stacheln/Gelb; 10022 (Schwarz) 3D Schwarz/Grau/Leuchten/Eis/Gelb; 10023 (Weiß) 3D Weiß/Körper/Eis/Rot/Turbine/Gelb. Seit v597 auch Artwork: 10022 Schwarz/Grau/Eis/Gelb, 10023 Weiß (inkl. Schwanz-Schatten, die im Shiny lila werden)/Körper/Eis/Gelb/Linien. Weißes Artwork mit eigenem Start-Wert (`PSEED` 10023: +13): mit dem üblichen landete die Stirn in einer Gruppe mit den Schwanz-Schatten; mit +13 bei 6 Start-Werten getrennt. Mit 4 Start-Werten stabil (Artwork bei einem Start-Wert ohne eigene Krallen-Gruppe → Krallen beim Eis). Nur frische Erkennung / „Flächen neu erkennen“. Seit v618 auch 998 (Artwork, 3D) und 10325 (3D), siehe Abschnitt 5. **Weitere Pokémon genauso:** Gruppen ansehen, von Hand zuordnen, `f` als Vorbilder eintragen. Test: `test/kyu1.py` (Hook im Kopf).
+- **Flächen-Karten (v646, `CS_MASK` in `csmask.js`, Nutzer: Palkia „überall saubere Flächen“):** Palkia #484 und Ur-Palkia #10246, je Artwork + 3D. Körper, Helm, Krallen und Perle sind farblich fast gleich, jede Zuordnung Pixel für Pixel blieb fleckig. Deshalb liegt eine fertige Karte bei: Körperteil je Pixel, bei 3D für jedes Einzelbild (80/90). Format im Kopf von `csmask.py`.
+  - Bei frischer Erkennung eine Gruppe = eine Fläche je Teil (`mkGroups`), `g.mk` = Kartenwert, `g.au` = Auge (geschützt), `g.ol` = Umrandung; alles im Preset gespeichert. **Gruppen ohne `mk` (alte Presets, alle anderen Pokémon) laufen unverändert** (bildgleich geprüft).
+  - **Kanten-Mischung:** An der Grenze zweier Teile wird der Pixel in seine beiden Anteile zerlegt und jeder für sich umgefärbt – keine hellen Säume. Gleiche Rechnung in `mkPaint` (Artwork, `cs.js`) und `mkCol` (3D-Shader): **immer beide ändern.** Ur-Palkias Verlauf an Flügeln/Hufen (`mix`) blendet weich zwischen Körper- und Spitzenfarbe.
+  - 3D: Karte als vierte Textur (`mkLive`), Antippen über `mkGi`. Passt die Karte nicht zum geladenen Modell (Größe/Bilderzahl) oder fehlt `DecompressionStream` (iOS < 16.4) → übliche Erkennung. „Sprenkel/Lichtkante glätten“ sind dort ausgeblendet.
+  - **Pixel (`PXPAL`):** feste Palette statt Karte, nur Gen-5-Sprite (animiert + still): 15 Farbpaare Normal→Shiny je Teil, `g.mk=-1`. Dünne graue Linien zählen zu den Umrissen, winzige Perlen-Flecken = Auge, Glanzpunkt der Perle gehört zur Perle.
+  - Weiteres Pokémon: Karte je Quelle erstellen, mit `csmask.py` packen (ca. 240 KB je 3D-Modell – nur wo `PARTS` nicht reicht). Test: `test/pal484.py` (Hook im Kopf).
 - **3D Schwarzes/Weißes Kyurem vertauscht (v596):** im Sprite-Archiv ist Karmesin & Purpur 10022 das Weiße, 10023 das Schwarze → `M3SWAP` in `m3Url` tauscht die Nummern nur für diese Quelle.
 
 **Grundsatz für neue Erkennungs-Regeln (Nutzer, 12.12.2026):**
@@ -317,7 +324,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v645)
+## 5. Zuletzt geändert (v497–v646)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -529,6 +536,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v644:** Ringe-Thumbnail: ebenfalls **▶ YouTube / ♪ TikTok** (`localStorage['pring-thumb-f']='tt'`, für alle Kader, Standard YouTube unverändert). TikTok ist immer 1080 × 1920, auch bei Bühne 16:9; Teamer gleich groß wie in Shorts (r 440, Mitte y 1130), Text im 3:4-Ausschnitt, zweizeilige Themen dafür kleiner. Test: `test/rth1.py`.
 
 - **v645:** Angeklagt-Thumbnail: ebenfalls **▶ YouTube / ♪ TikTok** (`S.th.f='tt'`, Standard YouTube unverändert). TikTok = gleiche Anordnung, auf 88 % verkleinert in den 3:4-Ausschnitt gerückt. Test: `test/agtt1.py` (Netz nötig).
+
+- **v646:** Custom-Shiny: Palkia (Artwork, Pixel Gen 5, 3D) und Ur-Palkia (Artwork, 3D) mit sauberen Flächen je Körperteil über fertige Flächen-Karten bzw. feste Pixel-Palette, Kanten ohne Saum (siehe Flächen-Erkennung). Bestehende Presets: je Quelle einmal „Flächen neu erkennen“. `index.html` ca. 0,5 MB größer.
 
 ## 6. Entscheidungen und Gründe
 
