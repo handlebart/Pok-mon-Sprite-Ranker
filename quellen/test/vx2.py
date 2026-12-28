@@ -1,6 +1,6 @@
 """v638 🎞 Video erstellen: ganzer getippter Ablauf als Datei (Custom-Shiny). Aufbau wie der Gengar-Short des Nutzers.
 Prüft Datei (ffprobe), Tonlage gegen den Clip, gespeicherten Stand, Zustand danach (Probe/Bühne gehen weiter) und legt einen Bilderbogen ab.
-Aufruf: python3 vx2.py <clip.mp4|mov, H.264> [voll|klein|stage|fade|flash|cloud|arc|circ|out|stop]   (HB_BANGERS, HB_LILITA = Schriften; ffmpeg nötig)
+Aufruf: python3 vx2.py <clip.mp4|mov, H.264> [voll|klein|stage|fade|flash|cloud|arc|circ|out|stop|direkt]   (HB_BANGERS, HB_LILITA = Schriften; ffmpeg nötig)
 voll = Mega/Giga in 3D, Sammelkreise, Farbkreise, Wischer · klein = kurzer Ablauf · übrige = klein mit dem genannten Wechsel/Abzeichen/Übergang. Zeiten: HB_TS="4.3,9,13" """
 import asyncio,sys,os,base64,json,subprocess,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -12,7 +12,8 @@ FULL=M=='voll';TS=[float(x) for x in os.environ['HB_TS'].split(',')] if os.envir
 S={'id':94,'home':94,'src':'art','sOn':True,'dv613':1,'hq':1,'bd':1,'bdA':2,'cam':1,'col':1,'pal':True,'palL':'arc','fxWs':'liq','trans':'liquid','bgm':'lofi'}
 if FULL:S['stl']={'94':[{'k':'orig','on':True,'wp':1},{'k':'art','on':True,'wp':1},{'k':'px','on':True,'wp':1},{'k':'3d','on':True,'wp':1},{'f':10038,'r':'custom','s':'3d','on':True,'side':True,'wp':1},{'f':10202,'r':'custom','s':'3d','on':True,'side':True,'wp':1}]}
 else:S['stl']={'94':[{'k':'orig','on':True,'wp':1},{'k':'art','on':True}]}
-if not FULL and M not in('klein','stop','out'):S.pop('cam');S.pop('col');S['fxN']=True;S['fxH']=True;S['fxP']=True
+if not FULL and M not in('klein','stop','out','direkt'):S.pop('cam');S.pop('col');S['fxN']=True;S['fxH']=True;S['fxP']=True
+if M=='direkt':S['stl']={'94':[{'k':'orig','on':True,'wp':1},{'k':'art','on':True,'dr':1},{'k':'px','on':True}]};TS=[1,2.4,3.8,6]
 if M=='cloud':S['trans']='cloud'
 if M=='arc':S['bdA']=1
 if M=='circ':S.pop('bdA')

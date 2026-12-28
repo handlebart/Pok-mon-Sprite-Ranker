@@ -1268,6 +1268,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #shinyView .cs-card.sd{border-left-width:5px;border-left-color:#d9b8ff}
 #shinyView .cs-card .sdm{position:absolute;left:6px;top:4px;font-size:15px;color:#d9b8ff}
 #shinyView .cs-card .wpm{position:absolute;left:6px;bottom:30px;font-size:14px;color:#d9b8ff;text-shadow:0 0 3px #000}
+#shinyView .cs-card .wpm.dr{bottom:auto;top:26px;left:7px;font-size:11px;font-weight:700;background:rgba(24,18,38,.85);border-radius:8px;padding:2px 6px}
 #shinyView .cs-card .mn{position:absolute;right:3px;top:3px;width:34px;height:28px;border-radius:14px;background:#2c303a;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;line-height:1;color:#e6e8ee}
 #shinyView .cs-card.mo{border-color:#b388ff;box-shadow:0 0 0 2px rgba(179,136,255,.35)}
 #shinyView .cs-cm>b{display:block;color:#fff;margin-bottom:2px}
@@ -2226,7 +2227,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 641</div>
+  <div id="verTag">Version 642</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -9548,7 +9549,12 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     const ord=Array.isArray(S.stnOrd)&&S.stnOrd.length===BASEK.length?S.stnOrd:BASEK;return ord.map(k=>({k,on:stOn(k)}));}
   function stlSave(L){if(!L.some(o=>o.on&&!stNA(o))){const o=L.find(o=>!stNA(o));if(o)o.on=true;}
     S.stnOrd=L.filter(o=>o.k).map(o=>o.k);S.stn=S.stn||{};L.forEach(o=>{if(o.k)S.stn[o.k]=!!o.on;});S.stl=S.stl||{};
-    if(L.some(o=>!o.k||o.side||o.wp||o.v!=null||o.pv))S.stl[HM()]=L;else delete S.stl[HM()];save();stlUI();if(!T.busy)T.reset();}
+    if(L.some(o=>!o.k||o.side||o.wp||o.dr||o.v!=null||o.pv))S.stl[HM()]=L;else delete S.stl[HM()];save();stlUI();if(!T.busy)T.reset();}
+  /* v642 ◐ Direkt enthüllen (o.dr, nur Custom-Karten, Standard aus; Idee des Nutzers für einen schnelleren Start): die Station wischt an Ort und Stelle über
+     die vorige herein (eigener Schritt, kein Liquid). Geht nur, wenn die vorige Station dasselbe Pokémon und dieselbe Quelle zeigt – sonst normaler Übergang. */
+  const onL=()=>stlGet().filter(o=>o.on&&!stNA(o)),drOf=(a,b)=>{if(!a||!b||!b.dr)return false;const p=norm(a),q=norm(b);return q.r==='custom'&&p.f===q.f&&p.s===q.s;};
+  // Direktstart: Original als erste Station, zweite wird direkt enthüllt → ohne Frage und Abzeichen, Mini-Kreise erst mit dem ersten Custom
+  function qStart(){const L=onL();return L.length>1&&norm(L[0]).r==='orig'&&drOf(L[0],L[1]);}
   // v570: Buchstabe der Variante auf der Bühne nur, wenn im Short noch eine Custom-Station desselben Pokémon mit derselben Quelle und anderer Variante steckt (Nutzer: „3D A“ ohne zweites 3D)
   function varDup(o){const t=norm(o),n=nVars(t.f),vo=Math.min(o.v??curV(t.f),n-1);
     return stlGet().some(x=>{if(!x.on||stNA(x))return false;const u=norm(x);return u.f===t.f&&u.r==='custom'&&u.s===t.s&&Math.min(x.v??curV(u.f),n-1)!==vo;});}
@@ -9738,7 +9744,7 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
     if(!o.on)a.push('aus');return a.join(' · ');}
   let ADD=false,CDRAG=false,MENU=-1;
   function cardsUI(){const box=$('cards');if(!box)return;if(!P){box.innerHTML='';return;}const L=stlGet(),ai=activeIdx(L);
-    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}${na?'':' ld'}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}${o.wp&&(t.r==='custom'||t.r==='orig')?'<span class="wpm" title="'+(t.r==='orig'?'Original ◐ Shiny in einer Station':'Vorher/Nachher-Wischer')+'">◐</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
+    box.innerHTML=L.map((o,i)=>{const t=norm(o),na=stNA(o);return `<div class="cs-card${i===ai?' on':''}${i===MENU?' mo':''}${o.on&&!na?'':' off'}${t.r!=='custom'?' ro':''}${o.side?' sd':''}${na?'':' ld'}" data-i="${i}"><canvas width="200" height="200"></canvas><b>${HBW.esc(cardName(o))}</b><small>${HBW.esc(cardSub(o))}</small>${o.side?'<span class="sdm" title="Abzweig">↱</span>':''}${(o.wp||o.dr)&&(t.r==='custom'||t.r==='orig')?'<span class="wpm'+(o.dr?' dr':'')+'" title="'+(o.dr?'Direkt enthüllen':t.r==='orig'?'Original ◐ Shiny in einer Station':'Vorher/Nachher-Wischer')+'">'+(o.dr?'◐ direkt':'◐')+'</span>':''}<span class="mn" title="Optionen: an/aus, Abzweig, Variante">⋯</span></div>`;}).join('')+
       `<div class="cs-card add${ADD?' on':''}" id="shiny-cAdd"><span class="pl">＋</span><b>Station</b><small>hinzufügen</small></div>`;
     $('cAdd').onclick=()=>{if(T.busy)return;ADD=!ADD;$('stxBar').hidden=!ADD;$('cAdd').classList.toggle('on',ADD);if(ADD){stxOpts();$('stxBar').scrollIntoView({block:'nearest',behavior:'smooth'});}};
     box.querySelectorAll('.cs-card[data-i]').forEach(el=>{const i=+el.dataset.i;
@@ -9757,17 +9763,21 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
       });
     menuUI();thumbs();thUI();}
   // Menü einer Karte (⋯): im Short an/aus, ↱ Abzweig, Farbvariante, entfernen – ersetzt die frühere Stationen-Liste unter „Short“ (v538)
+  function drHint(L,o){const A=L.filter(x=>x.on&&!stNA(x)),i=A.indexOf(o);if(!drOf(A[i-1],o))return '⚠ Die Karte davor muss dasselbe Pokémon und dieselbe Quelle zeigen (z. B. beide Artwork) – sonst kommt der normale Übergang.';
+    if(norm(A[i-1]).r==='shiny'&&i===2&&norm(A[0]).r==='orig')return 'Tipp für den schnellen Start: an der Original-Karte „◐ Mit Shiny“ einschalten, dann läuft auch das Shiny ohne Übergang.';
+    return qStart()&&i===1?'Direktstart: Frage und Abzeichen bleiben in diesem Short aus. '+(A[0].wp?'Tipps: Original, Shiny, Custom.':'Tipps: Original, Custom.'):'Wischt auf deinen Tipp über die vorige Station.';}
   function menuUI(){const m=$('cMenu');if(!m)return;const L=P?stlGet():[],o=L[MENU];if(!o){m.hidden=true;MENU=-1;return;}
     const t=norm(o),na=stNA(o),cu=t.r==='custom'&&!na,n=cu?nVars(t.f):0,cv=cu?Math.min(t.v??curV(t.f),n-1):0;m.hidden=false;
     m.innerHTML=`<b>${HBW.esc(stName(o))}</b><div class="bar"><button data-a="on" class="${o.on&&!na?'on':''}"${na?' disabled':''}>${o.on&&!na?'☑ Im Short':'☐ Ausgeblendet'}</button>`+
       (MENU?`<button data-a="side" class="${o.side?'on':''}" title="Station hängt rechts neben dem Weg: geht von der vorigen Station ab und führt hoch zur nächsten">↱ Abzweig</button>`:'')+
       (cu?`<button data-a="wp" class="${o.wp?'on':''}" title="Nach dem Ankommen: Wischer zeigt links das Original, rechts das Custom">◐ Vorher/Nachher</button>`:'')+
+      (cu&&(MENU||o.dr)?`<button data-a="dr" class="${o.dr?'on':''}" title="Kein Übergang: das Custom wischt auf deinen Tipp direkt über die vorige Station">◐ Direkt enthüllen</button>`:'')+
       (t.r==='orig'&&!na?`<button data-a="wp" class="${o.wp?'on':''}" title="Original und Shiny in einer Station: landet als Original, dann wischt das Shiny herein (Shiny-Station wird dafür ausgeblendet)">◐ Mit Shiny</button>`:'')+
       (o.k?'':'<button data-a="del">✕ Entfernen</button>')+'<button data-a="x">Fertig</button></div>'+
-      (cu&&n>1?`<div class="bar"><span>Variante</span>${[...Array(n)].map((_,j)=>`<button data-v="${j}" class="cs-var${j===cv?' on':''}">${LET2[j]}</button>`).join('')}</div>`:'');
+      (cu&&n>1?`<div class="bar"><span>Variante</span>${[...Array(n)].map((_,j)=>`<button data-v="${j}" class="cs-var${j===cv?' on':''}">${LET2[j]}</button>`).join('')}</div>`:'')+(cu&&o.dr&&o.on?`<p class="hint">${HBW.esc(drHint(L,o))}</p>`:'');
     m.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(T.busy)return;const L2=stlGet(),q=L2[MENU];if(!q)return;const a=b.dataset.a;
       if(a==='x'){MENU=-1;cardsUI();return;}
-      if(a==='on')q.on=!q.on;else if(a==='side'){if(q.side)delete q.side;else q.side=true;}else if(a==='wp'){if(q.wp)delete q.wp;else q.wp=1;
+      if(a==='on')q.on=!q.on;else if(a==='side'){if(q.side)delete q.side;else q.side=true;}else if(a==='dr'){if(q.dr)delete q.dr;else{q.dr=1;delete q.wp;}}else if(a==='wp'){if(q.wp)delete q.wp;else{q.wp=1;delete q.dr;}
         const t2=norm(q);if(t2.r==='orig')L2.forEach(x=>{if(x===q||stNA(x))return;const u=norm(x);if(u.r==='shiny'&&u.f===t2.f&&u.s===t2.s)x.on=!q.wp;});}   // v591: Shiny-Station derselben Quelle aus-/wieder einblenden
       else if(a==='del'){L2.splice(MENU,1);MENU=-1;}
       else if(b.dataset.v!=null){const j=+b.dataset.v,act=activeIdx(L2)===MENU;q.v=j;if(act&&norm(q).f===P.id){P.cur=j;perTouch();stlSave(L2);uiAll();return;}}
@@ -9827,7 +9837,8 @@ window.CS_FORMS=[[10001,386,"Deoxys (Angriff)","a"],[10002,386,"Deoxys (Verteidi
   const SAFE={br:0.17,bt:0.42,bb:0.82,side:0.08};   // Shorts-Sicherheitszonen wie in base.js (.hbw-safe): Buttons rechts 17 % ab 42 % Höhe bis 82 %; seitlich 8 % Rand (iPhone ist schmaler als 9:16 – füllt YouTube die Höhe, fallen je Seite ~5–9 % weg)
   // Lage der Stationen: Hauptast senkrecht (x=0); Abzweige (side) rechts daneben, zwischen ihrer Station und der nächsten am Hauptast
   function jPlace(nodes){const DX=ND*(S.pal?0.53+PAL.xm[palL()]+0.72:1.4);let y=0,ls=null,lm=0;
-    nodes.forEach((n,i)=>{if(i&&n.side){n.x=DX;n.y=ls===null?y-SP*0.75:ls-SP;ls=n.y;n.tr=null;}
+    nodes.forEach((n,i)=>{if(i&&n.dr){const p=nodes[i-1];n.x=p.x;n.y=p.y;n.side=p.side;n.tr=null;if(!n.side)lm=i;}   // v642: direkt enthüllt = gleicher Platz wie die vorige Station
+      else if(i&&n.side){n.x=DX;n.y=ls===null?y-SP*0.75:ls-SP;ls=n.y;n.tr=null;}
       else{n.side=false;if(i)y=ls===null?y-SP:ls-SP*0.75;n.tr=ls!==null?lm:null;n.x=0;n.y=y;ls=null;lm=i;}});}
   // Verbindung zweier Stationen als Linienzug (Welt-Einheiten): senkrecht oder geschwungen zum/vom Abzweig
   function jPath(a,b){const R=ND*0.53;if(Math.abs(a.x-b.x)<1)return[[a.x,a.y-R],[b.x,b.y+R]];
@@ -10242,8 +10253,9 @@ T0=n.role==='custom'?TT(v,src):null;
       wx.lineWidth=Math.max(2,br*0.14);wx.strokeStyle='#111';wx.stroke();
       const fs=br*1.25;wx.font=`${fs}px 'Lilita One',system-ui,sans-serif`;wx.textAlign='center';wx.textBaseline='middle';wx.fillStyle='#111';wx.fillText(String(i+1),bx,by+fs*0.06);wx.restore();});}
   async function jFinale(instant){const back=J.nodes.filter(n=>n.vis<1);   // alle Stationen tauchen im Überblick wieder auf
-    if(camOn())jGrid();
-    const go=k=>{J.fit=ease(k);if(J.grid)J.nodes.forEach(n=>{n.x=n.hx+(n.gx-n.hx)*J.fit;n.y=n.hy+(n.gy-n.hy)*J.fit;});J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
+    if(camOn())jGrid();const rg=back.map(n=>n.ring),dl=[];
+    if(!J.grid&&J.nodes.some(n=>n.dr)){const G=J.nodes.map(n=>({side:n.side}));jPlace(G);J.nodes.forEach((n,i)=>{n.hx=n.x;n.hy=n.y;n.gx=G[i].x;n.gy=G[i].y;if(n.dr){const l=jLine(i-1,i);l.p=0;dl.push(l);}});}   // v642: direkt enthüllte Stationen rücken auf eigene Plätze    
+    const go=k=>{J.fit=ease(k);dl.forEach(l=>{l.p=ease(Math.max(0,(k-0.5)/0.5));});back.forEach((n,i)=>{n.ring=Math.max(rg[i],ease(k));});if(J.nodes[0].gx!=null)J.nodes.forEach(n=>{n.x=n.hx+(n.gx-n.hx)*J.fit;n.y=n.hy+(n.gy-n.hy)*J.fit;});J.labs=Math.max(0,(k-0.5)*2);back.forEach(n=>{n.vis=Math.max(0,(k-0.3)/0.7);n.s.block=1+20*(1-Math.min(1,Math.max(0,(k-0.3)/0.7)));n.s.dirty=true;});};labEl.style.visibility='hidden';
     const half=()=>J.nodes.forEach(n=>{if(!n.os||!n.osl||n.s.r!==n.os)return;const sl=n.osl;show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.ws=sl;n.wp=0;tween(500,k=>{n.wp=0.5*ease(k);});});   // v591: Original ◐ Shiny halb/halb
     if(instant){go(1);J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=-1e6;return;}snd('finale');bgEnd();await tween(1200,go);back.forEach(n=>{n.s.block=1;n.s.dirty=true;});J.nodes.forEach(n=>{if(!n.pal)palGrow(n,1);});half();if(S.fxN)J.num=NOW()+250;}
   /* ---------- v571 Effekte (Standard aus): ◐ Wischer, 🌈 Holo-Glanz, 💥 Kamera-Ruck ---------- */
@@ -10293,7 +10305,7 @@ T0=n.role==='custom'?TT(v,src):null;
      dann wischt die Kante von rechts nach links das Shiny herein (hält kurz in der Mitte), Name, Ring und Farbkreise wechseln zum Shiny.
      Danach zeigt die Station das Shiny (Übergang zur nächsten startet vom Shiny), im Überblick halb Original / halb Shiny. */
   function osReset(n){if(!n.os)return;if(n.osl)slots.delete(n.osl);n.ws=null;n.wp=0;n.col='#ffffff';if(n.name0)n.name=n.name0;if(n.pal0){n.pal=null;n.pal0=null;}}
-  async function fxOS(n){await SLEEP(300);if(!n.osl){const c=document.createElement('canvas');c.width=c.height=NS;n.osl=slot(c);n.osl.circ=true;}const sl=n.osl;
+  async function fxOS(n,tap){if(!tap)await SLEEP(300);if(!n.osl){const c=document.createElement('canvas');c.width=c.height=NS;n.osl=slot(c);n.osl.circ=true;}const sl=n.osl;
     show(sl,n.r);sl.fi=n.s.fi;sl.t=n.s.t;slots.add(sl);n.wa=0;n.ws=sl;n.wp=1.08;n.s.r=n.os;n.s.dirty=true;   // Original liegt darüber, darunter schon das Shiny (gleicher Takt)
     let mix=null;if(S.pal&&n.pal&&n.pal.length){try{const k=n.role;n.role='shiny';const p2=palSurf(n);n.role=k;
         if(p2&&p2.length===n.pal.length){const rg=c=>(String(c).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);n.pal0=n.pal;
@@ -10302,10 +10314,22 @@ T0=n.role==='custom'?TT(v,src):null;
     const set=w=>{n.wp=w;if(mix)mix(Math.max(0,Math.min(1,1-w)));};
     n.name0=n.name0||n.name;
     // v592: Kante startet außerhalb des Kreises (1,08) und blendet ein – vorher hing sie beim Landen schon sichtbar rechts im Kreis
-    try{await tween(720,k=>{n.wa=Math.min(1,k*4);set(1.08-0.58*ease(k));});n.wa=1;n.col='#fdd835';snd('shiny');sparkle(22);setLab('Shiny <span class="st">✦</span>','s');
+    const say=()=>{n.col='#fdd835';snd('shiny');sparkle(22);setLab('Shiny <span class="st">✦</span>','s');};
+    try{if(tap){let d=0;await tween(DRT,k=>{n.wa=Math.min(1,k*5);set(1.08*(1-ease(k)));if(k>=0.45&&!d){d=1;say();}});return;}   // v642: auf eigenen Tipp, ein Zug ohne Halt
+      await tween(720,k=>{n.wa=Math.min(1,k*4);set(1.08-0.58*ease(k));});n.wa=1;say();
       await SLEEP(320);await tween(560,k=>set(0.5*(1-ease(k))));}
     finally{set(0);n.wa=null;n.ws=null;slots.delete(sl);n.col='#fdd835';n.name=n.name0+' · Shiny';}}
-  async function fxLand(n){if(n.os&&n.cls==='o')return fxOS(n);if(n.cls!=='c')return;if(n.ro)await fxWipe(n);fxHolo(n);}
+  // v642: Custom wischt über die vorige Station a herein (gleicher Platz, gleiche Quelle); a.s liegt dabei als linkes Bild über n
+  var DRT=700;
+  async function jDirect(a,n){n.s.fi=a.s.fi;n.s.t=a.s.t;n.s.block=1;n.s.dirty=true;draw(n.s);const col=n.col;let mix=null;
+    if(S.pal)try{n.pal=palSurf(n)||palOf(n);n.pl=null;const rg=c=>(String(c).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);
+      if(a.pal&&a.pal.length&&a.pal.length===n.pal.length){const A=a.pal.map(o=>rg(o.col)),B=n.pal.map(o=>rg(o.col));n.pal=n.pal.map(o=>Object.assign({},o));n.pk=1;
+        mix=k=>n.pal.forEach((o,i)=>{o.col='rgb('+A[i].map((x,j)=>Math.round(x+(B[i][j]-x)*k)).join(',')+')';});mix(0);}else{n.pal=null;n.pk=0;}}catch(e){n.pal=null;n.pk=0;}
+    n.wa=0;n.ws=a.s;n.wp=1.08;n.col=a.col;n.vis=n.ring=1;a.vis=a.ring=0;let d=0;
+    const say=()=>{if(d)return;d=1;n.col=col;if(n.snd)snd(n.snd);sparkle(30);setLab(n.name,n.cls);if(J.col&&J.col.t0===Infinity)J.col.t0=NOW();colFirst(n);if(!mix)palGrow(n);};
+    try{await tween(DRT,k=>{n.wa=Math.min(1,k*5);n.wp=1.08*(1-ease(k));if(mix)mix(ease(k));if(k>=0.45)say();});}finally{say();n.wp=0;n.ws=null;n.wa=null;}
+    punch(1);}
+  async function fxLand(n){if(n.os&&n.cls==='o')return n.osTap?undefined:fxOS(n);if(n.cls!=='c')return;if(n.ro)await fxWipe(n);fxHolo(n);}
   function jClear(){if(WSL)slots.delete(WSL);J.nodes.forEach(n=>{if(n.osl)slots.delete(n.osl);});J.pk=null;J.col=null;J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
   // Preset einer anderen Form lesen, ohne das bearbeitete Pokémon zu wechseln (für Form-Stationen)
   async function buildP(id){const art=await getPair(id,'art'),old=perGet(id);let g,Fr,FA=null;
@@ -10324,14 +10348,15 @@ T0=n.role==='custom'?TT(v,src):null;
         const r=Q?await withP(Q,()=>render(t.f,t.s,t.r,v)):await render(t.f,t.s,t.r,v);if(!r)continue;
         let ro=null,os=null;if(o.wp&&t.r==='custom')try{ro=Q?await withP(Q,()=>render(t.f,t.s,'orig')):await render(t.f,t.s,'orig');}catch(e){}   // Wischer: Original derselben Quelle
         if(o.wp&&t.r==='orig')try{os=Q?await withP(Q,()=>render(t.f,t.s,'shiny')):await render(t.f,t.s,'shiny');}catch(e){}   // v591: Original ◐ Shiny in einer Station
-        L.push({name:stStage(o),col:t.r==='orig'?'#ffffff':t.r==='shiny'?'#fdd835':'#d9b8ff',cls:t.r==='orig'?'o':t.r==='shiny'?'s':'c',src:t.s,role:t.r,Q,v,r,side:!!o.side,ro,os,
+        const pr=L[L.length-1],dr=!!(o.dr&&t.r==='custom'&&pr&&pr.pf===t.f&&pr.src===t.s);if(dr){ro=null;if(pr.os)pr.osTap=true;}   // v642
+        L.push({pf:t.f,dr,name:stStage(o),col:t.r==='orig'?'#ffffff':t.r==='shiny'?'#fdd835':'#d9b8ff',cls:t.r==='orig'?'o':t.r==='shiny'?'s':'c',src:t.s,role:t.r,Q,v,r,side:!!o.side,ro,os,
           snd:t.r==='orig'?null:t.r==='shiny'?'shiny':isPx(t.s)?'pop':'custom'});}catch(e){}}
     return L;}
 
   /* ---------- Ablauf ---------- */
   let STEPS=[],FIN=[];
   function steps(){if(!P)return[];const st=[];
-    if(!J.nodes.length)return st;st.push({a:'j0',l:J.nodes[0].name});for(let i=1;i<J.nodes.length;i++)st.push({a:'jl',to:i,l:'→ '+J.nodes[i].name});if(!colOn()&&J.nodes.length>1)st.push({a:'jfin',l:'Überblick'});
+    if(!J.nodes.length)return st;J.nodes.forEach((n,i)=>{st.push(!i?{a:'j0',l:n.name}:n.dr?{a:'jd',to:i,l:'◐ '+n.name}:{a:'jl',to:i,l:'→ '+n.name});if(n.osTap)st.push({a:'js',to:i,l:'◐ Shiny'});});if(!colOn()&&J.nodes.length>1)st.push({a:'jfin',l:'Überblick'});
     return st;}
   async function preload(){const src=srcOf(P.id);const jobs=[render(P.id,src,'orig'),render(P.id,src,'shiny').catch(()=>null)];P.vars.forEach(v=>jobs.push(render(P.id,src,'custom',v)));await Promise.all(jobs);
     jClear();{jBuild(await jNodes());if(S.pal){const cA=await surfCounts('art').catch(()=>null);for(const n of J.nodes){n.cntA=cA;n.cnt=n.Q?await withP(n.Q,()=>surfCounts(n.src)).catch(()=>null):n.src==='art'?cA:await surfCounts(n.src).catch(()=>null);}}}}
@@ -10340,18 +10365,20 @@ T0=n.role==='custom'?TT(v,src):null;
   async function runStep(i){const s=STEPS[i],src=srcOf(P.id);hint.style.display='none';
     if(i===0){bgStart();T.stage.classList.toggle('cs-camon',camOn());if(camOn())T.clipPeek(true);}
     if(s.a==='j0'){if(S.trans!=='cloud')lqGL.warm();J.on=true;wcv.style.display='block';main.classList.add('gone');J.nodes.forEach(n=>{show(n.s,n.r);n.vis=0;n.ring=0;osReset(n);});J.camY=0;J.camX=0;J.fit=0;J.labs=0;J.num=0;J.lines=[];
-      const n0=J.nodes[0];colInit(T.clipMon&&T.clipMon()&&!camOn()?900:150);jDraw();   // v628: Kreise lösen die Frage ab
+      const n0=J.nodes[0];colInit(T.clipMon&&T.clipMon()&&!camOn()?900:150);if(J.col&&n0.cls==='o'&&J.nodes[1]&&J.nodes[1].dr)J.col.t0=Infinity;jDraw();   // v628: Kreise lösen die Frage ab
       if(T.clipMon&&T.clipMon()){let ok=false;try{ok=await jIntro(n0,()=>T.clipHide());}catch(e){console.error(e);}if(!ok)T.clipHide();   // Clip-Wechsel „🔥 Pokémon“
         snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);if(!ok)await jShow(n0,700);punch(1);colFirst(n0);palGrow(n0);await fxLand(n0);return;}
       snd(n0.cls==='o'?'reveal':n0.snd||'pop');if(n0.cls!=='o')sparkle(22);setLab(n0.cls==='s'?'Shiny <span class="st">✦</span>':n0.name,n0.cls);await jShow(n0,700);punch(1);colFirst(n0);palGrow(n0);await fxLand(n0);return;}
     if(s.a==='jl'){const n=J.nodes[s.to];labEl.style.visibility='hidden';await (S.trans==='cloud'?jLeg:jLiquid)(s.to-1,s.to);punch(n.cls==='o'?0.6:1);if(n.snd)snd(n.snd);if(n.cls!=='o')sparkle(n.cls==='c'?30:22);
       setLab(n.cls==='s'?'Shiny <span class="st">✦</span>':n.name,n.cls);palGrow(n);if(colOn()&&s.to===J.nodes.length-1)bgEnd();await fxLand(n);return;}
+    if(s.a==='js')return fxOS(J.nodes[s.to],1);
+    if(s.a==='jd'){await jDirect(J.nodes[s.to-1],J.nodes[s.to]);if(colOn()&&s.to===J.nodes.length-1)bgEnd();fxHolo(J.nodes[s.to]);return;}
     if(s.a==='jfin'){await jFinale(false);J.nodes.filter(n=>n.cls==='c').forEach((n,i)=>fxHolo(n,i*140));return;}
   }
   // Vorher/Nachher-Wischer (1,53 s) zählt in die „Pause nach jedem Schritt“ (v578, Nutzer: nach dem Wischer dauerte es zu lang bis zur nächsten Station)
-  const wpMs=k=>{const n=J.nodes[k];return !n?0:n.os?1900:n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
+  const wpMs=k=>{const n=J.nodes[k];return !n||n.osTap?0:n.os?1900:n.cls==='c'&&n.ro?1530:0;},pauseSec=()=>{const e=T.$('autoSec');return e?(+e.value||0):1.4;};
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
-    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?(camOn()?830:1400):720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:lqMs()+40)+wp(s.to);if(s.a==='jfin')return 1150;return 0;},
+    estimate:i=>{const s=STEPS[i];if(!s)return 0;const wp=k=>Math.max(0,wpMs(k)-pauseSec()*1000);if(s.a==='j0')return (T.clipMonSel&&T.clipMonSel()?(camOn()?830:1400):720)+wp(0);if(s.a==='jl')return (S.trans==='cloud'?2200:lqMs()+40)+wp(s.to);if(s.a==='js'||s.a==='jd')return DRT;if(s.a==='jfin')return 1150;return 0;},
     pause:i=>{const s=STEPS[i];if(!s||(s.a!=='j0'&&s.a!=='jl'))return null;const w=wpMs(s.a==='j0'?0:s.to)/1000;return w?Math.max(0,pauseSec()-w):null;},   // v578: Wischer läuft in der Pause mit
     reset:async()=>{bgStop(.3);T.stage.classList.remove('cs-camon');if(S.cam)T.clipPeek(false);clearStage();layout();setTitle();hint.style.display='';
       if(!P){STEPS=[];MAIN.r=null;MAIN.dirty=true;setLab('');return;}
@@ -10617,7 +10644,7 @@ T0=n.role==='custom'?TT(v,src):null;
     return [id,S.bdM||'sil',v?JSON.stringify([v.t,v.ts&&v.ts.art]):'x',M?M.F.length:0].join('|');}
   function bdWarm(){if(!S.bd||!P||BD.busy)return;let k;try{k=bdKey();}catch(e){return;}if(k===BD.key&&BD.im)return;
     BD.busy=true;bdPrep().then(()=>{BD.key=k;}).catch(e=>console.error(e)).finally(()=>{BD.busy=false;});}
-  function bdCheck(){const v=bdVid(),vis=!!(S.bd&&P&&(BD.arr||v&&!v.hidden&&!v.classList.contains('off')));bdLayApply();
+  function bdCheck(){const v=bdVid(),vis=!!(S.bd&&P&&(BD.arr||v&&!qStart()&&!v.hidden&&!v.classList.contains('off')));bdLayApply();
     BD.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';BD.el.classList.toggle('on',vis);
     if(vis&&!BD.on){BD.on=true;const ttl2=BD.el.querySelector('.cs-title');ttl2.querySelector('.n').textContent=(S.title||'').trim()||nm(HM());ttl2.querySelector('.s').textContent='Custom-Shiny';
       bdWarm();bdPaint(NOW());if(!BD.raf)BD.raf=RAF(bdLoop);}
@@ -10647,7 +10674,7 @@ T0=n.role==='custom'?TT(v,src):null;
     let k=HQ.prev?1:Math.max(0,Math.min(1,(t-0.05)/0.45));if(k===HQ.lt)return;HQ.lt=k;
     const b=popB(k),i=HQ.el.firstChild;i.style.opacity=Math.min(1,k*3);i.style.transform=`translateX(-50%) rotate(${-4+3*(1-Math.min(1,k*1.4))}deg) scale(${b})`;}
   function hqLoop(){if(!HQ.on){HQ.raf=0;return;}hqPaint();HQ.raf=RAF(hqLoop);}
-  function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!v.hidden&&!v.classList.contains('off')));
+  function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!qStart()&&!v.hidden&&!v.classList.contains('off')));
     HQ.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';HQ.el.classList.toggle('on',vis);
     if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=RAF(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;
       if(S.col&&P&&v&&!v.hidden&&v.classList.contains('off')){const i=HQ.el.firstChild,my=i.offsetTop+i.offsetHeight/2;HQ.el.style.setProperty('--hc',my+'px');HQ.el.classList.add('bye');HQ.bye=NOW();
@@ -10779,7 +10806,7 @@ T0=n.role==='custom'?TT(v,src):null;
       if(J.on)x.drawImage(wcv,0,0,W,H);vxLab(x,now);x.restore();
       if(keep){x.save();x.globalAlpha=ca;x.drawImage(keep,0,0);x.restore();}}
     const ba=fd?ca:cam?1:0;x.save();
-    if(S.bd&&BD.im&&ba>0&&!BQ.fly){x.globalAlpha=ba;if(S.bdA===2){if(BD.on||fd)vxBq(x,o.ly,t,1080,1920);}
+    if(S.bd&&BD.im&&ba>0&&!BQ.fly&&!o.qs){x.globalAlpha=ba;if(S.bdA===2){if(BD.on||fd)vxBq(x,o.ly,t,1080,1920);}
       else if(S.bdA===1&&!BD.baFail){if(BA.cv.width>1)x.drawImage(BA.cv,0,parseFloat(BA.cv.style.top)*2,1080,parseFloat(BA.cv.style.height)*2);}
       else{x.scale(2,2);vxBd0(x,W,H);}}
     x.restore();
@@ -10814,7 +10841,7 @@ T0=n.role==='custom'?TT(v,src):null;
           if(S.bd&&(!BD.im||BD.key!==bdKey())){for(let k=0;k<200&&BD.busy;k++)await HBW.sleep(50);const k=bdKey();if(!BD.im||BD.key!==k){await bdPrep();BD.key=k;}}
           const L=[];J.nodes.forEach(n=>[n.r,n.ro,n.os].forEach(r=>{if(r&&r.live&&!L.includes(r.live))L.push(r.live);}));L.forEach(q=>{if(q.n.k<0)PEND.add(q);});
           for(let k=0;k<300&&L.some(q=>q.n.k<0||q.busy);k++)await HBW.sleep(50);if(L.some(q=>q.n.k<0))throw new Error('Ein 3D-Modell ließ sich nicht laden');
-          if(S.trans!=='cloud')lqGL.warm();VX.pat=T.$('bgSel').value==='dark'?null:await thPat(T.light());o.ly=document.createElement('canvas');o.ly.width=1080;o.ly.height=1920;if(S.hq)o.q=vxText(1080,1920);
+          if(S.trans!=='cloud')lqGL.warm();VX.pat=T.$('bgSel').value==='dark'?null:await thPat(T.light());o.ly=document.createElement('canvas');o.ly.width=1080;o.ly.height=1920;o.qs=qStart();if(S.hq&&!o.qs)o.q=vxText(1080,1920);
           VX.t0=performance.now();VX.t=0;VX.fl=null;CK.tm=[];CK.rf=[];vxAudio(ac);CK.t=VX.t0;L.forEach(q=>q.next=0);slots.forEach(s=>s.t=0);
           BD.on=false;BA.sk=-1;BA.lt=null;BQ.g=0;BQ.fly=false;HQ.on=HQ.snd=false;HQ.lt=-1;HQ.bye=0;HQ.el.classList.remove('bye');sim.start();},
         step:t=>vxStep(t,t>=dur),draw:(x,t)=>vxDraw(x,t,o),

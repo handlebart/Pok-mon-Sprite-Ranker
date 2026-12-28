@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 28.12.2026 · letzte ausgelieferte Version: **641**
+Stand: 28.12.2026 · letzte ausgelieferte Version: **642**
 
 ## 1. Was ist handlebart?
 
@@ -317,7 +317,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v641)
+## 5. Zuletzt geändert (v497–v642)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -517,6 +517,12 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Test: `test/vx3.py ag|sz|ring [Zeiten]` hält das Rechnen an und legt Bühne | Videobild | Unterschied nebeneinander ab (`HB_MOOD` für Stimmungen, `HB_FULL=1` prüft die ganze Datei, `HB_FPS`). **Offen:** Rechenzeit, Schriftlage und Ton am iPhone.
 
 - **v641:** Custom-Shiny „Sammelt sich“ (Wunsch des Nutzers): Die Mini-Kreise tragen ihre **Nummern von Anfang an** (erscheinen zusammen mit den „?“-Kreisen), damit er in den Kommentaren nach der Nummer fragen kann. Der letzte Schritt „Nummern“ (v629) entfällt, der Ablauf endet mit der letzten Station; eine alte Zeit dafür wird ignoriert. Musik klingt nach der letzten Station aus. Anlass: Zuschauer springen in der letzten Sekunde ab, sobald nach dem letzten Custom noch etwas kommt (Wattzapf ~57 → 35 %). Test: `test/col1.py`, `test/colb1.py`.
+
+- **v642:** Custom-Shiny: **◐ Direkt enthüllen** (Karten-Menü ⋯ einer Custom-Karte, `o.dr` im Stationseintrag, Standard aus; Idee des Nutzers für einen schnelleren Start: „Metagross hat echt ein geiles Shiny, aber was, wenn es so aussehen würde?“ – erstes Custom nach 3–4 s, also vor dem Knick bei 0:04–0:07). Die Station wischt auf eigenen Tipp an Ort und Stelle über die vorige herein (`jDirect`, Schritt `jd`, 0,7 s, kein Liquid). Nur wenn die vorige Station dasselbe Pokémon **und dieselbe Quelle** zeigt (`drOf`), sonst normaler Übergang + Hinweis im Menü. Schließt „◐ Vorher/Nachher“ auf derselben Karte aus.
+  - Hat die Karte davor „◐ Mit Shiny“, wird deren Wischer zum **eigenen Schritt** (`js`, `n.osTap`): Tipps Original → Shiny → Custom. Ohne direkt enthüllte Karte danach läuft er weiter von allein.
+  - **Direktstart** (`qStart()`: erste Karte Original, zweite direkt enthüllt): Frage, Abzeichen und Silhouetten-Kreis bleiben in diesem Short aus (Schalter unverändert), die Mini-Kreise („Sammelt sich“) erscheinen erst mit dem ersten Custom – Kreis 1 gleich gefüllt.
+  - Beide Stationen teilen sich einen Platz (`jPlace`); im Überblick „Am Ende“ rücken sie auseinander. „Video erstellen“ kann es auch.
+  - Test: `test/ds1.py <video.webm ≥ 14 s> [cam 0|1] [sammeln 0|1] [liquid|cloud] [pal 0|1]`, `test/vx2.py <clip.mp4> direkt`.
 
 ## 6. Entscheidungen und Gründe
 
