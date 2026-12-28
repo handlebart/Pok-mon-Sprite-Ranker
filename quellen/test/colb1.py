@@ -13,10 +13,10 @@ async def main():
     I="()=>/^(Bereit|Weiter|Fertig|Schritt|\\d)/.test(document.getElementById('shiny-stepInfo').textContent)&&!document.getElementById('shiny-reset').disabled";await pg.wait_for_function(I,timeout=90000)
     await pg.evaluate("()=>{const b=[...document.querySelectorAll('#shinyView button')].find(x=>x.textContent.includes('Bunt'));b&&b.click();}");await pg.wait_for_timeout(1800)
     s=pg.locator('#shinyView .hbw-stage');tag=f"colb_{A[0] or 'h'}_{TR}_{''.join(map(str,SD))}";print(await pg.inner_text('#shiny-stepInfo'))
-    for i in range(6):
+    for i in range(5):
       await pg.evaluate("()=>document.getElementById('shiny-next').click()");await pg.wait_for_timeout(300);await pg.wait_for_function("()=>!document.getElementById('shiny-reset').disabled",timeout=60000);await pg.wait_for_timeout(900);await s.screenshot(path=SHOTS+f'/{tag}_{i}.png')
     print(await pg.inner_text('#shiny-stepInfo'))
-    if 'Fertig (6/6)' not in await pg.inner_text('#shiny-stepInfo'):F.append('nicht fertig')
+    if 'Fertig (5/5)' not in await pg.inner_text('#shiny-stepInfo'):F.append('nicht fertig')
     # Anordnen: zwei Finger = Größe, danach Schrift verschieben → Kreise bleiben
     await pg.evaluate("()=>document.getElementById('shiny-colArr').click()");await pg.wait_for_timeout(300)
     await pg.evaluate("""()=>{const t=document.querySelector('#shinyView .hbw-stage'),R=t.getBoundingClientRect(),f=(y,id,x,k)=>(k==='pointerdown'?t:document).dispatchEvent(new PointerEvent(k,{pointerId:id,clientX:R.left+x,clientY:R.top+y,bubbles:true,cancelable:true}));
@@ -30,7 +30,7 @@ async def main():
       a0=await pg.evaluate(TOP)
       await pg.evaluate("()=>{const r=document.getElementById('shiny-hqY')||[...document.querySelectorAll('#shinyView input[type=range]')].find(x=>/hqY/i.test(x.id));r.value=30;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}));}")
       await pg.wait_for_timeout(2600);await pg.evaluate("()=>document.getElementById('shiny-reset').click()");await pg.wait_for_timeout(1500);await pg.wait_for_function("()=>!document.getElementById('shiny-reset').disabled")
-      for i in range(6):await pg.evaluate("()=>document.getElementById('shiny-next').click()");await pg.wait_for_timeout(300);await pg.wait_for_function("()=>!document.getElementById('shiny-reset').disabled",timeout=60000)
+      for i in range(5):await pg.evaluate("()=>document.getElementById('shiny-next').click()");await pg.wait_for_timeout(300);await pg.wait_for_function("()=>!document.getElementById('shiny-reset').disabled",timeout=60000)
       await pg.wait_for_timeout(900);a1=await pg.evaluate(TOP);print('Oberkante vor/nach Schrift-Verschieben',a0,a1,'hqY',await pg.evaluate("()=>JSON.parse(localStorage.getItem('hbw-shiny')).hqY"))
       if abs(a0-a1)>.006:F.append('Kreise folgen noch der Schrift')
     print('Fehler:',e,F);print('FEHLER' if e or F else 'OK');sys.exit(1 if e or F else 0)
