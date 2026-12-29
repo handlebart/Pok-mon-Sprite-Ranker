@@ -462,7 +462,7 @@
       if(tt){x.save();x.translate(Wd*.06,202);x.scale(.88,.88);}
       // Zelle
       const n=c.length,X0=60,Y0=n===1?566:520,CW=960,CH=n===1?770:760;   // v649 Einzelfall: Pokémon frei in der Zelle, Ball + Delikt als eigene Zeile darunter
-      x.save();x.shadowColor=l?'rgba(40,44,60,.45)':'rgba(255,190,60,.45)';x.shadowBlur=80;x.fillStyle='#14161b';x.fillRect(X0,Y0,CW,CH);x.restore();
+      x.save();x.shadowColor=l?'rgba(40,44,60,.45)':'rgba(255,81,64,.5)';x.shadowBlur=80;x.fillStyle='#14161b';x.fillRect(X0,Y0,CW,CH);x.restore();
       const g=x.createRadialGradient(Wd/2,Y0+CH*.45,30,Wd/2,Y0+CH*.45,CW*.6);g.addColorStop(0,'#6b7382');g.addColorStop(1,'#23262e');x.fillStyle=g;x.fillRect(X0,Y0,CW,CH);
       x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=5;for(let i=1;i<6;i++){x.beginPath();x.moveTo(X0,Y0+i*CH/6);x.lineTo(X0+CW,Y0+i*CH/6);x.stroke();}
       const PX=n===1?[540]:n===2?[310,770]:[225,540,855],ord=n===3?[1,0,2]:c.map((_,i)=>i);
@@ -476,7 +476,7 @@
           bar(0,36,'#22242a');bar(0,24,'#7f8a9a');bar(-1,15,'#b4bece');bar(-4,6,'#e8edf4');}
       }else {const N=9;for(let i=0;i<N;i++){const bx=X0+34+i*(CW-68)/(N-1);x.fillStyle='#22242a';x.fillRect(bx-18,Y0,36,CH);const bg=x.createLinearGradient(bx-12,0,bx+12,0);bg.addColorStop(0,'#9aa5b5');bg.addColorStop(.3,'#e2e8f0');bg.addColorStop(1,'#6b7585');x.fillStyle=bg;x.fillRect(bx-12,Y0,24,CH);}}
       for(const y of[Y0-22,Y0+CH-26]){x.fillStyle='#22242a';x.fillRect(X0-14,y-6,CW+28,60);x.fillStyle='#5b626e';x.fillRect(X0-8,y,CW+16,48);x.fillStyle='#d3dae4';for(let i=0;i<8;i++){x.beginPath();x.arc(X0+88+i*112,y+24,8,0,7);x.fill();}}
-      word($('thA').value.toUpperCase(),Wd/2,n===1?196:205,220,'#ffd628',-3,Wd*.9);word($('thB').value.toUpperCase(),Wd/2,n===1?404:400,n===1?112:120,'#ffffff',-3,Wd*(n===1?.8:.88));
+      word($('thA').value.toUpperCase(),Wd/2,n===1?196:205,220,'#ff5140',-3,Wd*.9);word($('thB').value.toUpperCase(),Wd/2,n===1?404:400,n===1?112:120,'#ffffff',-3,Wd*(n===1?.8:.88));
       // Bälle auf dem unteren Balken + Delikt
       const ball=(i,cx,cy,bs)=>{x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=22;x.shadowOffsetY=10;x.drawImage(B[i*2],cx-bs/2,cy-bs/2,bs,bs);x.restore();x.drawImage(B[i*2+1],cx-bs/2,cy-bs/2,bs,bs);};
       if(n===1){const s=c[0].d?c[0].d.toUpperCase()+'?':'',bs=330,gap=4,y=Y0+CH+176;x.font="100px Bangers, 'Luckiest Guy', system-ui";

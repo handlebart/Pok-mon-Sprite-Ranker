@@ -2155,7 +2155,7 @@ async function thDraw1(){
   const sect=(d0,d1)=>{cx.beginPath();cx.arc(C[0],C[1],Ro,(d0-90)*Math.PI/180,(d1-90)*Math.PI/180);cx.arc(C[0],C[1],Ri,(d1-90)*Math.PI/180,(d0-90)*Math.PI/180,true);cx.closePath();};
   const line=L?'#4a4e5c':'#ffffff';
   // Schein + dunkle Scheibe
-  cx.save();cx.shadowColor=L?'rgba(90,95,120,.35)':'rgba(255,255,255,.45)';cx.shadowBlur=90;cx.fillStyle=L?'rgba(255,255,255,.75)':'rgba(30,31,36,.92)';cx.beginPath();cx.arc(C[0],C[1],Ro,0,Math.PI*2);cx.fill();cx.restore();
+  cx.save();cx.shadowColor=L?'rgba(90,95,120,.35)':'rgba(69,224,138,.5)';cx.shadowBlur=90;cx.fillStyle=L?'rgba(255,255,255,.75)':'rgba(30,31,36,.92)';cx.beginPath();cx.arc(C[0],C[1],Ro,0,Math.PI*2);cx.fill();cx.restore();
   // vier Ringe (Rot außen → Grün innen) als Rahmen – nur Video; in Shorts dreht sich nichts um den Teamer (v624)
   if(vid)RINGS.forEach((g,i)=>{cx.lineWidth=10*k*1.4;cx.strokeStyle=g.c;cx.globalAlpha=0.95;cx.beginPath();cx.arc(C[0],C[1],Ro+(4-i)*16*k*1.4,0,Math.PI*2);cx.stroke();});cx.globalAlpha=1;
   for(let i=0;i<6;i++){const m=sel[i],d0=i*60,d1=d0+60;
@@ -2179,7 +2179,7 @@ async function thDraw1(){
   cx.save();cx.fillStyle=L?'rgba(255,255,255,.9)':'rgba(20,21,26,.9)';cx.beginPath();cx.arc(C[0],C[1],Ri-6*k,0,Math.PI*2);cx.fill();
   cx.setLineDash([14*k*1.3,11*k*1.3]);cx.lineWidth=4*k*1.3;cx.strokeStyle=line;cx.globalAlpha=0.7;cx.beginPath();cx.arc(C[0],C[1],Ri-22*k,0,Math.PI*2);cx.stroke();cx.restore();
   {const n=sel.length,fs=118*k;cx.save();cx.font=`${fs}px Bangers, system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=fs*0.16;cx.strokeStyle='#000';
-    cx.strokeText(n+'/6',C[0],C[1]+fs*0.05);cx.fillStyle='#fdd835';cx.fillText(n+'/6',C[0],C[1]+fs*0.05);cx.restore();}
+    cx.strokeText(n+'/6',C[0],C[1]+fs*0.05);cx.fillStyle='#45e08a';cx.fillText(n+'/6',C[0],C[1]+fs*0.05);cx.restore();}
   // Schrift im Kanal-Stil (wie Custom-Shiny)
   const T1=(st.t||$('pName').value||'Themen-Team').toUpperCase(),T2=(st.s||'Themen-Team').toUpperCase();
   const word=(s2,x,y,max,fill,rot,maxW)=>{cx.save();cx.font=`${max}px Bangers, 'Luckiest Guy', system-ui`;let w=cx.measureText(s2).width,fs=max;if(w>maxW){fs=max*maxW/w;cx.font=`${fs}px Bangers, 'Luckiest Guy', system-ui`;}
@@ -2193,7 +2193,7 @@ async function thDraw1(){
     return best.f>fit(s2,max,maxW)?best.l:[s2];};
   {const X=vid?470:W/2,mW=vid?800:W*0.88,m1=vid?170:200,L1=lines(T1,m1,mW),two=L1.length>1,f1=Math.min(tt?(two?130:185):m1,...L1.map(l=>fit(l,m1,mW))),f2=vid?100:tt&&two?95:118;
     const hT=L1.length*f1*0.92+f2*1.05,y0=vid?H/2-hT/2+f1*0.46:tt?(two?350:392):(two?165:215);
-    L1.forEach((l,i)=>word(l,X,y0+i*f1*0.92,f1,'#ffd628',-3,mW));
+    L1.forEach((l,i)=>word(l,X,y0+i*f1*0.92,f1,'#45e08a',-3,mW));
     word(T2,X,y0+(L1.length-1)*f1*0.92+f1*0.5+f2*0.75,f2,'#ffffff',-3,mW*0.9);}
   const blob=await new Promise(res=>c.toBlob(res,'image/png'));if(!blob)throw new Error('png');
   const fn=`thumbnail-${tt?'tiktok-':''}${(st.t||$('pName').value||'team').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`;TH.file=new File([blob],fn,{type:'image/png'});

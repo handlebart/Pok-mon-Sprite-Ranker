@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 29.12.2026 · letzte ausgelieferte Version: **649**
+Stand: 29.12.2026 · letzte ausgelieferte Version: **650**
 
 ## 1. Was ist handlebart?
 
@@ -119,7 +119,7 @@ cd test && python3 cs15.py            # weitere: vx3.py ag 0.2,3 (Video-Export),
   - **Bälle = Urteile:** Bewährungsball („Gelbe Karte“, Pokémon lugt nochmal heraus), Knastball (wackelt 3×), Hochsicherheitsball (Rotlicht, Sirene, schwer), Freispruchball (lässt das Pokémon mit Konfetti wieder frei; hängt am Ende vor dem Gitter). Originale in `quellen/hbw/agball/` (`baelle.py` zeichnet sie). **`knast.png` ist vom Nutzer abgenommen – nicht verändern.** Verkleinert und in Unterteil + Deckel zerlegt mit `python3 hbw/agdata.py <special-elite.woff2>` (Schrift aus npm `@fontsource/special-elite`, Apache 2.0).
   - **Gen-5-Pixel-Sprites auf der Bühne (v621, Wunsch des Nutzers):** Startbild, Gitter, Ausbruch und Freispruch-Sprung zeigen das animierte Gen-5-Sprite, **die Akte (samt Einsaugen aus dem Foto) weiter das Artwork**; Bedienfeld ebenfalls Artwork. **Seit v622 wählbar** („Pokémon als“ unter Angeklagte bzw. Thumbnail): Bühne `S.px` (Standard Pixel), Thumbnail `S.th.px` (Standard Artwork); Akte immer Artwork. Test: `test/agpx2.py`. Quelle `versions/generation-v/black-white/animated/<Nr>.gif` im PokéAPI-Sprite-Archiv: für alle 1–1025 vorhanden (ab #650 von Fans gezeichnet), nur Xerneas #716 hat kein GIF → Standbild `black-white/716.png`, sonst Rückfall Artwork (`loadPx`, `PX`, `pk(…,px,kM)`). Pixelgröße angeglichen: höchstens 1,5× so groß wie beim feinsten Sprite der Gruppe. Test: `test/agpx.py` (Netz nötig).
   - **✥ Anordnen** (Überschrift, Gitter + Pokémon, Akte + Ball) in `S.lay` wie beim Szenario-Team. Grundlage auf Brusthöhe (51–82 %), frei von den YouTube-Zonen.
-  - **🖼 Thumbnail** im Kanal-Stil: Muster, „ANGEKLAGT!“ gelb + Zeile weiß, Pokémon in der Zelle, Bälle + Delikte darunter, unten frei fürs Gesicht; alle oder ein einzelnes, dunkel/hell; Texte je Prozess gemerkt (`th`).
+  - **🖼 Thumbnail** im Kanal-Stil: Muster, „ANGEKLAGT!“ rot (seit v650) + Zeile weiß, Pokémon in der Zelle, Bälle + Delikte darunter, unten frei fürs Gesicht; alle oder ein einzelnes, dunkel/hell; Texte je Prozess gemerkt (`th`).
   - Grundgerüst-Option `clipPre:true` (nur mit `clipBg`): Einblendungen sind schon vor dem ersten Tipp sichtbar. Andere Tools unverändert.
   - Test: `test/ag1.py flow|edit|clip [video.webm ≥ 36 s]` (`HB_BANGERS`, `HB_SPRITES` = Ordner mit Artworks). Offen: Rückmeldung des Nutzers vom iPhone (Tempo, Ton, Lesbarkeit).
 - **Ton aus Video** (`ton`, seit v632, Hauptmenü, Wunsch des Nutzers): Der Ton aus seinem Kurzbefehl (M4A) knisterte, das Originalvideo nicht; er bearbeitet den Ton vor dem Schnitt in **Cubasis**. Das Tool **kopiert die AAC-Spur unverändert** in eine M4A (kein Neu-Kodieren): liest nur `moov` und die Tonstücke per `File.slice`, schreibt `ftyp/moov/mdat` neu (Edit-Liste übernommen, `esds` auch aus dem QuickTime-`wave`-Kasten, `co64`, bei mehreren Tonspuren die erste mit AAC → iPhone-Raumklang `apac` wird übersprungen). Mehrere Videos auf einmal, Probehören, Teilen einzeln/alle. Nichts wird gespeichert. **Unkomprimierter Ton (PCM, seit v633)** → WAV mit denselben Tonwerten (`pcmOf`, `wavEdit`; 16/24/32 Bit, Float, beide Byte-Reihenfolgen): Der Nutzer filmt mit der **Blackmagic-Camera-App + Shure SM7B**, die App kann PCM oder AAC speichern. Andere Formate → Meldung. Test: `test/ton1.py <videos …>` (Pakete und dekodierter Ton bitgleich; 4,7-GB-Datei geprüft). Offen: Rückmeldung iPhone + Cubasis-Import.
@@ -324,7 +324,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v649)
+## 5. Zuletzt geändert (v497–v650)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -544,6 +544,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v648:** Angeklagt: Die Schlussfrage erscheint schon zusammen mit der Strafe (Trio: mit der letzten) statt erst mit dem Gitter (Nutzer: seit v647 zu kurz zu sehen) und bleibt bis zum Ausbruch. Schritte und getippte Zeiten unverändert. Test: `test/ag2.py`.
 
 - **v649:** Angeklagt-Thumbnail mit nur einem Pokémon (Einzelfall oder „Nur …“) neu angeordnet (Nutzer: „etwas gequetscht“): Pokémon kleiner und frei in der Zelle, mittlere Gitterstäbe nach außen gebogen (Gesicht frei), Ball + Delikt als eigene Zeile unter der Zelle statt auf dem Pokémon (lange Delikte mit Leerzeichen zweizeilig). Trio: nur die Delikte unter den Bällen etwas schmaler. Test: `test/agtt1.py`.
+
+- **v650:** Thumbnails: **jedes Format hat eine eigene Schriftfarbe** (Idee des Nutzers, im Kanal-Feed sahen alle gleich aus): Custom-Shiny Gelb `#ffd628` (unverändert, passt zu den schon hochgeladenen), Angeklagt Rot `#ff5140`, Themen-Team/Ringe Grün `#45e08a` (auch „n/6“). Schein um Zelle bzw. Teamer in derselben Farbe. Gilt für alle Thumbnail-Größen; Bühnen unverändert. **Neue Formate mit Thumbnail bekommen eine eigene, noch freie Farbe.** Tests: `agtt1.py`, `rth1.py`, `th1.py`.
 
 ## 6. Entscheidungen und Gründe
 
