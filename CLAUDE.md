@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 29.12.2026 · letzte ausgelieferte Version: **648**
+Stand: 29.12.2026 · letzte ausgelieferte Version: **649**
 
 ## 1. Was ist handlebart?
 
@@ -324,7 +324,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v648)
+## 5. Zuletzt geändert (v497–v649)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -542,6 +542,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v647:** Angeklagt: Beim Ausbruch wechselt die Überschrift schon im Blitz von der Schlussfrage zurück zum Anfangstext (Nutzer-Video Apoquallyp: der Wechsel lag erst 0,3 s vor Schluss, der Loop wirkte unruhig). Danach steht sie ca. 1,7 s ruhig bis zum Neustart. Eigener „Satz beim Ausbruch“ bleibt bis zur Landung der Pokémon stehen. Schritte und getippte Zeiten unverändert. Test: `test/ag2.py`.
 
 - **v648:** Angeklagt: Die Schlussfrage erscheint schon zusammen mit der Strafe (Trio: mit der letzten) statt erst mit dem Gitter (Nutzer: seit v647 zu kurz zu sehen) und bleibt bis zum Ausbruch. Schritte und getippte Zeiten unverändert. Test: `test/ag2.py`.
+
+- **v649:** Angeklagt-Thumbnail mit nur einem Pokémon (Einzelfall oder „Nur …“) neu angeordnet (Nutzer: „etwas gequetscht“): Pokémon kleiner und frei in der Zelle, mittlere Gitterstäbe nach außen gebogen (Gesicht frei), Ball + Delikt als eigene Zeile unter der Zelle statt auf dem Pokémon (lange Delikte mit Leerzeichen zweizeilig). Trio: nur die Delikte unter den Bällen etwas schmaler. Test: `test/agtt1.py`.
 
 ## 6. Entscheidungen und Gründe
 
