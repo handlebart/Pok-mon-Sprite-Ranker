@@ -51,7 +51,7 @@ async def main():
                 await shot(f'{k}a');await pg.wait_for_timeout(1300)
                 assert await J("n=>[...document.querySelectorAll('#angeklagtView .ag-f .pap:not(.x)')].slice(0,n).every(p=>p.classList.contains('op'))",k-2)
                 assert not await J("()=>document.querySelector('#angeklagtView .ag-f').classList.contains('st')")
-            await shot(str(k));print(k,i,on)
+            await shot(str(k));print(k,i,on);q=await J("()=>document.querySelector('#angeklagtView .ag-ti span').textContent");assert q==('War das Urteil gerecht?' if k in(6,7,8) else 'Gehört dieses Pokémon ins Gefängnis?'),(k,q)   # Frage kommt mit der Strafe (v648)
         assert 'Fertig' in i;await click('#angeklagt-reset');await pg.wait_for_timeout(500)
         # Ausbruch: Überschrift kommt schon im Blitz zurück (v647), eigener Satz steht bis nach der Landung, Ende = Überschrift
         T="()=>document.querySelector('#angeklagtView .ag-ti span').textContent"
