@@ -2227,7 +2227,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 646</div>
+  <div id="verTag">Version 647</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -12287,14 +12287,16 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
   async function outRun(){const B=[...bsE.children],P=[...pks.children];
     B.forEach(b=>b.classList.add('wo','fa'));SND.wob();setTimeout(SND.wob,130);setTimeout(SND.wob,250);await W(380);
     B.forEach(b=>{b.classList.remove('wo','fa');b.classList.add('op');});SND.out();T.flash();shake(3.4,620);barE.classList.add('be');labs.classList.remove('on');
-    if(PR().o){setTitle(PR().o,'end');an(ti,[{transform:'scale(1.5)',opacity:0},{transform:'none',opacity:1}],200);}   // v635: kein „Ausbruch!“ mehr – die Schlussfrage bleibt stehen, außer es gibt einen eigenen Satz
+    // v647: Überschrift wechselt schon im Blitz zurück, damit sie am Loop-Punkt längst ruhig steht (vorher erst 0,3 s vor Schluss). Eigener Satz: bleibt bis kurz nach der Landung
+    const own=!!PR().o;if(own){setTitle(PR().o,'end');an(ti,[{transform:'scale(1.5)',opacity:0},{transform:'none',opacity:1}],200);}else W(70).then(()=>setTitle(title()));
     pks.classList.add('on','fr');
     await Promise.all(P.map((p,i)=>{const b=B[i],dx=(b.offsetLeft+b.offsetWidth/2)-(p.offsetLeft+p.offsetWidth/2),dy=(b.offsetTop+b.offsetHeight*.5)-(p.offsetTop+p.offsetHeight/2);
       return an(p,[{transform:`translate(${dx}px,${dy}px) scale(.08)`,filter:'brightness(4)'},{transform:`translate(${dx*.3}px,${dy*.6-p.offsetHeight*.35}px) scale(1.15) rotate(${i%2?7:-7}deg)`,filter:'brightness(1)',offset:.5},{transform:'translateY(0) scale(1.04,.94)',offset:.85},{transform:'none'}],620+i*50,'cubic-bezier(.2,.7,.4,1)');}));
+    const tb=own?Promise.all([an(ti,[{opacity:1},{opacity:0,offset:.5},{opacity:0,offset:.6},{opacity:1}],380,'linear'),W(208).then(()=>setTitle(title()))]):null;
     await W(420);
     // zurück ins erste Bild – Short läuft im Kreis
-    await Promise.all([an(ti,[{opacity:1},{opacity:0}],280,'ease-in'),an(barE,[{transform:'none',opacity:1},{transform:'translateY(60%) rotate(5deg)',opacity:0}],300,'ease-in',{fill:'none'}),an(bsE,[{opacity:1},{opacity:0,transform:'translateY(40%)'}],290,'ease-in')].concat([W(285).then(()=>{barE.className='ag-bars';bsE.className='ag-bs';B.forEach(b=>b.classList.remove('op'));})]));
-    setTitle(title());pks.classList.remove('fr');await an(ti,[{opacity:0},{opacity:1}],160);}
+    await Promise.all([tb,an(barE,[{transform:'none',opacity:1},{transform:'translateY(60%) rotate(5deg)',opacity:0}],300,'ease-in',{fill:'none'}),an(bsE,[{opacity:1},{opacity:0,transform:'translateY(40%)'}],290,'ease-in')].concat([W(285).then(()=>{barE.className='ag-bars';bsE.className='ag-bs';B.forEach(b=>b.classList.remove('op'));})]));
+    pks.classList.remove('fr');}
 
   /* ---------- Ablauf ---------- */
   let STEPS=[];
@@ -12315,7 +12317,7 @@ window.AG_FONT="data:font/woff2;base64,d09GMgABAAAAANAwABAAAAAByUgAAM/RAAEAAAAAA
     <div class="bar"><label style="flex:1 1 100%">Name <input id="angeklagt-t" style="width:100%"></label>
       <label style="flex:1 1 100%">Überschrift am Anfang <input id="angeklagt-q" style="width:100%"></label>
       <label style="flex:1 1 100%">Frage am Ende <input id="angeklagt-f" style="width:100%"></label>
-      <label style="flex:1 1 100%">Satz beim Ausbruch <input id="angeklagt-o" style="width:100%" placeholder="leer = Frage bleibt stehen"></label></div>
+      <label style="flex:1 1 100%">Satz beim Ausbruch <input id="angeklagt-o" style="width:100%" placeholder="leer = gleich wieder die Überschrift"></label></div>
     <p class="hint"># in der Überschrift = Anzahl der Angeklagten.</p>`);
   T.group('Angeklagte',`<div class="bar">Bühne zeigt: <span class="seg" id="angeklagt-pv"></span></div>
     <div class="bar"><label>Pokémon als <select id="angeklagt-px"><option value="1">👾 Pixel-Sprite</option><option value="0">🎨 Artwork</option></select></label></div><p class="hint">In der Akte immer Artwork.</p><div id="angeklagt-cs"></div>`);
