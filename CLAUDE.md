@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 29.12.2026 · letzte ausgelieferte Version: **650**
+Stand: 29.12.2026 · letzte ausgelieferte Version: **651**
 
 ## 1. Was ist handlebart?
 
@@ -324,7 +324,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v650)
+## 5. Zuletzt geändert (v497–v651)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -546,6 +546,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v649:** Angeklagt-Thumbnail mit nur einem Pokémon (Einzelfall oder „Nur …“) neu angeordnet (Nutzer: „etwas gequetscht“): Pokémon kleiner und frei in der Zelle, mittlere Gitterstäbe nach außen gebogen (Gesicht frei), Ball + Delikt als eigene Zeile unter der Zelle statt auf dem Pokémon (lange Delikte mit Leerzeichen zweizeilig). Trio: nur die Delikte unter den Bällen etwas schmaler. Test: `test/agtt1.py`.
 
 - **v650:** Thumbnails: **jedes Format hat eine eigene Schriftfarbe** (Idee des Nutzers, im Kanal-Feed sahen alle gleich aus): Custom-Shiny Gelb `#ffd628` (unverändert, passt zu den schon hochgeladenen), Angeklagt Rot `#ff5140`, Themen-Team/Ringe Grün `#45e08a` (auch „n/6“). Schein um Zelle bzw. Teamer in derselben Farbe. Gilt für alle Thumbnail-Größen; Bühnen unverändert. **Neue Formate mit Thumbnail bekommen eine eigene, noch freie Farbe.** Tests: `agtt1.py`, `rth1.py`, `th1.py`.
+
+- **v651:** Szenario-Team: **🖼 Thumbnail** (Gruppe nach dem Clip, Formatfarbe Himmelblau `#3cc4ff`): Szenario groß (lange Titel zweizeilig), „Wen nimmst du mit?“ weiß, 2–6 Rollen-Karten, unten die Leiste „Überlebenschance: ? %“ (aus, wenn die Überlebenschance aus ist). Karten antippen = auf-/zudecken (`r.tv` je Rolle, Standard im Wechsel, damit nicht alles verraten wird). ▶ YouTube / ♪ TikTok (`S.th.f`), hell/dunkel (`S.th.bg`), Texte je Szenario (`s.th`, nur wenn geändert). Ablauf unverändert. Test: `test/szth1.py`. Offen: Vorlagen Umzug, Banküberfall, Everest und Restaurant haben noch kein Team mit Pokédex-Belegen.
 
 ## 6. Entscheidungen und Gründe
 
