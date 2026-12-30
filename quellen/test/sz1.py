@@ -1,4 +1,4 @@
-# v579/v580: Szenario-Team (Fächer): Demo-Szenario (Einsame Insel), alle Schritte durchgehen, Screenshots je Schritt
+# v653: 19 Tipps, Schriftzug vorab, kein Raster. v579/v580: Szenario-Team (Fächer): Demo-Szenario (Einsame Insel), alle Schritte durchgehen, Screenshots je Schritt
 # Aufruf: python3 sz1.py [video.webm]   (mit Clip: Clip liegt unter den Einblendungen, Probe-Lauf)
 import asyncio,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -14,8 +14,8 @@ async def main():
         await pg.reload();await pg.wait_for_timeout(300);await pg.evaluate("()=>showMainAppView('szenario')");await pg.wait_for_timeout(1200)
         st=pg.locator('#szenarioView .hbw-stage')
         await st.screenshot(path=os.path.join(SHOTS,'sz_prev.png'))
-        r=await pg.evaluate("()=>{const s=document.querySelector('#szenarioView .hbw-stage').getBoundingClientRect(),c=document.querySelector('#szenarioView .sz-grid').getBoundingClientRect();return [(c.left-s.left)/s.width,(c.right-s.left)/s.width,(c.top-s.top)/s.height,(c.bottom-s.top)/s.height]}")
-        print('Raster Vorschau l/r/o/u:',[round(x,3) for x in r]);assert r[1]<=0.83 and r[3]<=0.83
+        T="()=>{const e=document.querySelector('#szenarioView .sz-ti');return [e.className,+getComputedStyle(e).opacity]}"
+        a=await pg.evaluate(T);print('Schriftzug vor dem 1. Tipp:',a);assert a[1]==1
         print('Schritte:',await pg.inner_text('#szenario-stepInfo'))
         k=0
         while not await pg.evaluate("()=>document.getElementById('szenario-next').disabled"):
@@ -25,16 +25,15 @@ async def main():
                 if not await pg.evaluate("()=>document.getElementById('szenario-next').disabled") or 'Fertig' in await pg.inner_text('#szenario-stepInfo'):break
             await pg.wait_for_timeout(300);await st.screenshot(path=os.path.join(SHOTS,f'sz_{k:02d}.png'));k+=1
             c=await pg.evaluate("()=>{const s=document.querySelector('#szenarioView .hbw-stage').getBoundingClientRect(),e=document.querySelector('#szenarioView .sz-fan .sz-c');if(!e)return null;const c=e.getBoundingClientRect();return [(c.left-s.left)/s.width,(c.right-s.left)/s.width,(c.top-s.top)/s.height,(c.bottom-s.top)/s.height]}")
-            if c and 'Fertig' not in await pg.inner_text('#szenario-stepInfo'):assert c[1]<=0.83 and c[3]<=0.82,c
+            if c and k%3!=2 and 'Fertig' not in await pg.inner_text('#szenario-stepInfo'):assert c[1]<=0.83 and c[3]<=0.82,c
             print(k,await pg.inner_text('#szenario-stepInfo'))
-            if 'Fertig' in await pg.inner_text('#szenario-stepInfo'):
-                await pg.wait_for_timeout(1400);await st.screenshot(path=os.path.join(SHOTS,'sz_fan.png'));await pg.wait_for_timeout(1900);await st.screenshot(path=os.path.join(SHOTS,'sz_cnt.png'));await pg.wait_for_timeout(2500);await st.screenshot(path=os.path.join(SHOTS,'sz_end.png'));break
-        print('Raster-Karten:',await pg.evaluate("()=>document.querySelectorAll('#szenarioView .sz-grid .sz-c').length"),'Stapel:',await pg.evaluate("()=>document.querySelectorAll('#szenarioView .sz-stk .sz-c').length"),
-              'Stempel:',await pg.evaluate("()=>document.querySelector('#szenarioView .sz-stamp').className+' '+document.querySelector('#szenarioView .sz-stamp b').textContent"))
-        assert await pg.evaluate("()=>document.querySelector('#szenarioView .sz-stamp b').textContent")=='? %'
-        # Karte rechts nicht unter den YouTube-Knöpfen (rechte 17 %)
-        r=await pg.evaluate("()=>{const s=document.querySelector('#szenarioView .hbw-stage').getBoundingClientRect(),c=document.querySelector('#szenarioView .sz-grid').getBoundingClientRect();return [(c.left-s.left)/s.width,(c.right-s.left)/s.width,(c.top-s.top)/s.height,(c.bottom-s.top)/s.height]}")
-        print('Raster Ende l/r/o/u:',[round(x,3) for x in r]);assert r[1]<=0.83 and r[3]<=0.83
+            if k==1:a=await pg.evaluate(T);assert a[1]==0,a
+            if 'Fertig' in await pg.inner_text('#szenario-stepInfo'):break
+        assert k==19,k   # Szenario + ablegen, 5 × (Karte, umdrehen, ablegen), letzte Karte ohne Ablegen
+        await pg.wait_for_timeout(1800)   # „Fertig“ steht schon da, während die Überlebenschance noch hochschnellt
+        q=await pg.evaluate("()=>[document.querySelectorAll('#szenarioView .sz-stk .sz-c').length,document.querySelectorAll('#szenarioView .sz-fan .sz-c').length,document.querySelectorAll('#szenarioView .sz-fan .bk').length,document.querySelector('#szenarioView .sz-stamp b').textContent]")
+        print('Ende: Stapel, Mitte, verdeckt, Chance:',q);assert q==[6,1,0,'? %']
+        await pg.wait_for_timeout(600);await st.screenshot(path=os.path.join(SHOTS,'sz_end.png'))
         if CLIP:
             await pg.set_input_files('#szenario-cFile',CLIP);await pg.wait_for_timeout(800)
             await pg.evaluate("()=>document.getElementById('szenario-cPlay').click()");await pg.wait_for_timeout(600)

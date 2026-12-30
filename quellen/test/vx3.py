@@ -39,7 +39,7 @@ async def main():
         font=lambda:pg.add_style_tag(content="@font-face{font-family:'Bangers';src:url(data:font/ttf;base64,%s)}"%base64.b64encode(open(os.environ['HB_BANGERS'],'rb').read()).decode()) if os.environ.get('HB_BANGERS') else asyncio.sleep(0)
         nm=names()
         if KEY:
-            n={'ag':15,'sz':14}[W];st=(DU-6)/n if W=='ag' else (DU-8)/n;S={'clips':{N:{'fx':'cut','sw':1,'out':None,'ts':[round(1+i*st,2) for i in range(n)]}}}
+            n={'ag':15,'sz':19}[W];st=(DU-6)/n if W=='ag' else (DU-8)/n;S={'dv653':1,'clips':{N:{'fx':'cut','sw':1,'out':None,'ts':[round(1+i*st,2) for i in range(n)]}}}
             await pg.evaluate("([n,k,s])=>{localStorage.setItem('deNames',JSON.stringify(n));localStorage.setItem(k,JSON.stringify(s))}",[nm,'hbw-'+KEY,S]);await pg.reload();await font()
             if os.environ.get('HB_MOOD'):
                 await pg.evaluate("([k,m])=>{showMainAppView(k);const s=[...document.querySelectorAll('#szenarioView select')].find(x=>[...x.options].some(o=>o.value===m));s.value=m;s.dispatchEvent(new Event('change',{bubbles:true}));s.onchange&&s.onchange({target:s});}",[KEY,os.environ['HB_MOOD']])

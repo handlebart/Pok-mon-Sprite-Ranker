@@ -1,14 +1,18 @@
 /* ===================== SZENARIO-TEAM (seit v579, seit v622 im Hauptmenü) =====================
    Short-Format „Welche Pokémon nimmst du mit …?“: ein Szenario mit festen Rollen (Feuer, Wasser, …),
    je Rolle ein Pokémon. Seit v580 als Fächer: je Rolle eine Karte (Rolle, Pokémon, Beleg), die von rechts unten
-   in die Mitte schwingt; die vorige wandert in den Stapel links unten. Seit v581 ohne Kandidaten, eigene Symbole. Ende: Stapel fächert auf → 2×3-Raster, Stempel „Überlebenschance“ zählt hoch und wird zu „?“.
+   in die Mitte schwingt und dann in den Stapel links unten wandert. Seit v581 ohne Kandidaten, eigene Symbole.
    Kamera-Clip liegt die ganze Zeit UNTER den Einblendungen (HBW.create clipBg).
    v588: Karten kommen verdeckt (Rückseite: Rollen-Symbol + Name) und drehen sich beim nächsten Tipp um; Überlebenschance (Zahl + Leiste)
-   kommt mit der Szenario-Karte und steigt mit jedem Pokémon (Rot → Gelb → Grün), am Ende 100 % → „? %“. Stimmung je Szenario als Option. */
+   kommt mit der Szenario-Karte und steigt mit jedem Pokémon (Rot → Gelb → Grün), am Ende 100 % → „? %“. Stimmung je Szenario als Option.
+   v653 (Nutzer nach dem ersten Dreh): Schriftzug „Pokémon Szenario-Team“ ab Sekunde 0 bis zum ersten Tipp; je Rolle drei Tipps (Karte → umdrehen → ablegen);
+   kein Raster am Ende, das Video endet mit dem Umdrehen der letzten Karte (dabei schnellt die Überlebenschance hoch → „? %“). */
 (function(){
   const {setTimeout,clearTimeout,performance}=window.HBWCK;   // echte Zeit, im Video-Export die künstliche Uhr (clock.js)
-  const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',menu:true,autoSec:1.6,clip:true,clipBg:true,
-    desc:'Welche Pokémon nimmst du mit? Je Rolle schwingt eine Karte in die Mitte, am Ende fächert das Team auf. Nur Shorts.'});
+  // v653: andere Schritte → getippte Zeiten alter Clips passen nicht mehr. Einmalig weglegen (clips652), sonst liefe die Probe mit falschen Zeiten.
+  try{const o=JSON.parse(localStorage.getItem('hbw-szenario')||'{}');if(!o.dv653){if(o.clips&&Object.keys(o.clips).length)o.clips652=o.clips;delete o.clips;o.dv653=1;localStorage.setItem('hbw-szenario',JSON.stringify(o));}}catch(e){}
+  const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',menu:true,autoSec:1.6,clip:true,clipBg:true,clipPre:'der Schriftzug steht schon ab Sekunde 0 da, der 1. bringt die Szenario-Karte',
+    desc:'Welche Pokémon nimmst du mit? Je Rolle eine Karte: erscheinen, umdrehen, ablegen. Nur Shorts.'});
   const E=HBW.esc;
   /* ---------- Vorlagen ---------- */
   const TPL={
@@ -38,13 +42,13 @@
     '🛵':'liefern','💶':'geld','⭐':'stern','❓':'frage'};
   const icK=ic=>ic&&ic.startsWith('i:')?ic.slice(2):null;
   const icon=(ic,cls)=>{const k=icK(ic);return k&&ICO[k]?`<svg class="szi ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k][1]}</svg>`:`<span class="sze ${cls||''}">${E(ic||'')}</span>`;};
-  let S=T.load({list:null,cur:0,lay:{},snd:true,flip:true,th:{}});
+  let S=T.load({list:null,cur:0,lay:{},snd:true,flip:true,th:{},dv653:1});
   if(!Array.isArray(S.list)||!S.list.length){S.list=[demo()];S.cur=0;}
   if(S.cur>=S.list.length)S.cur=0;
   if(!S.lay||typeof S.lay!=='object')S.lay={};if(!S.th||typeof S.th!=='object')S.th={};
   // v581: Emojis der alten Vorlagen auf eigene Symbole umstellen (eigene Emojis bleiben)
   S.list.forEach(s=>{if(EMO[s.ic])s.ic='i:'+EMO[s.ic];(s.roles||[]).forEach(r=>{if(EMO[r.ic])r.ic='i:'+EMO[r.ic];});});
-  const save=()=>T.saveOwn({list:S.list,cur:S.cur,lay:S.lay,snd:S.snd,flip:S.flip,th:S.th});
+  const save=()=>T.saveOwn({list:S.list,cur:S.cur,lay:S.lay,snd:S.snd,flip:S.flip,th:S.th,dv653:1});
   const SC=()=>S.list[S.cur];
 
   /* ---------- Ton (kurz, WebAudio; Ton-Wächter: __dead prüfen) ---------- */
@@ -53,7 +57,7 @@
     const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.25,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05);}catch(e){}}
   // v587 (Nutzer: „Swoosh-Geräusche bei den Karten, nicht dieses ganze Gepiepse“): nur noch gefiltertes Rauschen –
-  // Wusch beim Hereinschwingen, leiser Wusch + Papier-Klapp beim Landen im Stapel, Doppel-Wusch beim Auffächern, dumpfer Stempel.
+  // Wusch beim Hereinschwingen, leiser Wusch + Papier-Klapp beim Landen im Stapel, dumpfer Stempel.
   let NB=null;
   function swoosh(d,f0,f1,v,q,dl){if(!S.snd)return;const c=ac();if(!c)return;try{if(c.state!=='running')c.resume();
     if(!NB||NB.ctx!==c){const n=c.sampleRate*2,bf=c.createBuffer(1,n,c.sampleRate),x=bf.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;NB={ctx:c,b:bf};}
@@ -65,23 +69,22 @@
   const SND={
     fly:()=>swoosh(.55,500,2600,.5,1.1),
     lock:()=>{swoosh(.16,1800,700,.22,.9);swoosh(.07,900,300,.35,.7,.12);},
-    card:()=>{swoosh(.6,400,2200,.45,1);swoosh(.7,600,3000,.5,1.1,1.15);},
     stamp:()=>{swoosh(.18,300,120,.6,.6);tone(70,40,.3,'sine',.35);},
     flip:()=>{swoosh(.3,700,3800,.45,1.2);swoosh(.22,4000,7000,.12,2.5,.18);},
-    q:()=>swoosh(.25,1200,500,.25,.9)};
+    rush:()=>swoosh(.75,300,4200,.5,1),
+    q:()=>{swoosh(.18,300,120,.6,.6);tone(80,42,.32,'sine',.4);}};
 
   /* ---------- Bühne: Fächer ----------
-     Karten drehen um einen Punkt unter der Mitte-Karte: neue Karte kommt von rechts unten, die vorige schwingt nach links
-     und landet klein im Stapel. Ende: Stapel fächert auf und klappt ins Raster, Stempel zählt hoch und wird zu „? %“.
+     Karten drehen um einen Punkt unter der Mitte-Karte: neue Karte kommt von rechts unten, beim Ablegen landet sie klein im Stapel links.
      Vier Elemente sind anordbar (Lage/Größe über CSS-Variablen in left/top/font-size – keine Transforms an den Kästen,
      damit lay() über offsetLeft/Top stimmt; Bewegungen in Ebenen-Pixeln, auch in der skalierten Großansicht). */
   const COL=['#f57c00','#1e88e5','#43a047','#8d6e63','#00897b','#607d8b','#8e24aa','#c62828'];
-  T.layer.innerHTML=`<div class="sz-mood"></div><div class="sz-dim"></div><div class="sz-stk" data-l="stk"></div><div class="sz-fan" data-l="card"></div><div class="sz-grid" data-l="grid"></div>
+  T.layer.innerHTML=`<div class="sz-mood"></div><div class="sz-stk" data-l="stk"></div><div class="sz-fan" data-l="card"></div><div class="sz-ti" data-l="title"><small>Pokémon</small><b>Szenario-Team</b></div>
     <div class="sz-stamp" data-l="stamp"><small>Überlebens&shy;chance</small><b></b><i class="sz-bar"><s></s></i></div>`;
   const L=s=>T.layer.querySelector(s);
-  const fan=L('.sz-fan'),stk=L('.sz-stk'),grid=L('.sz-grid'),stamp=L('.sz-stamp'),dim=L('.sz-dim'),mood=L('.sz-mood');
-  const EL={card:fan,stk,stamp,grid};
-  const LK=['card','stk','stamp','grid'],LN={card:'Karte (Mitte)',stk:'Stapel',stamp:'Überlebenschance',grid:'Team am Ende'};
+  const fan=L('.sz-fan'),stk=L('.sz-stk'),title=L('.sz-ti'),stamp=L('.sz-stamp'),mood=L('.sz-mood');
+  const EL={title,card:fan,stk,stamp};
+  const LK=['title','card','stk','stamp'],LN={title:'Schriftzug',card:'Karte (Mitte)',stk:'Stapel',stamp:'Überlebenschance'};
   const art=id=>HBW.art(id);
   const layGet=k=>S.lay[k]||(S.lay[k]={x:0,y:0,s:1});
   function applyLay(){LK.forEach(k=>{const v=S.lay[k]||{},e=EL[k];e.style.setProperty('--lx',(v.x||0)+'cqw');e.style.setProperty('--ly',(v.y||0)+'cqh');e.style.setProperty('--ls',v.s||1);});}
@@ -132,22 +135,20 @@
     for(let k=0;k<=8;k++){const t=k/8,a=th*t,p=arc(o,a,P);fr.push({transform:pose(el,o,p.x,p.y,o.w*(1+(sc-1)*t),a+(mr-th)*t)});}
     await el.animate(fr,{duration:820,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'}).finished.catch(()=>{});
     if(dec)await Promise.race([dec,window.HBWCK.sleep(300)]);
-    m.style.visibility='';el.remove();if(i>=0)SND.lock();}
-  async function next(el){const old=CUR;CUR=el;const a=toStack(old);await window.HBWCK.sleep(old?140:0);SND.fly();await swingIn(el);await a;}
-  function build(){const s=SC();applyLay();fan.innerHTML='';stk.innerHTML='';grid.innerHTML='';CUR=null;
-    // v582: alle Klassen zurücksetzen – vorher blieb „gone“ am Stapel nach einem Durchlauf hängen → Stapel unsichtbar
-    stk.className='sz-stk';stamp.className='sz-stamp';dim.className='sz-dim';grid.className='sz-grid';fan.className='sz-fan';
+    if(!el.isConnected)return;m.style.visibility='';el.remove();SND.lock();}   // schon zurückgesetzt → nichts mehr tun
+  async function next(el){CUR=el;SND.fly();await swingIn(el);}
+  function build(){const s=SC();applyLay();fan.innerHTML='';stk.innerHTML='';CUR=null;
+    stk.className='sz-stk';stamp.className='sz-stamp';fan.className='sz-fan';title.className='sz-ti on';
     stamp.querySelector('b').textContent='';CHT++;chanceSet(0);
     mood.className='sz-mood'+(s.mood?' m-'+s.mood:'');
-    const n=s.roles.filter(r=>r.p).length;grid.style.setProperty('--cols',n<=3?n:n===4?2:3);T.stage.classList.toggle('sz-s',T.fmt==='shorts');}
-  function gridFill(){const s=SC();grid.innerHTML='';s.roles.forEach((r,i)=>{if(r.p)grid.appendChild(cardEl(i));});}
+    T.stage.classList.toggle('sz-s',T.fmt==='shorts');}
   const idle=()=>!T.busy&&!T.autoOn&&!(T.clipBusy&&T.clipBusy())&&T.stepIdx<0;
   let ARR=false;
-  function preview(){if(!idle())return;build();if(ARR){renderArr();return;}gridFill();grid.classList.add('on');}
+  function preview(){if(!idle())return;if(ARR)renderArr();else build();}
 
   /* ---------- Überlebenschance: Zahl + Leiste (v588) ----------
      Kommt mit der Szenario-Karte (0 %), steigt mit jedem Pokémon bis 80 % des Ziels, Farbe Rot → Gelb → Grün (nach dem Wert).
-     Ende: bis zum Ziel (100 % bzw. eingetragener Wert), ohne Wert danach „? %“. */
+     Letzte Karte: schnellt beim Umdrehen bis zum Ziel (100 % bzw. eingetragener Wert), ohne Wert danach „? %“. */
   let CHV=0,CHT=0;
   const chTo=()=>{const s=SC();return s.pct!==''&&s.pct!=null?+s.pct:100;};
   function chanceSet(v){CHV=v;stamp.querySelector('b').textContent=Math.round(v)+' %';const h=Math.max(0,Math.min(120,v*1.2));
@@ -155,41 +156,32 @@
   async function chanceTo(v,D){const tok=++CHT,v0=CHV,t0=performance.now();
     while(true){if(tok!==CHT)return;const p=Math.min(1,(performance.now()-t0)/D);chanceSet(v0+(v-v0)*(1-Math.pow(1-p,2.2)));if(p>=1)return;await window.HBWCK.sleep(30);}}
   const chOn=()=>SC().stamp!==false;
-  async function stampRun(){const s=SC(),b=stamp.querySelector('b'),fix=s.pct!==''&&s.pct!=null;
-    if(!stamp.classList.contains('on')){chanceSet(0);stamp.classList.add('on');}
-    await chanceTo(chTo(),fix?1000:1100);
-    if(!fix){await window.HBWCK.sleep(150);b.textContent='? %';b.classList.remove('q');void b.offsetWidth;b.classList.add('q');SND.q();await window.HBWCK.sleep(450);}}
+  const fixP=()=>{const s=SC();return s.pct!==''&&s.pct!=null;};
+  async function chanceEnd(){const b=stamp.querySelector('b');SND.rush();await chanceTo(chTo(),650);
+    if(fixP())return;await window.HBWCK.sleep(120);b.textContent='? %';b.classList.remove('q');void b.offsetWidth;b.classList.add('q');SND.q();await window.HBWCK.sleep(450);}
 
   /* ---------- Ablauf ---------- */
   let STEPS=[];
-  function steps(){const s=SC(),st=[{a:'card',l:'Szenario: '+(s.t||'Szenario')}],n=s.roles.filter(r=>r.p).length;let k=0;
-    s.roles.forEach((r,i)=>{if(!r.p)return;k++;const v=chTo()*.8*k/n,nm=r.n||'Rolle';
-      if(S.flip){st.push({a:'role',i,l:'Rolle: '+nm+' (verdeckt)'});st.push({a:'flip',i,v,l:'Aufdecken: '+HBW.nameOf(r.p)});}
-      else st.push({a:'pick',i,v,l:nm+' · '+HBW.nameOf(r.p)});});
-    st.push({a:'end',l:'Ergebnis'});return st;}
-  async function run(k){const st=STEPS[k];if(!st)return;const s=SC();
-    if(st.a==='card'){if(ARR)setArr(false);build();const p=next(cardEl(-1));
+  // v653: je Rolle Karte → umdrehen → ablegen, jeder Tipp einzeln (auch die Szenario-Karte wird abgelegt); die letzte Karte bleibt liegen = Ende
+  function steps(){const s=SC(),st=[{a:'card',l:'Szenario: '+(s.t||'Szenario')}],R=s.roles.map((r,i)=>({r,i})).filter(o=>o.r.p),n=R.length;
+    if(n)st.push({a:'drop',l:'Szenario ablegen'});
+    R.forEach(({r,i},k)=>{const v=chTo()*.8*(k+1)/n,nm=r.n||'Rolle',end=k===n-1;
+      if(S.flip){st.push({a:'role',i,l:'Rolle: '+nm+' (verdeckt)'});st.push({a:'flip',v,end,l:'Umdrehen: '+HBW.nameOf(r.p)});}
+      else st.push({a:'pick',i,v,end,l:nm+' · '+HBW.nameOf(r.p)});
+      if(!end)st.push({a:'drop',l:'Ablegen: '+nm});});
+    return st;}
+  async function run(k){const st=STEPS[k];if(!st)return;const up=()=>!chOn()?null:st.end?chanceEnd():(chanceTo(st.v,700),null);
+    if(st.a==='card'){if(ARR)setArr(false);build();title.classList.add('bye');const p=next(cardEl(-1));
       if(chOn()){await window.HBWCK.sleep(260);chanceSet(0);stamp.classList.add('on');setTimeout(SND.stamp,90);}await p;return;}
+    if(st.a==='drop'){const c=CUR;CUR=null;toStack(c);await window.HBWCK.sleep(300);return;}   // Flug läuft weiter, die nächste Karte darf schon kommen
     if(st.a==='role'){await next(cardEl(st.i,true));return;}
-    if(st.a==='flip'){const f=flip(CUR);await window.HBWCK.sleep(210);if(chOn())chanceTo(st.v,700);await f;return;}
-    if(st.a==='pick'){const p=next(cardEl(st.i));await window.HBWCK.sleep(500);if(chOn())chanceTo(st.v,700);await p;return;}
-    if(st.a==='end'){const old=CUR;CUR=null;dim.classList.add('on');await toStack(old);
-      gridFill();grid.classList.add('on');const cards=[...grid.children],minis=[...stk.children].filter(m=>+m.dataset.i>=0);
-      // Fächer um die Mitte des Rasters, Drehpunkt darunter
-      const g=lay(grid),n=cards.length,cw=cards[0]?cards[0].offsetWidth:100,fw=cw*1.15,fh=fw/.72,r=fh*1.7,cy=g.cy,Q={x:g.cx,y:cy+r};
-      SND.card();
-      await Promise.all(cards.map((c,j)=>{const o=lay(c),m=minis.find(x=>+x.dataset.i===+c.dataset.i),mo=m?lay(m):o;
-        const a=(j-(n-1)/2)*10,p=arc({cx:Q.x,cy:cy},a,Q),mr=m?+m.dataset.r||0:0;
-        return c.animate([{transform:pose(c,o,mo.cx,mo.cy,mo.w,mr),offset:0},{transform:pose(c,o,p.x,p.y,fw,a),offset:.35},{transform:pose(c,o,p.x,p.y,fw,a),offset:.62},{transform:'none',offset:1}],
-          {duration:1900,easing:'ease-in-out'}).finished.catch(()=>{});}).concat([(async()=>{stk.classList.add('gone');})()]));
-      SND.lock();
-      if(s.stamp!==false)await stampRun();
-      return;}
+    if(st.a==='flip'){const f=flip(CUR);await window.HBWCK.sleep(210);await Promise.all([f,up()]);return;}
+    if(st.a==='pick'){const p=next(cardEl(st.i));await window.HBWCK.sleep(500);await Promise.all([p,up()]);}
   }
   T.flow({count:()=>STEPS.length,label:i=>STEPS[i]?STEPS[i].l:'',
     estimate:i=>{const s=STEPS[i];if(!s)return 0;
-      if(s.a==='card')return 700;if(s.a==='pick'||s.a==='role')return 850;if(s.a==='flip')return 650;
-      const sc=SC();return 850+1900+(sc.stamp!==false?(sc.pct!==''&&sc.pct!=null?1000:1750):0);},
+      const e=s.end&&chOn()?(fixP()?650:1220):0;
+      return s.a==='card'?700:s.a==='role'?700:s.a==='drop'?300:s.a==='flip'?Math.max(650,210+e):Math.max(700,500+e);},
     reset:async()=>{STEPS=steps();build();
       const s=SC();s.roles.forEach(r=>{if(r.p)HBW.loadImg(art(r.p)).catch(()=>{});});
       setTimeout(preview,60);},
@@ -205,7 +197,7 @@
       <label style="flex:1 1 180px">Titel <input id="szenario-t" style="width:100%"></label></div>
     <div class="bar"><label><input type="checkbox" id="szenario-stp"> Überlebenschance (Zahl + Leiste)</label>
       <label>Ziel <input type="number" id="szenario-pct" min="0" max="100" step="1" placeholder="?" style="width:70px"> %</label></div>
-    <p class="hint">Kommt mit der Szenario-Karte, steigt mit jedem Pokémon. Ziel leer: am Ende 100 % → „? %“ (Frage an die Zuschauer).</p>
+    <p class="hint">Kommt mit der Szenario-Karte, steigt mit jedem Pokémon. Ziel leer: schnellt bei der letzten Karte hoch und wird zu „? %“.</p>
     <div class="bar"><label style="flex:1 1 200px">Stimmung <select id="szenario-mood" style="width:100%">${MOODS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label></div>`);
   T.group('Team',`<div id="szenario-roles"></div><div class="bar"><button id="szenario-add">＋ Rolle</button></div>
     <p class="hint">Je Rolle: Symbol (antippen = auswählen), Name, Pokémon, Beleg (steht auf der Karte).</p>`);
@@ -215,7 +207,7 @@
       <div class="bar"><label style="flex:1 1 200px">Größe <input type="range" id="szenario-arrS" min="40" max="160" step="1" style="width:100%"></label><b id="szenario-arrSv"></b></div>
       <div class="bar"><button id="szenario-arrC">⇔ mittig</button><button id="szenario-arrR">↺ Element</button><button id="szenario-arrRA">↺ Alles</button></div>
     </div>
-    <p class="hint">„Anordnen“ zeigt Karte, Stapel, Stempel und Team auf einmal: oben wählen (hat beim Ziehen Vorrang) oder antippen, mit dem Finger verschieben, zwei Finger = Größe. Tipp: Shorts-Sicherheitszonen unter „Bühne“ einschalten.</p>`);
+    <p class="hint">„Anordnen“ zeigt Schriftzug, Karte, Stapel und Überlebenschance auf einmal: oben wählen (hat beim Ziehen Vorrang) oder antippen, mit dem Finger verschieben, zwei Finger = Größe. Tipp: Shorts-Sicherheitszonen unter „Bühne“ einschalten.</p>`);
   T.group('Thumbnail',`<div class="bar"><span class="seg" id="szenario-thF"><button data-x="yt">▶ YouTube</button><button data-x="tt">♪ TikTok</button></span>
       <label>Hintergrund <select id="szenario-thBg"><option value="d">Dunkel</option><option value="l">Hell</option></select></label></div>
     <div id="szenario-thC" class="sz-thc"></div>
@@ -277,7 +269,7 @@
   function renderArr(){build();const s=SC(),ids=s.roles.map((r,i)=>r.p?i:-1).filter(i=>i>=0);
     fan.appendChild(cardEl(ids[0]!=null?ids[0]:-1));
     stk.appendChild(miniEl(-1));ids.slice(1,3).forEach(i=>stk.appendChild(miniEl(i)));
-    gridFill();grid.classList.add('on');chanceSet(chTo()*.6);stamp.querySelector('b').textContent=s.pct!==''&&s.pct!=null?s.pct+' %':'? %';stamp.classList.add('on','st');}
+    chanceSet(chTo()*.6);stamp.querySelector('b').textContent=s.pct!==''&&s.pct!=null?s.pct+' %':'? %';stamp.classList.add('on','st');}
   function selUI(){$('arrSel').innerHTML=LK.map(k=>`<button data-k="${k}" class="${k===sel?'on':''}">${LN[k]}</button>`).join('');
     $('arrSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=b.dataset.k;selUI();});
     LK.forEach(k=>EL[k].classList.toggle('sz-sel',ARR&&k===sel));
@@ -343,10 +335,10 @@
       if(tt){x.save();x.translate(Wd*.06,202);x.scale(.88,.88);}
       // Überschrift: lange Szenarien auf zwei Zeilen
       let L1=[A];x.font=`220px ${FN}`;if(A.includes(' ')&&x.measureText(A).width>1250){const w=A.split(' ');let b=1e9;for(let q=1;q<w.length;q++){const t=[w.slice(0,q).join(' '),w.slice(q).join(' ')],m=Math.max(...t.map(v=>x.measureText(v).width));if(m<b){b=m;L1=t;}}}
-      if(L1.length>1){L1.forEach((t,q)=>word(t,Wd/2,150+q*150,160,THC,-3,Wd*.88));word(B2,Wd/2,442,100,'#ffffff',-3,Wd*.8);}
-      else{word(A,Wd/2,196,220,THC,-3,Wd*.9);word(B2,Wd/2,392,116,'#ffffff',-3,Wd*.84);}
+      if(L1.length>1){L1.forEach((t,q)=>word(t,Wd/2,138+q*142,152,THC,-3,Wd*.84));word(B2,Wd/2,416,84,'#ffffff',-3,Wd*.7);}
+      else{word(A,Wd/2,186,206,THC,-3,Wd*.84);word(B2,Wd/2,370,96,'#ffffff',-3,Wd*.7);}
       // Karten
-      const n=c.length,cols=n<=3?n:n===4?2:3,rows=Math.ceil(n/cols),gap=24,Y0=530,BH=810,ch=Math.min((BH-gap*(rows-1))/rows,560),cw=Math.min((960-gap*(cols-1))/cols,ch*.86),y0=Y0+(BH-rows*ch-(rows-1)*gap)/2;
+      const n=c.length,cols=n<=3?n:n===4?2:3,rows=Math.ceil(n/cols),gap=46,Y0=s.stamp===false?530:512,BH=s.stamp===false?860:706,ch=Math.min((BH-gap*(rows-1))/rows,520),cw=Math.min((900-gap*(cols-1))/cols,ch*.84),y0=Y0+(BH-rows*ch-(rows-1)*gap)/2;
       c.forEach(({r,i},k)=>{const row=Math.floor(k/cols),m=row===rows-1?n-row*cols:cols,cx=Wd/2+((k%cols)-(m-1)/2)*(cw+gap),a=cx-cw/2,b=y0+row*(ch+gap),C=col(i),hh=ch*.22,R=cw*.1,ob=op[k];
         x.save();x.shadowColor=l?'rgba(40,44,60,.5)':'rgba(60,196,255,.45)';x.shadowBlur=46;x.fillStyle=C;rr(a,b,cw,ch,R);x.fill();x.restore();
         x.save();rr(a,b,cw,ch,R);x.clip();
@@ -363,10 +355,16 @@
         if(X[k].ic)x.drawImage(X[k].ic,hx,hy-is/2,is,is);else if(em){x.textAlign='left';x.font=`${is*.85}px system-ui`;x.fillText(em,hx,hy);x.font=`${f}px ${FN}`;}
         x.textAlign='left';x.fillText(nmT,hx+is+8,hy+f*.04);x.restore();
         x.strokeStyle='#fff';x.lineWidth=9;rr(a,b,cw,ch,R);x.stroke();});
-      // Überlebenschance: Leiste Rot → Gelb → Grün, darauf die Frage
-      if(s.stamp!==false){const bw=880,bh=96,a=(Wd-bw)/2,b=Y0+BH+42,g=x.createLinearGradient(a,0,a+bw,0);g.addColorStop(0,'#ff3b30');g.addColorStop(.5,'#ffc400');g.addColorStop(1,'#22c84a');
-        x.save();x.translate(Wd/2,b+bh/2);x.rotate(-2*Math.PI/180);x.translate(-Wd/2,-b-bh/2);x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=24;x.fillStyle=g;rr(a,b,bw,bh,bh/2);x.fill();x.shadowColor='transparent';x.strokeStyle='#fff';x.lineWidth=9;x.stroke();
-        word('ÜBERLEBENSCHANCE: '+(s.pct!==''&&s.pct!=null?s.pct:'?')+' %',Wd/2,b+bh/2+3,78,'#ffffff',0,bw*.88);x.restore();}
+      // Überlebenschance wie im Video (Maße wie .sz-stamp in sz.css, 1em = K px): Beschriftung, Zahl und Leiste, jede für sich um −7° gedreht
+      if(s.stamp!==false){const K=10.4,fx=s.pct!==''&&s.pct!=null,v=fx?+s.pct:50,cl=`hsl(${v*1.2} 92% ${52-Math.sin(v/100*Math.PI)*4}%)`,bg='rgba(12,13,18,.82)',SF='system-ui, -apple-system, sans-serif';
+        const at=(cy,f)=>{x.save();x.translate(Wd/2,cy);x.rotate(-7*Math.PI/180);x.textAlign='center';x.textBaseline='middle';f();x.restore();};
+        const y=Y0+BH+92,lb='ÜBERLEBENSCHANCE',nb=(fx?v:'?')+' %';
+        at(y+18.5*K,()=>{const w=62*K,h=3.8*K,b=.55*K;x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=20;x.fillStyle=bg;rr(-w/2,-h/2,w,h,h/2);x.fill();x.shadowColor='transparent';x.save();rr(-w/2+b,-h/2+b,w-2*b,h-2*b,h/2-b);x.clip();
+          x.fillStyle=cl;const q=(w-2*b)*v/100;x.fillRect(-w/2+b,-h/2,q,h);const g=x.createLinearGradient(0,-h/2,0,h*.1);g.addColorStop(0,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(-w/2+b,-h/2,q,h);x.restore();
+          x.strokeStyle=cl;x.lineWidth=b;rr(-w/2+b/2,-h/2+b/2,w-b,h-b,h/2-b/2);x.stroke();});
+        at(y,()=>{x.font=`900 ${3.6*K}px ${SF}`;if('letterSpacing' in x)x.letterSpacing=.43*K+'px';const w=x.measureText(lb).width+5.8*K,h=6*K;x.fillStyle=bg;x.fillRect(-w/2,-h/2,w,h);x.strokeStyle=cl;x.lineWidth=.8*K;x.beginPath();x.moveTo(-w/2,h/2);x.lineTo(-w/2,-h/2);x.lineTo(w/2,-h/2);x.lineTo(w/2,h/2);x.stroke();
+          x.fillStyle=cl;x.fillText(lb,.2*K,-.1*K);if('letterSpacing' in x)x.letterSpacing='0px';});
+        at(y+9.6*K,()=>{x.font=`900 ${13*K}px ${SF}`;const w=Math.max(40*K,x.measureText(nb).width+8*K),h=14.6*K;x.fillStyle='#0f1016';rr(-w/2,-h/2,w,h,1.6*K);x.fill();x.strokeStyle=cl;x.lineWidth=.9*K;x.stroke();x.shadowColor=cl;x.shadowBlur=1.4*K;x.fillStyle=cl;x.fillText(nb,0,.5*K);});}
       if(tt)x.restore();
       const blob=await new Promise(q=>cv.toBlob(q,'image/png'));if(!blob)throw new Error('png');
       if(SC()===s&&!thNew){TF=new File([blob],`thumbnail-${tt?'tiktok-':''}szenario-${(s.t||'team').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`,{type:'image/png'});if(TU)URL.revokeObjectURL(TU);TU=URL.createObjectURL(blob);

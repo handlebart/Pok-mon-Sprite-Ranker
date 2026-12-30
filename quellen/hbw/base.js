@@ -284,7 +284,7 @@
           <p class="hint" id="${key}-cTapHint" hidden></p>
           <div class="bar"${BG?' hidden':''}>Wechsel zur Bühne: <span class="seg" id="${key}-cFx"><button data-x="cut">Schnitt</button><button data-x="flash">Blitz</button><button data-x="fade">Blende</button><button data-x="mon" hidden>🔥 Pokémon</button></span></div>
           <div id="${key}-cList"></div>
-          <p class="hint">${BG?'Je Tipp ein Schritt ('+(o.clipPre?'die Pokémon stehen schon ab Sekunde 0 da, der 1. Tipp lässt das Gitter fallen':'der 1. bringt die Karte')+'), danach optional alles ausblenden.':'1. Tipp = Bühne, dann je Tipp ein Schritt,'} ${BG?'':'danach optional zurück zur Kamera.'} Knopf oder Bühne antippen. Vertippt? ✕ Abbrechen – die alten Zeiten bleiben. Zeiten werden pro Clip gespeichert.</p>
+          <p class="hint">${BG?'Je Tipp ein Schritt ('+(typeof o.clipPre==='string'?o.clipPre:o.clipPre?'die Pokémon stehen schon ab Sekunde 0 da, der 1. Tipp lässt das Gitter fallen':'der 1. bringt die Karte')+'), danach optional alles ausblenden.':'1. Tipp = Bühne, dann je Tipp ein Schritt,'} ${BG?'':'danach optional zurück zur Kamera.'} Knopf oder Bühne antippen. Vertippt? ✕ Abbrechen – die alten Zeiten bleiben. Zeiten werden pro Clip gespeichert.</p>
         </div>`);
       after.after(g);
       const $c=id=>T.$('c'+id);

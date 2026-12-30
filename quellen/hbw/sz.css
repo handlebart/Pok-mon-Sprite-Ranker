@@ -30,26 +30,24 @@
 #szenarioView .sz-pick .sze{font-size:22px;line-height:26px}
 #szenarioView .sz-pick i{font-style:normal;font-size:10px;opacity:.8;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* Anordbare Kästen: Lage --lx/--ly (cqw/cqh), Größe --ls; keine Transforms an den Kästen (Bewegungen rechnen mit offsetLeft/Top).
-   Grundlage seit v582 tiefer (Nutzer ist im Bild): Karte unten Mitte, Stapel links unten, Raster endet knapp über der Titel-Zone (82 %). */
+   Grundlage seit v582 tiefer (Nutzer ist im Bild): Karte unten Mitte, Stapel links unten. */
 #szenarioView .sz-fan{position:absolute;z-index:3;width:calc(40 * var(--u) * var(--ls,1));height:calc(55.5 * var(--u) * var(--ls,1));
   left:calc(50cqw - 20 * var(--u) * var(--ls,1) + var(--lx,0cqw));top:calc(48cqh + var(--ly,0cqh))}
 #szenarioView .sz-fan .sz-c{left:0;top:0;font-size:calc(var(--u) * .74 * var(--ls,1))}
 /* Stapel links unten */
-#szenarioView .sz-stk{position:absolute;z-index:2;left:calc(3cqw + var(--lx,0cqw));top:calc(63cqh + var(--ly,0cqh));width:calc(25 * var(--u) * var(--ls,1));height:calc(31 * var(--u) * var(--ls,1));transition:opacity .5s}
-#szenarioView .sz-stk.gone{opacity:0}
+#szenarioView .sz-stk{position:absolute;z-index:2;left:calc(3cqw + var(--lx,0cqw));top:calc(63cqh + var(--ly,0cqh));width:calc(25 * var(--u) * var(--ls,1));height:calc(31 * var(--u) * var(--ls,1))}
 #szenarioView .sz-stk .sz-c{font-size:calc(var(--u) * .4 * var(--ls,1));left:calc(var(--dx,0) * var(--u) * var(--ls,1));top:calc(var(--dy,0) * var(--u) * var(--ls,1) + 1.5 * var(--u))}
 #szenarioView .sz-stk .sz-c .w{display:none}
-/* Ende: Raster (unten verankert) */
-#szenarioView .sz-grid{position:absolute;z-index:4;left:calc(42.5cqw - 38.5 * var(--u) * var(--ls,1) + var(--lx,0cqw));width:calc(77 * var(--u) * var(--ls,1));bottom:calc(19cqh - var(--ly,0cqh));display:grid;
-  grid-template-columns:repeat(var(--cols,3),1fr);gap:calc(2.5 * var(--u) * var(--ls,1));justify-items:center;visibility:hidden}
-#szenarioView .sz-grid.on{visibility:visible}
-#szenarioView .sz-grid .sz-c{position:relative;font-size:calc(var(--u) * .44 * var(--ls,1))}
-#szenarioView .sz-grid .sz-c .w{display:none}
-#szenarioView .sz-grid .sz-c .h{font-size:calc(6em * var(--hf,1))}
-#szenarioView .sz-grid .sz-c img.pk{width:42em;height:42em;margin-top:2em}
-#szenarioView .sz-grid .sz-c .n{font-size:9em}
-#szenarioView .sz-dim{position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.55);opacity:0;transition:opacity .8s;pointer-events:none}
-#szenarioView .sz-dim.on{opacity:1}
+/* v653: Schriftzug ab Sekunde 0, geht mit dem ersten Tipp (Formatfarbe Himmelblau wie im Thumbnail) */
+#szenarioView .sz-ti{position:absolute;z-index:7;left:calc(50cqw - 42 * var(--u) * var(--ls,1) + var(--lx,0cqw));width:calc(84 * var(--u) * var(--ls,1));top:calc(13.5cqh + var(--ly,0cqh));
+  text-align:center;font-size:calc(var(--u) * var(--ls,1));font-family:Bangers,'Luckiest Guy',system-ui;rotate:-3deg;opacity:0;pointer-events:none}
+#szenarioView .sz-ti.on{opacity:1;animation:szTi 1.3s ease-in-out infinite alternate}
+#szenarioView .sz-ti.on.bye{opacity:0;animation:szTiBye .35s ease-in}
+#szenarioView .sz-ti small,#szenarioView .sz-ti b{display:block;font-weight:400;line-height:1.05;letter-spacing:.02em;white-space:nowrap;text-transform:uppercase;-webkit-text-stroke:.18em #111;paint-order:stroke fill}
+#szenarioView .sz-ti small{font-size:9em;color:#fff}
+#szenarioView .sz-ti b{font-size:15.5em;color:#3cc4ff}
+@keyframes szTi{from{transform:scale(1)}to{transform:scale(1.04)}}
+@keyframes szTiBye{from{opacity:1;transform:scale(1)}30%{opacity:1;transform:scale(1.1)}to{opacity:0;transform:scale(.6)}}
 #szenarioView .sz-stamp{position:absolute;z-index:6;left:calc(42.5cqw - 38.5 * var(--u) * var(--ls,1) + var(--lx,0cqw));width:calc(77 * var(--u) * var(--ls,1));top:calc(23cqh + var(--ly,0cqh));
   display:flex;flex-direction:column;align-items:center;font-size:calc(var(--u) * var(--ls,1));opacity:0;pointer-events:none}
 #szenarioView .sz-stamp small,#szenarioView .sz-stamp b{color:var(--sc,#ff3b30);text-transform:uppercase;font-family:system-ui,sans-serif;background:rgba(0,0,0,.42)}
@@ -64,7 +62,6 @@
 #szenarioView.sz-arr .hbw-layer *{animation:none !important}
 #szenarioView.sz-arr .hbw-layer>[data-l]{pointer-events:auto;touch-action:none;cursor:move;outline:.4cqmin dashed rgba(255,255,255,.8);outline-offset:.4cqmin}
 #szenarioView.sz-arr .hbw-layer>.sz-sel{outline:.7cqmin solid #fdd835;z-index:9}
-#szenarioView.sz-arr .sz-grid .sz-c{opacity:.85}
 /* Szenarien als Karten */
 #szenarioView .sz-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:2px 0 8px}
 #szenarioView .sz-pc{display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;padding:8px 10px;border-radius:12px;background:#1d1f26;border:1px solid #3a3d48;min-height:0}
@@ -96,8 +93,9 @@
 /* v588: Stimmung je Szenario (Option) – Farbstich + Effekt über dem Clip, unter den Karten */
 #szenarioView .sz-mood{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #szenarioView .sz-mood::before,#szenarioView .sz-mood::after{content:'';position:absolute;inset:0;pointer-events:none}
-#szenarioView .sz-mood.m-insel{background:linear-gradient(180deg,rgba(255,170,50,.3),rgba(255,150,40,.08) 40%,rgba(0,150,210,.08) 75%,rgba(0,120,200,.32))}
-#szenarioView .sz-mood.m-insel::before{background:radial-gradient(circle at 88% 6%,rgba(255,226,130,.65),rgba(255,190,80,.22) 22%,transparent 45%);animation:szSun 5s ease-in-out infinite alternate}
+/* v653 (Nutzer: Strahl lag über dem Gesicht): der Clip hat keine Ebenen, „hinter“ der Person geht nicht → Sonne nur noch in der oberen Ecke, Farbstich nur am oberen Rand und unten; dazwischen bleibt das Bild unberührt */
+#szenarioView .sz-mood.m-insel{background:linear-gradient(180deg,rgba(255,170,50,.32),rgba(255,150,40,0) 13%,rgba(0,130,205,0) 74%,rgba(0,120,200,.32))}
+#szenarioView .sz-mood.m-insel::before{background:radial-gradient(circle 38cqw at 100% 0,rgba(255,232,150,.95),rgba(255,214,110,.7) 28%,rgba(255,190,80,.25) 60%,rgba(255,190,80,0));animation:szSun 5s ease-in-out infinite alternate}
 @keyframes szSun{to{opacity:.55}}
 #szenarioView .sz-mood.m-insel::after{top:auto;height:9cqh;background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 18 Q25 6 50 18 T100 18 T150 18 T200 18 V40 H0Z' fill='rgba(255,255,255,0.28)'/%3E%3C/svg%3E") 0 0/50cqw 60% repeat-x,
