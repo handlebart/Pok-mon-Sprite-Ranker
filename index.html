@@ -2234,7 +2234,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 651</div>
+  <div id="verTag">Version 652</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -9879,7 +9879,7 @@ window.CS_MASK={"484|art":{"teile":["Körper","Streifen","Dunkelgrau","Helm & Kr
   // Menü einer Karte (⋯): im Short an/aus, ↱ Abzweig, Farbvariante, entfernen – ersetzt die frühere Stationen-Liste unter „Short“ (v538)
   function drHint(L,o){const A=L.filter(x=>x.on&&!stNA(x)),i=A.indexOf(o);if(!drOf(A[i-1],o))return '⚠ Die Karte davor muss dasselbe Pokémon und dieselbe Quelle zeigen (z. B. beide Artwork) – sonst kommt der normale Übergang.';
     if(norm(A[i-1]).r==='shiny'&&i===2&&norm(A[0]).r==='orig')return 'Tipp für den schnellen Start: an der Original-Karte „◐ Mit Shiny“ einschalten, dann läuft auch das Shiny ohne Übergang.';
-    return qStart()&&i===1?'Direktstart: Frage und Abzeichen bleiben in diesem Short aus. '+(A[0].wp?'Tipps: Original, Shiny, Custom.':'Tipps: Original, Custom.'):'Wischt auf deinen Tipp über die vorige Station.';}
+    return qStart()&&i===1?'Direktstart: ohne Abzeichen, die Frage steht ab Sekunde 0. '+(A[0].wp?'Tipps: Original, Shiny, Custom.':'Tipps: Original, Custom.'):'Wischt auf deinen Tipp über die vorige Station.';}
   function menuUI(){const m=$('cMenu');if(!m)return;const L=P?stlGet():[],o=L[MENU];if(!o){m.hidden=true;MENU=-1;return;}
     const t=norm(o),na=stNA(o),cu=t.r==='custom'&&!na,n=cu?nVars(t.f):0,cv=cu?Math.min(t.v??curV(t.f),n-1):0;m.hidden=false;
     m.innerHTML=`<b>${HBW.esc(stName(o))}</b><div class="bar"><button data-a="on" class="${o.on&&!na?'on':''}"${na?' disabled':''}>${o.on&&!na?'☑ Im Short':'☐ Ausgeblendet'}</button>`+
@@ -10435,7 +10435,7 @@ T0=n.role==='custom'?TT(v,src):null;
     finally{set(0);n.wa=null;n.ws=null;slots.delete(sl);n.col='#fdd835';n.name=n.name0+' · Shiny';}}
   // v642: Custom wischt über die vorige Station a herein (gleicher Platz, gleiche Quelle); a.s liegt dabei als linkes Bild über n
   var DRT=700;
-  async function jDirect(a,n){n.s.fi=a.s.fi;n.s.t=a.s.t;n.s.block=1;n.s.dirty=true;draw(n.s);const col=n.col;let mix=null;
+  async function jDirect(a,n){hqGo();n.s.fi=a.s.fi;n.s.t=a.s.t;n.s.block=1;n.s.dirty=true;draw(n.s);const col=n.col;let mix=null;
     if(S.pal)try{n.pal=palSurf(n)||palOf(n);n.pl=null;const rg=c=>(String(c).match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);
       if(a.pal&&a.pal.length&&a.pal.length===n.pal.length){const A=a.pal.map(o=>rg(o.col)),B=n.pal.map(o=>rg(o.col));n.pal=n.pal.map(o=>Object.assign({},o));n.pk=1;
         mix=k=>n.pal.forEach((o,i)=>{o.col='rgb('+A[i].map((x,j)=>Math.round(x+(B[i][j]-x)*k)).join(',')+')';});mix(0);}else{n.pal=null;n.pk=0;}}catch(e){n.pal=null;n.pk=0;}
@@ -10444,7 +10444,7 @@ T0=n.role==='custom'?TT(v,src):null;
     try{await tween(DRT,k=>{n.wa=Math.min(1,k*5);n.wp=1.08*(1-ease(k));if(mix)mix(ease(k));if(k>=0.45)say();});}finally{say();n.wp=0;n.ws=null;n.wa=null;}
     punch(1);}
   async function fxLand(n){if(n.os&&n.cls==='o')return n.osTap?undefined:fxOS(n);if(n.cls!=='c')return;if(n.ro)await fxWipe(n);fxHolo(n);}
-  function jClear(){if(WSL)slots.delete(WSL);J.nodes.forEach(n=>{if(n.osl)slots.delete(n.osl);});J.pk=null;J.col=null;J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
+  function jClear(){HQ&&(HQ.gone=false);if(WSL)slots.delete(WSL);J.nodes.forEach(n=>{if(n.osl)slots.delete(n.osl);});J.pk=null;J.col=null;J.on=false;J.nodes.forEach(n=>slots.delete(n.s));J.nodes=[];J.parts=null;wcv.style.display='none';}
   // Preset einer anderen Form lesen, ohne das bearbeitete Pokémon zu wechseln (für Form-Stationen)
   async function buildP(id){const art=await getPair(id,'art'),old=perGet(id);let g,Fr,FA=null;
     if(old&&old.sv===2&&old.F&&old.g&&old.g.length&&old.g[0].s){g=old.g;Fr=old.F;FA=old.FA||null;}else{const d=detectArt(art,id);g=d.g;Fr=d.F;}
@@ -10792,11 +10792,15 @@ T0=n.role==='custom'?TT(v,src):null;
     let k=HQ.prev?1:Math.max(0,Math.min(1,(t-0.05)/0.45));if(k===HQ.lt)return;HQ.lt=k;
     const b=popB(k),i=HQ.el.firstChild;i.style.opacity=Math.min(1,k*3);i.style.transform=`translateX(-50%) rotate(${-4+3*(1-Math.min(1,k*1.4))}deg) scale(${b})`;}
   function hqLoop(){if(!HQ.on){HQ.raf=0;return;}hqPaint();HQ.raf=RAF(hqLoop);}
-  function hqCheck(){const v=bdVid(),vis=!!(S.hq&&P&&(HQ.prev||BD.arr||v&&!qStart()&&!v.hidden&&!v.classList.contains('off')));
+  /* v652 Direktstart (Wunsch des Nutzers): Frage auch hier ab Sekunde 0. Mit „Im Bild bleiben“ überdauert sie den oft sehr frühen Wechsel (HQ.hold) und macht erst dem ersten Custom Platz (hqGo aus jDirect),
+     dort erscheinen auch die Sammel-Kreise. Ohne „Im Bild bleiben“ geht sie wie sonst mit dem Kamerabild. */
+  function hqGo(){if(HQ.gone||!qStart())return;HQ.gone=true;hqCheck();}
+  function hqCheck(){const v=bdVid(),off=!!v&&v.classList.contains('off'),q=!!(S.hq&&P)&&qStart(),was=HQ.hold;HQ.hold=!!(q&&!HQ.gone&&v&&!v.hidden&&off&&camOn());
+    const vis=!!(S.hq&&P&&(HQ.prev||BD.arr||HQ.hold||v&&!(q&&HQ.gone)&&!v.hidden&&!off));
     HQ.el.style.transition=v&&v.classList.contains('fade')?'opacity .35s ease':'none';HQ.el.classList.toggle('on',vis);
     if(vis&&!HQ.on){HQ.on=true;HQ.lt=-1;hqUI();hqPaint();if(!HQ.raf)HQ.raf=RAF(hqLoop);}else if(!vis&&HQ.on){HQ.on=false;HQ.snd=false;HQ.lt=-1;
-      if(S.col&&P&&v&&!v.hidden&&v.classList.contains('off')){const i=HQ.el.firstChild,my=i.offsetTop+i.offsetHeight/2;HQ.el.style.setProperty('--hc',my+'px');HQ.el.classList.add('bye');HQ.bye=NOW();
-        if(J.col){J.col.from=[T.stage.clientWidth/2,my];J.col.t0=NOW()+120;}   // v630: Schrift zieht sich zusammen, die Kreise platzen aus derselben Stelle
+      if((S.col||was)&&P&&v&&!v.hidden&&off){const i=HQ.el.firstChild,my=i.offsetTop+i.offsetHeight/2;HQ.el.style.setProperty('--hc',my+'px');HQ.el.classList.add('bye');HQ.bye=NOW();
+        if(J.col&&(!q||was)){J.col.from=[T.stage.clientWidth/2,my];J.col.t0=NOW()+120;}   // v630: Schrift zieht sich zusammen, die Kreise platzen aus derselben Stelle
         LATER(()=>{HQ.el.classList.remove('bye');if(!HQ.on)i.style.opacity=0;},190);}   // v628: macht den Sammel-Kreisen Platz
       else HQ.el.firstChild.style.opacity=0;}}
   if(!S.dv613){S.dv613=1;S.hq=1;S.bd=1;S.bdA=2;save();try{bdUI();hqUI();BD.on=false;bdCheck();hqCheck();}catch(e){}}   // v613: Standard = Frage an + ❓ Silhouette (Wunsch des Nutzers)
@@ -10929,7 +10933,7 @@ T0=n.role==='custom'?TT(v,src):null;
       else{x.scale(2,2);vxBd0(x,W,H);}}
     x.restore();
     if(o.q){const b=HQ.bye?(now-HQ.bye)/170:9;   // Frage: steht mit dem Kamerabild; bei „Sammelt sich“ zieht sie sich beim Wechsel auf ihre Mitte zusammen (csHqBye)
-      if(HQ.on||fd&&ba>0){x.save();if(ba<1&&ba>0)x.globalAlpha=ba;vxHq(x,o.q,t,1080);x.restore();}
+      if(HQ.on||fd&&ba>0){x.save();if(ba<1&&ba>0&&!HQ.hold)x.globalAlpha=ba;vxHq(x,o.q,t,1080);x.restore();}
       else if(b<1){const l=(a,c,p,q)=>p+(q-p)*Math.max(0,Math.min(1,(b-a)/(c-a))),z=b<.28?[l(0,.28,1,1.07),l(0,.28,1,1.07)]:b<.94?[l(.28,.94,1.07,.16),l(.28,.94,1.07,.22)]:[l(.94,1,.16,.1),l(.94,1,.22,.1)],my=o.q.top+o.q.h/2;
         x.save();x.globalAlpha=b<.94?1:l(.94,1,1,0);x.translate(540,my);x.scale(z[0],z[1]);x.translate(-540,-my);vxHq(x,o.q,Math.max(t,.5),1080);x.restore();}}
     T.stage.querySelectorAll('.cs-intro').forEach(c=>x.drawImage(c,0,0,1080,1920));
@@ -10959,7 +10963,7 @@ T0=n.role==='custom'?TT(v,src):null;
           if(S.bd&&(!BD.im||BD.key!==bdKey())){for(let k=0;k<200&&BD.busy;k++)await HBW.sleep(50);const k=bdKey();if(!BD.im||BD.key!==k){await bdPrep();BD.key=k;}}
           const L=[];J.nodes.forEach(n=>[n.r,n.ro,n.os].forEach(r=>{if(r&&r.live&&!L.includes(r.live))L.push(r.live);}));L.forEach(q=>{if(q.n.k<0)PEND.add(q);});
           for(let k=0;k<300&&L.some(q=>q.n.k<0||q.busy);k++)await HBW.sleep(50);if(L.some(q=>q.n.k<0))throw new Error('Ein 3D-Modell ließ sich nicht laden');
-          if(S.trans!=='cloud')lqGL.warm();VX.pat=T.$('bgSel').value==='dark'?null:await thPat(T.light());o.ly=document.createElement('canvas');o.ly.width=1080;o.ly.height=1920;o.qs=qStart();if(S.hq&&!o.qs)o.q=vxText(1080,1920);
+          if(S.trans!=='cloud')lqGL.warm();VX.pat=T.$('bgSel').value==='dark'?null:await thPat(T.light());o.ly=document.createElement('canvas');o.ly.width=1080;o.ly.height=1920;o.qs=qStart();if(S.hq)o.q=vxText(1080,1920);
           VX.t0=performance.now();VX.t=0;VX.fl=null;CK.tm=[];CK.rf=[];vxAudio(ac);CK.t=VX.t0;L.forEach(q=>q.next=0);slots.forEach(s=>s.t=0);
           BD.on=false;BA.sk=-1;BA.lt=null;BQ.g=0;BQ.fly=false;HQ.on=HQ.snd=false;HQ.lt=-1;HQ.bye=0;HQ.el.classList.remove('bye');sim.start();},
         step:t=>vxStep(t,t>=dur),draw:(x,t)=>vxDraw(x,t,o),

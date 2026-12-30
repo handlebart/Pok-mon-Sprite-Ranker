@@ -1,5 +1,5 @@
 """v642 ◐ Direkt enthüllen / Direktstart: Original ploppt heraus, Tipp 2 wischt das Shiny, Tipp 3 das erste Custom herein (gleicher Platz), danach Liquid wie immer.
-Geprüft: Schritte, Lage, Frage/Abzeichen aus, Mini-Kreise erst mit dem ersten Custom, Clip-Lauf, Warnung bei anderer Quelle, Schalter aus = wie vorher, nach Neuladen gemerkt.
+Geprüft: Schritte, Lage, Abzeichen aus, Frage ab Sekunde 0 (v652), Mini-Kreise erst mit dem ersten Custom, Clip-Lauf, Warnung bei anderer Quelle, Schalter aus = wie vorher, nach Neuladen gemerkt.
 Aufruf: python3 ds1.py <video.webm ≥ 14 s> [cam 0|1] [sammeln 0|1] [liquid|cloud] [pal 0|1]"""
 import asyncio,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -43,11 +43,16 @@ async def main():
         await pg.evaluate("()=>document.getElementById('shiny-cPlay').click()")
         for t in(.6,1.25,1.5,2.4,3.1,4,4.75,6.2,8.9,12):
             await pg.wait_for_function("t=>document.querySelector('#shinyView .hbw-clip').currentTime>=t",arg=t,timeout=60000)
-            q=await pg.evaluate("()=>({q:document.querySelector('.cs-hq').classList.contains('on'),b:document.querySelector('.cs-badge').classList.contains('on'),l:document.querySelector('#shinyView .cs-lab').textContent})")
+            q=await pg.evaluate("()=>({c:document.querySelector('#shinyView .hbw-clip').currentTime,q:document.querySelector('.cs-hq').classList.contains('on'),b:document.querySelector('.cs-badge').classList.contains('on'),l:document.querySelector('#shinyView .cs-lab').textContent})")
             await st.screenshot(path=SHOTS+f'/{tag}_clip{t}.png');print(t,q)
-            if q['q'] or q['b']:F.append(f'{t}: Frage/Abzeichen sichtbar')
+            if q['b']:F.append(f'{t}: Abzeichen sichtbar')
+            sw=4.2 if CAM else 1   # c = echte Clip-Zeit (t kann unter Last überholt sein)
+            if not sw-.05<q['c']<sw+.75 and q['q']!=(q['c']<sw):F.append(f'{t}: Frage {q["q"]}')   # v652: ab Sekunde 0; Im Bild bleiben → bis zum ersten Custom (4,2 s), sonst bis zum Wechsel (1 s)
         await pg.evaluate("()=>document.getElementById('shiny-cPlay').click()");await pg.wait_for_timeout(800);await pg.wait_for_function(IDLE,timeout=60000)
-        await pg.evaluate("()=>document.getElementById('shiny-reset').click()");await pg.wait_for_timeout(300);await pg.wait_for_function(RDY,timeout=60000);await pg.wait_for_timeout(500)
+        for _ in range(20):   # Zurück wirkt nicht, solange der letzte Schritt noch läuft → nochmal tippen
+            await pg.evaluate("()=>document.getElementById('shiny-reset').click()");await pg.wait_for_timeout(1500)
+            if (await info()).startswith('Bereit'):break
+        await pg.wait_for_function(RDY,timeout=60000);await pg.wait_for_timeout(500)
         # wieder aus = wie am Anfang
         await cmenu(pg,'Custom · Artwork','dr');await cmenu(pg,'Custom · Artwork','x');await cmenu(pg,'Original','wp');await cmenu(pg,'Original','x');await pg.wait_for_function(RDY,timeout=60000)
         if await info()!=n0:F.append('Schalter aus: '+await info())

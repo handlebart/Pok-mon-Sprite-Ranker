@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 29.12.2026 · letzte ausgelieferte Version: **651**
+Stand: 30.12.2026 · letzte ausgelieferte Version: **652**
 
 ## 1. Was ist handlebart?
 
@@ -324,7 +324,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v651)
+## 5. Zuletzt geändert (v497–v652)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -527,7 +527,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 
 - **v642:** Custom-Shiny: **◐ Direkt enthüllen** (Karten-Menü ⋯ einer Custom-Karte, `o.dr` im Stationseintrag, Standard aus; Idee des Nutzers für einen schnelleren Start: „Metagross hat echt ein geiles Shiny, aber was, wenn es so aussehen würde?“ – erstes Custom nach 3–4 s, also vor dem Knick bei 0:04–0:07). Die Station wischt auf eigenen Tipp an Ort und Stelle über die vorige herein (`jDirect`, Schritt `jd`, 0,7 s, kein Liquid). Nur wenn die vorige Station dasselbe Pokémon **und dieselbe Quelle** zeigt (`drOf`), sonst normaler Übergang + Hinweis im Menü. Schließt „◐ Vorher/Nachher“ auf derselben Karte aus.
   - Hat die Karte davor „◐ Mit Shiny“, wird deren Wischer zum **eigenen Schritt** (`js`, `n.osTap`): Tipps Original → Shiny → Custom. Ohne direkt enthüllte Karte danach läuft er weiter von allein.
-  - **Direktstart** (`qStart()`: erste Karte Original, zweite direkt enthüllt): Frage, Abzeichen und Silhouetten-Kreis bleiben in diesem Short aus (Schalter unverändert), die Mini-Kreise („Sammelt sich“) erscheinen erst mit dem ersten Custom – Kreis 1 gleich gefüllt.
+  - **Direktstart** (`qStart()`: erste Karte Original, zweite direkt enthüllt): Abzeichen und Silhouetten-Kreis bleiben in diesem Short aus (Schalter unverändert; die Frage steht seit v652 wieder), die Mini-Kreise („Sammelt sich“) erscheinen erst mit dem ersten Custom – Kreis 1 gleich gefüllt.
   - Beide Stationen teilen sich einen Platz (`jPlace`); im Überblick „Am Ende“ rücken sie auseinander. „Video erstellen“ kann es auch.
   - Test: `test/ds1.py <video.webm ≥ 14 s> [cam 0|1] [sammeln 0|1] [liquid|cloud] [pal 0|1]`, `test/vx2.py <clip.mp4> direkt`.
 
@@ -548,6 +548,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v650:** Thumbnails: **jedes Format hat eine eigene Schriftfarbe** (Idee des Nutzers, im Kanal-Feed sahen alle gleich aus): Custom-Shiny Gelb `#ffd628` (unverändert, passt zu den schon hochgeladenen), Angeklagt Rot `#ff5140`, Themen-Team/Ringe Grün `#45e08a` (auch „n/6“). Schein um Zelle bzw. Teamer in derselben Farbe. Gilt für alle Thumbnail-Größen; Bühnen unverändert. **Neue Formate mit Thumbnail bekommen eine eigene, noch freie Farbe.** Tests: `agtt1.py`, `rth1.py`, `th1.py`.
 
 - **v651:** Szenario-Team: **🖼 Thumbnail** (Gruppe nach dem Clip, Formatfarbe Himmelblau `#3cc4ff`): Szenario groß (lange Titel zweizeilig), „Wen nimmst du mit?“ weiß, 2–6 Rollen-Karten, unten die Leiste „Überlebenschance: ? %“ (aus, wenn die Überlebenschance aus ist). Karten antippen = auf-/zudecken (`r.tv` je Rolle, Standard im Wechsel, damit nicht alles verraten wird). ▶ YouTube / ♪ TikTok (`S.th.f`), hell/dunkel (`S.th.bg`), Texte je Szenario (`s.th`, nur wenn geändert). Ablauf unverändert. Test: `test/szth1.py`. Offen: Vorlagen Umzug, Banküberfall, Everest und Restaurant haben noch kein Team mit Pokédex-Belegen.
+
+- **v652:** Custom-Shiny Direktstart („◐ Direkt enthüllen“): Die **Frage ab Sekunde 0** erscheint auch hier (Nutzer, Metagross-Video: fehlte; war in v642 absichtlich aus). Mit „Im Bild bleiben“ bleibt sie über den frühen Wechsel hinaus stehen (`HQ.hold`) und macht erst dem ersten Custom Platz (`hqGo` aus `jDirect`), dort springen die Sammel-Kreise aus ihr heraus. Ohne „Im Bild bleiben“ verschwindet sie wie sonst mit dem Kamerabild. Abzeichen/Silhouette bleiben aus. Getippte Zeiten unverändert. Probe und „Video erstellen“ gleich. Test: `test/ds1.py`, `test/vx2.py <clip.mp4> direkt`.
 
 ## 6. Entscheidungen und Gründe
 
