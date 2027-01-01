@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 01.01.2027 · letzte ausgelieferte Version: **658**
+Stand: 01.01.2027 · letzte ausgelieferte Version: **659**
 
 ## 1. Was ist handlebart?
 
@@ -325,7 +325,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v658)
+## 5. Zuletzt geändert (v497–v659)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -517,7 +517,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v639:** Video erstellen: Video war etwas dunkler als der Clip. Die Bildwerte stimmten, aber die Datei war als sRGB gekennzeichnet (so meldet es Safari) → iOS rechnete beim Umwandeln um. Jetzt immer BT.709 (`TR` in `vx.js`).
 
 - **v640:** **🎞 Video erstellen** auch für **Angeklagt, Szenario-Team und Ringe (Shorts = Themen-Team)**: Clip + getippter/eingeklopfter Ablauf + Töne als fertige 9:16-Datei. Custom-Shiny behält seine eigene Fassung (`vxDraw`), Zeitreise und übrige Tools noch ohne.
-  - **Bühnen-Maler (`paint.js`):** Safari kann HTML nicht verlässlich auf eine Zeichenfläche bringen. `HBWPAINT` liest je Bild die sichtbare Bühne (Lage, Farben, Schrift, Rahmen, Schatten, Verläufe, SVG, GIFs, 3D-Drehung der Karten) und zeichnet sie nach. **Aussehen ändern geht deshalb ohne Nacharbeit**, solange nur bekannte CSS-Mittel benutzt werden (Liste im Kopf der Datei; nicht: `mask`, `clip-path`, Mischmodi, `filter: blur`). Neues CSS auf diesen Bühnen → mit `test/vx3.py` vergleichen; Unbekanntes steht als „Maler: …“ in der Konsole.
+  - **Bühnen-Maler (`paint.js`):** Safari kann HTML nicht verlässlich auf eine Zeichenfläche bringen. `HBWPAINT` liest je Bild die sichtbare Bühne (Lage, Farben, Schrift, Rahmen, Schatten, Verläufe, SVG, GIFs, 3D-Drehung der Karten) und zeichnet sie nach. **Aussehen ändern geht deshalb ohne Nacharbeit**, solange nur bekannte CSS-Mittel benutzt werden (Liste im Kopf der Datei; nicht: `mask` außer einem einzelnen Verlauf, `clip-path`, Mischmodi, `filter: blur`). Neues CSS auf diesen Bühnen → mit `test/vx3.py` vergleichen; Unbekanntes steht als „Maler: …“ in der Konsole.
   - **Künstliche Uhr (`clock.js`):** Tools holen sich am Skriptanfang `const {setTimeout,clearTimeout,requestAnimationFrame,…,performance}=window.HBWCK` und schreiben wie gewohnt; CSS- und WAAPI-Animationen stellt `HBWCK.frame` von Hand. `HBW.sleep` bleibt echte Zeit → in diesen Tools `HBWCK.sleep`. Ton-Getter geben im Export `HBWCK.ac` zurück.
   - **Bedienung gemeinsam** in `vx.js`: `HBWVX.tool(o)` (Knopf, Fortschritt, Abbrechen, Teilen, Meldung), `HBWVX.hbw(T,o)` für Tools aus dem Grundgerüst mit `clipBg`. Bühne läuft dabei 540 × 960 außerhalb des Bildschirms.
   - **Ringe:** Knopf unter ③ Prüfen; nur Shorts-Format, Hintergrund „🎬 Kamera-Clip“, gespeicherter oder frisch eingeklopfter Takt. Gleicher Takt wie `tkRun` (Vorziehen, Warten auf laufende Animationen). Artworks werden dafür mit `crossOrigin` geladen (`VX.on`). Danach steht der Kader wieder am Anfang.
@@ -563,6 +563,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v657:** Szenario-Team: neue Vorlage **Tsunami** mit dem vom Nutzer gewählten Team (Belege gegen die deutschen Pokédex-Texte geprüft): Schutzdamm Bidifas, Atemluft Azumarill, Lebensretter Bojelin, Rettungsboot Lapras, Luftrettung Dragoran, Letzte Chance Groudon. Neue Stimmung „🌊 Flut“ (`m-flut`: dunkler Himmel, Regen, Wasser steigt und fällt unter den Karten) und Symbole `welle`, `damm`, `blasen`, `heli`. **Vorgabe des Nutzers für Überlebens-Szenarien: keine Frühwarn-Rolle – das Szenario läuft schon, jede Karte muss mittendrin helfen.** Test: `HB_MOOD=flut test/vx3.py sz 3.0,9.0`.
 
 - **v658:** Szenario-Team: neue Vorlage **Vulkanausbruch** mit dem vom Nutzer gewählten Team (Belege geprüft): Kühlung Regice, Atemluft Shaymin, Feuerwehr Turtok, Licht Ramoth, Fluchttunnel Stalobor, Wiederaufbau Stolloss. Neue Stimmung „🌋 Glut“ (`m-glut`: Asche fällt, Funken steigen, Lava unten), Symbole `vulkan`, `bohrer`, `setzling`. Lange Titel aus einem Wort (> 12 Zeichen) stehen auf der Szenario-Karte kleiner statt abgeschnitten (`one` in `sz.js`).
+
+- **v659:** Szenario-Team: Stimmungen Zombie, Flut und Glut laufen zur Bildmitte hin weich aus (dort 10 %, am Rand voll), weil der Nutzer in der Mitte steht (gemeinsame Verlaufs-Maske in `sz.css`). **Neue Stimmungen genauso: Mitte frei halten.** Der Bühnen-Maler kann dafür jetzt `mask-image` mit einem einzelnen Verlauf. Insel, Eis und Nacht unverändert.
 
 ## 6. Entscheidungen und Gründe
 

@@ -3,8 +3,9 @@
    Grund: Safari kann HTML nicht verlässlich als Bild auf eine Zeichenfläche bringen (foreignObject sperrt sie), die Bühnen von Angeklagt, Szenario-Team
    und den Ringen bestehen aber aus HTML/CSS/SVG. Erst wird gelesen (read → einfache Daten), dann gezeichnet (draw).
    Kann: Transforms (auch rotate/translate/scale-Eigenschaft, Drehung um Y mit Perspektive), Deckkraft, Verläufe, Hintergrundbilder, Rahmen (solid/dashed/double),
-   Schatten, Rundungen, overflow, Text mit Kontur/Schatten, ::before/::after, img (auch animierte GIFs in künstlicher Zeit), canvas, SVG, filter: brightness + drop-shadow.
-   Kann nicht: mask, clip-path (außer SVG), Mischmodi, filter: blur u. a. Neue Effekte auf diesen Bühnen → hier ergänzen und mit dem Bildvergleich (test/vx3.py) prüfen. */
+   Schatten, Rundungen, overflow, Text mit Kontur/Schatten, ::before/::after, img (auch animierte GIFs in künstlicher Zeit), canvas, SVG, filter: brightness + drop-shadow,
+   mask-image mit genau einem Verlauf über den ganzen Kasten (v659).
+   Kann nicht: andere Masken, clip-path (außer SVG), Mischmodi, filter: blur u. a. Neue Effekte auf diesen Bühnen → hier ergänzen und mit dem Bildvergleich (test/vx3.py) prüfen. */
 window.HBWPAINT=(function(){
   const pf=s=>parseFloat(s)||0,mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
   const det=M=>M[0]*M[3]-M[1]*M[2],inv=M=>{const d=det(M);return[M[3]/d,-M[1]/d,-M[2]/d,M[0]/d,(M[2]*M[5]-M[3]*M[4])/d,(M[1]*M[4]-M[0]*M[5])/d];},pt=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]],I=[1,0,0,1,0,0],TL=(x,y)=>[1,0,0,1,x,y];
@@ -57,7 +58,8 @@ window.HBWPAINT=(function(){
       const q={w:c.W,f:font,c:s.color,fs:pf(s.fontSize)};if(ls)q.ls=ls;const sw=pf(s.webkitTextStrokeWidth);if(sw>0&&alphaOf(s.webkitTextStrokeColor)>0){q.sw=sw;q.sc=s.webkitTextStrokeColor;q.po=/^stroke/.test(s.paintOrder);}const sh=shad(s.textShadow);if(sh&&sh.length)q.sh=sh;
       return alphaOf(q.c)>0||q.sw?q:null;}
     const isSvg=e=>e.namespaceURI==='http://www.w3.org/2000/svg';
-    function meta(n,s){n.op=+s.opacity;const f=filt(s.filter);if(f&&f.length)n.fl=f;if(s.mixBlendMode&&s.mixBlendMode!=='normal')unsup.add('Mischmodus');if(/transform/.test(s.willChange))n.wc=1;}
+    function meta(n,s){n.op=+s.opacity;const f=filt(s.filter);if(f&&f.length)n.fl=f;if(s.mixBlendMode&&s.mixBlendMode!=='normal')unsup.add('Mischmodus');if(/transform/.test(s.willChange))n.wc=1;
+      const mk=s.maskImage||s.webkitMaskImage;if(mk&&mk!=='none'){if(/^(linear|radial)-gradient\(/.test(mk)&&split(mk).length===1)n.mk=mk;else unsup.add('mask');}}
     function read(el,Pc,inl){   // Pc = Eltern-Raum → Bildschirm; liefert Knoten mit n.m = eigener Raum → Eltern-Raum
       if(o.skip&&o.skip(el))return null;const s=getComputedStyle(el);if(s.display==='none')return null;if(s.display==='contents'){return{m:I,op:1,k:kids(el,Pc,s,{w:0,h:0},inl)};}
       const tag=el.tagName.toLowerCase(),n={id:idOf(el)};
@@ -194,10 +196,11 @@ window.HBWPAINT=(function(){
           if(q>1){const t=cvs(Math.ceil(w/q),Math.ceil(h/q)),z=t.getContext('2d');z.shadowColor=f.s;z.shadowBlur=R/q;z.shadowOffsetX=FAR+f.x*k/q;z.shadowOffsetY=f.y*k/q;z.drawImage(c,-FAR,0,w/q,h/q);y.imageSmoothingQuality='high';y.drawImage(t,0,0,t.width*q,t.height*q);t.width=t.height=0;}
           else{y.shadowColor=f.s;y.shadowBlur=R;y.shadowOffsetX=f.x*k;y.shadowOffsetY=f.y*k;}y.drawImage(c,0,0);}
         c.width=c.height=0;c=d;}
+      if(n.mk){const y=c.getContext('2d');y.save();y.setTransform(k,0,0,k,-b[0]*k,-b[1]*k);y.globalAlpha=1;y.globalCompositeOperation='destination-in';fillGrad(y,n.mk,n.w,n.h);y.restore();}
       LY.set(id,L={sg,k,b,c,u:fr,cut});return L;}
     function draw(x,n,D,a){if(!n.m)return;const M=mul(D,n.m),k=Math.sqrt(Math.abs(det(M)));if(k<.004||n.op<=.002)return;
       if(n.m3)return flip(x,n,M,k,a);
-      if(n.fl||n.wc||n.op<.999&&cnt(n)>1){let V=null;{const VW=x.canvas.width,VH=x.canvas.height,Mi=inv(M),X=[],Y=[];[[0,0],[VW,0],[0,VH],[VW,VH]].forEach(p=>{const q=pt(Mi,...p);X.push(q[0]);Y.push(q[1]);});const g=n.fl?Math.max(0,...n.fl.map(f=>f.s?f.r*3+Math.abs(f.x)+Math.abs(f.y):0)):0;V=[Math.min(...X)-g,Math.min(...Y)-g,Math.max(...X)+g,Math.max(...Y)+g];}
+      if(n.fl||n.mk||n.wc||n.op<.999&&cnt(n)>1){let V=null;{const VW=x.canvas.width,VH=x.canvas.height,Mi=inv(M),X=[],Y=[];[[0,0],[VW,0],[0,VH],[VW,VH]].forEach(p=>{const q=pt(Mi,...p);X.push(q[0]);Y.push(q[1]);});const g=n.fl?Math.max(0,...n.fl.map(f=>f.s?f.r*3+Math.abs(f.x)+Math.abs(f.y):0)):0;V=[Math.min(...X)-g,Math.min(...Y)-g,Math.max(...X)+g,Math.max(...Y)+g];}
         const L=layer(n,k,V);if(!L)return;x.save();x.setTransform(...M);x.globalAlpha=a*n.op;x.imageSmoothingQuality='high';x.drawImage(L.c,L.b[0],L.b[1],L.c.width/L.k,L.c.height/L.k);x.restore();return;}
       own(x,n,M,a*n.op);}
     /* Drehung um die senkrechte Achse mit Perspektive: Zwischenbild in schmalen Streifen */
