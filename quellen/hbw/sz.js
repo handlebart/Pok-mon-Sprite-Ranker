@@ -24,14 +24,18 @@
     zombie:{t:'Zombie-Apokalypse',ic:'i:zombie',r:[['wache','Wache',504,'Hält tagelang Wache – Futter in den Backen'],['spaeher','Späher',405,'Sieht durch Wände'],
       ['heiler','Heiler',444,'Seine Schuppen heilen Unheilbares'],['auto','Fahrzeug',967,'120 km/h – mit Mensch auf dem Rücken'],
       ['blitz','Strom',466,'Versorgt eine Großstadt ein ganzes Jahr'],['geschuetz','Schweres Geschütz',649,'Hat eine Kanone auf dem Rücken']]},
+    // v657: Tsunami-Team vom Nutzer gewählt, Belege ebenso geprüft (keine Vorwarn-Rolle: das Szenario läuft schon)
+    tsunami:{t:'Tsunami',ic:'i:welle',r:[['damm','Schutzdamm',400,'Baut Dämme aus Baumstämmen und Schlamm'],['blasen','Atemluft',184,'Macht Luftballons für ertrinkende Pokémon'],
+      ['rettung','Lebensretter',419,'Rettet Menschen vor dem Ertrinken'],['boot','Rettungsboot',131,'Trägt Menschen übers Meer'],
+      ['heli','Luftrettung',149,'Bringt Schiffbrüchige sicher an Land'],['sonne','Letzte Chance',383,'Lässt Wasser verdunsten']]},
     umzug:{t:'Umzug',ic:'i:umzug',r:[['kraft','Schlepper'],['lkw','Fahrer'],['werkzeug','Aufbau'],['sauber','Putzen'],['kiste','Packer'],['stern','Motivation']]},
     bank:{t:'Banküberfall',ic:'i:bank',r:[['laptop','Hacker'],['tresor','Tresor'],['blitz','Fahrer'],['megafon','Ablenkung'],['geist','Tarnung'],['kraft','Muskeln']]},
     berg:{t:'Mount Everest',ic:'i:berg',r:[['wind','Sauerstoff'],['rucksack','Träger'],['eis','Lawinen'],['sonne','Wärme'],['karabiner','Seil'],['rettung','Rettung']]},
     resto:{t:'Eigenes Restaurant',ic:'i:restaurant',r:[['koch','Koch'],['kellner','Kellner'],['spuelen','Spüler'],['tuer','Türsteher'],['liefern','Lieferant'],['geld','Kasse']]},
   };
     // v588: Stimmung (Farbstich + Effekt über dem Clip) – neue Szenarien aus Vorlage bekommen die passende, bestehende bleiben ohne
-  const MOODK={insel:'insel',zombie:'zombie',berg:'eis',bank:'nacht'};
-  const MOODS=[['','Keine'],['insel','☀️ Insel – warmes Licht, Wellen'],['zombie','🧟 Zombie – grün, flackernder Rand'],['eis','❄️ Eis – kalt, Schnee'],['nacht','🌙 Nacht – dunkel, Scheinwerfer']];
+  const MOODK={insel:'insel',zombie:'zombie',tsunami:'flut',berg:'eis',bank:'nacht'};
+  const MOODS=[['','Keine'],['insel','☀️ Insel – warmes Licht, Wellen'],['zombie','🧟 Zombie – grün, flackernder Rand'],['flut','🌊 Flut – Regen, steigendes Wasser'],['eis','❄️ Eis – kalt, Schnee'],['nacht','🌙 Nacht – dunkel, Scheinwerfer']];
   const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',mood:MOODK[k]||'',roles:v.r.map(([ic,n,p,w])=>({ic:'i:'+ic,n,p:p||null,w:w||''}))};};
   const demo=()=>fromTpl('insel');
   /* ---------- Symbole (eigene Linien-Symbole aus szdata.js; v579/v580 hatten Emojis → umgestellt) ---------- */
