@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 01.01.2027 · letzte ausgelieferte Version: **657**
+Stand: 01.01.2027 · letzte ausgelieferte Version: **658**
 
 ## 1. Was ist handlebart?
 
@@ -325,7 +325,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v657)
+## 5. Zuletzt geändert (v497–v658)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -561,6 +561,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v656:** Szenario-Team: Der Schriftzug bleibt stehen, solange die Szenario-Karte zu sehen ist (Nutzer will das Video direkt mit der Karte beginnen). Beim Ablegen geht er, und die Überlebenschance (0 %) kommt an dieselbe Stelle. Schritte und getippte Zeiten unverändert. Tests: `sz1.py`–`sz4.py`.
 
 - **v657:** Szenario-Team: neue Vorlage **Tsunami** mit dem vom Nutzer gewählten Team (Belege gegen die deutschen Pokédex-Texte geprüft): Schutzdamm Bidifas, Atemluft Azumarill, Lebensretter Bojelin, Rettungsboot Lapras, Luftrettung Dragoran, Letzte Chance Groudon. Neue Stimmung „🌊 Flut“ (`m-flut`: dunkler Himmel, Regen, Wasser steigt und fällt unter den Karten) und Symbole `welle`, `damm`, `blasen`, `heli`. **Vorgabe des Nutzers für Überlebens-Szenarien: keine Frühwarn-Rolle – das Szenario läuft schon, jede Karte muss mittendrin helfen.** Test: `HB_MOOD=flut test/vx3.py sz 3.0,9.0`.
+
+- **v658:** Szenario-Team: neue Vorlage **Vulkanausbruch** mit dem vom Nutzer gewählten Team (Belege geprüft): Kühlung Regice, Atemluft Shaymin, Feuerwehr Turtok, Licht Ramoth, Fluchttunnel Stalobor, Wiederaufbau Stolloss. Neue Stimmung „🌋 Glut“ (`m-glut`: Asche fällt, Funken steigen, Lava unten), Symbole `vulkan`, `bohrer`, `setzling`. Lange Titel aus einem Wort (> 12 Zeichen) stehen auf der Szenario-Karte kleiner statt abgeschnitten (`one` in `sz.js`).
 
 ## 6. Entscheidungen und Gründe
 

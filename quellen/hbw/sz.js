@@ -28,14 +28,18 @@
     tsunami:{t:'Tsunami',ic:'i:welle',r:[['damm','Schutzdamm',400,'Baut Dämme aus Baumstämmen und Schlamm'],['blasen','Atemluft',184,'Macht Luftballons für ertrinkende Pokémon'],
       ['rettung','Lebensretter',419,'Rettet Menschen vor dem Ertrinken'],['boot','Rettungsboot',131,'Trägt Menschen übers Meer'],
       ['heli','Luftrettung',149,'Bringt Schiffbrüchige sicher an Land'],['sonne','Letzte Chance',383,'Lässt Wasser verdunsten']]},
+    // v658: Vulkan-Team vom Nutzer gewählt, Belege ebenso geprüft
+    vulkan:{t:'Vulkanausbruch',ic:'i:vulkan',r:[['eis','Kühlung',378,'Selbst Magma schmilzt es nicht'],['wind','Atemluft',492,'Reinigt die Luft von Giften'],
+      ['wasser','Feuerwehr',9,'Trägt zwei Hochdruck-Wasserwerfer'],['licht','Licht',637,'Ersetzte unter Vulkanasche die Sonne'],
+      ['bohrer','Fluchttunnel',530,'Gräbt mit 150 km/h durchs Erdreich'],['setzling','Wiederaufbau',306,'Schleppt Erde herbei und pflanzt Bäume']]},
     umzug:{t:'Umzug',ic:'i:umzug',r:[['kraft','Schlepper'],['lkw','Fahrer'],['werkzeug','Aufbau'],['sauber','Putzen'],['kiste','Packer'],['stern','Motivation']]},
     bank:{t:'Banküberfall',ic:'i:bank',r:[['laptop','Hacker'],['tresor','Tresor'],['blitz','Fahrer'],['megafon','Ablenkung'],['geist','Tarnung'],['kraft','Muskeln']]},
     berg:{t:'Mount Everest',ic:'i:berg',r:[['wind','Sauerstoff'],['rucksack','Träger'],['eis','Lawinen'],['sonne','Wärme'],['karabiner','Seil'],['rettung','Rettung']]},
     resto:{t:'Eigenes Restaurant',ic:'i:restaurant',r:[['koch','Koch'],['kellner','Kellner'],['spuelen','Spüler'],['tuer','Türsteher'],['liefern','Lieferant'],['geld','Kasse']]},
   };
     // v588: Stimmung (Farbstich + Effekt über dem Clip) – neue Szenarien aus Vorlage bekommen die passende, bestehende bleiben ohne
-  const MOODK={insel:'insel',zombie:'zombie',tsunami:'flut',berg:'eis',bank:'nacht'};
-  const MOODS=[['','Keine'],['insel','☀️ Insel – warmes Licht, Wellen'],['zombie','🧟 Zombie – grün, flackernder Rand'],['flut','🌊 Flut – Regen, steigendes Wasser'],['eis','❄️ Eis – kalt, Schnee'],['nacht','🌙 Nacht – dunkel, Scheinwerfer']];
+  const MOODK={insel:'insel',zombie:'zombie',tsunami:'flut',vulkan:'glut',berg:'eis',bank:'nacht'};
+  const MOODS=[['','Keine'],['insel','☀️ Insel – warmes Licht, Wellen'],['zombie','🧟 Zombie – grün, flackernder Rand'],['flut','🌊 Flut – Regen, steigendes Wasser'],['glut','🌋 Glut – Asche, Funken, Lava'],['eis','❄️ Eis – kalt, Schnee'],['nacht','🌙 Nacht – dunkel, Scheinwerfer']];
   const fromTpl=k=>{const v=TPL[k];return{t:v.t,ic:v.ic,pct:'',mood:MOODK[k]||'',roles:v.r.map(([ic,n,p,w])=>({ic:'i:'+ic,n,p:p||null,w:w||''}))};};
   const demo=()=>fromTpl('insel');
   /* ---------- Symbole (eigene Linien-Symbole aus szdata.js; v579/v580 hatten Emojis → umgestellt) ---------- */
@@ -95,11 +99,13 @@
   const col=i=>COL[i%COL.length];
   // v655: lange Namen aus mehreren Wörtern (> n Zeichen) zweizeilig statt mit „…“ abgeschnitten; Rückgabe = längstes Wort, sonst 0
   const two=(t,n)=>{t=String(t||'');return [...t].length>n&&/[\s-]/.test(t.trim())?Math.max(...t.split(/[\s-]+/).map(w=>[...w].length)):0;};
+  // v658: langes einzelnes Wort als Titel (z. B. „Vulkanausbruch“) kleiner statt abgeschnitten
+  const one=t=>{t=String(t||'').trim();const n=[...t].length;return n>12&&!/[\s-]/.test(t)?` style="font-size:${Math.max(3.4,74/n).toFixed(2)}em"`:'';};
   const head=(r,i)=>`<div class="h" style="--hf:${Math.min(1,Math.max(.62,9/Math.max(1,[...(r.n||'')].length+1)))}">${icon(r.ic)}<em>${E(r.n||'')}</em></div>`;
   const pickB=r=>`<div class="b"><img class="pk" src="${art(r.p)}" alt=""><div class="n">${E(HBW.nameOf(r.p))}</div><div class="w">${E(r.w||'')}</div></div>`;
   function cardEl(i,back){const s=SC(),d=document.createElement('div');d.className='sz-c';d.dataset.i=i;
     if(i<0){d.classList.add('sc');d.style.setProperty('--c','#fdd835');
-      d.innerHTML=`<div class="h"><em>Szenario</em></div><div class="b${two(s.t,13)?' l2':''}" style="--tf:${Math.min(6.4,70/Math.max(1,two(s.t,13)))}em"><div class="si">${icon(s.ic||'i:frage')}</div><div class="n">${E(s.t||'')}</div></div>`;return d;}
+      d.innerHTML=`<div class="h"><em>Szenario</em></div><div class="b${two(s.t,13)?' l2':''}" style="--tf:${Math.min(6.4,70/Math.max(1,two(s.t,13)))}em"><div class="si">${icon(s.ic||'i:frage')}</div><div class="n"${one(s.t)}>${E(s.t||'')}</div></div>`;return d;}
     const r=s.roles[i];d.style.setProperty('--c',col(i));
     d.innerHTML=head(r,i)+pickB(r);
     // v588: verdeckt – Rückseite liegt über der Vorderseite, flip() nimmt sie in der Mitte der Drehung weg
