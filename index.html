@@ -2246,7 +2246,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 655</div>
+  <div id="verTag">Version 656</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -11780,7 +11780,7 @@ auto:['Fahrzeug','<path d="M3 16.5V13l2.2-5.5h13.6L21 13v3.5z"/><path d="M3 13h1
   const {setTimeout,clearTimeout,performance}=window.HBWCK;   // echte Zeit, im Video-Export die künstliche Uhr (clock.js)
   // v653: andere Schritte → getippte Zeiten alter Clips passen nicht mehr. Einmalig weglegen (clips652), sonst liefe die Probe mit falschen Zeiten.
   try{const o=JSON.parse(localStorage.getItem('hbw-szenario')||'{}');if(!o.dv653){if(o.clips&&Object.keys(o.clips).length)o.clips652=o.clips;delete o.clips;o.dv653=1;localStorage.setItem('hbw-szenario',JSON.stringify(o));}}catch(e){}
-  const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',menu:true,autoSec:1.6,clip:true,clipBg:true,clipPre:'der Schriftzug steht schon ab Sekunde 0 da, der 1. bringt die Szenario-Karte',
+  const T=HBW.create({key:'szenario',title:'Szenario-Team',icon:'🎒',menu:true,autoSec:1.6,clip:true,clipBg:true,clipPre:'der Schriftzug steht schon ab Sekunde 0 da und bleibt bis zum Ablegen der Szenario-Karte, der 1. bringt die Karte',
     desc:'Welche Pokémon nimmst du mit? Je Rolle eine Karte: erscheinen, umdrehen, ablegen. Nur Shorts.'});
   const E=HBW.esc;
   /* ---------- Vorlagen ---------- */
@@ -11918,7 +11918,7 @@ auto:['Fahrzeug','<path d="M3 16.5V13l2.2-5.5h13.6L21 13v3.5z"/><path d="M3 13h1
   function preview(){if(!idle())return;if(ARR)renderArr();else build();}
 
   /* ---------- Überlebenschance: Zahl + Leiste (v588) ----------
-     Kommt mit der Szenario-Karte (0 %), steigt mit jedem Pokémon bis 80 % des Ziels, Farbe Rot → Gelb → Grün (nach dem Wert).
+     Kommt beim Ablegen der Szenario-Karte (0 %, seit v656; vorher mit ihr), steigt mit jedem Pokémon bis 80 % des Ziels, Farbe Rot → Gelb → Grün (nach dem Wert).
      Letzte Karte: schnellt beim Umdrehen bis zum Ziel (100 % bzw. eingetragener Wert), ohne Wert danach „? %“. */
   let CHV=0,CHT=0;
   const chTo=()=>{const s=SC();return s.pct!==''&&s.pct!=null?+s.pct:100;};
@@ -11942,9 +11942,10 @@ auto:['Fahrzeug','<path d="M3 16.5V13l2.2-5.5h13.6L21 13v3.5z"/><path d="M3 13h1
       if(!end)st.push({a:'drop',l:'Ablegen: '+nm});});
     return st;}
   async function run(k){const st=STEPS[k];if(!st)return;const up=()=>!chOn()?null:st.end?chanceEnd():(chanceTo(st.v,700),null);
-    if(st.a==='card'){if(ARR)setArr(false);build();title.classList.add('bye');const p=next(cardEl(-1));
-      if(chOn()){await window.HBWCK.sleep(260);chanceSet(0);stamp.classList.add('on');setTimeout(SND.stamp,90);}await p;return;}
-    if(st.a==='drop'){const c=CUR;CUR=null;toStack(c);await window.HBWCK.sleep(300);return;}   // Flug läuft weiter, die nächste Karte darf schon kommen
+    // v656 (Nutzer startet das Video gleich mit der Szenario-Karte): Schriftzug bleibt während dieser Karte stehen; erst beim Ablegen macht er der Überlebenschance Platz (gleiche Stelle)
+    if(st.a==='card'){if(ARR)setArr(false);build();await next(cardEl(-1));return;}
+    if(st.a==='drop'){const c=CUR,first=c&&+c.dataset.i<0;CUR=null;toStack(c);if(first)title.classList.add('bye');
+      await window.HBWCK.sleep(260);if(first&&chOn()){chanceSet(0);stamp.classList.add('on');setTimeout(SND.stamp,90);}await window.HBWCK.sleep(40);return;}   // Flug läuft weiter, die nächste Karte darf schon kommen
     if(st.a==='role'){await next(cardEl(st.i,true));return;}
     if(st.a==='flip'){const f=flip(CUR);await window.HBWCK.sleep(210);await Promise.all([f,up()]);return;}
     if(st.a==='pick'){const p=next(cardEl(st.i));await window.HBWCK.sleep(500);await Promise.all([p,up()]);}
@@ -11968,7 +11969,7 @@ auto:['Fahrzeug','<path d="M3 16.5V13l2.2-5.5h13.6L21 13v3.5z"/><path d="M3 13h1
       <label style="flex:1 1 180px">Titel <input id="szenario-t" style="width:100%"></label></div>
     <div class="bar"><label><input type="checkbox" id="szenario-stp"> Überlebenschance (Zahl + Leiste)</label>
       <label>Ziel <input type="number" id="szenario-pct" min="0" max="100" step="1" placeholder="?" style="width:70px"> %</label></div>
-    <p class="hint">Kommt mit der Szenario-Karte, steigt mit jedem Pokémon. Ziel leer: schnellt bei der letzten Karte hoch und wird zu „? %“.</p>
+    <p class="hint">Kommt beim Ablegen der Szenario-Karte, steigt mit jedem Pokémon. Ziel leer: schnellt bei der letzten Karte hoch und wird zu „? %“.</p>
     <div class="bar"><label style="flex:1 1 200px">Stimmung <select id="szenario-mood" style="width:100%">${MOODS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label></div>`);
   T.group('Team',`<div id="szenario-roles"></div><div class="bar"><button id="szenario-add">＋ Rolle</button></div>
     <p class="hint">Je Rolle: Symbol (antippen = auswählen), Name, Pokémon, Beleg (steht auf der Karte).</p>`);

@@ -5,6 +5,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.async_api import async_playwright
 CLIP=sys.argv[1] if len(sys.argv)>1 else None
+STP="()=>document.querySelector('#szenarioView .sz-stamp').classList.contains('on')"
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**LAUNCH);pg=await b.new_page(viewport={'width':430,'height':1500})
@@ -27,7 +28,8 @@ async def main():
             c=await pg.evaluate("()=>{const s=document.querySelector('#szenarioView .hbw-stage').getBoundingClientRect(),e=document.querySelector('#szenarioView .sz-fan .sz-c');if(!e)return null;const c=e.getBoundingClientRect();return [(c.left-s.left)/s.width,(c.right-s.left)/s.width,(c.top-s.top)/s.height,(c.bottom-s.top)/s.height]}")
             if c and k%3!=2 and 'Fertig' not in await pg.inner_text('#szenario-stepInfo'):assert c[1]<=0.83 and c[3]<=0.82,c
             print(k,await pg.inner_text('#szenario-stepInfo'))
-            if k==1:a=await pg.evaluate(T);assert a[1]==0,a
+            if k==1:a=await pg.evaluate(T);assert a[1]==1 and not await pg.evaluate(STP),a   # v656: Schriftzug bleibt bei der Szenario-Karte, noch keine Überlebenschance
+            if k==2:a=await pg.evaluate(T);assert a[1]==0 and await pg.evaluate(STP),a   # beim Ablegen: Schriftzug weg, Überlebenschance da
             if 'Fertig' in await pg.inner_text('#szenario-stepInfo'):break
         assert k==19,k   # Szenario + ablegen, 5 × (Karte, umdrehen, ablegen), letzte Karte ohne Ablegen
         await pg.wait_for_timeout(1800)   # „Fertig“ steht schon da, während die Überlebenschance noch hochschnellt
