@@ -17,6 +17,10 @@
 #szenarioView .sz-c .n{text-align:center;font-weight:900;font-size:7em;line-height:1.1;max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #szenarioView .sz-c .w{text-align:center;font-weight:700;font-size:3.1em;line-height:1.2;color:#d7dae2;padding:.2em 6% 0}
 #szenarioView .sz-c .si{font-size:24em;line-height:1;margin:.25em 0 .1em;display:flex}
+/* v655: lange Titel/Rollen zweizeilig */
+#szenarioView .sz-c .b.l2 .si{font-size:21em}
+#szenarioView .sz-c .b.l2 .n{white-space:normal;font-size:var(--tf);line-height:1.05}
+#szenarioView .sz-c .bk.l2 .bn{white-space:normal;text-align:center;line-height:1.08}
 /* Symbole */
 #szenarioView .szi{width:1.45em;height:1.45em;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 .05em .08em rgba(0,0,0,.35))}
 #szenarioView .sz-c .h .sze{font-size:1.2em}

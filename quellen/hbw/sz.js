@@ -20,10 +20,10 @@
     insel:{t:'Einsame Insel',ic:'i:insel',r:[['feuer','Feuer',126,'Erwärmt die Umgebung mit seinem Atem'],['wasser','Trinkwasser',788,'Macht schmutziges Wasser klar'],
       ['fisch','Nahrung',167,'Sein Faden wird zum Fischernetz'],['heiler','Heilung',113,'Seine Eier ersparen den Arzt'],
       ['schutz','Schutz',68,'Vier Arme – Angriff und Abwehr zugleich'],['licht','Licht & Signal',181,'Leuchtfeuer für Verschollene']]},
-    // v586: Zombie-Team mit Pokédex-Belegen
-    zombie:{t:'Zombie-Apokalypse',ic:'i:zombie',r:[['wache','Wache',84,'Ein Kopf hält immer Wache'],['heiler','Heiler',444,'Seine Schuppen heilen Unheilbares'],
-      ['kampf','Kämpfer',475,'Schwert-Ellbogen, um zu beschützen'],['spaeher','Späher',359,'Warnt vor drohenden Katastrophen'],
-      ['auto','Fahrzeug',967,'120 km/h – mit Mensch auf dem Rücken'],['moral','Moral',242,'Glücks-Ei bringt Traurige zum Lächeln']]},
+    // v655: Zombie-Team vom Nutzer gewählt, Belege gegen die deutschen Pokédex-Einträge geprüft
+    zombie:{t:'Zombie-Apokalypse',ic:'i:zombie',r:[['wache','Wache',504,'Hält tagelang Wache – Futter in den Backen'],['spaeher','Späher',405,'Sieht durch Wände'],
+      ['heiler','Heiler',444,'Seine Schuppen heilen Unheilbares'],['auto','Fahrzeug',967,'120 km/h – mit Mensch auf dem Rücken'],
+      ['blitz','Strom',466,'Versorgt eine Großstadt ein ganzes Jahr'],['geschuetz','Schweres Geschütz',649,'Hat eine Kanone auf dem Rücken']]},
     umzug:{t:'Umzug',ic:'i:umzug',r:[['kraft','Schlepper'],['lkw','Fahrer'],['werkzeug','Aufbau'],['sauber','Putzen'],['kiste','Packer'],['stern','Motivation']]},
     bank:{t:'Banküberfall',ic:'i:bank',r:[['laptop','Hacker'],['tresor','Tresor'],['blitz','Fahrer'],['megafon','Ablenkung'],['geist','Tarnung'],['kraft','Muskeln']]},
     berg:{t:'Mount Everest',ic:'i:berg',r:[['wind','Sauerstoff'],['rucksack','Träger'],['eis','Lawinen'],['sonne','Wärme'],['karabiner','Seil'],['rettung','Rettung']]},
@@ -89,15 +89,17 @@
   const layGet=k=>S.lay[k]||(S.lay[k]={x:0,y:0,s:1});
   function applyLay(){LK.forEach(k=>{const v=S.lay[k]||{},e=EL[k];e.style.setProperty('--lx',(v.x||0)+'cqw');e.style.setProperty('--ly',(v.y||0)+'cqh');e.style.setProperty('--ls',v.s||1);});}
   const col=i=>COL[i%COL.length];
+  // v655: lange Namen aus mehreren Wörtern (> n Zeichen) zweizeilig statt mit „…“ abgeschnitten; Rückgabe = längstes Wort, sonst 0
+  const two=(t,n)=>{t=String(t||'');return [...t].length>n&&/[\s-]/.test(t.trim())?Math.max(...t.split(/[\s-]+/).map(w=>[...w].length)):0;};
   const head=(r,i)=>`<div class="h" style="--hf:${Math.min(1,Math.max(.62,9/Math.max(1,[...(r.n||'')].length+1)))}">${icon(r.ic)}<em>${E(r.n||'')}</em></div>`;
   const pickB=r=>`<div class="b"><img class="pk" src="${art(r.p)}" alt=""><div class="n">${E(HBW.nameOf(r.p))}</div><div class="w">${E(r.w||'')}</div></div>`;
   function cardEl(i,back){const s=SC(),d=document.createElement('div');d.className='sz-c';d.dataset.i=i;
     if(i<0){d.classList.add('sc');d.style.setProperty('--c','#fdd835');
-      d.innerHTML=`<div class="h"><em>Szenario</em></div><div class="b"><div class="si">${icon(s.ic||'i:frage')}</div><div class="n">${E(s.t||'')}</div></div>`;return d;}
+      d.innerHTML=`<div class="h"><em>Szenario</em></div><div class="b${two(s.t,13)?' l2':''}" style="--tf:${Math.min(6.4,70/Math.max(1,two(s.t,13)))}em"><div class="si">${icon(s.ic||'i:frage')}</div><div class="n">${E(s.t||'')}</div></div>`;return d;}
     const r=s.roles[i];d.style.setProperty('--c',col(i));
     d.innerHTML=head(r,i)+pickB(r);
     // v588: verdeckt – Rückseite liegt über der Vorderseite, flip() nimmt sie in der Mitte der Drehung weg
-    if(back)d.insertAdjacentHTML('beforeend',`<div class="bk" style="--hf:${Math.min(1,Math.max(.55,8/Math.max(1,[...(r.n||'')].length+1)))}"><div class="bi">${icon(r.ic||'i:stern')}</div><div class="bn">${E(r.n||'')}</div><div class="bq">?</div></div>`);
+    if(back)d.insertAdjacentHTML('beforeend',`<div class="bk${two(r.n,14)?' l2':''}" style="--hf:${two(r.n,14)?Math.min(.8,Math.max(.5,7.2/(two(r.n,14)+1))):Math.min(1,Math.max(.55,8/Math.max(1,[...(r.n||'')].length+1)))}"><div class="bi">${icon(r.ic||'i:stern')}</div><div class="bn">${E(r.n||'')}</div><div class="bq">?</div></div>`);
     return d;}
   // v588: Karte umdrehen (Drehung um die senkrechte Achse, Blitz beim Aufdecken)
   async function flip(el){const bk=el&&el.querySelector('.bk');if(!bk)return;const pp=`perspective(${Math.round(el.offsetWidth*4)}px) `;SND.flip();
