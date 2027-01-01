@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 30.12.2026 · letzte ausgelieferte Version: **653**
+Stand: 01.01.2027 · letzte ausgelieferte Version: **654**
 
 ## 1. Was ist handlebart?
 
@@ -325,7 +325,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v653)
+## 5. Zuletzt geändert (v497–v654)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -553,6 +553,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v652:** Custom-Shiny Direktstart („◐ Direkt enthüllen“): Die **Frage ab Sekunde 0** erscheint auch hier (Nutzer, Metagross-Video: fehlte; war in v642 absichtlich aus). Mit „Im Bild bleiben“ bleibt sie über den frühen Wechsel hinaus stehen (`HQ.hold`) und macht erst dem ersten Custom Platz (`hqGo` aus `jDirect`), dort springen die Sammel-Kreise aus ihr heraus. Ohne „Im Bild bleiben“ verschwindet sie wie sonst mit dem Kamerabild. Abzeichen/Silhouette bleiben aus. Getippte Zeiten unverändert. Probe und „Video erstellen“ gleich. Test: `test/ds1.py`, `test/vx2.py <clip.mp4> direkt`.
 
 - **v653:** Szenario-Team nach dem ersten echten Dreh (Wünsche des Nutzers): Schriftzug ab Sekunde 0, je Karte drei Tipps (erscheinen, umdrehen, ablegen), Ende beim Umdrehen der letzten Karte ohne Überblick, Überlebenschance schnellt dabei hoch → „? %“, Insel-Sonne weg vom Gesicht. Thumbnail luftiger (kleinere Karten, mehr Abstand), Überlebenschance dort wie im Video (Beschriftung, Zahl, Leiste) statt Regenbogen-Balken. Clips müssen neu mitgetippt werden. Tests: `sz1.py`–`sz4.py`, `szth1.py`, `vx3.py sz` (`HB_MOOD=insel`).
+
+- **v654:** Ringe (Shorts): **🖼 Bild im Mittelkreis** (Wunsch des Nutzers: im Short präsentiert er nur mit dem Teamer, ohne Zoom; die hinterlegten Vergleichsbilder waren dort nie zu sehen). Knopf „🖼 Bild“ auf jeder Karte mit Bild (nur Shorts-Format, neben „Ins Team“): Bild springt aus der Mitte heraus und schlägt im Mittelkreis ein (0,56 s, Druckwelle + Splitter, eigener Klang `bild` unter Sounds). Geht von selbst, sobald dieses Pokémon in den Teamer (oder Ring) geht; zweiter Tipp = weg, Tipp bei einem anderen = Wechsel. Wird eingeklopft (`k:'c',a:'img'`), läuft beim Abspielen und in „Video erstellen“ mit. Code `mb*` in `index413.html`. Die Bilder hängen am Kader-Namen; hat der geladene Kader keins, nimmt `mbKey` das eines Kaders, der (ab 4 Pokémon bis auf höchstens eins) alle enthält (Short-Kader aus dem Video-Kader). Beschriftung des Bildes wird hier nicht gezeigt. „Nächster Schritt“ unverändert. Test: `test/mb1.py`, `HB_MB=1 HB_DUR=10 test/vx3.py ring 2.3,2.5,4.15`.
 
 ## 6. Entscheidungen und Gründe
 

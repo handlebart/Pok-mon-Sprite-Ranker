@@ -558,6 +558,16 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #pringRoot #pringWrap.clipbg .mon{filter:brightness(0) drop-shadow(0 5px 9px rgba(0,0,0,.55))}
 #pringRoot #pringWrap.clipbg .mon.rev{filter:brightness(1) drop-shadow(0 5px 9px rgba(0,0,0,.55))}
 #pringRoot #pringWrap.clipbg #pringScene .zoomart{filter:drop-shadow(0 5px 9px rgba(0,0,0,.55))}
+/* v654: Vergleichsbild im Mittelkreis (nur Shorts) */
+#pringRoot .mbHost{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+#pringRoot .mbHost>*{position:absolute}
+#pringRoot .mbDisc{left:-145px;top:-145px;width:290px;height:290px;border-radius:50%;box-shadow:0 8px 26px rgba(0,0,0,.5)}
+#pringRoot .mbDisc canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#pringRoot .mbWave{left:-145px;top:-145px;width:290px;height:290px;border-radius:50%;box-sizing:border-box;border:9px solid #fff;opacity:0}
+#pringRoot .mbBit{left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;opacity:0}
+#pokemonRingeView #pringRoot .card .r button[data-a=img]{display:none}
+#pokemonRingeView.pring-shorts #pringRoot .card .r button[data-a=img].has{display:inline-block;background:#fff3e0;border-color:#f28c1a;color:#1b1b1f}
+#pokemonRingeView.pring-shorts #pringRoot .card .r button[data-a=img].on{background:#f28c1a;color:#fff}
 #pringRoot #pringLoad.pre{opacity:0;transition:opacity .9s ease}
 #pringRoot #pringWrap.arr #pringLoad.pre{opacity:.8}
 #pringRoot .card .ntab{display:flex;gap:4px}
@@ -822,7 +832,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
  <label class="tkfol"><input type="checkbox" id="pringTkFollow" checked> Folgende Klicks mitschieben</label></div>
  <details class="tkaddbox"><summary>＋ Klick einfügen</summary>
  <div class="bar tkadd" id="pringTkAddBar">bei <input type="text" id="pringTkAddT" inputmode="decimal" placeholder="1:23,4">
- <select id="pringTkAddWho"></select><select id="pringTkAddAct"><option value="go">zum Ring / zurück</option><option value="zoom">Zoom</option><option value="team">ins Team / raus</option><option value="circ">Kreis rein/raus</option><option value="col">Einfärben/Silhouette</option><option value="pix">Pixel</option></select>
+ <select id="pringTkAddWho"></select><select id="pringTkAddAct"><option value="go">zum Ring / zurück</option><option value="zoom">Zoom</option><option value="team">ins Team / raus</option><option value="img">Bild im Mittelkreis (Shorts)</option><option value="circ">Kreis rein/raus</option><option value="col">Einfärben/Silhouette</option><option value="pix">Pixel</option></select>
  <label>folgende Klicks später um <input type="text" id="pringTkAddSh" inputmode="decimal" value="0"> s</label><button id="pringTkAddGo">einfügen</button></div></details>
  <div class="bar tklisthead"><span class="hint">Abschnitt antippen zum Aufklappen · Zeile antippen zum Verschieben</span><button id="pringTkOpenAll">alle aufklappen</button></div>
  <div id="pringTkList"></div>
@@ -982,6 +992,7 @@ const layOf=k=>FMT==='shorts'?LAY[k==='team'?'rings':k]:LAY_ID;   // v576: Teame
 const layPt=(k,x,y)=>{const l=layOf(k);return[CX+l.x+(x-CX)*l.s,CY+l.y+(y-CY)*l.s];};
 const qp=m=>m.qx!=null?{x:m.qx,y:m.qy,size:m.qs}:m;   // angezeigte Lage eines Pokémon (mit Anordnung)
 let auPick=()=>{};
+var MB={m:null,el:null,want:null,mode:''};   // v654: Bild im Mittelkreis
 let shown=0;
 const ringEls=RINGS.map(o=>{
   const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -1004,7 +1015,7 @@ function updRing(){
 // v576: Shorts – Mittelkreis erst mit dem ersten Ring (vorher redet der Nutzer im Clip)
 const ringsUp=()=>shown>0;   // (im Ladebalken heißt „shown“ etwas anderes)
 function midVis(){const mc=document.getElementById('pringMid');
-  const v=FMT!=='shorts'||shown>0||wrap.classList.contains('arr')||tg.classList.contains('on')||mons.some(m=>m.mode!=='out')?'':'0';
+  const v=FMT!=='shorts'||shown>0||wrap.classList.contains('arr')||tg.classList.contains('on')||(MB&&MB.m)||mons.some(m=>m.mode!=='out')?'':'0';
   if(mc.style.opacity!==v)mc.style.opacity=v;}
 $('ringPlus').onclick=()=>{if(shown<4){shown++;updRing();}};
 $('ringMinus').onclick=()=>{if(shown>0){shown--;updRing();}};
@@ -1220,7 +1231,7 @@ function makeCard(m){
   const c=document.createElement('div');c.className='card';
   const opts=RINGS.map((o,i)=>`<option value="${i}"${i===m.ring?' selected':''}>${o.n}</option>`).join('');
   c.innerHTML=`<img src="${m.src}" alt=""><div class="f"><div class="nhead"><b>${m.name}</b><button class="ntog" data-a="ntog" title="Stichpunkte für den Steckbrief">▾ <span>0</span></button></div><select data-a="ring">${opts}</select><select data-a="partner" title="Partner auf demselben Ring – wird beim Zoom mit aufgesammelt"></select></div>
-  <div class="r"><button data-a="circ">Aus Kreis</button><button data-a="go">→ Ring</button><button data-a="team">Ins Team</button><button data-a="col">Einfärben</button><button data-a="pix">Pixel: Auto</button><button data-a="zoom" title="Zoom in die Steckbrief-Ansicht">Zoom</button><button data-a="del">Entfernen</button></div>`;
+  <div class="r"><button data-a="circ">Aus Kreis</button><button data-a="go">→ Ring</button><button data-a="img" title="Vergleichsbild im Mittelkreis zeigen – geht weg, sobald das Pokémon in den Teamer geht">🖼 Bild</button><button data-a="team">Ins Team</button><button data-a="col">Einfärben</button><button data-a="pix">Pixel: Auto</button><button data-a="zoom" title="Zoom in die Steckbrief-Ansicht">Zoom</button><button data-a="del">Entfernen</button></div>`;
   const go=c.querySelector('[data-a=go]'),col=c.querySelector('[data-a=col]'),pix=c.querySelector('[data-a=pix]'),team=c.querySelector('[data-a=team]'),circ=c.querySelector('[data-a=circ]');
   m.ui={go,col,pix,team,circ};m.card=c;paint(m);vglCardBtn(m,c);
   c.querySelector('[data-a=ring]').onchange=e=>{m.ring=+e.target.value;if(m.mode==='ring'){m.rk=ringCnt[m.ring]++;m.fresh=true;}
@@ -1233,7 +1244,7 @@ function makeCard(m){
   pix.onclick=()=>setPix(m,m.pix==='auto'?'on':m.pix==='on'?'off':'auto');
   team.onclick=()=>m.mode==='team'?teamOut(m):teamIn(m);
   circ.onclick=()=>m.mode==='out'?circleIn(m):circleOut(m);
-  c.querySelector('[data-a=zoom]').onclick=()=>zoomToggle(m);
+  c.querySelector('[data-a=zoom]').onclick=()=>zoomToggle(m);c.querySelector('[data-a=img]').onclick=()=>mbToggle(m);
   c.querySelector('[data-a=del]').onclick=()=>{unlinkPartner(m);releaseSlot(m);m.el.remove();c.remove();mons.splice(mons.indexOf(m),1);refreshPartners();};
   m.notes=m.notes||[];
   const np=document.createElement('div');np.className='notes';np.hidden=true;c.appendChild(np);m.ui.np=np;
@@ -1328,7 +1339,7 @@ function refreshP(sel){
   if(sel&&keys.includes(sel))$('pSel').value=sel;
 }
 function clearAll(){
-  seqCancel();
+  seqCancel();mbKill();
   mons.slice().forEach(m=>{releaseSlot(m);m.el.remove();m.card.remove();});mons.length=0;
   for(let i=0;i<4;i++)ringCnt[i]=0;
 }
@@ -1353,7 +1364,7 @@ $('pLoad').onclick=()=>{
   clearAll();list.forEach(x=>{addMon(x.id,x.name,x.ring);const mm=mons[mons.length-1];mm.notes=Array.isArray(x.notes)?x.notes.map(String):[];mm.notesS=Array.isArray(x.notesS)?x.notesS.map(String):[];noteCount(mm);});$('pSave').classList.remove('dirty');
   list.forEach((x,i)=>{const a=mons[i],b=mons[x.partner];if(x.partner!=null&&a&&b&&a.ring===b.ring)linkPartner(a,b);});
   if(FMT==='shorts'){rsBulk=true;mons.forEach(m=>circleOut(m));rsBulk=false;}   // v577: Shorts – Pokémon erst über „Alle in den Kreis“
-  refreshPartners();
+  refreshPartners();mons.forEach(vglBtnPaint);if(FMT==='shorts')mons.forEach(m=>mbLoad(m).catch(()=>{}));
   $('pName').value=k;$('status').textContent=`Vorauswahl „${k}“ geladen.`;
 };
 $('pSel').onchange=()=>{$('pName').value=$('pSel').value;};
@@ -1382,7 +1393,7 @@ refreshP();
 
 let last=performance.now();
 function tick(t){
-  const dt=Math.min(.05,(t-last)/1000);last=t;midVis();
+  const dt=Math.min(.05,(t-last)/1000);last=t;midVis();mbTick();
   if(Z.busy||Z.on)return;
   const spin=$('spin').checked;
   if(spin)for(let i=0;i<4;i++)ringPhase[i]+=(.16+i*.03)*dt;
@@ -1850,6 +1861,11 @@ const RSOUNDS={
     ['Luftzug (dezent)',t=>{swell(t,.5,380,1900,{vol:.45});}],
     ['Wusch + Klick (verspielt)',t=>{swell(t,.42,500,2600,{vol:.5});tone(t+.42,1900,.03,{type:'triangle',vol:.16,a:.001});}],
     ['Einrasten (comic)',t=>{tone(t,420,.3,{to:1300,vol:.18,a:.02});tone(t+.32,880,.08,{type:'square',vol:.07});tone(t+.38,1320,.12,{type:'triangle',vol:.12});}]]},
+  bild:{name:'Bild im Mittelkreis',v:[
+    ['Plopp + Einschlag',t=>{const T=t+.42;tone(t,190,.14,{to:620,vol:.3});swell(t+.02,.38,500,2200,{vol:.26});
+      tone(T,120,.26,{to:42,vol:.6,a:.002});noise(T,.09,{type:'lowpass',f:2600,to:500,vol:.4,a:.001});noise(T,.035,{type:'highpass',f:4000,vol:.16,a:.0005});}],
+    ['Weich (dezent)',t=>{tone(t,190,.12,{to:480,vol:.24});tone(t+.42,130,.18,{to:60,vol:.34,a:.003});}],
+    ['Ta-da (comic)',t=>{tone(t,300,.3,{to:900,vol:.18,a:.02});[784,988,1318].forEach(f=>tone(t+.42,f,.4,{type:'triangle',vol:.1}));noise(t+.42,.07,{type:'lowpass',f:2500,vol:.3,a:.001});}]]},
   teamOut:{name:'Aus dem Team',v:[
     ['Luftzug (dezent)',t=>{swell(t,.5,1900,380,{vol:.42});}],
     ['Wusch rückwärts (verspielt)',t=>{swell(t,.42,2600,500,{vol:.48});}],
@@ -1906,7 +1922,7 @@ const RSOUNDS={
     ['Stempel-Slam',t=>{swell(t,.27,600,2800,{vol:.22});tone(t+.27,95,.25,{to:38,vol:.48,a:.002});tone(t+.27,190,.08,{to:80,type:'square',vol:.12,a:.002});noise(t+.27,.14,{type:'bandpass',f:1200,to:500,q:1,vol:.32,a:.001});}],
     ['Comic-Bam + Boing',t=>{tone(t+.25,130,.2,{to:50,vol:.45,a:.002});noise(t+.25,.08,{type:'lowpass',f:3000,vol:.35,a:.001});glide(t+.3,[220,330,240,300,260],.45,{type:'triangle',vol:.09,a:.01});}]]},
 };
-const RS_ORDER=['seq','kreisRaus','ring','ringBack','team','teamOut','ringOn','ringOff','teamer','reveal','zoomIn','partner','iris','swap','slam','zoomOut'];
+const RS_ORDER=['seq','kreisRaus','ring','ringBack','bild','team','teamOut','ringOn','ringOff','teamer','reveal','zoomIn','partner','iris','swap','slam','zoomOut'];
 const RS_DEFAULT={zoomIn:0,zoomOut:0,partner:0,slam:0};
 const RS_ARG={seq:3,kreisRaus:1,ring:1,ringBack:1,ringOn:0,ringOff:0,teamer:1,reveal:1,zoomIn:1.3,zoomOut:1.2,iris:1,partner:1.7};
 const rsLast={};
@@ -2278,7 +2294,7 @@ const TK_BTN={zPrev:'Steckbrief zurück',zNext:'Steckbrief weiter',zoomEnd:'Zoom
   allBack:'Alle zurück in den Kreis',allOut:'Alle aus Kreis',allSeq:'Alle nacheinander in den Kreis',allRev:'Alle einfärben',
   allHide:'Alle Silhouette',allPixOn:'Alle verpixeln',allPixOff:'Alle scharf',allPixAuto:'Alle Pixel: Auto'};
 const TK_CHK={spin:'Kreisen',tGlow:'Teamer-Glow',loadOn:'Ladebalken'};
-const TK_CARD={circ:'Kreis rein/raus',go:'Ring hin/zurück',team:'Team rein/raus',col:'Einfärben/Silhouette',pix:'Pixel',zoom:'Zoom'};
+const TK_CARD={circ:'Kreis rein/raus',go:'Ring hin/zurück',team:'Team rein/raus',col:'Einfärben/Silhouette',pix:'Pixel',zoom:'Zoom',img:'Bild im Mittelkreis'};
 const tkZoomy=k=>k==='tap'||k==='b:zPrev'||k==='b:zNext'||k==='b:zoomEnd'||k==='b:zoomSwap'||k==='c:zoom';
 function tkFmt(ms){ms=Math.max(0,ms);const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0');}
 function tkParse(v){v=String(v).trim().replace(',','.');let m=v.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);if(m)return +m[1]*60+ +m[2];m=v.match(/^\d+(?:\.\d+)?$/);return m?+v:null;}
@@ -2337,6 +2353,7 @@ async function tkReset(kader,set){
   shown=0;updRing();if(tkClip()){clipV.pause();try{clipV.currentTime=0;}catch(e){}}
   if(tg.classList.contains('on')){tg.classList.remove('on');$('teamBtn').textContent='Teamer anzeigen';}
   const t0=performance.now();while(mons.some(m=>!m.img.complete)&&performance.now()-t0<4000)await tkWait(50);
+  if(FMT==='shorts')await Promise.race([Promise.all(mons.map(m=>mbLoad(m).catch(()=>{}))),tkWait(4000)]);   // Bilder für den Mittelkreis bereit
   await tkWait(400);
 }
 let tkOv=null;
@@ -2854,8 +2871,52 @@ function vglHide(){if(!VG.med)return;const d=VG.med,el=VG.el;
   else vglKill();}
 function vglKill(){cancelAnimationFrame(VG.raf);if(VG.el)VG.el.remove();VG.el=VG.med=VG.item=null;VG.shown=false;}
 
+/* ---------- v654: Vergleichsbild im Mittelkreis (nur Shorts, Wunsch des Nutzers: dort wird nicht gezoomt) ----------
+   Eigener Tipp „🖼 Bild“ auf der Karte: Bild springt aus der Mitte heraus und schlägt im Mittelkreis ein; verlässt das Pokémon den Kreis (Teamer, Ring), geht es von selbst.
+   Gleiches Bild wie im Zoom. Hat der Kader keins, gilt das eines anderen Kaders, der (bis auf höchstens eins) alle Pokémon von hier enthält (Short-Kader aus dem Video-Kader). */
+function mbKey(m){const A=vglAll(),k=vglK(m);if(A[k])return k;
+  const P=getP(),miss=mons.length>=4?1:0;let best=null,bm=miss+1;
+  for(const q in A){const n=q.slice(0,-m.name.length-1);if(q!==n+'|'+m.name||!P[n])continue;
+    const S=new Set(P[n].map(x=>x.name)),f=mons.filter(x=>!S.has(x.name)).length;if(f<bm){bm=f;best=q;}}
+  return best;}
+async function mbLoad(m){const k=mbKey(m);if(!k)return null;const u=await vglRender(k,vglAll()[k]);if(!u)return null;const C=VGL_CACHE[k];
+  if(!C.im){const i=new Image();i.src=u;await i.decode();C.im=i;}return C.im;}
+function mbBtn(){mons.forEach(m=>{const b=m.card&&m.card.querySelector('[data-a=img]');if(b)b.classList.toggle('on',MB.m===m);});}
+function mbToggle(m){
+  if(MB.m===m||MB.want===m){MB.want=null;mbHide();return;}
+  if(FMT!=='shorts'||Z.on||Z.busy)return;
+  MB.want=m;mbLoad(m).then(im=>{if(MB.want!==m)return;MB.want=null;if(im&&mons.includes(m))mbShow(m,im);else $('status').textContent='Kein Bild für '+m.name+' hinterlegt.';})
+    .catch(()=>{if(MB.want===m)MB.want=null;$('status').textContent='Das Bild von '+m.name+' ließ sich nicht laden.';});}
+function mbShow(m,im){
+  mbHide();rs('bild');
+  const h=document.createElement('div');h.className='mbHost';h.innerHTML='<div class="mbWave"></div><div class="mbDisc"><canvas width="435" height="435"></canvas></div>';
+  const x=h.querySelector('canvas').getContext('2d'),R=435/2;
+  x.save();x.beginPath();x.arc(R,R,R-7,0,7);x.clip();x.fillStyle='#ddd';x.fillRect(0,0,435,435);x.drawImage(im,0,0,435,435);x.restore();
+  x.lineWidth=13.5;x.strokeStyle='#fff';x.beginPath();x.arc(R,R,R-6.75,0,7);x.stroke();
+  MB.m=m;MB.el=h;MB.mode=m.mode;mbPos(h);scene.appendChild(h);mbBtn();
+  h.querySelector('.mbDisc').animate([{transform:'scale(.1) rotate(-14deg)',opacity:0,easing:'cubic-bezier(.2,.8,.4,1)'},{opacity:1,offset:.12},
+    {transform:'scale(1.25) rotate(5deg)',offset:.52,easing:'ease-in-out'},{transform:'scale(1.27) rotate(3deg)',offset:.62,easing:'cubic-bezier(.6,0,1,.7)'},
+    {transform:'scale(.92) rotate(0deg)',offset:.76,easing:'ease-out'},{transform:'scale(1.04) rotate(0deg)',offset:.88,easing:'ease-in-out'},{transform:'scale(1) rotate(0deg)',opacity:1}],{duration:560,fill:'both'});
+  setTimeout(()=>{if(MB.el!==h)return;   // Einschlag: Druckwelle + Splitter
+    h.querySelector('.mbWave').animate([{transform:'scale(1)',opacity:.95},{transform:'scale(1.55)',opacity:0}],{duration:420,easing:'cubic-bezier(.1,.7,.3,1)',fill:'both'});
+    for(let i=0;i<12;i++){const b=document.createElement('div'),a=(i*30+(i%2?9:-5))*Math.PI/180,d=i%2?235:205,c=Math.cos(a),s=Math.sin(a);b.className='mbBit';b.style.background=i%3?'#fff':'#ffd23a';h.insertBefore(b,h.firstChild);
+      b.animate([{transform:`translate(${c*140}px,${s*140}px) scale(1.3)`,opacity:1},{transform:`translate(${c*d}px,${s*d}px) scale(.2)`,opacity:0}],{duration:400+i%4*40,easing:'cubic-bezier(.1,.7,.3,1)',fill:'both'});}
+  },425);
+}
+function mbPos(h){const[x,y]=layPt('rings',CX,CY);h.style.transform=`translate(${x+OX}px,${y+OY}px) scale(${layOf('rings').s})`;}
+function mbHide(){const h=MB.el;if(!h)return;MB.m=MB.el=null;mbBtn();
+  const d=h.querySelector('.mbDisc');
+  d.animate([{transform:'scale(1) rotate(0deg)',opacity:1,easing:'ease-out'},{transform:'scale(1.09) rotate(-3deg)',opacity:1,offset:.3,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:'scale(.1) rotate(12deg)',opacity:0}],{duration:340,fill:'both'});
+  setTimeout(()=>h.remove(),350);}
+function mbKill(){MB.want=null;MB.m=MB.el=null;scene.querySelectorAll('.mbHost').forEach(e=>e.remove());mbBtn();}
+function mbTick(){if(!MB.el)return;const m=MB.m;
+  if(Z.on||Z.busy||FMT!=='shorts')return mbKill();
+  if(!mons.includes(m)||m.mode!==MB.mode&&m.mode!=='in')return mbHide();
+  MB.mode=m.mode;mbPos(MB.el);}
+
 /* --- Bearbeiten: Knopf auf jeder Karte + Dialog --- */
-function vglBtnPaint(m){const b=m.card&&m.card.querySelector('.vglbtn');if(b)b.classList.toggle('has',!!vglAll()[vglK(m)]);}
+function vglBtnPaint(m){const b=m.card&&m.card.querySelector('.vglbtn');if(b)b.classList.toggle('has',!!vglAll()[vglK(m)]);
+  const i=m.card&&m.card.querySelector('[data-a=img]');if(i)i.classList.toggle('has',!!mbKey(m));}
 function vglCardBtn(m,c){const h=c.querySelector('.nhead');if(!h)return;const b=document.createElement('button');b.className='vglbtn';b.dataset.a='vgl';b.title='Vergleichsbild (rundes Medaillon im Zoom)';b.textContent='🖼';
   h.insertBefore(b,h.querySelector('.ntog'));b.onclick=ev=>{ev.stopPropagation();vglEdit(m);};vglBtnPaint(m);}
 $('pSel').addEventListener('change',()=>setTimeout(()=>mons.forEach(vglBtnPaint),50));
