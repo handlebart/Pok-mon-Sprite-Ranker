@@ -237,9 +237,11 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #ausleseView #au-stage.clip.noclip #au-clipPh{display:flex}
 #ausleseView #au-stage.clip #au-vig{display:none}
 /* Überschrift „Pokémon Auslese“ über dem Kamera-Clip (seit v661): da, solange der Clip zu sehen ist, geht mit dem Schnurrbart-Übergang */
-#ausleseView #au-brand{display:none;position:absolute;left:0;right:0;top:calc(var(--u)*255px);text-align:center;pointer-events:none;transform:rotate(-3deg);font-family:Bangers,"Luckiest Guy",system-ui,sans-serif;transition:opacity .3s ease-in,transform .3s ease-in}
+#ausleseView #au-brand{display:none;position:absolute;left:0;right:0;top:calc(var(--u)*255px);text-align:center;pointer-events:none;transform:translate(calc(var(--u)*var(--bx,0)*1px),calc(var(--u)*var(--by,0)*1px)) rotate(-3deg) scale(var(--bs,1));font-family:Bangers,"Luckiest Guy",system-ui,sans-serif;transition:opacity .3s ease-in,transform .3s ease-in}
 #ausleseView #au-stage.clip #au-brand{display:block}
-#ausleseView #au-brand.bye{opacity:0;transform:rotate(-3deg) scale(.6)}
+#ausleseView #au-brand.bye{opacity:0;transform:translate(calc(var(--u)*var(--bx,0)*1px),calc(var(--u)*var(--by,0)*1px)) rotate(-3deg) scale(calc(var(--bs,1)*.6))}
+#ausleseView #au-stage.brarr{touch-action:none;cursor:move}
+#ausleseView #au-stage.brarr #au-brand{transition:none;left:12%;right:12%;outline:3px dashed #ff9a2e;outline-offset:6px}
 #ausleseView #au-brand small,#ausleseView #au-brand b{display:block;font-weight:400;line-height:1.05;letter-spacing:.02em;white-space:nowrap;text-transform:uppercase;-webkit-text-stroke:.18em #111;paint-order:stroke fill}
 #ausleseView #au-brand small{font-size:calc(var(--u)*97px);color:#fff}
 #ausleseView #au-brand b{font-size:calc(var(--u)*185px);color:#ff9a2e}
@@ -2274,7 +2276,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 661</div>
+  <div id="verTag">Version 662</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4579,6 +4581,12 @@ window.pringSetActive=function(active){
   <div class="bar">
     <label><input type="checkbox" id="au-introOn"> Intro mit Kamera-Clip (Überschrift + Silhouetten ab Clip-Start, dann Schnurrbart-Übergang)</label>
   </div>
+  <div class="bar"><button id="au-brArr">✥ Überschrift anordnen</button></div>
+  <div id="au-brBox" hidden>
+    <p class="hint">Auf der Bühne mit dem Finger ziehen, zwei Finger = Größe.</p>
+    <div class="bar"><label>Größe <input type="range" id="au-brS" min="40" max="160" step="1" value="100" style="vertical-align:middle"> <b id="au-brV">100 %</b></label>
+      <button id="au-brMid">⇔ mittig</button><button id="au-brStd">↺ Standard</button></div>
+  </div>
   <div class="bar">
       <label>Intro-Variante <select class="iStyleSel"><option value="black">Silhouetten schwarz</option><option value="white">Silhouetten weiß</option><option value="text">Nur Text</option><option value="none">Nichts (nur Clip)</option></select></label>
       <label><input type="checkbox" class="iCrossChk"> Text am Ende quer über das letzte Pokémon</label>
@@ -4702,7 +4710,7 @@ CL.set=f=>{CL.clear();CL.file=f;CL.name=f.name;CL.load();};
 CL.stop=()=>{if(!CL.has())return;if(!CL.used){CL.v.pause();return;}CL.unload();CL.load();};
 CL.v.addEventListener('loadedmetadata',()=>{if(!CL.used)try{CL.v.currentTime=.05;}catch(e){}});   // erstes Bild zeigen
 CL.v.addEventListener('ended',()=>{if(!taRun)CL.stop();});
-CL.start=()=>{if(!CL.has())return;const v=CL.v,me=++CL.run;     // immer direkt im Tipp aufrufen (iOS)
+CL.start=()=>{brSet(false);if(!CL.has())return;const v=CL.v,me=++CL.run;     // immer direkt im Tipp aufrufen (iOS)
   v.pause();if(CL.used||v.ended||v.currentTime>.1)try{v.currentTime=0;}catch(e){}CL.used=true;v.muted=false;CL.t0=performance.now();
   const bad=m=>{if(me!==CL.run)return;if(CL.onBad)CL.onBad(m);};
   const pr=v.play();if(pr&&pr.catch)pr.catch(e=>e&&e.name==='AbortError'||bad('⚠ Der Clip ließ sich nicht starten – bitte nochmal tippen.'));
@@ -4992,8 +5000,37 @@ function placeBg(L,t){const o=((t/1000)%LOOP_SEC)/LOOP_SEC*TILE_T*u,sz=TILE_T*u;
   for(const L of layersEl.children)placeBg(L,t);
   requestAnimationFrame(loopBg);
 })(0);
+/* Überschrift anordnen (seit v662): Lage {x,y} in Bühnen-Einheiten gegenüber dem Standard, s = Größe; gilt für alle Folgen, gespeichert in „auslese-brand“ */
+const BR={x:0,y:0,s:1,on:false,pt:new Map(),d:0};
+const BR_K='auslese-brand',BR_CY=403;                     // BR_CY = Mitte der Überschrift im Standard
+try{const b=JSON.parse(localStorage.getItem(BR_K)||'null');if(b)for(const k of ['x','y','s'])if(isFinite(b[k]))BR[k]=+b[k];}catch(e){}
+function brApply(save){
+  BR.s=Math.min(1.6,Math.max(.4,BR.s));BR.x=Math.min(W/2,Math.max(-W/2,BR.x));BR.y=Math.min(H-BR_CY,Math.max(-BR_CY,BR.y));
+  const b=$('brand').style;b.setProperty('--bx',BR.x.toFixed(1));b.setProperty('--by',BR.y.toFixed(1));b.setProperty('--bs',BR.s.toFixed(3));
+  const p=Math.round(BR.s*100);$('brS').value=p;$('brV').textContent=p+' %';
+  if(save)try{if(!BR.x&&!BR.y&&BR.s===1)localStorage.removeItem(BR_K);else localStorage.setItem(BR_K,JSON.stringify({x:Math.round(BR.x),y:Math.round(BR.y),s:+BR.s.toFixed(3)}));}catch(e){}
+}
+function brSet(on){
+  if(on===BR.on)return;BR.on=on;BR.pt.clear();stage.classList.toggle('brarr',on);$('brBox').hidden=!on;$('brArr').textContent=on?'✓ Fertig':'✥ Überschrift anordnen';
+}
+$('brArr').onclick=()=>{
+  if(BR.on){brSet(false);return;}
+  if(mode!=='game'||busy||taRun||stepIdx>=0){status('Anordnen geht erst nach „Zurück auf Anfang“.');return;}
+  if(!$('introOn').checked){status('Die Überschrift gibt es nur mit „Intro mit Kamera-Clip“.');return;}
+  brSet(true);};
+$('brS').oninput=()=>{BR.s=+$('brS').value/100;brApply(true);};
+$('brMid').onclick=()=>{BR.x=0;brApply(true);};
+$('brStd').onclick=()=>{BR.x=BR.y=0;BR.s=1;brApply(true);};
+const brDist=()=>{const[a,b]=[...BR.pt.values()];return Math.hypot(a.x-b.x,a.y-b.y);};
+stage.addEventListener('pointerdown',e=>{if(!BR.on||BR.pt.size>1)return;e.preventDefault();BR.pt.set(e.pointerId,{x:e.clientX,y:e.clientY});if(BR.pt.size===2)BR.d=brDist();});
+document.addEventListener('pointermove',e=>{const p=BR.pt.get(e.pointerId);if(!p)return;
+  const n=BR.pt.size;BR.x+=(e.clientX-p.x)/u/n;BR.y+=(e.clientY-p.y)/u/n;p.x=e.clientX;p.y=e.clientY;
+  if(n===2){const d=brDist();if(BR.d>0)BR.s*=d/BR.d;BR.d=d;}
+  brApply();});
+for(const t of ['pointerup','pointercancel'])document.addEventListener(t,e=>{if(BR.pt.delete(e.pointerId))brApply(true);});
+brApply();
 let colorIdx=0;
-async function setColorNow(ci){colorIdx=ci;if(ci==='clip'){$('brand').classList.remove('bye');if(active)prefetchIntro();}stage.classList.toggle('clip',ci==='clip');stage.classList.toggle('noclip',!CL.has());layersEl.innerHTML='';if(ci!=='clip')await makeLayer(ci);}
+async function setColorNow(ci){colorIdx=ci;if(ci!=='clip')brSet(false);if(ci==='clip'){$('brand').classList.remove('bye');if(active)prefetchIntro();}stage.classList.toggle('clip',ci==='clip');stage.classList.toggle('noclip',!CL.has());layersEl.innerHTML='';if(ci!=='clip')await makeLayer(ci);}
 /* Farbwechsel: neue Farbe öffnet sich als Kreis mit weißem Rand aus der Mitte (wie beim Zoom im Ringe-Tool) */
 async function irisTo(ci){
   colorIdx=ci;const L=await makeLayer(ci);sfx('iris');
@@ -5301,7 +5338,7 @@ function validate(){
 }
 async function next(){
   if(busy){if(!introOn||introSkip)return;introSkip=true;while(busy)await wait(10);}   // im Intro getippt: gleich zum Übergang
-  if(stepIdx<0){const v=validate();if(v){status(v);return;}steps=buildSteps();}
+  if(stepIdx<0){brSet(false);const v=validate();if(v){status(v);return;}steps=buildSteps();}
   if(stepIdx>=steps.length-1)return;
   busy=true;updUI();stepIdx++;
   try{await doStep(steps[stepIdx]);}finally{busy=false;updUI();}

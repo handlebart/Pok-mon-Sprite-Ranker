@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 02.01.2027 · letzte ausgelieferte Version: **661**
+Stand: 02.01.2027 · letzte ausgelieferte Version: **662**
 
 ## 1. Was ist handlebart?
 
@@ -325,7 +325,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v661)
+## 5. Zuletzt geändert (v497–v662)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -573,6 +573,8 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - **Intro startet mit dem Clip** (`ev[0]` ist immer 0, auch bei alten Abläufen); der 1. Tipp ist der Übergang. Beim Abspielen werden alle Pausen gestreckt/gestaucht (`introLeft`, `introMs`), sodass es 0,35 s vor dem Übergang fertig ist. Beim Mittippen gilt die Länge vom letzten Mal, sonst ca. 4 s; früherer Tipp bricht es ab (`introSkip`).
   - **Clip zurücksetzen:** nach jedem Stopp/Abbruch/Clipende neu laden wie `fresh()` in `base.js` (`CL.stop`); Wächter nach 0,7 s, falls der Clip doch nicht vorn steht. Beim Mittippen „✕ Abbrechen“ (alte Zeiten zurück) oder „■ Stopp (Tipps behalten)“; „Zurück auf Anfang“ geht jetzt auch beim Mittippen, Abspielen und während eines Schritts. Ringe haben noch die alte Clip-Steuerung.
   - Test: `test/au2.py <video.webm ≥ 20 s>` (stellt das ignorierte Zurückspulen nach), `test/au1.py`.
+
+- **v662:** Pokémon-Auslese: **✥ Überschrift anordnen** (unter Ablauf): auf der Bühne ziehen, zwei Finger bzw. Regler 40–160 % = Größe, ⇔ mittig, ↺ Standard. Gilt für alle Folgen (`localStorage['auslese-brand']` = `{x,y,s}`, `BR` in `index413.html`, als `--bx/--by/--bs` im `transform` von `#au-brand`). Nur vor dem Start; Clip-Start beendet das Anordnen. Test: `test/au3.py [video.webm]`.
 
 ## 6. Entscheidungen und Gründe
 
