@@ -240,6 +240,13 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #ausleseView #au-brand{display:none;position:absolute;left:0;right:0;top:calc(var(--u)*255px);text-align:center;pointer-events:none;transform:translate(calc(var(--u)*var(--bx,0)*1px),calc(var(--u)*var(--by,0)*1px)) rotate(-3deg) scale(var(--bs,1));font-family:Bangers,"Luckiest Guy",system-ui,sans-serif;transition:opacity .3s ease-in,transform .3s ease-in}
 #ausleseView #au-stage.clip #au-brand{display:block}
 #ausleseView #au-brand.bye{opacity:0;transform:translate(calc(var(--u)*var(--bx,0)*1px),calc(var(--u)*var(--by,0)*1px)) rotate(-3deg) scale(calc(var(--bs,1)*.6))}
+#ausleseView #au-clip.face,#ausleseView #au-faceStill{z-index:1;transform-origin:0 0}
+#ausleseView #au-faceStill{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ausleseView #au-faceRing{position:absolute;z-index:2;border-radius:50%;pointer-events:none;border:calc(var(--u)*9px) solid #fff;box-shadow:0 calc(var(--u)*8px) calc(var(--u)*18px) rgba(0,0,0,.4)}
+#ausleseView #au-stage.fcarr{touch-action:none;cursor:move}
+#ausleseView #au-stage.fcarr #au-brand{display:none}
+#ausleseView #au-stage.fcarr #au-faceRing{border-style:dashed;border-color:#ff9a2e}
+#ausleseView #au-stage.fccut #au-faceRing{box-shadow:0 0 0 4000px rgba(0,0,0,.6)}
 #ausleseView #au-stage.brarr{touch-action:none;cursor:move}
 #ausleseView #au-stage.brarr #au-brand{transition:none;left:12%;right:12%;outline:3px dashed #ff9a2e;outline-offset:6px}
 #ausleseView #au-brand small,#ausleseView #au-brand b{display:block;font-weight:400;line-height:1.05;letter-spacing:.02em;white-space:nowrap;text-transform:uppercase;-webkit-text-stroke:.18em #111;paint-order:stroke fill}
@@ -2276,7 +2283,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 662</div>
+  <div id="verTag">Version 663</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4551,6 +4558,7 @@ window.pringSetActive=function(active){
   <video id="au-clip" playsinline webkit-playsinline preload="auto"></video><div id="au-clipPh">🎬 Kamera-Clip</div>
   <div id="au-layers"></div><div id="au-vig"></div><div id="au-iris"></div>
   <div id="au-tiles"></div>
+  <canvas id="au-faceStill" hidden></canvas><div id="au-faceRing" hidden></div>
   <div id="au-brand"><small>Pokémon</small><b>Auslese</b></div>
   <div id="au-safe" hidden></div><div id="au-title" class="txt"></div><div id="au-sub" class="txt"></div><div id="au-cd" class="txt"></div><div id="au-intro"></div><div id="au-icount" class="txt"></div><div id="au-foot" class="txt"></div>
 </div></div>
@@ -4586,6 +4594,16 @@ window.pringSetActive=function(active){
     <p class="hint">Auf der Bühne mit dem Finger ziehen, zwei Finger = Größe.</p>
     <div class="bar"><label>Größe <input type="range" id="au-brS" min="40" max="160" step="1" value="100" style="vertical-align:middle"> <b id="au-brV">100 %</b></label>
       <button id="au-brMid">⇔ mittig</button><button id="au-brStd">↺ Standard</button></div>
+  </div>
+  <div class="bar"><label><input type="checkbox" id="au-fcOn"> 🙂 Im Bild bleiben (Gesicht im Oval nach dem Übergang)</label>
+    <button id="au-fcArr">✥ Oval anpassen</button></div>
+  <div id="au-fcBox" hidden>
+    <div class="modes"><button id="au-fc1">① Ausschnitt</button><button id="au-fc2">② Platz</button></div>
+    <p class="hint" id="au-fcHint"></p>
+    <div class="bar"><label>Größe <input type="range" id="au-fcS" step="1" style="vertical-align:middle"></label>
+      <label id="au-fcRW">rund <input type="range" id="au-fcR" min="100" max="180" step="1" style="vertical-align:middle"> oval</label>
+      <label>Stelle im Clip <input type="range" id="au-fcT" min="0" max="1000" step="1" value="0" style="vertical-align:middle"></label>
+      <button id="au-fcStd">↺ Standard</button></div>
   </div>
   <div class="bar">
       <label>Intro-Variante <select class="iStyleSel"><option value="black">Silhouetten schwarz</option><option value="white">Silhouetten weiß</option><option value="text">Nur Text</option><option value="none">Nichts (nur Clip)</option></select></label>
@@ -4707,7 +4725,7 @@ CL.clear=()=>{CL.unload();CL.name='';CL.file=null;};
 CL.set=f=>{CL.clear();CL.file=f;CL.name=f.name;CL.load();};
 /* iOS ignoriert das Zurückspulen manchmal. Deshalb (wie fresh() in base.js, seit v661 auch hier) nach jedem Lauf genau „Entfernen + neu Laden“:
    dann steht der Clip beim nächsten Start sicher am Anfang. Nie erst im Start-Tipp neu laden – das ließ ihn am iPhone gar nicht laufen. */
-CL.stop=()=>{if(!CL.has())return;if(!CL.used){CL.v.pause();return;}CL.unload();CL.load();};
+CL.stop=()=>{if(!CL.has())return;if(!CL.used){CL.v.pause();return;}if(CL.v.ended)fcFreeze();CL.unload();CL.load();};
 CL.v.addEventListener('loadedmetadata',()=>{if(!CL.used)try{CL.v.currentTime=.05;}catch(e){}});   // erstes Bild zeigen
 CL.v.addEventListener('ended',()=>{if(!taRun)CL.stop();});
 CL.start=()=>{brSet(false);if(!CL.has())return;const v=CL.v,me=++CL.run;     // immer direkt im Tipp aufrufen (iOS)
@@ -4734,7 +4752,7 @@ function fitStage(){
   stage.style.width=w+'px';stage.style.height=h+'px';u=w/W;
   stage.style.setProperty('--u',u);
   irisEl.style.borderWidth=S(16);if(!$('safe').hidden)drawSafe();
-  styleTexts();layout(false);
+  styleTexts();layout(false);fcDraw();
 }
 addEventListener('resize',fitStage);
 
@@ -4742,8 +4760,8 @@ addEventListener('resize',fitStage);
 function outline(r){const a=[];for(let i=0;i<16;i++){const t=i/16*2*Math.PI;a.push(`${(Math.cos(t)*r).toFixed(1)}px ${(Math.sin(t)*r).toFixed(1)}px 0 #111`);}
   a.push(`0 ${r*1.6}px ${r*1.2}px rgba(0,0,0,.45)`);return a.join(',');}
 function styleTexts(){
-  const T=$('title'),Sb=$('sub'),F=$('foot');
-  [T,Sb,F].forEach(e=>{e.style.left=S(SAFE.x0);e.style.width=S(SAFE.x1-SAFE.x0);});
+  const T=$('title'),Sb=$('sub'),F=$('foot'),B=txtBox();
+  [T,Sb].forEach(e=>{e.style.left=S(B.x0);e.style.width=S(B.x1-B.x0);});F.style.left=S(SAFE.x0);F.style.width=S(SAFE.x1-SAFE.x0);
   T.style.top=S(SAFE.top);T.style.textShadow=outline(9*u);
   Sb.style.textShadow=outline(7*u);
   F.style.top=S(SAFE.bottom-100);F.style.textShadow=outline(8*u);
@@ -4886,7 +4904,7 @@ async function playIntro(){
 /* Modi: Spiel · Hintergrund (Intro-Aufnahme auf Magenta seit v573 entfernt – Kamera-Clip unter „Clip & Takt“) */
 let mode='game',bgSel=0;
 async function setMode(m){
-  if(busy||taRun||m===mode)return;
+  if(busy||taRun||m===mode)return;if(FC.arr)await reset();
   if(mode==='game'&&stepIdx>=0&&!confirm('Die laufende Folge wird dafür auf Anfang gesetzt. Weiter?'))return;
   if(mode==='game')await reset();
   clearIntro();setText($('title'),'');setText($('sub'),'');setText($('foot'),'');tilesEl.innerHTML='';
@@ -4906,15 +4924,15 @@ $('bgPick').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const c=b.
    ohne Takt (Hand/Mittippen) bleibt die Zahl stehen, bis die nächste kommt. */
 const cdTap=()=>$('cdOn').checked&&$('cdSpeed').value==='tap';
 function cdPlace(){
-  const el=$('cd'),T=$('title');
-  el.style.left=S(SAFE.x0);el.style.width=S(SAFE.x1-SAFE.x0);el.style.fontSize=S(150);el.style.textShadow=outline(11*u);
+  const el=$('cd'),T=$('title'),B=txtBox();
+  el.style.left=S(B.x0);el.style.width=S(B.x1-B.x0);el.style.fontSize=S(150);el.style.textShadow=outline(11*u);
   el.style.top=(T.offsetTop+(T.textContent?T.offsetHeight:0)+4*u)+'px';
 }
 function cdShow(n,per,hold){
   const el=$('cd');el.getAnimations().forEach(a=>a.cancel());
   el.textContent=n;sfx('count',n);
   const r=document.createElement('div');r.className='cdring';stage.appendChild(r);
-  const cx=(SAFE.x0+SAFE.x1)/2*u,cy=el.offsetTop+el.offsetHeight/2,R0=150*u,bw=Math.max(3,9*u),rd=Math.min(per,1400)*0.9;
+  const B=txtBox(),cx=(B.x0+B.x1)/2*u,cy=el.offsetTop+el.offsetHeight/2,R0=150*u,bw=Math.max(3,9*u),rd=Math.min(per,1400)*0.9;
   r.style.borderWidth=bw+'px';
   r.animate([{width:2*R0+'px',height:2*R0+'px',transform:`translate(${cx-R0}px,${cy-R0}px)`,opacity:.9},
              {width:2*R0*.45+'px',height:2*R0*.45+'px',transform:`translate(${cx-R0*.45}px,${cy-R0*.45}px)`,opacity:0}],
@@ -5015,6 +5033,7 @@ function brSet(on){
 }
 $('brArr').onclick=()=>{
   if(BR.on){brSet(false);return;}
+  if(FC.arr){status('Erst das Oval mit „✓ Fertig“ abschließen.');return;}
   if(mode!=='game'||busy||taRun||stepIdx>=0){status('Anordnen geht erst nach „Zurück auf Anfang“.');return;}
   if(!$('introOn').checked){status('Die Überschrift gibt es nur mit „Intro mit Kamera-Clip“.');return;}
   brSet(true);};
@@ -5029,8 +5048,88 @@ document.addEventListener('pointermove',e=>{const p=BR.pt.get(e.pointerId);if(!p
   brApply();});
 for(const t of ['pointerup','pointercancel'])document.addEventListener(t,e=>{if(BR.pt.delete(e.pointerId))brApply(true);});
 brApply();
+/* Im Bild bleiben (seit v663): nach dem Übergang liegt ein ovaler Ausschnitt des laufenden Clips über der Bühne. Es ist dasselbe Video
+   (clip-path + transform, über die Ebenen gehoben) – kein zweites, das auseinanderlaufen könnte. Alles in Bühnen-Einheiten, für alle Folgen:
+   c = Ausschnitt im Clip {x,y = Mitte, w = Breite, r = Höhe/Breite}, p = Platz {x,y,w} oder null = Standard oben rechts. */
+const FC_K='auslese-gesicht',FC_C={x:540,y:760,w:560,r:1.3};
+const FC={on:false,c:{...FC_C},p:null,set:false,vis:false,still:false,gen:0,arr:0,k:1,open:1,pt:new Map(),d:0};
+try{const f=JSON.parse(localStorage.getItem(FC_K)||'null');if(f){FC.on=!!f.on;if(f.c){Object.assign(FC.c,f.c);FC.set=true;}if(f.p)FC.p=f.p;}}catch(e){}
+function fcSave(){try{localStorage.setItem(FC_K,JSON.stringify({on:FC.on,c:FC.set?FC.c:null,p:FC.p}));}catch(e){}}
+function fcPos(){if(FC.p)return FC.p;const r=FC.c.r,w=Math.min(270,350/r);return{x:997-w/2,y:262+w*r/2,w};}
+/* Platz für Überschrift, Regel und Countdown: weicht dem Oval seitlich aus, wenn es auf gleicher Höhe liegt */
+function txtBox(){const B={x0:SAFE.x0,x1:SAFE.x1};if(!FC.on||!CL.has())return B;
+  const p=fcPos(),h=p.w*FC.c.r/2;if(p.y+h<SAFE.top||p.y-h>SAFE.top+380)return B;
+  const N={...B};if(p.x>(B.x0+B.x1)/2)N.x1=Math.min(B.x1,p.x-p.w/2-25);else N.x0=Math.max(B.x0,p.x+p.w/2+25);
+  return N.x1-N.x0<380?B:N;}
+function fcDraw(){
+  const v=CL.v,c=FC.c,ring=$('faceRing'),cv=$('faceStill'),cut=FC.arr===1,on=FC.vis&&!cut;
+  v.classList.toggle('face',on&&!FC.still);cv.hidden=!(on&&FC.still);ring.hidden=!(on||cut);
+  if(!on)v.style.clipPath=v.style.webkitClipPath=v.style.transform='';
+  if(!on&&!cut)return;
+  const p=fcPos(),k=cut?0:FC.k,x=c.x+(p.x-c.x)*k,y=c.y+(p.y-c.y)*k,w=c.w+(p.w-c.w)*k,o=cut?1:FC.open;
+  if(on){const s=w/c.w,e=FC.still?cv:v;
+    if(FC.still)v.style.clipPath=v.style.webkitClipPath=v.style.transform='';
+    e.style.clipPath=e.style.webkitClipPath=`ellipse(${c.w/2*o*u}px ${c.w*c.r/2*o*u}px at ${c.x*u}px ${c.y*u}px)`;
+    e.style.transform=`translate(${(x-c.x*s)*u}px,${(y-c.y*s)*u}px) scale(${s})`;}
+  const rw=w*o+8,rh=w*c.r*o+8;ring.style.left=S(x-rw/2);ring.style.top=S(y-rh/2);ring.style.width=S(rw);ring.style.height=S(rh);
+}
+/* fly: öffnet sich dort, wo das Gesicht im Clip ist, und gleitet an seinen Platz; wird nicht abgewartet → Takt unverändert */
+function fcShow(fly){
+  if(!FC.on||!CL.has())return;const g=++FC.gen;FC.vis=true;FC.still=false;FC.k=FC.open=fly?0:1;fcDraw();
+  if(fly)tween(800,(e,p)=>{if(g!==FC.gen)return;FC.open=ease(Math.min(1,p/.35));FC.k=ease(Math.max(0,(p-.25)/.75));fcDraw();});
+}
+function fcOff(){FC.gen++;FC.vis=FC.still=false;FC.k=FC.open=1;fcDraw();}
+/* Clipende: der Clip wird gleich neu geladen (CL.stop) – letztes Bild im Oval stehen lassen */
+function fcFreeze(){
+  const v=CL.v;if(!FC.vis||FC.still||FC.arr||!v.videoWidth)return;
+  try{const cv=$('faceStill'),d=DPR();cv.width=Math.round(W*u*d);cv.height=Math.round(H*u*d);
+    const q=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight),w=v.videoWidth*q,h=v.videoHeight*q;
+    cv.getContext('2d').drawImage(v,(cv.width-w)/2,(cv.height-h)/2,w,h);FC.still=true;fcDraw();}catch(e){}
+}
+/* ----- Anpassen: 1 = Ausschnitt auf dem Clip-Bild, 2 = Platz auf der Bühne mit echtem Raster ----- */
+const fcClamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function fcApply(save){
+  const c=FC.c;c.r=fcClamp(c.r,1,1.8);c.w=fcClamp(c.w,200,W);c.x=fcClamp(c.x,c.w/2,W-c.w/2);c.y=fcClamp(c.y,c.w*c.r/2,H-c.w*c.r/2);
+  if(FC.p){const p=FC.p;p.w=fcClamp(p.w,140,640);p.x=fcClamp(p.x,0,W);p.y=fcClamp(p.y,0,H);}
+  const s=$('fcS');if(FC.arr===2){s.min=140;s.max=640;s.value=fcPos().w;}else{s.min=200;s.max=W;s.value=c.w;}
+  $('fcR').value=c.r*100;if(FC.arr===2)styleTexts();fcDraw();if(save)fcSave();
+}
+function fcUI(){const a=FC.arr;stage.classList.toggle('fcarr',!!a);stage.classList.toggle('fccut',a===1);$('fcBox').hidden=!a;$('fcArr').textContent=a?'✓ Fertig':'✥ Oval anpassen';$('fcOn').checked=FC.on;
+  $('fc1').classList.toggle('on',a===1);$('fc2').classList.toggle('on',a===2);$('fcRW').hidden=a!==1;
+  $('fcHint').textContent=a===1?'Oval über Gesicht und Mikro ziehen, zwei Finger = Größe. Mit „Stelle im Clip“ prüfen, ob du immer drin bleibst.':'Oval dahin ziehen, wo es nach dem Übergang sitzen soll, zwei Finger = Größe. Die Überschrift weicht aus.';}
+async function fcArr(a){
+  brSet(false);FC.arr=a;FC.set=true;FC.pt.clear();fcUI();tilesEl.innerHTML='';mons=[];
+  await setColorNow(a===1?'clip':0);if(FC.arr!==a)return;
+  if(a===2){mons=group.map(makeTile);layout(false);fcShow(false);}
+  fcApply(true);setText($('title'),a===2?rtitle(1):'');setText($('sub'),a===2?rule(1):'');
+}
+function fcArrOff(){if(!FC.arr)return;FC.arr=0;FC.pt.clear();$('fcT').value=0;fcUI();fcDraw();styleTexts();if(CL.used)CL.stop();}
+function fcOpen(){
+  if(mode!=='game'||busy||taRun||stepIdx>=0){status('Anpassen geht erst nach „Zurück auf Anfang“.');return;}
+  if(!CL.has()){status('Bitte zuerst deinen Clip laden (unter „Clip & Takt“).');return;}
+  FC.on=true;fcArr(1);
+}
+$('fcArr').onclick=()=>{if(FC.arr)reset();else fcOpen();};
+$('fcOn').onchange=()=>{
+  if(stepIdx>=0||busy||taRun){$('fcOn').checked=FC.on;status('„Im Bild bleiben“ erst nach „Zurück auf Anfang“ ändern.');return;}
+  FC.on=$('fcOn').checked;fcSave();styleTexts();
+  if(!FC.on){if(FC.arr)reset();}else if(!FC.set)fcOpen();};
+$('fc1').onclick=()=>{if(FC.arr!==1)fcArr(1);};$('fc2').onclick=()=>{if(FC.arr!==2)fcArr(2);};
+const fcObj=()=>{if(FC.arr!==2)return FC.c;if(!FC.p)FC.p={...fcPos()};return FC.p;};
+$('fcS').oninput=()=>{fcObj().w=+$('fcS').value;fcApply(true);};
+$('fcR').oninput=()=>{FC.c.r=+$('fcR').value/100;fcApply(true);};
+$('fcT').oninput=()=>{const d=CL.v.duration;if(!(d>0)||!isFinite(d))return;CL.used=true;try{CL.v.currentTime=Math.max(.05,Math.min(d-.1,d*$('fcT').value/1000));}catch(e){}};
+$('fcStd').onclick=()=>{if(FC.arr===2)FC.p=null;else FC.c={...FC_C};fcApply(true);};
+const fcDist=()=>{const[a,b]=[...FC.pt.values()];return Math.hypot(a.x-b.x,a.y-b.y);};
+stage.addEventListener('pointerdown',e=>{if(!FC.arr||FC.pt.size>1)return;e.preventDefault();FC.pt.set(e.pointerId,{x:e.clientX,y:e.clientY});if(FC.pt.size===2)FC.d=fcDist();});
+document.addEventListener('pointermove',e=>{const t=FC.pt.get(e.pointerId);if(!t)return;
+  const n=FC.pt.size,o=fcObj();o.x+=(e.clientX-t.x)/u/n;o.y+=(e.clientY-t.y)/u/n;t.x=e.clientX;t.y=e.clientY;
+  if(n===2){const d=fcDist();if(FC.d>0)o.w*=d/FC.d;FC.d=d;}
+  fcApply();});
+for(const t of ['pointerup','pointercancel'])document.addEventListener(t,e=>{if(FC.pt.delete(e.pointerId))fcApply(true);});
+fcUI();
 let colorIdx=0;
-async function setColorNow(ci){colorIdx=ci;if(ci!=='clip')brSet(false);if(ci==='clip'){$('brand').classList.remove('bye');if(active)prefetchIntro();}stage.classList.toggle('clip',ci==='clip');stage.classList.toggle('noclip',!CL.has());layersEl.innerHTML='';if(ci!=='clip')await makeLayer(ci);}
+async function setColorNow(ci){fcOff();colorIdx=ci;if(ci!=='clip')brSet(false);if(ci==='clip'){$('brand').classList.remove('bye');if(active)prefetchIntro();}stage.classList.toggle('clip',ci==='clip');stage.classList.toggle('noclip',!CL.has());layersEl.innerHTML='';if(ci!=='clip')await makeLayer(ci);}
 /* Farbwechsel: neue Farbe öffnet sich als Kreis mit weißem Rand aus der Mitte (wie beim Zoom im Ringe-Tool) */
 async function irisTo(ci){
   colorIdx=ci;const L=await makeLayer(ci);sfx('iris');
@@ -5283,9 +5382,9 @@ async function doStep(s){
       $('brand').classList.add('bye');
       const old=introEls;introEls=[];showIntroLabel('');if(introTxtEl){const t=introTxtEl;introTxtEl=null;t.animate([{transform:'scale(1)'},{transform:'scale(0)'}],{duration:250,fill:'forwards'}).onfinish=()=>t.remove();}
       if(old.length)sfx('fall');old.forEach((m,i)=>fall(m,i*40));
-      await mustacheTo(0);clearIntro();
+      styleTexts();await mustacheTo(0);clearIntro();fcShow(true);
     }
-    tilesEl.innerHTML='';mons=group.map(makeTile);if(!s.intro)await setColorNow(0);
+    tilesEl.innerHTML='';mons=group.map(makeTile);if(!s.intro){await setColorNow(0);styleTexts();fcShow(false);}
     mons.forEach(m=>m.el.style.visibility='hidden');layout(false);
     setText($('foot'),'');setText($('sub'),'');
     if(!s.intro){await setText($('title'),$('tStart').value);await wait(1400);}   // mit Intro direkt „Runde 1“
@@ -5337,6 +5436,7 @@ function validate(){
   return'';
 }
 async function next(){
+  if(FC.arr){status('Erst das Oval mit „✓ Fertig“ abschließen.');return;}
   if(busy){if(!introOn||introSkip)return;introSkip=true;while(busy)await wait(10);}   // im Intro getippt: gleich zum Übergang
   if(stepIdx<0){brSet(false);const v=validate();if(v){status(v);return;}steps=buildSteps();}
   if(stepIdx>=steps.length-1)return;
@@ -5345,7 +5445,7 @@ async function next(){
 }
 /* Ruhebild vor dem Start: Kamera-Clip bei „Intro mit Kamera-Clip“, sonst Rot */
 const idleBg=()=>$('introOn').checked?'clip':0;
-async function reset(){if(busy)return;stepIdx=-1;tilesEl.innerHTML='';mons=[];clearIntro();cdOff();await setColorNow(idleBg());
+async function reset(){if(busy)return;fcArrOff();stepIdx=-1;tilesEl.innerHTML='';mons=[];clearIntro();cdOff();await setColorNow(idleBg());
   setText($('title'),'');setText($('sub'),'');setText($('foot'),'');updUI();}
 $('next').onclick=()=>{if(mode!=='game')return;audio();next();};$('reset').onclick=async()=>{CL.stop();introSkip=true;while(busy)await wait(10);await reset();};
 addEventListener('keydown',e=>{if(active&&mode==='game'&&e.key==='ArrowRight'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();next();}});
@@ -5508,7 +5608,7 @@ $('gName').addEventListener('input',updNew);updNew();
     else i.textContent=miss?'⚠ Takt gehört zu „'+TA.clip+'“ – Clip bitte laden':'kein Clip geladen';
     i.classList.toggle('warn',miss);$('taClipDel').hidden=!CL.has();}
   CL.v.addEventListener('loadedmetadata',clipInfo);
-  const idleRefresh=()=>{if(mode==='game'&&stepIdx<0&&!busy)setColorNow(idleBg());};
+  const idleRefresh=()=>{styleTexts();if(FC.arr){reset();return;}if(mode==='game'&&stepIdx<0&&!busy)setColorNow(idleBg());};
   $('taClip').onclick=()=>$('taClipF').click();
   $('taClipF').onchange=()=>{const f=$('taClipF').files[0];$('taClipF').value='';if(!f||TA.rec||TA.play)return;
     CL.set(f);clipInfo();ui();idleRefresh();
@@ -5546,6 +5646,7 @@ $('gName').addEventListener('input',updNew);updNew();
   $('taRec').onclick=async()=>{
     if(TA.rec){cancelRec();return;}
     if(taRun||TA.hold)return;
+    if(FC.arr){st('Erst das Oval oben mit „✓ Fertig“ abschließen.');return;}
     audio();taRun=true;const g=++TA.gen;startClip();
     const ok=await prep(false);if(g!==TA.gen)return;
     if(!ok){taRun=false;CL.stop();return;}
@@ -5580,6 +5681,7 @@ $('gName').addEventListener('input',updNew);updNew();
   /* ----- Abspielen ----- */
   $('taPlay').onclick=async()=>{
     if(taRun||TA.hold||!TA.ev.length)return;
+    if(FC.arr){st('Erst das Oval oben mit „✓ Fertig“ abschließen.');return;}
     audio();TA.bad='';TA.stop=false;TA.play=true;taRun=true;ui();startClip();
     if(!(await prep(true))){TA.play=false;taRun=false;CL.stop();ui(1);return;}
     st(CL.has()?'Läuft synchron zum Clip.':'Läuft (ohne Clip).');
@@ -5651,7 +5753,7 @@ soundState();
 (function(){const K='auslese-countdown';try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c){$('cdOn').checked=c.on;$('cdSpeed').value=c.speed;if(c.intro!=null)$('introOn').checked=c.intro;$('wipOn').checked=!!c.wip;}}catch(e){}
   const sv=()=>{try{localStorage.setItem(K,JSON.stringify({on:$('cdOn').checked,speed:$('cdSpeed').value,intro:$('introOn').checked,wip:$('wipOn').checked}));}catch(e){}
     if(stepIdx>=0&&!busy){const cur=steps[stepIdx];steps=buildSteps();stepIdx=Math.max(0,steps.findIndex(x=>x.t===cur.t&&x.r===cur.r&&x.n===cur.n));updUI();}};
-  $('cdOn').onchange=sv;$('cdSpeed').onchange=sv;$('wipOn').onchange=sv;$('introOn').onchange=()=>{if(stepIdx>=0){$('introOn').checked=!$('introOn').checked;status('Intro-Option erst nach „Zurück auf Anfang“ ändern.');return;}sv();if(mode==='game')setColorNow(idleBg());};})();
+  $('cdOn').onchange=sv;$('cdSpeed').onchange=sv;$('wipOn').onchange=sv;$('introOn').onchange=()=>{if(stepIdx>=0){$('introOn').checked=!$('introOn').checked;status('Intro-Option erst nach „Zurück auf Anfang“ ändern.');return;}sv();if(mode==='game'){if(FC.arr)reset();else setColorNow(idleBg());}};})();
 
 /* ---------- Deutsche Namen (PokeAPI, danach im Browser gespeichert) ---------- */
 async function loadNames(){
@@ -5679,7 +5781,7 @@ setColorNow(0);updUI();
 window.auslSetActive=function(on){
   active=on;
   if(on){if(!started){started=true;startNames();}fitStage();if(mode==='game'&&stepIdx<0&&!busy)setColorNow(idleBg());}
-  else{taAbort();if(CL.has())CL.v.pause();if(SND.ctx&&SND.ctx.state==='running')SND.ctx.suspend().then(soundState,soundState);}
+  else{taAbort();if(FC.arr)reset();if(CL.has())CL.v.pause();if(SND.ctx&&SND.ctx.state==='running')SND.ctx.suspend().then(soundState,soundState);}
 };
 })();
 })();

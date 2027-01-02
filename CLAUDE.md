@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 02.01.2027 · letzte ausgelieferte Version: **662**
+Stand: 02.01.2027 · letzte ausgelieferte Version: **663**
 
 ## 1. Was ist handlebart?
 
@@ -325,7 +325,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v662)
+## 5. Zuletzt geändert (v497–v663)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -575,6 +575,10 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Test: `test/au2.py <video.webm ≥ 20 s>` (stellt das ignorierte Zurückspulen nach), `test/au1.py`.
 
 - **v662:** Pokémon-Auslese: **✥ Überschrift anordnen** (unter Ablauf): auf der Bühne ziehen, zwei Finger bzw. Regler 40–160 % = Größe, ⇔ mittig, ↺ Standard. Gilt für alle Folgen (`localStorage['auslese-brand']` = `{x,y,s}`, `BR` in `index413.html`, als `--bx/--by/--bs` im `transform` von `#au-brand`). Nur vor dem Start; Clip-Start beendet das Anordnen. Test: `test/au3.py [video.webm]`.
+
+- **v663:** Pokémon-Auslese: **🙂 Im Bild bleiben** (unter Ablauf, Standard aus; Wunsch des Nutzers): Nach dem Schnurrbart-Übergang öffnet sich ein Oval mit dem laufenden Clip dort, wo das Gesicht war, und gleitet nach oben rechts (0,8 s, nicht abgewartet → Takt unverändert). Überschrift, Regel und Countdown weichen seitlich aus (`txtBox()`). **✥ Oval anpassen:** ① Ausschnitt auf dem Clip-Bild (ziehen, zwei Finger, Größe, rund ↔ oval, „Stelle im Clip“ zum Prüfen), ② Platz auf der Bühne mit echtem Raster. Während des Anpassens ist der Start gesperrt (sonst müsste der Clip im Start-Tipp neu laden).
+  - Technik (`FC`/`fc*` in `index413.html`): **dasselbe Video-Element**, per `clip-path` + `transform` über die Ebenen gehoben, kein zweites (kein Auseinanderlaufen von Bild und Ton). Endet der Clip, bleibt das letzte Bild als Standbild (`fcFreeze`), weil `CL.stop` neu lädt. Gespeichert für alle Folgen in `localStorage['auslese-gesicht']` = `{on,c:{x,y,w,r},p:{x,y,w}|null}`.
+  - Test: `test/au4.py <video.webm, ca. 20 s>`. Offen: Rückmeldung vom iPhone.
 
 ## 6. Entscheidungen und Gründe
 
