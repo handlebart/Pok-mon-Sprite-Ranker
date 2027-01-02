@@ -3,7 +3,7 @@
    Grund: Safari kann HTML nicht verlässlich als Bild auf eine Zeichenfläche bringen (foreignObject sperrt sie), die Bühnen von Angeklagt, Szenario-Team
    und den Ringen bestehen aber aus HTML/CSS/SVG. Erst wird gelesen (read → einfache Daten), dann gezeichnet (draw).
    Kann: Transforms (auch rotate/translate/scale-Eigenschaft, Drehung um Y mit Perspektive), Deckkraft, Verläufe, Hintergrundbilder, Rahmen (solid/dashed/double),
-   Schatten, Rundungen, overflow, Text mit Kontur/Schatten, ::before/::after, img (auch animierte GIFs in künstlicher Zeit), canvas, SVG, filter: brightness + drop-shadow,
+   Schatten, Rundungen, overflow, Text mit Kontur/Schatten, ::before/::after, img (auch animierte GIFs in künstlicher Zeit), canvas, SVG, filter: brightness + grayscale + drop-shadow,
    mask-image mit genau einem Verlauf über den ganzen Kasten (v659).
    Kann nicht: andere Masken, clip-path (außer SVG), Mischmodi, filter: blur u. a. Neue Effekte auf diesen Bühnen → hier ergänzen und mit dem Bildvergleich (test/vx3.py) prüfen. */
 window.HBWPAINT=(function(){
@@ -20,8 +20,8 @@ window.HBWPAINT=(function(){
     if(s.scale&&s.scale!=='none'){const p=s.scale.split(' ').map(Number);M=mul(M,[p[0],0,0,p[1]??p[0],0,0]);}
     if(s.transform&&s.transform!=='none'){const t=fn(s.transform);if(t&&t.m3){const v=t.m3;if(Math.abs(v[3])<1e-9&&Math.abs(v[7])<1e-9)M=mul(M,[v[0],v[1],v[4],v[5],v[12],v[13]]);else m3=v;}else if(t)M=mul(M,t);}
     if(M===I&&!m3)return null;const o=s.transformOrigin.split(' ').map(pf);return{M:mul(mul(TL(o[0],o[1]),M),TL(-o[0],-o[1])),m3,o};}
-  const filt=f=>!f||f==='none'?null:split(f,' ').map(q=>{let m=/^brightness\(([^)]+)\)$/.exec(q);if(m)return{b:m[1].includes('%')?pf(m[1])/100:+m[1]};
-    if(q.startsWith('drop-shadow(')){const s=q.slice(12,-1),c=/rgba?\([^)]*\)|#\w+/.exec(s),v=s.replace(c?c[0]:'','').trim().split(/\s+/).map(pf);return{s:c?c[0]:'#000',x:v[0],y:v[1],r:v[2]||0};}unsup.add('filter '+q);return null;}).filter(q=>q&&!(q.b===1));
+  const filt=f=>!f||f==='none'?null:split(f,' ').map(q=>{let m=/^brightness\(([^)]+)\)$/.exec(q);if(m)return{b:m[1].includes('%')?pf(m[1])/100:+m[1]};m=/^grayscale\(([^)]+)\)$/.exec(q);if(m)return{gr:m[1].includes('%')?pf(m[1])/100:+m[1]};
+    if(q.startsWith('drop-shadow(')){const s=q.slice(12,-1),c=/rgba?\([^)]*\)|#\w+/.exec(s),v=s.replace(c?c[0]:'','').trim().split(/\s+/).map(pf);return{s:c?c[0]:'#000',x:v[0],y:v[1],r:v[2]||0};}unsup.add('filter '+q);return null;}).filter(q=>q&&q.b!==1&&q.gr!==0);
   const shad=v=>!v||v==='none'?null:split(v).map(q=>{const c=/rgba?\([^)]*\)|#\w+/.exec(q),i=/inset/.test(q),n=q.replace(c?c[0]:'','').replace('inset','').trim().split(/\s+/).map(pf);return{c:c?c[0]:'#000',x:n[0],y:n[1],r:n[2]||0,g:n[3]||0,i};}).filter(q=>alphaOf(q.c)>0);
 
   /* ---------- Bilder: mit CORS geladen (sonst wäre die Zeichenfläche gesperrt), GIFs als Einzelbilder ---------- */
@@ -183,7 +183,7 @@ window.HBWPAINT=(function(){
       if(n.g)drawShape(x,n.g);if(n.t)drawText(x,n.t,M);
       if(n.k&&n.k.length){if(n.ov){x.beginPath();const b=n.bw;rr(x,b[3],b[0],n.w-b[1]-b[3],n.h-b[0]-b[2],inR(n.r,...b));x.clip();}for(const c of n.k)draw(x,c,M,a);}
       x.restore();}
-    const cvs=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},cnt=n=>(n.bg||n.bi||n.bd?1:0)+(n.im||n.cv||n.g||n.t||n.ib?1:0)+(n.sh?1:0)+(n.k?n.k.reduce((a,c)=>a+cnt(c),0):0);
+    const cvs=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},cnt=n=>(n.bg||n.bi||n.bd?1:0)+(n.im||n.cv||n.g||n.t||n.ib?1:0)+(n.sh||n.t&&(n.t.sh||n.t.sw)?1:0)+(n.k?n.k.reduce((a,c)=>a+cnt(c),0):0);
     // Vergleich gerundet: gemessene Lagen schwanken beim Bewegen um Hundertstel-Pixel, sonst würde jede bewegte Karte in jedem Bild neu gezeichnet
     const near=(k,v)=>k==='m'?v.map((z,i)=>i<4?Math.round(z*1e3)/1e3:Math.round(z*10)/10):typeof v==='number'?Math.round(v*100)/100:v;
     function layer(n,k,V){   // Zwischenbild im eigenen Raum (Maßstab k), mit Filtern; bleibt, solange sich nichts darin ändert. V = sichtbarer Ausschnitt
@@ -191,7 +191,8 @@ window.HBWPAINT=(function(){
       const id=n.id||0;const{m,op,z,m3,...q}=n,sg=JSON.stringify(q,near);let L=LY.get(id);if(L&&L.sg===sg&&(!cut&&!L.cut?L.k>=k*.985&&L.k<=k*1.7:cut&&L.cut&&L.k===k&&L.b.join()===b.join())){L.u=fr;return L;}
       const w=Math.max(1,Math.ceil((b[2]-b[0])*k)),h=Math.max(1,Math.ceil((b[3]-b[1])*k));if(L)L.c.width=L.c.height=0;let c=cvs(w,h),x=c.getContext('2d');own(x,n,[k,0,0,k,-b[0]*k,-b[1]*k],1);
       for(const f of n.fl||[]){const d=cvs(w,h),y=d.getContext('2d');
-        if(f.b!=null){y.drawImage(c,0,0);if(f.b<1){y.globalCompositeOperation='source-atop';y.fillStyle=`rgba(0,0,0,${1-f.b})`;y.fillRect(0,0,w,h);}else{y.globalCompositeOperation='lighter';let r=f.b-1;while(r>.001){y.globalAlpha=Math.min(1,r);y.drawImage(c,0,0);r-=1;}y.globalAlpha=1;y.globalCompositeOperation='destination-in';y.drawImage(c,0,0);}}
+        if(f.gr!=null){y.drawImage(c,0,0);const I=y.getImageData(0,0,w,h),p=I.data,g=1-Math.min(1,f.gr);for(let i=0;i<p.length;i+=4)if(p[i+3]){const l=(.2126*p[i]+.7152*p[i+1]+.0722*p[i+2])*(1-g);p[i]=p[i]*g+l;p[i+1]=p[i+1]*g+l;p[i+2]=p[i+2]*g+l;}y.putImageData(I,0,0);}
+        else if(f.b!=null){y.drawImage(c,0,0);if(f.b<1){y.globalCompositeOperation='source-atop';y.fillStyle=`rgba(0,0,0,${1-f.b})`;y.fillRect(0,0,w,h);}else{y.globalCompositeOperation='lighter';let r=f.b-1;while(r>.001){y.globalAlpha=Math.min(1,r);y.drawImage(c,0,0);r-=1;}y.globalAlpha=1;y.globalCompositeOperation='destination-in';y.drawImage(c,0,0);}}
         else{const R=f.r*2*k,q=Math.min(6,Math.floor(R/8));   // weite Schatten kleiner rechnen (kostet sonst beim Hineinzoomen am meisten), sichtbar gleich
           if(q>1){const t=cvs(Math.ceil(w/q),Math.ceil(h/q)),z=t.getContext('2d');z.shadowColor=f.s;z.shadowBlur=R/q;z.shadowOffsetX=FAR+f.x*k/q;z.shadowOffsetY=f.y*k/q;z.drawImage(c,-FAR,0,w/q,h/q);y.imageSmoothingQuality='high';y.drawImage(t,0,0,t.width*q,t.height*q);t.width=t.height=0;}
           else{y.shadowColor=f.s;y.shadowBlur=R;y.shadowOffsetX=f.x*k;y.shadowOffsetY=f.y*k;}y.drawImage(c,0,0);}

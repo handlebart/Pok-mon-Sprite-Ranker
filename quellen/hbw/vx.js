@@ -108,7 +108,7 @@ window.HBWVX=(()=>{
   /* ---------- „🎞 Video erstellen“ für Werkzeuge mit HTML-Bühne (v640): Angeklagt, Szenario-Team, Ringe (Shorts) ----------
      Bühne läuft unsichtbar in der künstlichen Uhr (HBWCK), HBWPAINT zeichnet sie über das Clip-Bild. o:
      after = Element, hinter das der Knopf kommt · file() · name() · check() → Meldung, wenn es nicht geht · root = Bühne (540 × 960) · skip(el) = nicht zeichnen · clip = <video> der Bühne (Wackeln)
-     fix(an) = Bühnengröße festsetzen · begin() = Ausgangszustand herstellen (echte Zeit) · start() = Uhr läuft · at(t,ms,ende) = Takt der Clip-Zeit · pend(t,dauer) = läuft noch etwas · busy() · end() = aufräumen · note() */
+     fix(an) = Bühnengröße festsetzen · begin() = Ausgangszustand herstellen (echte Zeit) · start() = Uhr läuft · at(t,ms,ende) = Takt der Clip-Zeit · under/over(x,clipbild) = von Hand unter/über der Bühne zeichnen (1080 × 1920) · pend(t,dauer) = läuft noch etwas · busy() · end() = aufräumen · note() */
   const z=(n,k=1)=>n.toFixed(k).replace('.',',');
   function tool(o){const CK=window.HBWCK,d=document.createElement('div');d.className='hbw-vxb';
     d.innerHTML='<div class="bar"><button class="pri">🎞 Video erstellen</button></div><p class="hint">Rechnet Clip + getippten Ablauf + Töne als fertiges 9:16-Video. Keine Bildschirmaufnahme nötig.</p><video controls playsinline hidden></video><div class="bar"><button class="pri" hidden>⇪ Teilen / Sichern</button></div>';
@@ -125,7 +125,7 @@ window.HBWVX=(()=>{
             await document.fonts.ready;if(St.stop)return;CK.start(o.root,CK.audio(ac));o.start();},
           step:t=>{const ms=CK.t0+t*1000;return CK.frame(ms,()=>o.at(t,ms,t>=dur));},
           draw:async(x,t,base)=>{const v=o.clip,m=v&&getComputedStyle(v).transform;if(m&&m!=='none'){const q=new DOMMatrix(m),f=1080/v.offsetWidth;x.fillStyle='#000';x.fillRect(0,0,1080,1920);x.save();x.translate(540,960);x.transform(q.a,q.b,q.c,q.d,q.e*f,q.f*f);x.drawImage(base,-540,-960);x.restore();}
-            x.save();await P.frame(x);x.restore();if(window.__vxT)await window.__vxT(t,x.canvas,o.root);},   // __vxT nur für test/vx3.py
+            if(o.under)o.under(x,base);x.save();await P.frame(x);x.restore();if(o.over)o.over(x,base);if(window.__vxT)await window.__vxT(t,x.canvas,o.root);},   // __vxT nur für test/vx3.py
           more:t=>{if(o.pend(t,dur)){over=1;return true;}if(over==null)return false;over=over===1?t+1.2:over;return t<over;}});   // Schritte am Clipende laufen zu Ende, danach 1,2 s stehen lassen
         St.file=r.file;if(St.url)URL.revokeObjectURL(St.url);St.url=URL.createObjectURL(r.file);vd.src=St.url;vd.hidden=sh.hidden=false;const i=r.info;St.info=i;if(P.unsup.size)console.warn('Maler:',[...P.unsup].join(', '));
         say(`✓ Fertig: ${z(i.sec)} s Video in ${z(i.took,0)} s gerechnet · ${z(r.file.size/1e6,0)} MB · Clip ${z(i.clipFps,0)} B/s · ${Math.round(i.seek)} ms je Clip-Bild · nachgeholt ${i.stale} · doppelt ${i.same} von ${i.clipFrames} · Ton-Ausgleich ${i.cut}`+(i.warn?' · ⚠ '+i.warn:'')+(i.voice?` · ⚠ Clip-Ton fehlt (${i.voice})`:'')+(P.missing?' · ⚠ Ein Bild ließ sich nicht laden':'')+(note?' · ⚠ '+note:''));}

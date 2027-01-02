@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 02.01.2027 · letzte ausgelieferte Version: **664**
+Stand: 02.01.2027 · letzte ausgelieferte Version: **665**
 
 ## 1. Was ist handlebart?
 
@@ -325,7 +325,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v664)
+## 5. Zuletzt geändert (v497–v665)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -516,7 +516,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Test: `test/vx2.py <clip.mp4> [voll|klein|stage|fade|flash|cloud|arc|circ|out|stop]` (legt Bühne neben Videobild ab; „voll“ = Aufbau des Gengar-Shorts, dauert ~10 min). Ersetzt `vx1.py`.
 - **v639:** Video erstellen: Video war etwas dunkler als der Clip. Die Bildwerte stimmten, aber die Datei war als sRGB gekennzeichnet (so meldet es Safari) → iOS rechnete beim Umwandeln um. Jetzt immer BT.709 (`TR` in `vx.js`).
 
-- **v640:** **🎞 Video erstellen** auch für **Angeklagt, Szenario-Team und Ringe (Shorts = Themen-Team)**: Clip + getippter/eingeklopfter Ablauf + Töne als fertige 9:16-Datei. Custom-Shiny behält seine eigene Fassung (`vxDraw`), Zeitreise und übrige Tools noch ohne.
+- **v640:** **🎞 Video erstellen** auch für **Angeklagt, Szenario-Team und Ringe (Shorts = Themen-Team)** (Auslese seit v665): Clip + getippter/eingeklopfter Ablauf + Töne als fertige 9:16-Datei. Custom-Shiny behält seine eigene Fassung (`vxDraw`), Zeitreise und übrige Tools noch ohne.
   - **Bühnen-Maler (`paint.js`):** Safari kann HTML nicht verlässlich auf eine Zeichenfläche bringen. `HBWPAINT` liest je Bild die sichtbare Bühne (Lage, Farben, Schrift, Rahmen, Schatten, Verläufe, SVG, GIFs, 3D-Drehung der Karten) und zeichnet sie nach. **Aussehen ändern geht deshalb ohne Nacharbeit**, solange nur bekannte CSS-Mittel benutzt werden (Liste im Kopf der Datei; nicht: `mask` außer einem einzelnen Verlauf, `clip-path`, Mischmodi, `filter: blur`). Neues CSS auf diesen Bühnen → mit `test/vx3.py` vergleichen; Unbekanntes steht als „Maler: …“ in der Konsole.
   - **Künstliche Uhr (`clock.js`):** Tools holen sich am Skriptanfang `const {setTimeout,clearTimeout,requestAnimationFrame,…,performance}=window.HBWCK` und schreiben wie gewohnt; CSS- und WAAPI-Animationen stellt `HBWCK.frame` von Hand. `HBW.sleep` bleibt echte Zeit → in diesen Tools `HBWCK.sleep`. Ton-Getter geben im Export `HBWCK.ac` zurück.
   - **Bedienung gemeinsam** in `vx.js`: `HBWVX.tool(o)` (Knopf, Fortschritt, Abbrechen, Teilen, Meldung), `HBWVX.hbw(T,o)` für Tools aus dem Grundgerüst mit `clipBg`. Bühne läuft dabei 540 × 960 außerhalb des Bildschirms.
@@ -581,6 +581,11 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
   - Test: `test/au4.py <video.webm, ca. 20 s>`. Offen: Rückmeldung vom iPhone.
 
 - **v664:** Pokémon-Auslese: **🖼 Thumbnail** (Gruppe nach den Texten, Formatfarbe Orange): Titel, Tafel mit 1–9 Pokémon der Folge, darunter die vier Rundenfarben (1 · 2 · 3 · ✓), unten frei fürs Gesicht. Antippen wechselt dabei → durchgestrichen → weg; Vorschlag = die ersten 9, zwei Rausflieger der ersten Runde durchgestrichen (verrät den Rest nicht). ▶ YouTube / ♪ TikTok, dunkel/hell. `localStorage['auslese-thumb']` = `{f,bg,g:{Folge:{st,t,s}}}`. Test: `test/auth1.py` (`HB_BANGERS`).
+
+- **v665:** Pokémon-Auslese: **🎞 Video erstellen** (unter „Clip & Takt“, Wunsch des Nutzers): Clip + getippter Takt + Töne als fertige 9:16-Datei, auch mit „Im Bild bleiben“. Gleicher Takt wie „▶ Abspielen“ (`drive()`), nur in der künstlichen Uhr (`VX` in `index413.html`).
+  - Farbflächen (Schnurrbart-Maske, Kreis-Übergang) und das Gesichts-Oval kann der Bühnen-Maler nicht: `vxUnder`/`vxOver` zeichnen sie von Hand (neue Haken `under`/`over` in `HBWVX.tool`). **Wer deren Aussehen ändert, muss es dort mitziehen.**
+  - Bühnen-Maler (gilt für alle Tools): kann jetzt `grayscale`; halb durchsichtiger Text mit Kontur/Schatten wird als Ganzes geblendet (war beim Ein-/Ausblenden zu dunkel).
+  - Presets, Zeiten und Probe unverändert. Test: `test/vx3.py au [Zeiten]` (Ablauf in `auvx.py`, `HB_FULL=1` ganze Datei, `HB_CLIP` eigenes MP4). Offen: Rückmeldung vom iPhone (Rechenzeit, Ton).
 
 ## 6. Entscheidungen und Gründe
 

@@ -1,6 +1,6 @@
 """v640 🎞 Video erstellen für Angeklagt, Szenario-Team, Ringe (Shorts): Bildvergleich Bühne ↔ gezeichnetes Videobild.
 Hält das Rechnen an den genannten Stellen an, macht die Bühne kurz sichtbar und fotografiert sie – beide zeigen exakt denselben Augenblick.
-Aufruf: python3 vx3.py ag|sz|ring [Zeiten in s, Komma]   Env: HB_BANGERS, HB_DUR (Clip-Länge), HB_MOOD (sz), HB_FULL=1 (Datei prüfen), ffmpeg + Netz (Sprites) nötig.
+Aufruf: python3 vx3.py ag|sz|ring|au [Zeiten in s, Komma]   Env: HB_BANGERS, HB_DUR (Clip-Länge), HB_MOOD (sz), HB_FULL=1 (Datei prüfen), HB_CLIP (eigenes MP4), ffmpeg + Netz (Sprites) nötig.
 Ergebnis: shots/vx3_<tool>_<t>.png = Bühne | Video | Unterschied, dazu Kennzahlen; Probe danach und gespeicherter Stand werden geprüft."""
 import asyncio,sys,os,base64,json,subprocess,time,io
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -8,8 +8,9 @@ from common import *
 import numpy as np
 from PIL import Image
 from playwright.async_api import async_playwright
-W=sys.argv[1];DU=float(os.environ.get('HB_DUR',{'ag':42,'sz':34,'ring':40}[W]))
+W=sys.argv[1];DU=float(os.environ.get('HB_DUR',{'ag':42,'sz':34,'ring':40,'au':36}[W]))
 def clip():
+    if os.environ.get('HB_CLIP'):return os.environ['HB_CLIP']
     f=SHOTS+f'/grau{int(DU)}.mp4'
     if not os.path.exists(f):subprocess.check_call(['ffmpeg','-v','error','-y','-f','lavfi','-i',f'color=0x5a6470:s=540x960:r=30:d={DU}','-f','lavfi','-i',f'sine=300:d={DU}','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-shortest',f])
     return f
@@ -31,7 +32,7 @@ async def main():
             o.save(SHOTS+f'/vx3_{W}_{t:.2f}.png')
         await pg.expose_function('__pyShot',shot)
         await pg.add_init_script("""(()=>{const T=%s.slice();window.__vxT=async(t,c,root)=>{if(!T.length||t+1e-6<T[0])return;const q=T.shift(),O=[...document.querySelectorAll('.hbw-vxo')].map(e=>[e,e.style.display]);
-          O.forEach(e=>e[0].style.display='none');root.style.setProperty('opacity','1','important');root.style.setProperty('left','0','important');root.style.setProperty('z-index','99999','important');root.style.setProperty('border-radius','0','important');const S=[...root.querySelectorAll('.hbw-safe,.hbw-bgHost,.hbw-vig')].map(e=>[e,e.style.cssText]);S.forEach(e=>e[0].style.display='none');const v=root.querySelector('video'),vc=v.style.cssText;v.style.visibility='hidden';root.style.setProperty('background','rgb(90,100,112)','important');
+          O.forEach(e=>e[0].style.display='none');root.style.setProperty('opacity','1','important');root.style.setProperty('left','0','important');root.style.setProperty('z-index','99999','important');root.style.setProperty('border-radius','0','important');const S=[...root.querySelectorAll('.hbw-safe,.hbw-bgHost,.hbw-vig')].map(e=>[e,e.style.cssText]);S.forEach(e=>e[0].style.display='none');const v=root.querySelector('video'),vc=v.style.cssText;if(root.id!=='au-stage')v.style.visibility='hidden';root.style.setProperty('background','rgb(90,100,112)','important');
           await new Promise(r=>setTimeout(r,120));await window.__pyShot(q,c.toDataURL('image/png'));['opacity','left','z-index','background','border-radius'].forEach(k=>root.style.removeProperty(k));S.forEach(e=>e[0].style.cssText=e[1]);v.style.cssText=vc;O.forEach(e=>e[0].style.display=e[1]);};})()"""%json.dumps(TT))
         if not os.environ.get('HB_FULL'):   # ohne echten Encoder, HB_FPS (Standard 20) statt 60 Bilder/s: nur die Bilder zählen
             await pg.add_init_script("window.VideoEncoder=class{constructor(){this.encodeQueueSize=0;this.state='configured'}static async isConfigSupported(){return{supported:true}}configure(){}encode(){}async flush(){}close(){this.state='closed'}};window.__vxFps=%s;window.__vxP={read:0,all:0,n:0}"%os.environ.get('HB_FPS','20'))
@@ -46,7 +47,9 @@ async def main():
             await pg.evaluate("k=>showMainAppView(k)",KEY);await pg.wait_for_timeout(2500);await pg.set_input_files(f'#{KEY}-cFile',V);await pg.wait_for_timeout(1500);print(await pg.text_content(f'#{KEY}-stepInfo'))
             view=f'#{KEY}View';store='hbw-'+KEY
         else:
-            from ringvx import prep;view,store=await prep(pg,V,DU,font)
+            if W=='au':from auvx import prep
+            else:from ringvx import prep
+            view,store=await prep(pg,V,DU,font)
         if os.environ.get('HB_PROF'):cd=await pg.context.new_cdp_session(pg);await cd.send('Profiler.enable');await cd.send('Profiler.start')
         before=await pg.evaluate("k=>localStorage.getItem(k)",store);t0=time.time()
         await pg.evaluate("v=>document.querySelector(v+' .hbw-vxb button').click()",view)
@@ -76,5 +79,8 @@ async def main():
         if KEY:
             await pg.evaluate("k=>document.getElementById(k+'-cPlay').click()",KEY);await pg.wait_for_timeout(6000);q=await pg.text_content(f'#{KEY}-stepInfo');print('Probe danach:',q)
             if not q.startswith('Schritt'):F.append('Probe danach')
+        if W=='au':
+            await pg.click('#au-taPlay');await pg.wait_for_timeout(5500);q=await pg.text_content('#au-taState');print('Abspielen danach:',q,await pg.evaluate("()=>document.getElementById('au-clip').currentTime"))
+            if not q.startswith('Läuft – Schritt 2') or await pg.evaluate("()=>document.getElementById('au-clip').paused"):F.append('Abspielen danach')
         print('Seitenfehler:',e);print('FEHLER' if F or e else 'OK',F)
 asyncio.run(main())
