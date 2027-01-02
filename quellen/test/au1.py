@@ -7,8 +7,9 @@ from common import *
 from playwright.async_api import async_playwright
 VID=sys.argv[1]
 MONS=[{'id':1,'name':'Bisasam','c':0},{'id':4,'name':'Glumanda','c':1},{'id':7,'name':'Schiggy','c':2},{'id':25,'name':'Pikachu','c':3}]
+# Seit v661 startet das Intro mit dem Clip (Zeit 0), getippt wird ab dem Übergang.
 # Schritte: Intro, Start, je Runde Überschrift, 3, 2, 1, Regel, Rausfliegen  = 2 + 3*6 = 20
-TIMES=[1.0,6.5]+[x for r in range(3) for x in (11.5+r*5.5,12.7+r*5.5,13.5+r*5.5,14.1+r*5.5,14.9+r*5.5,16.1+r*5.5)]
+TIMES=[0,6.5]+[x for r in range(3) for x in (11.5+r*5.5,12.7+r*5.5,13.5+r*5.5,14.1+r*5.5,14.9+r*5.5,16.1+r*5.5)]
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**LAUNCH,args=['--autoplay-policy=no-user-gesture-required']);pg=await b.new_page(viewport={'width':1180,'height':820})
@@ -28,6 +29,7 @@ async def main():
         # ---- Mittippen ----
         await pg.click('#au-taRec');t0=await pg.evaluate("()=>performance.now()")
         for i,t in enumerate(TIMES):
+            if i==0:continue
             while True:
                 ct=await pg.evaluate("()=>document.getElementById('au-clip').currentTime")
                 if ct>=t:break

@@ -1,6 +1,6 @@
 # handlebart – Pokémon-Tool-Hub
 
-Stand: 01.01.2027 · letzte ausgelieferte Version: **660**
+Stand: 02.01.2027 · letzte ausgelieferte Version: **661**
 
 ## 1. Was ist handlebart?
 
@@ -325,7 +325,7 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **Clipende (v589, Nutzer: Clip endete vor dem Überblick):** Schritte ohne Zeit haben in der Liste „⤓ Clipende“ (Zeit = Clip-Länge). Endet der Clip beim Mittippen, bekommt der nächste Schritt automatisch das Clipende. Beim Abspielen läuft der Takt nach `ended` weiter, bis alle Schritte mit Zeit gelaufen sind (auch Zeiten hinter dem Ende; höchstens 60 s). Test: `test/clipend1.py <video.webm ~8 s>`.
 - **Wechsel „🔥 Pokémon“ (seit v539, Idee des Nutzers):** Knopf nur sichtbar, wenn das Tool `T.clipMonOK` setzt (Custom-Shiny). Beim Wechsel bleibt das Kamerabild erst stehen (`setCam` merkt sich `monAt`); Schritt 1 startet sofort (Mittippen: Wechsel-Tipp setzt auch `ts[0]`, Probe: `due ≥ 1` ab `sw`). Custom-Shiny (`jIntro`): Zeichenfläche der ersten Station fliegt von unten herein und wächst, bis ihre dichteste Stelle (Abstandskarte auf dem Alpha, 120 px) die Bühnen-Diagonale abdeckt → `T.clipHide()` (Kamerabild aus, Ton läuft weiter), 90 ms bedeckt, dann 650 ms Schrumpfen in den Kreis, Ring schließt sich. Ebene `.cs-intro` (z-index 35 über dem Video 30). Klang: Wusch (`whoosh`, Lautstärke von „Original erscheint“). Fallback: Kommt das Tool nicht binnen 4 s dazu, normaler Schnitt. Dauer-Schätzung Schritt 1: 1,4 s (`T.clipMonSel`). Test: `test/clipmon1.py <video.webm> [art|px]`.
 
-## 5. Zuletzt geändert (v497–v660)
+## 5. Zuletzt geändert (v497–v661)
 
 - **v497:** Artwork nutzt die lichtunabhängige Erkennung mit Shiny-Abgleich wie das 3D-Modell.
 - **v498:** 16 Gruppen, Ausreißer-Durchgang, kleinere Mindestgröße für Gruppen. Lugias Rückenflossen werden dadurch eine eigene Fläche.
@@ -567,6 +567,12 @@ Daraus entsteht ein Short-Ablauf von unten nach oben, im Stil der Zeitreise:
 - **v659:** Szenario-Team: Stimmungen Zombie, Flut und Glut laufen zur Bildmitte hin weich aus (dort 10 %, am Rand voll), weil der Nutzer in der Mitte steht (gemeinsame Verlaufs-Maske in `sz.css`). **Neue Stimmungen genauso: Mitte frei halten.** Der Bühnen-Maler kann dafür jetzt `mask-image` mit einem einzelnen Verlauf. Insel, Eis und Nacht unverändert.
 
 - **v660:** Szenario-Team: freie Zone aus v659 nur noch um Gesicht und Oberkörper (Mitte bei 38 % Höhe, bis ca. 80 %); Wasser und Lava unten sind wieder voll kräftig (Nutzer: vor dem Körper störte es nicht, wichtig ist das Gesicht).
+
+- **v661:** Pokémon-Auslese (vor dem ersten echten Dreh, Wünsche des Nutzers):
+  - **Überschrift „Pokémon Auslese“** (`#au-brand`, Orange `#ff9a2e` = Formatfarbe der Auslese) steht über dem Kamera-Clip ab Sekunde 0 und geht mit dem Schnurrbart-Übergang.
+  - **Intro startet mit dem Clip** (`ev[0]` ist immer 0, auch bei alten Abläufen); der 1. Tipp ist der Übergang. Beim Abspielen werden alle Pausen gestreckt/gestaucht (`introLeft`, `introMs`), sodass es 0,35 s vor dem Übergang fertig ist. Beim Mittippen gilt die Länge vom letzten Mal, sonst ca. 4 s; früherer Tipp bricht es ab (`introSkip`).
+  - **Clip zurücksetzen:** nach jedem Stopp/Abbruch/Clipende neu laden wie `fresh()` in `base.js` (`CL.stop`); Wächter nach 0,7 s, falls der Clip doch nicht vorn steht. Beim Mittippen „✕ Abbrechen“ (alte Zeiten zurück) oder „■ Stopp (Tipps behalten)“; „Zurück auf Anfang“ geht jetzt auch beim Mittippen, Abspielen und während eines Schritts. Ringe haben noch die alte Clip-Steuerung.
+  - Test: `test/au2.py <video.webm ≥ 20 s>` (stellt das ignorierte Zurückspulen nach), `test/au1.py`.
 
 ## 6. Entscheidungen und Gründe
 

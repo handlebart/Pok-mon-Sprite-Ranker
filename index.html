@@ -236,6 +236,13 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #ausleseView #au-clipPh{display:none;align-items:center;justify-content:center;color:#6b6f7a;font:600 calc(var(--u)*46px) system-ui,-apple-system,sans-serif}
 #ausleseView #au-stage.clip.noclip #au-clipPh{display:flex}
 #ausleseView #au-stage.clip #au-vig{display:none}
+/* Überschrift „Pokémon Auslese“ über dem Kamera-Clip (seit v661): da, solange der Clip zu sehen ist, geht mit dem Schnurrbart-Übergang */
+#ausleseView #au-brand{display:none;position:absolute;left:0;right:0;top:calc(var(--u)*255px);text-align:center;pointer-events:none;transform:rotate(-3deg);font-family:Bangers,"Luckiest Guy",system-ui,sans-serif;transition:opacity .3s ease-in,transform .3s ease-in}
+#ausleseView #au-stage.clip #au-brand{display:block}
+#ausleseView #au-brand.bye{opacity:0;transform:rotate(-3deg) scale(.6)}
+#ausleseView #au-brand small,#ausleseView #au-brand b{display:block;font-weight:400;line-height:1.05;letter-spacing:.02em;white-space:nowrap;text-transform:uppercase;-webkit-text-stroke:.18em #111;paint-order:stroke fill}
+#ausleseView #au-brand small{font-size:calc(var(--u)*97px);color:#fff}
+#ausleseView #au-brand b{font-size:calc(var(--u)*185px);color:#ff9a2e}
 #ausleseView #au-taClipInfo.warn{color:#ffb74d}
 #ausleseView #au-taList{margin-top:6px;max-height:340px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #ausleseView .tarow{display:flex;align-items:center;gap:8px;padding:5px 2px;border-top:1px solid rgba(255,255,255,.07);font-size:13.5px;flex-wrap:wrap}
@@ -2267,7 +2274,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 660</div>
+  <div id="verTag">Version 661</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4542,6 +4549,7 @@ window.pringSetActive=function(active){
   <video id="au-clip" playsinline webkit-playsinline preload="auto"></video><div id="au-clipPh">🎬 Kamera-Clip</div>
   <div id="au-layers"></div><div id="au-vig"></div><div id="au-iris"></div>
   <div id="au-tiles"></div>
+  <div id="au-brand"><small>Pokémon</small><b>Auslese</b></div>
   <div id="au-safe" hidden></div><div id="au-title" class="txt"></div><div id="au-sub" class="txt"></div><div id="au-cd" class="txt"></div><div id="au-intro"></div><div id="au-icount" class="txt"></div><div id="au-foot" class="txt"></div>
 </div></div>
 
@@ -4569,7 +4577,7 @@ window.pringSetActive=function(active){
     <button id="au-reset">Zurück auf Anfang</button>
   </div>
   <div class="bar">
-    <label><input type="checkbox" id="au-introOn"> Intro mit Kamera-Clip (Silhouetten über dem Clip, dann Schnurrbart-Übergang)</label>
+    <label><input type="checkbox" id="au-introOn"> Intro mit Kamera-Clip (Überschrift + Silhouetten ab Clip-Start, dann Schnurrbart-Übergang)</label>
   </div>
   <div class="bar">
       <label>Intro-Variante <select class="iStyleSel"><option value="black">Silhouetten schwarz</option><option value="white">Silhouetten weiß</option><option value="text">Nur Text</option><option value="none">Nichts (nur Clip)</option></select></label>
@@ -4585,7 +4593,7 @@ window.pringSetActive=function(active){
   <p class="hint" id="au-status">Lade Namensliste …</p>
 </section>
 <section class="grp" id="au-taBox"><h2>Clip &amp; Takt</h2>
-  <p class="hint">Clip laden (du vor der Kamera; dein Ton läuft durchs ganze Short). „Mittippen“ startet den Clip – bei jedem Stichwort „Nächster Schritt“ tippen. „Abspielen“ läuft danach von selbst synchron zum Clip: eine Bildschirmaufnahme = fertiges Short.</p>
+  <p class="hint">Clip laden (du vor der Kamera; dein Ton läuft durchs ganze Short). „Mittippen“ startet den Clip, das Intro läuft sofort mit – dein 1. Tipp ist der Schnurrbart-Übergang, danach bei jedem Stichwort „Nächster Schritt“. Beim Abspielen passt sich das Intro so an, dass es vor dem Übergang fertig ist. „Abspielen“ läuft danach von selbst synchron zum Clip: eine Bildschirmaufnahme = fertiges Short.</p>
   <div class="bar"><button id="au-taClip">🎬 Clip laden</button><span id="au-taClipInfo">kein Clip geladen</span><button id="au-taClipDel" hidden>Entfernen</button><input type="file" id="au-taClipF" accept="video/*" hidden></div>
   <div class="bar"><button id="au-taRec">● Mittippen</button><button class="pri" id="au-taTap" disabled>Nächster Schritt ▶</button><button id="au-taStop" disabled>■ Stopp</button></div>
   <div class="bar"><button class="pri" id="au-taPlay" disabled>▶ Abspielen</button><button id="au-taClear" disabled>Takt löschen</button></div>
@@ -4682,15 +4690,25 @@ const stage=$('stage'),tilesEl=$('tiles'),layersEl=$('layers'),irisEl=$('iris');
 /* ---------- Kamera-Clip (seit v573, ersetzt Magenta-Intro und Voiceover): liegt unter allen Bühnen-Ebenen und ist zu sehen,
    solange keine Hintergrund-Ebene darüber liegt (Hintergrund 'clip'). Sein Ton läuft das ganze Short durch.
    Nur pro Sitzung geladen, nie gespeichert. ---------- */
-const CL={v:$('clip'),url:'',name:'',t0:0};
+const CL={v:$('clip'),url:'',name:'',t0:0,file:null,used:false,run:0,onBad:null};
 CL.has=()=>!!CL.url;
 CL.playing=()=>CL.has()&&!CL.v.paused&&!CL.v.ended;
-CL.clear=()=>{try{CL.v.pause();}catch(e){}CL.v.removeAttribute('src');try{CL.v.load();}catch(e){}if(CL.url)URL.revokeObjectURL(CL.url);CL.url='';CL.name='';};
-CL.set=f=>{CL.clear();CL.url=URL.createObjectURL(f);CL.name=f.name;CL.v.src=CL.url;CL.v.load();};
-CL.start=()=>{if(!CL.has())return;const v=CL.v;                // immer direkt im Tipp aufrufen (iOS)
-  try{v.pause();v.currentTime=0;}catch(e){}v.muted=false;v.play().catch(()=>{});CL.t0=performance.now();
-  setTimeout(()=>{if(CL.playing()&&v.currentTime>(performance.now()-CL.t0)/1000+.8){try{v.currentTime=0;}catch(e){}}},400);};  // iOS ignoriert das Zurückspulen manchmal
-CL.stop=()=>{if(!CL.has())return;CL.v.pause();try{CL.v.currentTime=0;}catch(e){}};
+CL.unload=()=>{CL.run++;try{CL.v.pause();}catch(e){}CL.v.removeAttribute('src');try{CL.v.load();}catch(e){}if(CL.url)URL.revokeObjectURL(CL.url);CL.url='';CL.used=false;};
+CL.load=()=>{CL.url=URL.createObjectURL(CL.file);CL.v.src=CL.url;CL.v.load();};
+CL.clear=()=>{CL.unload();CL.name='';CL.file=null;};
+CL.set=f=>{CL.clear();CL.file=f;CL.name=f.name;CL.load();};
+/* iOS ignoriert das Zurückspulen manchmal. Deshalb (wie fresh() in base.js, seit v661 auch hier) nach jedem Lauf genau „Entfernen + neu Laden“:
+   dann steht der Clip beim nächsten Start sicher am Anfang. Nie erst im Start-Tipp neu laden – das ließ ihn am iPhone gar nicht laufen. */
+CL.stop=()=>{if(!CL.has())return;if(!CL.used){CL.v.pause();return;}CL.unload();CL.load();};
+CL.v.addEventListener('loadedmetadata',()=>{if(!CL.used)try{CL.v.currentTime=.05;}catch(e){}});   // erstes Bild zeigen
+CL.v.addEventListener('ended',()=>{if(!taRun)CL.stop();});
+CL.start=()=>{if(!CL.has())return;const v=CL.v,me=++CL.run;     // immer direkt im Tipp aufrufen (iOS)
+  v.pause();if(CL.used||v.ended||v.currentTime>.1)try{v.currentTime=0;}catch(e){}CL.used=true;v.muted=false;CL.t0=performance.now();
+  const bad=m=>{if(me!==CL.run)return;if(CL.onBad)CL.onBad(m);};
+  const pr=v.play();if(pr&&pr.catch)pr.catch(e=>e&&e.name==='AbortError'||bad('⚠ Der Clip ließ sich nicht starten – bitte nochmal tippen.'));
+  const off=()=>me===CL.run&&!v.ended&&v.currentTime>(performance.now()-CL.t0)/1000+.8;
+  setTimeout(()=>{if(off())try{v.currentTime=0;}catch(e){}},250);
+  setTimeout(()=>{if(off())bad('⚠ Der Clip stand nicht am Anfang – ist jetzt neu geladen. Bitte nochmal tippen.');},700);};
 let taRun=false,taAbort=()=>{},cdHint=0;                  // Takt läuft (Clip gehört dem Takt) · Abbruch beim Verlassen · Dauer der Countdown-Zahl aus dem Takt
 let u=1;                                               // Bildschirm-px pro Bühnen-Einheit
 const S=(v)=>v*u+'px';
@@ -4800,7 +4818,13 @@ async function randomArts(n){
   return out;
 }
 let introNext=null;                                          // nächster Satz wird im Voraus geladen -> Intro startet sofort
-function prefetchIntro(){if(!introNext)introNext=randomArts(INTRO_STEPS[0]);}
+function prefetchIntro(){if(introNext||introStyle()==='none'||introStyle()==='text')return;
+  const p=introNext=randomArts(INTRO_STEPS[0]);p.then(l=>{if(!l.length&&introNext===p)introNext=null;});}   // nichts geladen (offline) -> nächstes Mal neu versuchen
+/* Länge des Intros (seit v661): läuft ab Clip-Start und ist INTRO_GAP ms vor dem Übergang fertig. introLeft = Zeit bis zum getippten Übergang
+   (0 = unbekannt -> normales Tempo); alle Pausen werden gemeinsam gestreckt/gestaucht. introSkip = Übergang/Abbruch getippt -> sofort Schluss. */
+const INTRO_GAP=350;let introLeft=0,introSkip=false,introOn=false;
+const iwait=ms=>new Promise(r=>{const t0=performance.now(),f=()=>introSkip||performance.now()-t0>=ms?r():setTimeout(f,Math.min(20,Math.max(1,ms-(performance.now()-t0))));f();});
+function introMs(){let t=INTRO_STEPS[0]*ISPEED.appear+ISPEED.hold+(INTRO_STEPS.length-1)*ISPEED.step+(INTRO_STEPS.length-2)*ISPEED.stepHold+ISPEED.last+400;return introCross()?t+380:t;}
 let introEls=[],introLabel=null;
 function introLayout(list){
   const n=list.length,AW=IA.x1-IA.x0,AH=IA.y1-IA.y0;let best=null;
@@ -4822,36 +4846,39 @@ function showIntroLabel(txt,ci){
 }
 function clearIntro(){introEls.forEach(m=>m.el.remove());introEls=[];showIntroLabel('');if(introTxtEl){introTxtEl.remove();introTxtEl=null;}}
 async function playIntro(){
+  const end=introLeft>0?performance.now()+introLeft-INTRO_GAP:0;introLeft=0;
   clearIntro();
-  if(introStyle()==='none'){await wait(150);return;}                        // nur Clip
-  if(introStyle()==='text'){showIntroText(false);await wait(900);return;}   // nur Text
+  if(introStyle()==='none'){await iwait(150);return;}                        // nur Clip
+  if(introStyle()==='text'){showIntroText(false);await iwait(end?Math.min(900,end-performance.now()):900);return;}   // nur Text
   prefetchIntro();
-  const arts=await introNext;introNext=null;prefetchIntro();
+  const arts=await Promise.race([introNext,iwait(end?end-performance.now():8000)]);if(introSkip||!arts||!arts.length)return;   // Bilder kamen nicht rechtzeitig
+  introNext=null;prefetchIntro();
+  const f=end?Math.max(.05,(end-performance.now())/introMs()):1,iw=ms=>iwait(ms*f);
   const box=$('intro');
   introEls=arts.map(o=>{const el=document.createElement('div');el.className='isil';const cv=document.createElement('canvas');el.appendChild(cv);
     el.style.visibility='hidden';box.appendChild(el);return{id:o.id,img:o.img,el,cv,noRot:true};});
   introLayout(introEls);
   showIntroLabel(rtitle(1),0);
-  introEls.forEach((m,i)=>setTimeout(()=>{m.el.style.visibility='';sfx('appear',i);
-    m.el.animate([{transform:`translate(${m.x*u}px,${(m.y-180)*u}px) scale(.5)`},{transform:`translate(${m.x*u}px,${(m.y+10)*u}px) scale(1.05,.95)`,offset:.65},{transform:`translate(${m.x*u}px,${m.y*u}px) scale(1)`}],{duration:420,easing:'cubic-bezier(.3,.7,.4,1)'});},i*ISPEED.appear));
-  await wait(introEls.length*ISPEED.appear+ISPEED.hold);
-  for(let k=1;k<INTRO_STEPS.length;k++){
+  introEls.forEach((m,i)=>setTimeout(()=>{if(introSkip)return;m.el.style.visibility='';sfx('appear',i);
+    m.el.animate([{transform:`translate(${m.x*u}px,${(m.y-180)*u}px) scale(.5)`},{transform:`translate(${m.x*u}px,${(m.y+10)*u}px) scale(1.05,.95)`,offset:.65},{transform:`translate(${m.x*u}px,${m.y*u}px) scale(1)`}],{duration:420,easing:'cubic-bezier(.3,.7,.4,1)'});},i*ISPEED.appear*f));
+  await iw(introEls.length*ISPEED.appear+ISPEED.hold);
+  for(let k=1;k<INTRO_STEPS.length;k++){if(introSkip)return;
     const keep=INTRO_STEPS[k],last=k===INTRO_STEPS.length-1,out=introEls.slice().sort(()=>Math.random()-.5).slice(0,introEls.length-keep);
     introEls=introEls.filter(m=>!out.includes(m));sfx('fall');
-    out.forEach((m,i)=>fall(m,i*35));
-    await wait(ISPEED.step);
+    out.forEach((m,i)=>fall(m,i*35*Math.min(1,f),Math.min(2.5,Math.max(1,1/f))));   // knapper Übergang: auch das Fallen schneller
+    await iw(ISPEED.step);if(introSkip)return;
     if(last){showIntroLabel('');introEls.forEach(m=>m.q=true);}else showIntroLabel(rtitle(k+1),k);
     introLayout(introEls);
-    if(last){const w=introEls[0];if(w){w.el.animate([{transform:`translate(${w.x*u}px,${w.y*u}px) scale(1)`},{transform:`translate(${w.x*u}px,${w.y*u}px) scale(1.08)`,offset:.4},{transform:`translate(${w.x*u}px,${w.y*u}px) scale(1)`}],{duration:700,delay:300});setTimeout(()=>sfx('win'),350);}
-      if(introCross()){await wait(380);showIntroText(true);}
-      await wait(ISPEED.last+400);}
-    else await wait(ISPEED.stepHold);
+    if(last){const w=introEls[0];if(w){w.el.animate([{transform:`translate(${w.x*u}px,${w.y*u}px) scale(1)`},{transform:`translate(${w.x*u}px,${w.y*u}px) scale(1.08)`,offset:.4},{transform:`translate(${w.x*u}px,${w.y*u}px) scale(1)`}],{duration:700,delay:300});setTimeout(()=>{if(!introSkip)sfx('win');},350);}
+      if(introCross()){await iw(380);if(introSkip)return;showIntroText(true);}
+      await iw(ISPEED.last+400);}
+    else await iw(ISPEED.stepHold);
   }
 }
 /* Modi: Spiel · Hintergrund (Intro-Aufnahme auf Magenta seit v573 entfernt – Kamera-Clip unter „Clip & Takt“) */
 let mode='game',bgSel=0;
 async function setMode(m){
-  if(busy||m===mode)return;
+  if(busy||taRun||m===mode)return;
   if(mode==='game'&&stepIdx>=0&&!confirm('Die laufende Folge wird dafür auf Anfang gesetzt. Weiter?'))return;
   if(mode==='game')await reset();
   clearIntro();setText($('title'),'');setText($('sub'),'');setText($('foot'),'');tilesEl.innerHTML='';
@@ -4966,7 +4993,7 @@ function placeBg(L,t){const o=((t/1000)%LOOP_SEC)/LOOP_SEC*TILE_T*u,sz=TILE_T*u;
   requestAnimationFrame(loopBg);
 })(0);
 let colorIdx=0;
-async function setColorNow(ci){colorIdx=ci;stage.classList.toggle('clip',ci==='clip');stage.classList.toggle('noclip',!CL.has());layersEl.innerHTML='';if(ci!=='clip')await makeLayer(ci);}
+async function setColorNow(ci){colorIdx=ci;if(ci==='clip'){$('brand').classList.remove('bye');if(active)prefetchIntro();}stage.classList.toggle('clip',ci==='clip');stage.classList.toggle('noclip',!CL.has());layersEl.innerHTML='';if(ci!=='clip')await makeLayer(ci);}
 /* Farbwechsel: neue Farbe öffnet sich als Kreis mit weißem Rand aus der Mitte (wie beim Zoom im Ringe-Tool) */
 async function irisTo(ci){
   colorIdx=ci;const L=await makeLayer(ci);sfx('iris');
@@ -5154,11 +5181,11 @@ function layout(animate=true){
   });
 }
 /* Herunterfallen: kleiner Hüpfer, dann Schwerkraft mit Drehung, leicht versetzt */
-function fall(m,delay){
+function fall(m,delay,sp=1){
   return new Promise(res=>{setTimeout(()=>{
     const el=m.el;el.classList.add('falling');
     let x=m.x,y=m.y,vx=(Math.random()-.5)*500,vy=-(650+Math.random()*350),rot=0,vr=m.noRot?0:(Math.random()-.5)*420,last=performance.now();
-    const st=t=>{const dt=Math.min(.04,(t-last)/1000);last=t;vy+=4200*dt;x+=vx*dt;y+=vy*dt;rot+=vr*dt;
+    const st=t=>{const dt=Math.min(.04,(t-last)/1000)*sp;last=t;vy+=4200*dt;x+=vx*dt;y+=vy*dt;rot+=vr*dt;
       el.style.transform=`translate(${x*u}px,${y*u}px) rotate(${rot}deg)`;
       if(y<H+60)requestAnimationFrame(st);else{el.remove();res();}};
     requestAnimationFrame(st);},delay);});
@@ -5202,7 +5229,8 @@ async function doStep(s){
   if(stepIdx===0&&!taRun&&CL.has()&&!CL.playing())CL.start();   // Hand-Ablauf: Clip startet mit dem ersten Schritt (noch im Tipp, wegen iOS)
   if(s.t==='intro'){prefetchIntro();
     tilesEl.innerHTML='';setText($('title'),'');setText($('sub'),'');setText($('foot'),'');
-    await setColorNow('clip');await playIntro();return;
+    introSkip=false;introOn=true;updUI();
+    try{await setColorNow('clip');await playIntro();}finally{introOn=false;}return;
   }
   if(s.t==='cd'){cdPlace();cdShow(s.n,cdHint||1000,!cdHint);await wait(60);return;}
   if(s.t==='ruletxt'){
@@ -5215,6 +5243,7 @@ async function doStep(s){
   }
   if(s.t==='start'){
     if(s.intro){                                              // Silhouetten fallen weg, roter Kreis öffnet sich über der Kamera
+      $('brand').classList.add('bye');
       const old=introEls;introEls=[];showIntroLabel('');if(introTxtEl){const t=introTxtEl;introTxtEl=null;t.animate([{transform:'scale(1)'},{transform:'scale(0)'}],{duration:250,fill:'forwards'}).onfinish=()=>t.remove();}
       if(old.length)sfx('fall');old.forEach((m,i)=>fall(m,i*40));
       await mustacheTo(0);clearIntro();
@@ -5271,18 +5300,17 @@ function validate(){
   return'';
 }
 async function next(){
-  if(busy)return;
+  if(busy){if(!introOn||introSkip)return;introSkip=true;while(busy)await wait(10);}   // im Intro getippt: gleich zum Übergang
   if(stepIdx<0){const v=validate();if(v){status(v);return;}steps=buildSteps();}
   if(stepIdx>=steps.length-1)return;
   busy=true;updUI();stepIdx++;
-  await doStep(steps[stepIdx]);
-  busy=false;updUI();
+  try{await doStep(steps[stepIdx]);}finally{busy=false;updUI();}
 }
 /* Ruhebild vor dem Start: Kamera-Clip bei „Intro mit Kamera-Clip“, sonst Rot */
 const idleBg=()=>$('introOn').checked?'clip':0;
 async function reset(){if(busy)return;stepIdx=-1;tilesEl.innerHTML='';mons=[];clearIntro();cdOff();await setColorNow(idleBg());
   setText($('title'),'');setText($('sub'),'');setText($('foot'),'');updUI();}
-$('next').onclick=()=>{if(mode!=='game')return;audio();next();};$('reset').onclick=()=>{if(busy)return;CL.stop();reset();};
+$('next').onclick=()=>{if(mode!=='game')return;audio();next();};$('reset').onclick=async()=>{CL.stop();introSkip=true;while(busy)await wait(10);await reset();};
 addEventListener('keydown',e=>{if(active&&mode==='game'&&e.key==='ArrowRight'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();next();}});
 $('showNames').onchange=e=>ROOT.classList.toggle('nonames',!e.target.checked);
 function drawSafe(){
@@ -5295,7 +5323,7 @@ function status(t){$('status').textContent=t;}
 function updUI(){
   const n=steps.length?steps[stepIdx+1]:null;
   $('next').textContent=stepIdx<0?'Start':n?'Weiter: '+n.label:'Fertig';
-  $('next').disabled=busy||(stepIdx>=0&&!n);$('reset').disabled=busy;
+  $('next').disabled=(busy&&!introOn)||(stepIdx>=0&&!n);
   $('cnt').textContent=group.length+'/'+MAX;$('add').disabled=!NAMES.length||group.length>=MAX;
   if(stepIdx>=0&&!busy)status(n?'Nächster Schritt: '+n.label:'Folge beendet. „Zurück auf Anfang“ für einen neuen Durchlauf.');
   const lock=stepIdx>=0;document.querySelectorAll('#au-chips button,#au-chips .sw i,#au-chips .star,#au-add,#au-shuffle,#au-gLoad').forEach(b=>b.style.pointerEvents=lock?'none':'');
@@ -5430,7 +5458,7 @@ $('gName').addEventListener('input',updNew);updNew();
 /* ---------- Clip & Takt (seit v573, vorher Voiceover-Datei): Kamera-Clip laden, „Weiter“-Momente mittippen, synchron zum Clip abspielen.
    Uhr = Wiedergabezeit des Clips (ruckelt der Clip, bleibt alles synchron). Der Clip wird nicht gespeichert, nur die Zeiten (+ Dateiname) mit der Folge. ---------- */
 (function(){
-  const TA={ev:[],dur:[],intro:false,cd:true,cdSpeed:'1000',clip:'',rec:false,play:false,stop:false,t0:0,q:Promise.resolve(),cur:-1};
+  const TA={ev:[],dur:[],intro:false,cd:true,cdSpeed:'1000',clip:'',rec:false,play:false,stop:false,hold:false,old:null,gen:0,t0:0,q:Promise.resolve(),cur:-1};
   const st=t=>{$('taState').textContent=t;};
   const fmt=ms=>{ms=Math.max(0,ms);const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0');};
   const parse=v=>{v=String(v).trim().replace(',','.');let m=v.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);if(m)return(+m[1]*60+ +m[2])*1000;m=v.match(/^\d+(?:\.\d+)?$/);return m?+v*1000:null;};
@@ -5454,7 +5482,7 @@ $('gName').addEventListener('input',updNew);updNew();
   function persist(){const n=$('gName').value.trim(),g=getG();if(!n||!g[n])return;const t=snapshot();if(t)g[n].takt=t;else delete g[n].takt;setG(g);}
   window.auTaGet=snapshot;
   window.auTaSet=t=>{if(TA.rec||TA.play)return;TA.ev=t&&Array.isArray(t.ev)?t.ev.slice():[];TA.dur=t&&Array.isArray(t.dur)?t.dur.slice():[];
-    TA.intro=!!(t&&t.intro);TA.cd=t?t.cd!==false:true;TA.cdSpeed=t&&t.cdSpeed?String(t.cdSpeed):'1000';TA.clip=t&&t.clip?String(t.clip):'';clipInfo();list();ui();};
+    TA.intro=!!(t&&t.intro);TA.cd=t?t.cd!==false:true;TA.cdSpeed=t&&t.cdSpeed?String(t.cdSpeed):'1000';TA.clip=t&&t.clip?String(t.clip):'';if(TA.intro&&TA.ev.length)TA.ev[0]=0;clipInfo();list();ui();};   // v661: Intro startet immer mit dem Clip
   /* ----- Ausgangszustand: Folge auf Anfang, Intro/Countdown wie beim Mittippen ----- */
   async function prep(useRecorded){
     if(mode!=='game'){st('Bitte zuerst in den Spiel-Modus wechseln.');return false;}
@@ -5472,75 +5500,89 @@ $('gName').addEventListener('input',updNew);updNew();
   async function runStep(i,hint){
     while(busy)await wait(15);
     TA.cur=i;list();
+    if(i===0&&TA.intro){const e=TA.ev[1]!=null?TA.ev[1]:TA.old&&TA.old.intro&&TA.old.ev[1];introLeft=e?Math.max(1,e-now()):0;}   // beim Mittippen: Länge vom letzten Mal
     const t=performance.now();cdHint=hint||0;const p=next();cdHint=0;await p;TA.dur[i]=Math.round(performance.now()-t);
     list();
   }
   function startClip(){TA.t0=performance.now();CL.start();}     // im Tipp (iOS); Clip-Bild sichtbar nur mit Intro
   /* ----- Mittippen ----- */
   $('taRec').onclick=async()=>{
-    if(TA.play)return;
-    if(TA.rec){finishRec('Mittippen abgebrochen – bisherige Tipps bleiben erhalten.',true);return;}
-    if(TA.ev.length&&!confirm('Den vorhandenen Takt dieser Folge überschreiben?'))return;
-    audio();taRun=true;startClip();
-    if(!(await prep(false))){CL.stop();taRun=false;return;}
+    if(TA.rec){cancelRec();return;}
+    if(taRun||TA.hold)return;
+    audio();taRun=true;const g=++TA.gen;startClip();
+    const ok=await prep(false);if(g!==TA.gen)return;
+    if(!ok){taRun=false;CL.stop();return;}
+    TA.old=snapshot();                                       // alte Zeiten: bei „Abbrechen“ zurück, gespeichert wird erst am Ende
     TA.intro=$('introOn').checked;TA.cd=$('cdOn').checked;TA.cdSpeed=$('cdSpeed').value;TA.clip=CL.name;
-    TA.ev=[];TA.dur=[];TA.cur=-1;TA.stop=false;TA.rec=true;TA.q=Promise.resolve();ui();list();clipInfo();
-    st(CL.has()?'Clip läuft – bei jedem Stichwort „Nächster Schritt“ tippen.':'Kein Clip geladen – Zeiten zählen ab jetzt. Bei jedem Stichwort „Nächster Schritt“ tippen.');
+    TA.ev=[];TA.dur=[];TA.cur=-1;TA.stop=false;TA.rec=true;TA.q=Promise.resolve();
+    if(TA.intro){TA.ev.push(0);TA.q=runStep(0,0);}           // Intro läuft mit dem Clip los, 1. Tipp = Übergang
+    ui();list();clipInfo();
+    st((CL.has()?'Clip läuft – ':'Kein Clip geladen, Zeiten zählen ab jetzt – ')+(TA.intro?'1. Tipp = Schnurrbart-Übergang, danach bei jedem Stichwort „Nächster Schritt“.':'bei jedem Stichwort „Nächster Schritt“ tippen.'));
   };
   function tap(){
     if(!TA.rec)return;
-    const n=labels().length;if(TA.ev.length>=n)return;
+    const n=labels().length,g=TA.gen;if(TA.ev.length>=n)return;
     const i=TA.ev.length;TA.ev.push(Math.round(now()));list();
-    TA.q=TA.q.then(()=>runStep(i,0));
-    if(TA.ev.length>=n){TA.q.then(()=>finishRec('Fertig! Alle '+n+' Schritte mitgetippt und gespeichert.'));}
+    if(i===1&&TA.intro)introSkip=true;
+    TA.q=TA.q.then(()=>{if(g===TA.gen)return runStep(i,0);});
+    if(TA.ev.length>=n){TA.q.then(()=>{if(g===TA.gen)finishRec('Fertig! Alle '+n+' Schritte mitgetippt und gespeichert.');});}
     else st('Mittippen läuft – Schritt '+(i+1)+' von '+n+' bei '+fmt(TA.ev[i]).replace('.',','));
   }
-  // Am Ende läuft der Clip weiter (dein Schlusssatz); bei Abbruch hält er an
-  function finishRec(msg,halt){TA.rec=false;TA.stop=true;TA.cur=-1;taRun=false;if(halt)CL.v.pause();persist();list();ui();st(msg);}
+  /* Clip + Bühne zurück auf Anfang; bis der laufende Schritt ausgelaufen ist, sind die Knöpfe gesperrt */
+  async function rewind(){TA.hold=true;introSkip=true;CL.stop();ui();while(busy)await wait(10);await reset();TA.hold=false;TA.cur=-1;ui(1);}
+  // Am Ende läuft der Clip weiter (dein Schlusssatz); bei Stopp geht alles auf Anfang
+  function finishRec(msg,halt){TA.gen++;TA.rec=false;TA.stop=true;TA.old=null;TA.cur=-1;taRun=false;persist();list();ui();if(halt)rewind();else if(CL.v.ended)CL.stop();st(msg);}
+  function cancelRec(msg){const o=TA.old;
+    if(o){TA.ev=o.ev;TA.dur=o.dur;TA.intro=o.intro;TA.cd=o.cd;TA.cdSpeed=o.cdSpeed;TA.clip=o.clip;}else{TA.ev=[];TA.dur=[];}
+    finishRec(msg||(o?'Mittippen abgebrochen – die alten Zeiten bleiben.':'Mittippen abgebrochen.'),true);clipInfo();}
+  function stopPlay(){TA.stop=true;introSkip=true;CL.v.pause();st('Wird gestoppt …');}
   $('taTap').onclick=tap;
-  $('taStop').onclick=()=>{if(TA.rec)finishRec('Mittippen gestoppt – bisherige Tipps bleiben erhalten.',true);else if(TA.play){TA.stop=true;st('Wird gestoppt …');}};
-  taAbort=()=>{if(TA.rec)finishRec('Mittippen abgebrochen (Tool verlassen).',true);else if(TA.play)TA.stop=true;};
+  $('taStop').onclick=()=>{if(TA.rec)finishRec('Mittippen gestoppt – bisherige Tipps bleiben erhalten.',true);else if(TA.play)stopPlay();};
+  taAbort=()=>{if(TA.rec){if(TA.old||TA.ev.length<2)cancelRec();else finishRec('Mittippen abgebrochen (Tool verlassen).',true);}else if(TA.play)stopPlay();};
+  CL.onBad=m=>{if(TA.rec)cancelRec(m);else if(TA.play){TA.bad=m;stopPlay();}else if(taRun){TA.gen++;taRun=false;rewind().then(()=>st(m));}else{$('reset').onclick();status(m);st(m);}};
   /* ----- Abspielen ----- */
   $('taPlay').onclick=async()=>{
-    if(TA.rec||TA.play||!TA.ev.length)return;
-    audio();TA.stop=false;TA.play=true;taRun=true;ui();startClip();
-    if(!(await prep(true))){CL.stop();TA.play=false;taRun=false;ui();return;}
+    if(taRun||TA.hold||!TA.ev.length)return;
+    audio();TA.bad='';TA.stop=false;TA.play=true;taRun=true;ui();startClip();
+    if(!(await prep(true))){TA.play=false;taRun=false;CL.stop();ui(1);return;}
     st(CL.has()?'Läuft synchron zum Clip.':'Läuft (ohne Clip).');
     let late=0;const n=TA.ev.length;
     for(let i=0;i<n;i++){
       while(now()<TA.ev[i]){if(TA.stop)return endPlay('Gestoppt.',true);await wait(10);}
-      late=Math.max(late,now()-TA.ev[i]);
+      if(i||!TA.intro)late=Math.max(late,now()-TA.ev[i]);
       if(TA.stop)return endPlay('Gestoppt.',true);
       st('Läuft – Schritt '+(i+1)+' von '+n);
       await runStep(i,i+1<n?Math.max(250,Math.min(2500,TA.ev[i+1]-TA.ev[i])):0);
     }
+    if(TA.stop)return endPlay('Gestoppt.',true);
     endPlay(late>150?'Fertig – Achtung: ein Schritt musste bis zu '+sec(late)+' auf den vorherigen warten (rot markiert).':'Fertig – alles lief im Takt.');
   };
-  function endPlay(msg,halt){TA.play=false;TA.cur=-1;taRun=false;if(halt)CL.v.pause();persist();list();ui();st(msg);}
+  function endPlay(msg,halt){TA.play=false;TA.cur=-1;taRun=false;persist();list();ui();if(halt)rewind();else if(CL.v.ended)CL.stop();st(TA.bad||msg);}
   $('taClear').onclick=()=>{if(TA.rec||TA.play||!TA.ev.length)return;if(!confirm('Takt dieser Folge löschen?'))return;TA.ev=[];TA.dur=[];persist();list();ui();clipInfo();st('Takt gelöscht.');};
   /* ----- Liste: Zeiten bearbeiten, Mindestdauer, Warnung bei zu knappem Abstand ----- */
   function list(){
     const L=$('taList'),lab=labels();
     if(!TA.ev.length&&!TA.rec){L.innerHTML='';return;}
     L.innerHTML='';
-    lab.forEach((a,i)=>{const r=document.createElement('div');r.className='tarow'+(i===TA.cur?' cur':'');
+    lab.forEach((a,i)=>{const auto=i===0&&TA.intro,r=document.createElement('div');r.className='tarow'+(i===TA.cur?' cur':'');
       const has=i<TA.ev.length,d=TA.dur[i],gap=has&&i+1<TA.ev.length?TA.ev[i+1]-TA.ev[i]:null;
-      const bad=d!=null&&gap!=null&&gap<d-50,order=has&&i>0&&TA.ev[i]<TA.ev[i-1];
+      const bad=!auto&&d!=null&&gap!=null&&gap<d-50,order=has&&i>0&&TA.ev[i]<TA.ev[i-1];
       if(bad||order)r.classList.add('bad');
-      r.innerHTML=`<span class="n">${i+1}</span><span class="a"></span>`+(has?`<input class="t" type="text" inputmode="decimal" value="${fmt(TA.ev[i]).replace('.',',')}">`:'<span class="d">–</span>')+`<span class="d">${d!=null?'braucht '+sec(d):''}</span>`;
+      r.innerHTML=`<span class="n">${i+1}</span><span class="a"></span>`+(has?`<input class="t" type="text" inputmode="decimal" value="${fmt(TA.ev[i]).replace('.',',')}">`:'<span class="d">–</span>')+`<span class="d">${auto?'passt sich an':d!=null?'braucht '+sec(d):''}</span>`;
       r.querySelector('.a').textContent=a;
       if(bad||order){const w=document.createElement('div');w.className='w';w.textContent=order?'⚠ liegt vor dem vorherigen Schritt':'⚠ zu knapp: nur '+sec(gap)+' bis zum nächsten Stichwort – nächster Schritt startet '+sec(d-gap)+' später';r.appendChild(w);}
       const inp=r.querySelector('input.t');
       if(inp)inp.onchange=()=>{const v=parse(inp.value);if(v==null){inp.value=fmt(TA.ev[i]).replace('.',',');return;}TA.ev[i]=Math.round(v);persist();list();};
-      if(inp&&(TA.rec||TA.play))inp.disabled=true;
+      if(inp&&(auto||TA.rec||TA.play))inp.disabled=true;
       L.appendChild(r);});
   }
-  function ui(){
-    const busyTa=TA.rec||TA.play;
-    $('taRec').classList.toggle('on',TA.rec);$('taRec').textContent=TA.rec?'● Mittippen läuft':'● Mittippen';
-    $('taTap').disabled=!TA.rec;$('taStop').disabled=!busyTa;
+  function ui(quiet){
+    const busyTa=TA.rec||TA.play||TA.hold;
+    $('taRec').classList.toggle('on',TA.rec);$('taRec').textContent=TA.rec?'✕ Abbrechen':'● Mittippen';$('taRec').disabled=TA.play||TA.hold;
+    $('taTap').disabled=!TA.rec;$('taStop').disabled=!(TA.rec||TA.play);$('taStop').textContent=TA.rec?'■ Stopp (Tipps behalten)':'■ Stopp';
     $('taPlay').disabled=busyTa||!TA.ev.length;$('taClear').disabled=busyTa||!TA.ev.length;
     $('taClip').disabled=busyTa;$('taClipDel').disabled=busyTa;
+    if(quiet)return;
     if(!busyTa&&!TA.ev.length)st(CL.has()?'Clip bereit – jetzt „Mittippen“ starten.':'Noch kein Takt für diese Folge.');
     else if(!busyTa&&TA.ev.length)st('Takt mit '+TA.ev.length+' Schritten bereit'+(TA.ev.length<labels().length?' (unvollständig)':'')+'.');
   }
@@ -5549,8 +5591,8 @@ $('gName').addEventListener('input',updNew);updNew();
     if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
     if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();e.stopImmediatePropagation();if(TA.rec&&!e.repeat)tap();}},true);
   {const oN=$('next').onclick,oR=$('reset').onclick;
-    $('next').onclick=e=>{if(TA.rec||TA.play){if(TA.rec)st('Beim Mittippen bitte „Nächster Schritt“ benutzen.');return;}return oN&&oN.call($('next'),e);};
-    $('reset').onclick=e=>{if(TA.rec||TA.play)return;return oR&&oR.call($('reset'),e);};}
+    $('next').onclick=e=>{if(TA.rec||TA.play){if(TA.rec)tap();return;}return oN&&oN.call($('next'),e);};
+    $('reset').onclick=e=>{if(TA.hold||(taRun&&!TA.rec&&!TA.play))return;if(TA.rec){cancelRec();return;}if(TA.play){stopPlay();return;}return oR&&oR.call($('reset'),e);};}
   /* Folge beim Öffnen: Takt der aktuell gewählten Folge übernehmen */
   {const n=$('gName').value.trim(),f=n&&getG()[n];window.auTaSet(f&&f.takt?f.takt:null);}
 })();
