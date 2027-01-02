@@ -243,6 +243,13 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 #ausleseView #au-clip.face,#ausleseView #au-faceStill{z-index:1;transform-origin:0 0}
 #ausleseView #au-faceStill{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #ausleseView #au-faceRing{position:absolute;z-index:2;border-radius:50%;pointer-events:none;border:calc(var(--u)*9px) solid #fff;box-shadow:0 calc(var(--u)*8px) calc(var(--u)*18px) rgba(0,0,0,.4)}
+#ausleseView #au-thChips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#ausleseView #au-root #au-thChips button{position:relative;width:54px;height:54px;padding:3px;opacity:.35}
+#ausleseView #au-root #au-thChips button.on{opacity:1;border:2px solid #ff9a2e}
+#ausleseView #au-root #au-thChips button.x{opacity:1;border:2px solid #e53935}
+#ausleseView #au-thChips img{width:100%;height:100%;object-fit:contain;display:block}
+#ausleseView #au-thChips button.x::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;color:#e53935;text-shadow:0 0 4px #000}
+#ausleseView #au-root #au-thT,#ausleseView #au-root #au-thS{font-size:16px;flex:1 1 220px}
 #ausleseView #au-stage.fcarr{touch-action:none;cursor:move}
 #ausleseView #au-stage.fcarr #au-brand{display:none}
 #ausleseView #au-stage.fcarr #au-faceRing{border-style:dashed;border-color:#ff9a2e}
@@ -2283,7 +2290,7 @@ html.pring-rec-lock,html.pring-rec-lock body{overflow:hidden!important;overscrol
 <g transform="rotate(45 50 50)"><rect x="46.5" y="30" width="7" height="46" rx="2" fill="#cfd3dc" stroke="#111" stroke-width="3"/><rect x="43" y="66" width="14" height="24" rx="5" fill="#e53935" stroke="#111" stroke-width="3"/></g></svg></span><b>Werkstatt</b></button></div>
   </div>
   <button id="backupLink">⇅ Sicherung</button>
-  <div id="verTag">Version 663</div>
+  <div id="verTag">Version 664</div>
   <div id="archivLink">Archiv</div>
 </div>
 
@@ -4656,6 +4663,18 @@ window.pringSetActive=function(active){
 </section>
 
   
+<section class="grp"><h2>🖼 Thumbnail</h2>
+  <div class="modes" id="au-thF"><button data-x="yt">▶ YouTube</button><button data-x="tt">♪ TikTok</button></div>
+  <div class="bar"><input type="text" id="au-thT" placeholder="Wie viele Runden überlebst du?"><input type="text" id="au-thS" placeholder="Pokémon Auslese">
+    <select id="au-thBg"><option value="d">Dunkel</option><option value="l">Hell</option></select></div>
+  <p class="hint">Antippen wechselt: dabei → durchgestrichen → weg (höchstens 9).</p>
+  <div id="au-thChips"></div>
+  <div class="bar"><button class="pri" id="au-thGo">🖼 Thumbnail erzeugen</button><button id="au-thSh" disabled>⇪ Teilen / Sichern</button></div>
+  <p class="hint" id="au-thInfo"></p>
+  <img id="au-thImg" alt="Thumbnail" hidden style="max-width:min(100%,360px);border-radius:10px;margin-top:6px">
+</section>
+
+  
 <section class="grp"><h2>Sounds</h2>
   <div class="bar">
     <label><input type="checkbox" id="au-sOn" checked> Sounds an</label>
@@ -5776,6 +5795,93 @@ async function loadNames(){
 function startNames(){loadNames().then(l=>{NAMES=l;$('names').innerHTML=l.map(x=>`<option value="${x[1]}">`).join('');
   $('q').disabled=false;status(l.length+' Pokémon verfügbar.');updUI();})
   .catch(()=>status('PokeAPI nicht erreichbar – Internetverbindung prüfen und neu laden.'));}
+
+/* ---------- v664 🖼 Thumbnail im Kanal-Stil, Formatfarbe Orange: Titel, Tafel mit bis zu 9 Pokémon (einige durchgestrichen), darunter die
+   vier Rundenfarben; unten frei fürs Gesicht. 'auslese-thumb' = {f:'tt'?, bg:'l'?, g:{Folge:{st:{Nr:1 dabei|2 ✗},t,s}}} ---------- */
+(()=>{
+  const K='auslese-thumb',OR='#ff9a2e',FONT="Bangers, 'Luckiest Guy', system-ui";
+  let A={};try{A=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(e){}if(!A.g)A.g={};
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify(A));}catch(e){}};
+  const key=()=>$('gName').value.trim()||'–',info=t=>{$('thInfo').textContent=t;};
+  const TH={im:new Map(),url:null,file:null,busy:false,next:false,made:false,font:false};
+  /* Vorschlag: bis zu 9, zwei Rausflieger der ersten Runde durchgestrichen – mehr soll das Bild nicht verraten */
+  function states(){
+    const o=A.g[key()];if(o&&o.st)return o.st;
+    const st={};let x=0;const pick=group.slice(0,9);if(!pick.some(p=>p.c===0)){const r=group.find(p=>p.c===0);if(r)pick[8]=r;}
+    pick.forEach(p=>{st[p.id]=p.c===0&&x<2?(x++,2):1;});return st;
+  }
+  const put=o=>{A.g[key()]={...(A.g[key()]||{}),...o};save();};
+  const chosen=()=>{const st=states();return group.filter(p=>st[p.id]).slice(0,9).map(p=>({p,x:st[p.id]===2}));};
+  let uk=null;      // zuletzt gezeigte Folge: beim Wechsel Textfelder immer neu füllen, auch wenn eins noch den Fokus hat
+  function ui(){
+    const o=A.g[key()]||{},st=states(),nw=uk!==key();uk=key();
+    for(const [k,f] of [['thT','t'],['thS','s']])if(nw||document.activeElement!==$(k))$(k).value=o[f]||'';
+    $('thBg').value=A.bg||'d';$('thF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.x==='tt')===(A.f==='tt')));
+    const box=$('thChips');box.innerHTML=group.length?'':'<span class="hint">Erst Pokémon hinzufügen oder eine Folge laden.</span>';
+    group.forEach(p=>{const b=document.createElement('button'),v=st[p.id]||0;b.className=v===2?'x':v?'on':'';b.title=p.name;b.innerHTML=`<img src="${artOf(p)}" alt="">`;
+      b.onclick=()=>{const s={};group.forEach(g=>{const w=states()[g.id];if(w)s[g.id]=w;});
+        if(!v&&Object.keys(s).length>=9){info('Höchstens 9 – erst eins wegnehmen.');return;}
+        if(v===2)delete s[p.id];else s[p.id]=v+1;put({st:s});ui();redraw();};
+      box.appendChild(b);});
+  }
+  const load=src=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});
+  function redraw(){if(!TH.made||!group.length)return;if(TH.busy){TH.next=true;return;}draw();}
+  async function draw(){TH.busy=true;
+    try{do{TH.next=false;await draw1();}while(TH.next);}catch(e){console.error(e);info('Thumbnail ließ sich nicht erzeugen.');}finally{TH.busy=false;}}
+  async function draw1(){
+    const L=A.bg==='l',tt=A.f==='tt',o=A.g[key()]||{},sel=chosen();let miss=0;
+    const get=async src=>{if(!TH.im.get(src))TH.im.set(src,await load(src));return TH.im.get(src);};
+    const ims=await Promise.all(sel.map(s=>get(artOf(s.p)))),pat=await get(L?window.MU_PAT_SRC_L:window.MU_PAT_SRC);
+    try{await document.fonts.load('100px Bangers');}catch(e){}
+    if(!TH.font){TH.font=true;setTimeout(redraw,600);}      // erstes Mal: Schrift kommt im Canvas evtl. einen Moment später an
+    const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    x.fillStyle=L?'#f3f4f6':SW_BG;x.fillRect(0,0,W,H);
+    if(pat){const t=Math.round(W*.34);for(let j=0;j<H;j+=t)for(let i=0;i<W;i+=t)x.drawImage(pat,i,j,t,t);}
+    const vg=x.createRadialGradient(W/2,H/2,W*.35,W/2,H/2,H*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,L?'rgba(60,64,80,.18)':'rgba(0,0,0,.55)');x.fillStyle=vg;x.fillRect(0,0,W,H);
+    const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();};
+    /* Titel: große Zeile(n) orange, darunter weiß */
+    const fit=(s,max,w)=>{x.font=`${max}px ${FONT}`;const m=x.measureText(s).width;return m>w?max*w/m:max;};
+    const word=(s,y,fs,col)=>{x.save();x.font=`${fs}px ${FONT}`;x.translate(W/2,y);x.rotate(-3*Math.PI/180);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+      x.fillStyle=x.strokeStyle='rgba(0,0,0,.75)';x.lineWidth=fs*.17;x.strokeText(s,fs*.05,fs*.06);x.fillText(s,fs*.05,fs*.06);
+      x.strokeStyle='#000';x.lineWidth=fs*.16;x.strokeText(s,0,0);x.fillStyle=col;x.fillText(s,0,0);x.restore();};
+    const T1=(o.t||'Wie viele Runden überlebst du?').toUpperCase(),T2=(o.s||'Pokémon Auslese').toUpperCase(),mW=W*(tt?.82:.86),m1=tt?150:180;
+    let ls=[T1];if(fit(T1,m1,mW)<m1*.72&&T1.includes(' ')){const w=T1.split(' ');let best=0;
+      for(let i=1;i<w.length;i++){const l=[w.slice(0,i).join(' '),w.slice(i).join(' ')],f=Math.min(...l.map(s=>fit(s,m1,mW)));if(f>best){best=f;ls=l;}}}
+    const f1=Math.min(...ls.map(s=>fit(s,m1,mW))),f2=fit(T2,tt?86:105,mW*.85),top=tt?275:95;
+    ls.forEach((s,i)=>word(s,top+f1*(.5+i*1.06),f1,OR));
+    const yS=top+f1*(1+(ls.length-1)*1.06)+f2*.62;word(T2,yS,f2,'#fff');
+    /* Tafel: so viele Spalten, dass die Felder am größten werden */
+    const px=tt?140:110,pw=W-2*px,bar=tt?84:96,end=tt?1655:1560,py=yS+f2*.5+48,ph=end-bar-26-py,n=sel.length,pad=22,gap=14;
+    x.save();x.shadowColor=L?'rgba(90,95,120,.35)':'rgba(255,154,46,.55)';x.shadowBlur=90;x.fillStyle=L?'rgba(255,255,255,.8)':'rgba(30,31,36,.94)';rr(px,py,pw,ph,46);x.fill();x.restore();
+    x.lineWidth=9;x.strokeStyle=L?'#4a4e5c':'#fff';rr(px,py,pw,ph,46);x.stroke();
+    let b=null;for(let q=1;q<=n;q++){const r=Math.ceil(n/q),w=(pw-2*pad-(q-1)*gap)/q,h=(ph-2*pad-(r-1)*gap)/r,m=Math.min(w,h);if(!b||m>b.m+.5)b={q,r,w,h,m};}
+    sel.forEach((s,i)=>{const r=Math.floor(i/b.q),inR=Math.min(b.q,n-r*b.q),off=(pw-2*pad-inR*b.w-(inR-1)*gap)/2;
+      const tx=px+pad+off+(i%b.q)*(b.w+gap),ty=py+pad+r*(b.h+gap),cx=tx+b.w/2,cy=ty+b.h/2,z=b.m*.94,im=ims[i];
+      rr(tx,ty,b.w,b.h,28);x.fillStyle=s.x?'rgba(229,57,53,.42)':L?'rgba(90,95,110,.13)':'rgba(255,255,255,.13)';x.fill();
+      if(im){x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=18;x.shadowOffsetY=7;x.globalAlpha=s.x?.7:1;x.drawImage(im,cx-z/2,cy-z/2,z,z);x.restore();}else miss++;
+      if(s.x){const d=b.m*.34;x.lineCap='round';for(const [lw,col] of [[b.m*.15,'#111'],[b.m*.095,'#f0322d']]){x.lineWidth=lw;x.strokeStyle=col;x.beginPath();x.moveTo(cx-d,cy-d);x.lineTo(cx+d,cy+d);x.moveTo(cx+d,cy-d);x.lineTo(cx-d,cy+d);x.stroke();}x.lineCap='butt';}
+    });
+    /* Rundenleiste in den Farben der Bühne */
+    const by=end-bar,bw=(pw-3*gap)/4;
+    COLORS.forEach((col,i)=>{const a=px+i*(bw+gap);rr(a,by,bw,bar,bar/2);x.fillStyle=col;x.fill();x.lineWidth=7;x.strokeStyle=L?'#4a4e5c':'#fff';x.stroke();
+      const fs=bar*.72,mx=a+bw/2,my=by+bar/2;x.lineJoin=x.lineCap='round';
+      if(i<3){x.font=`${fs}px ${FONT}`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=fs*.18;x.strokeStyle='#000';x.strokeText(i+1,mx,my+fs*.05);x.fillStyle='#fff';x.fillText(i+1,mx,my+fs*.05);}
+      else for(const [lw,cl] of [[fs*.4,'#000'],[fs*.2,'#fff']]){x.lineWidth=lw;x.strokeStyle=cl;x.beginPath();x.moveTo(mx-fs*.34,my);x.lineTo(mx-fs*.08,my+fs*.24);x.lineTo(mx+fs*.36,my-fs*.27);x.stroke();}
+      x.lineCap='butt';});
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw new Error('png');
+    TH.file=new File([blob],`thumbnail-${tt?'tiktok-':''}auslese-${key().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-')}.png`,{type:'image/png'});
+    if(TH.url)URL.revokeObjectURL(TH.url);TH.url=URL.createObjectURL(blob);const img=$('thImg');img.src=TH.url;img.hidden=false;img.style.display='block';$('thSh').disabled=false;
+    info(miss?`⚠ ${miss} Bild(er) nicht geladen – Internet prüfen und nochmal erzeugen.`:`Fertig (${tt?'TikTok':'YouTube'} 9:16) – Bild lange drücken → „Zu Fotos hinzufügen“ oder ⇪ Teilen.`);
+  }
+  $('thF').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.x==='tt')A.f='tt';else delete A.f;save();ui();redraw();});
+  $('thBg').onchange=()=>{if($('thBg').value==='l')A.bg='l';else delete A.bg;save();redraw();};
+  $('thT').oninput=()=>{put({t:$('thT').value.trim()});redraw();};$('thS').oninput=()=>{put({s:$('thS').value.trim()});redraw();};
+  $('thGo').onclick=async()=>{if(!chosen().length){info(group.length?'Erst mindestens ein Pokémon antippen.':'Erst Pokémon hinzufügen oder eine Folge laden.');return;}
+    info('Erzeuge Thumbnail …');TH.made=true;if(TH.busy)TH.next=true;else await draw();};
+  $('thSh').onclick=async()=>{if(!TH.file)return;try{if(navigator.canShare&&navigator.canShare({files:[TH.file]})){await navigator.share({files:[TH.file]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    const a=document.createElement('a');a.href=TH.url;a.download=TH.file.name;document.body.appendChild(a);a.click();a.remove();};
+  new MutationObserver(ui).observe($('chips'),{childList:true});$('gName').addEventListener('input',ui);ui();
+})();
 
 setColorNow(0);updUI();
 window.auslSetActive=function(on){
